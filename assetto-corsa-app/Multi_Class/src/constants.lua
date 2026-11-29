@@ -91,9 +91,12 @@ C.ROLLING_START_WEAVE_PERIOD_SECONDS   = 2.4
 -- weave keeps its shape instead of being flattened by the rate limit.
 C.ROLLING_START_WEAVE_LANE_RATE_SCALE  = 2.5
 -- After a class goes green its lane offset eases back to the racing line at this rate, and its
--- caution level ramps from 0 to 1 over GREEN_WINDOW_SECONDS (reference green-flag transition).
+-- caution level ramps from GREEN_CAUTION_FLOOR to 1 over GREEN_WINDOW_SECONDS (reference green-flag
+-- transition). The floor was 0: at caution 0 the AI hardly brakes for the car ahead, and the pack
+-- piled into the first corner.
 C.ROLLING_START_GREEN_OFFSET_RAMP_MPS = 0.5
 C.ROLLING_START_GREEN_WINDOW_SECONDS  = 10.0
+C.ROLLING_START_GREEN_CAUTION_FLOOR   = 0.5
 -- Minimum lap-fraction a class leader must have covered since leaving the grid before its next
 -- start-line crossing counts as the race start. This keeps the green flag track-agnostic: tracks
 -- whose grid sits before the line (first crossing immediate, green after a full lap) and tracks
@@ -478,6 +481,9 @@ C.AI_STUCK_FREEZE_SECONDS    = 10.0
 -- Diagnostics: a car under SLOWLOG_KMH for SLOWLOG_SECONDS is logged once ("AI: ... slow at").
 C.AI_SLOWLOG_KMH             = 60
 C.AI_SLOWLOG_SECONDS         = 5.0
+-- Start diagnostics ("AISTART:" lines): every EVERY seconds for the first SECONDS of a race.
+C.AI_START_DIAG_SECONDS      = 45
+C.AI_START_DIAG_EVERY        = 2.0
 
 -- Enhanced AI (ai/persona.lua, ai/human.lua, ai/racecraft.lua, ai/strategy.lua): human-like
 -- behaviour on top of the AI layer above. One switch in the app window (on by default) turns all of
@@ -536,13 +542,40 @@ C.HAI_PASS_HELD_SECONDS      = 4.0
 C.HAI_PASS_CLOSING_KMH       = 12
 C.HAI_PASS_RANGE_M           = 40
 C.HAI_PASS_RETRY_SECONDS     = 6.0
--- Start: for START_CALM_SECONDS after the green (the whole field bunched up and accelerating) there
--- are no same-class passes and no defending, and only a nearly stopped car counts as an obstacle.
+C.HAI_PASS_SIDE_CLEAR_M      = 25
+-- Traffic behind (ai/racecraft.lua TrafficBehind): a car within REAR_CLOSE_M behind, or a faster class
+-- / a car closing by REAR_CLOSING_KMH within LAPPER_CHECK_M, blocks lapses and mistakes; the second
+-- also blocks same-class passes (no pulling out in front of a car coming to lap it).
+C.HAI_REAR_CLOSE_M           = 50
+C.HAI_LAPPER_CHECK_M         = 150
+C.HAI_REAR_CLOSING_KMH       = 20
+-- Start: for START_CALM_SECONDS after the green and the whole opening lap (until the leader has done
+-- YELLOW_MIN_LAP_COUNT laps, as the yellow flag) there are no same-class passes and no defending, and
+-- only a nearly stopped car counts as an obstacle.
 C.HAI_START_CALM_SECONDS     = 30
+-- Careful phase (every race, Enhanced AI on or off): no passing at all, class passes included, for
+-- each car until it has done its own opening lap (YELLOW_MIN_LAP_COUNT), for RESTART_CALM_SECONDS
+-- after every green following a yellow, and on a car's out-lap after the pits (a rejoin). With the
+-- enhanced AI on the car also gets CAREFUL_CAUTION more caution and CAREFUL_AGGRESSION less
+-- aggression. Slow cars only count as obstacles (HAI_START_OBSTACLE_KMH) for START_OBSTACLE_SECONDS:
+-- the pack crawling away from the line, not a pile-up later on the lap.
+C.HAI_RESTART_CALM_SECONDS   = 30
+C.HAI_CAREFUL_CAUTION        = 0.15
+C.HAI_CAREFUL_AGGRESSION     = 0.10
+C.HAI_START_OBSTACLE_SECONDS = 12
+-- Crash ahead (ai/racecraft.lua HazardCap, every race): a car under HAZARD_KMH within HAZARD_M
+-- ahead caps the top speed of a car closing on it (OBSTACLE_CLOSING_KMH) so it can brake at
+-- HAZARD_DECEL m/s2 down to HAZARD_PASS_KMH by the time it gets there.
+C.HAI_HAZARD_KMH             = 30
+C.HAI_HAZARD_M               = 350
+C.HAI_HAZARD_DECEL           = 7.0
+C.HAI_HAZARD_PASS_KMH        = 60
 -- Defending: an attacker within DEFEND_GAP_M behind, closing by DEFEND_CLOSING_KMH and pulling out of line (DEFEND_PULL_LAT of the
 -- track width) is covered once per attacker per lap, with the driver's defend probability: the car
 -- moves DEFEND_OFFSET_M towards the attacker's side at DEFEND_RATE_MPS, holds at most
 -- DEFEND_MAX_SECONDS, never under braking or with a turn closer than DEFEND_TURN_M.
+-- Off: covering moves put the car behind (which does not react to them) into the defender.
+C.HAI_DEFEND_ENABLED         = false
 C.HAI_DEFEND_GAP_M           = 14
 C.HAI_DEFEND_CLOSING_KMH     = 3
 C.HAI_DEFEND_PULL_LAT        = 0.12
@@ -557,7 +590,7 @@ C.HAI_TOW_MAX_M              = 40
 C.HAI_TOW_KMH                = 150
 C.HAI_TOW_STRAIGHT_M         = 150
 C.HAI_TOW_SECONDS            = 1.0
-C.HAI_TOW_CAUTION            = 0.12
+C.HAI_TOW_CAUTION            = 0.0    -- was 0.12: followers arrived in the braking zone too close
 -- Dirty air: within DIRTY_GAP_M behind a car through a turn (closer than DIRTY_TURN_M, sharper than
 -- DIRTY_TURN_DEG) the follower loses DIRTY_LEVEL and gains DIRTY_CAUTION.
 C.HAI_DIRTY_GAP_M            = 20

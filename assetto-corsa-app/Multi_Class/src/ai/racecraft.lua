@@ -7,6 +7,8 @@
 --   Mods()    slipstream (less caution in the tow on a straight), dirty air (a little slower and
 --             more careful following close through a turn), final laps (more aggression against a
 --             class rival), front radar (lift off before running into the car ahead)
+--   HazardCap() a stopped car ahead (a crash): the car coming up to it gets a top speed it can
+--             still brake from in the distance left, like a driver lifting for a local yellow
 -- Sides are -1 / +1 in Field's lateral terms; ai/lateral.lua moves the car.
 local C = require("src/constants")
 local S = require("src/state")
@@ -27,6 +29,7 @@ local yielding = {}    -- [i] = { follower, side, age }
 local defending = {}   -- [i] = { attacker, side, age }
 local covered = {}     -- [i] = { [attacker] = lap the decision was drawn on }
 local tow = {}         -- [i] = seconds in the tow
+local hazardSeen = {}  -- [i] = the stopped car the cap was last logged for
 
 local function classRank(i)
   local key = S.driverClass[i]
@@ -126,6 +129,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- Defending. Returns side (0 = none) and the current offset size to hold.
 function M.Defend(i, car, d, dt, finalLaps)
+  if not C.HAI_DEFEND_ENABLED then return 0, 0 end
   local df = defending[i]
   if df then
     df.age = df.age + dt
@@ -155,7 +159,8 @@ function M.Defend(i, car, d, dt, finalLaps)
         local fasterClass = myRank and theirRank and theirRank < myRank
         local lapping = lapsOf(j, aj) - myLaps > 0.5
         local pulling = abs(aj.lat - d.lat) > C.HAI_DEFEND_PULL_LAT and aj.speed > d.speed + C.HAI_DEFEND_CLOSING_KMH
-        if pulling and not fasterClass and not lapping then
+        local overlapping = dist(d, aj) < 7
+        if pulling and not fasterClass and not lapping and not overlapping then
           covered[i] = covered[i] or {}
           if covered[i][j] ~= lap then
             covered[i][j] = lap
@@ -176,6 +181,31 @@ function M.Defend(i, car, d, dt, finalLaps)
 end
 
 function M.IsDefending(i) return defending[i] ~= nil end
+
+-- Traffic behind car i (any line): `close` = a car within HAI_REAR_CLOSE_M; `lapper` = a faster-class
+-- car within HAI_LAPPER_CHECK_M, or any car closing by HAI_REAR_CLOSING_KMH within HAI_LAPPER_CHECK_M.
+-- A car with traffic like this must not suddenly slow (lapse, mistake) or pull out of line.
+function M.TrafficBehind(i, d)
+  local close, lapper = false, false
+  local myRank = classRank(i)
+  for j = 0, S.driverCount - 1 do
+    local dj = j ~= i and Field.Get(j)
+    if dj then
+      local dp = progDelta(d, dj)
+      if dp < 0 and dp > -0.1 then
+        local dd = dist(d, dj)
+        if dd < C.HAI_REAR_CLOSE_M then close = true end
+        if dd < C.HAI_LAPPER_CHECK_M then
+          local theirRank = classRank(j)
+          if (myRank and theirRank and theirRank < myRank) or dj.speed > d.speed + C.HAI_REAR_CLOSING_KMH then
+            lapper = true
+          end
+        end
+      end
+    end
+  end
+  return close, lapper
+end
 function M.IsYielding(i) return yielding[i] ~= nil end
 
 -- ---------------------------------------------------------------------------------------------
@@ -232,12 +262,41 @@ function M.Mods(i, car, d, dt, ctx)
   return m
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Crash ahead. The game's AI does not see a car stopped round a blind corner until it is on it, and
+-- the yellow flag is not armed on the opening lap: the whole pack runs into the first crash. A car
+-- under HAZARD_KMH within HAZARD_M ahead gives the car behind a top speed it can brake from at
+-- HAZARD_DECEL down to HAZARD_PASS_KMH by the time it gets there. Returns the cap (km/h) or nil.
+function M.HazardCap(i, d)
+  if d.speed < C.HAI_HAZARD_PASS_KMH then hazardSeen[i] = nil; return nil end
+  local best, bestDist
+  for j = 0, S.driverCount - 1 do
+    local dj = j ~= i and Field.Get(j)
+    if dj and dj.speed < C.HAI_HAZARD_KMH and d.speed - dj.speed >= C.HAI_OBSTACLE_CLOSING_KMH then
+      local dp = progDelta(d, dj)
+      if dp > 0 and dp < 0.1 then
+        local dd = dist(d, dj)
+        if dd < C.HAI_HAZARD_M and (not bestDist or dd < bestDist) then best, bestDist = j, dd end
+      end
+    end
+  end
+  if not best then hazardSeen[i] = nil; return nil end
+  local vMin = C.HAI_HAZARD_PASS_KMH / 3.6
+  local cap = sqrt(vMin * vMin + 2 * C.HAI_HAZARD_DECEL * max(0, bestDist - 10)) * 3.6
+  if hazardSeen[i] ~= best then
+    hazardSeen[i] = best
+    U.Log(sFormat("HAI: car %d slows for stopped car %d (%.0f km/h, %.0f m ahead): top speed %.0f km/h",
+        i, best, Field.Get(best).speed, bestDist, cap))
+  end
+  return cap
+end
+
 function M.Release(i)
-  avoiding[i], yielding[i], defending[i], tow[i] = nil, nil, nil, nil
+  avoiding[i], yielding[i], defending[i], tow[i], hazardSeen[i] = nil, nil, nil, nil, nil
 end
 
 function M.Reset()
-  avoiding, yielding, defending, covered, tow = {}, {}, {}, {}, {}
+  avoiding, yielding, defending, covered, tow, hazardSeen = {}, {}, {}, {}, {}, {}
 end
 
 return M

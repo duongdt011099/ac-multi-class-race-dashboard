@@ -13,6 +13,7 @@ local U = require("src/util")
 local Field = require("src/ai/field")
 local Persona = require("src/ai/persona")
 local Lateral = require("src/ai/lateral")
+local Racecraft = require("src/ai/racecraft")
 
 local sFormat = string.format
 local abs = math.abs
@@ -54,12 +55,29 @@ local function sideBlocked(i, d, side)
   return false
 end
 
+-- A same-class try also needs the side clear of any car within HAI_PASS_SIDE_CLEAR_M (beside it,
+-- just ahead, or coming up behind): pulling out in a pack is what puts cars into each other.
+local function sideBusy(i, d, side)
+  for j = 0, S.driverCount - 1 do
+    local dj = j ~= i and Field.Get(j)
+    if dj then
+      local dx, dy, dz = d.px - dj.px, d.py - dj.py, d.pz - dj.pz
+      if dx * dx + dy * dy + dz * dz < C.HAI_PASS_SIDE_CLEAR_M * C.HAI_PASS_SIDE_CLEAR_M then
+        local dl = (dj.lat - d.lat) * side
+        if dl > 0.05 and dl < 0.9 then return true end
+      end
+    end
+  end
+  return false
+end
+
 -- The open side to pass car j: away from its line, and away from where it has moved to defend.
-local function openSide(i, d, j, ad)
+local function openSide(i, d, j, ad, strict)
   local lean = ad.lat + Lateral.Offset(j) * 0.05
   local side = lean <= 0 and 1 or -1
-  if sideBlocked(i, d, side) then side = -side end
-  if sideBlocked(i, d, side) then return 0 end
+  local function blocked(s) return sideBlocked(i, d, s) or (strict and sideBusy(i, d, s)) end
+  if blocked(side) then side = -side end
+  if blocked(side) then return 0 end
   return side
 end
 
@@ -85,6 +103,9 @@ end
 local function sameClassTry(i, d, ad, myRank, theirRank, dt)
   if not S.enhancedAIEnabled or calm then return false end
   if theirRank and myRank and theirRank > myRank then return false end   -- the class pass handles it
+  -- Never pull out with a faster class (blue flag) or a fast car coming up behind.
+  local _, lapper = Racecraft.TrafficBehind(i, d)
+  if lapper then held[i] = nil; return false end
   local h = held[i]
   if d.gapAhead < C.HAI_PASS_HELD_M and abs(d.speed - ad.speed) < 8 then
     if not h or h.behind ~= d.carAhead then h = { behind = d.carAhead, t = 0.0 }; held[i] = h end
@@ -124,7 +145,7 @@ function M.Want(i, car, d, dt)
       local turnSoon = d.turnDist < 60 and abs(d.turnAngle) > 25
       -- A same-class try that is not gaining is given up after half the time.
       local stalled = st.sameClass and st.age > C.AI_PASS_MAX_SECONDS * 0.5 and dp > 0 and dist > 10
-      if not behindClear and not turnSoon and not stalled then return st.side, true end
+      if not behindClear and not turnSoon and not stalled then return st.side, not st.sameClass end
     end
     state[i] = nil
     return 0, false
@@ -144,13 +165,13 @@ function M.Want(i, car, d, dt)
   local sameClass = not classPass and sameClassTry(i, d, ad, myRank, theirRank, dt)
   if not (classPass or sameClass) then return 0, false end
 
-  local side = openSide(i, d, d.carAhead, ad)
+  local side = openSide(i, d, d.carAhead, ad, sameClass)
   if side == 0 then return 0, false end
   state[i] = { side = side, target = d.carAhead, age = 0.0, sameClass = sameClass }
   U.Log(sFormat("AI: car %d (%s) %s car %d: %.0f m ahead, closing %.0f km/h, side %d",
       i, tostring(S.driverClass[i]), classPass and "passes slower-class" or "goes for a pass on",
       d.carAhead, d.gapAhead, d.speed - ad.speed, side))
-  return side, true
+  return side, classPass == true
 end
 
 -- The car i is being passed by right now (another car latched on it as a target), or nil.

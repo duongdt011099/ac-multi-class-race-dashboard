@@ -35,6 +35,11 @@ function M.MeasureBoldText(text, fontSize, fontName)
   return ui.measureText(text)
 end
 
+-- Soft drop shadow under leaderboard text, so it stays readable on the see-through background.
+-- Only switched on while the leaderboard draws (other windows keep plain text).
+local TEXT_SHADOW = rgbm(0, 0, 0, 0.55)
+local shadowOn = false
+
 function M.DrawBoldText(text, centerX, centerY, fontSize, color, fontName)
   if not hasDWrite then
     local size = ui.measureText(text)
@@ -48,7 +53,12 @@ function M.DrawBoldText(text, centerX, centerY, fontSize, color, fontName)
   end
   ui.pushDWriteFont(fontFor(fontName))
   local size = ui.measureDWriteText(text, fontSize)
-  ui.setCursor(vec2(centerX - size.x / 2, centerY - size.y / 2))
+  local pos = vec2(centerX - size.x / 2, centerY - size.y / 2)
+  if shadowOn then
+    local o = math.max(1, fontSize / 18)
+    ui.dwriteDrawText(text, fontSize, vec2(pos.x + o, pos.y + o), TEXT_SHADOW)
+  end
+  ui.setCursor(pos)
   if color then
     ui.dwriteText(text, fontSize, color)
   else
@@ -179,17 +189,50 @@ local function fitBigSize(layout, bigText)
   return bigSize
 end
 
--- Shared flat-card look: solid dark body with small corner radius, no gradient, glow or border.
-local CARD_FILL = rgbm(0.09, 0.10, 0.12, 0.92)
-local CARD_RADIUS = 6
-local DIM_TEXT = rgbm(0.58, 0.62, 0.70, 1)
+-- Leaderboard cards use a "smoked glass" look: a see-through dark body (opacity set in the config
+-- window), a faint light sheen on the top half and a thin light rim. Cards drawn with an explicit
+-- fill (flag colours, config window, banners) stay solid.
+local CARD_RADIUS = 8
+local DIM_TEXT = rgbm(0.66, 0.70, 0.78, 1)
+local GLASS_TINT = { r = 0.04, g = 0.05, b = 0.08 }
+local GLASS_RIM = rgbm(1, 1, 1, 0.10)
+local hasGradient = type(ui.drawRectFilledMultiColor) == "function"
+
+-- Vertical gradient (top colour to bottom colour). Both top corners share a colour and both bottom
+-- corners share one, so the result does not depend on the corner order of the API.
+local function drawVGradient(x1, y1, x2, y2, top, bottom)
+  if not hasGradient or y2 <= y1 then return end
+  ui.drawRectFilledMultiColor(vec2(x1, y1), vec2(x2, y2), top, top, bottom, bottom)
+end
+
+local function glassFill()
+  local a = S.leaderboardOpacity or 0.55
+  return rgbm(GLASS_TINT.r, GLASS_TINT.g, GLASS_TINT.b, a)
+end
 
 -- An outline is drawn only when asked for (the blinking yellow flag).
 local function drawCard(x1, y1, x2, y2, fill, border)
-  ui.drawRectFilled(vec2(x1, y1), vec2(x2, y2), fill or CARD_FILL, CARD_RADIUS)
+  if fill then
+    ui.drawRectFilled(vec2(x1, y1), vec2(x2, y2), fill, CARD_RADIUS)
+  else
+    local a = S.leaderboardOpacity or 0.55
+    ui.drawRectFilled(vec2(x1, y1), vec2(x2, y2), glassFill(), CARD_RADIUS)
+    -- Sheen: light at the top fading out by the middle of the card (inset to stay inside the corners).
+    local mid = y1 + (y2 - y1) * 0.5
+    drawVGradient(x1 + 3, y1 + 3, x2 - 3, mid, rgbm(1, 1, 1, 0.025 + 0.06 * a), rgbm(1, 1, 1, 0))
+    -- Slightly darker toward the bottom for depth.
+    drawVGradient(x1 + 3, mid, x2 - 3, y2 - 3, rgbm(0, 0, 0, 0), rgbm(0, 0, 0, 0.10 * a))
+    ui.drawRect(vec2(x1, y1), vec2(x2, y2), GLASS_RIM, CARD_RADIUS, nil, 1)
+  end
   if border then
     ui.drawRect(vec2(x1, y1), vec2(x2, y2), border, CARD_RADIUS, nil, 2)
   end
+end
+
+-- Accent strip across the top edge of a card with a soft glow bleeding down into it.
+local function drawAccentTop(x1, y1, x2, accent)
+  ui.drawRectFilled(vec2(x1, y1), vec2(x2, y1 + 3), accent, CARD_RADIUS, ui.CornerFlags and ui.CornerFlags.Top)
+  drawVGradient(x1 + 1, y1 + 3, x2 - 1, y1 + 18, rgbm(accent.r, accent.g, accent.b, 0.22), rgbm(accent.r, accent.g, accent.b, 0))
 end
 
 local function withAlpha(color, a)
@@ -199,6 +242,8 @@ end
 -- Shared with the configuration window so both use the same card styling.
 M.DrawCard = drawCard
 M.WithAlpha = withAlpha
+M.DrawAccentTop = drawAccentTop
+M.DrawVGradient = drawVGradient
 
 local function drawPanel(layout, x, title, bigText, totalText, color, accent)
   local panelW, panelTop, panelH, columnBottom = layout.panelW, layout.panelTop, layout.panelH, layout.columnBottom
@@ -206,9 +251,7 @@ local function drawPanel(layout, x, title, bigText, totalText, color, accent)
   accent = accent or color
 
   drawCard(x, panelTop, x + panelW, columnBottom)
-  -- Flat accent strip across the top edge of the card.
-  local topFlag = ui.CornerFlags and ui.CornerFlags.Top
-  ui.drawRectFilled(vec2(x, panelTop), vec2(x + panelW, panelTop + 3), accent, CARD_RADIUS, topFlag)
+  drawAccentTop(x, panelTop, x + panelW, accent)
 
   DrawBoldText(title, cx, panelTop + 20 + MeasureBoldText(title, 12, "label").y / 2, 12, accent, "label")
 
@@ -312,7 +355,7 @@ local function drawBottomPanelBox(layout, flag)
   drawCard(layout.padX, top, gapPanelRight, bottom, fill, border)
   if not flag then
     -- Flat accent strip on the left edge for the neutral state.
-    ui.drawRectFilled(vec2(layout.padX, top), vec2(layout.padX + 4, bottom), rgbm(0.40, 0.68, 1.0, 1),
+    ui.drawRectFilled(vec2(layout.padX, top), vec2(layout.padX + 3, bottom), rgbm(0.40, 0.68, 1.0, 1),
         CARD_RADIUS, ui.CornerFlags and ui.CornerFlags.Left)
   end
 end
@@ -439,7 +482,7 @@ local function drawTimePanel(layout, sim)
   local y1, y2 = 8, 8 + layout.timePanelH
   local accent = rgbm(0.95, 0.40, 0.40, 1)
   drawCard(x1, y1, x2, y2)
-  ui.drawRectFilled(vec2(x1, y1), vec2(x2, y1 + 3), accent, CARD_RADIUS, ui.CornerFlags and ui.CornerFlags.Top)
+  drawAccentTop(x1, y1, x2, accent)
 
   local text, color = timePanelText(sim)
   local cy = (y1 + y2) / 2 + 1
@@ -520,11 +563,20 @@ function M.Leaderboard(dt)
     -- One panel: race clock, the class table and the flag / rolling-start message.
     local clockText, clockColor = timePanelText(sim)
     local msg = rollingText and { text = rollingText, color = rollingColor, flag = flagFor(rollingText, rollingActive) } or nil
-    Extended.Draw({ DrawCard = drawCard, FormatGap = formatGapSeconds, DrawClock = M.DrawClock, DrawMessage = drawMessageBand }, sim,
+    shadowOn = true
+    Extended.Draw({ DrawCard = drawCard, FormatGap = formatGapSeconds, DrawClock = M.DrawClock, DrawMessage = drawMessageBand,
+        DrawAccentTop = drawAccentTop, DrawVGradient = drawVGradient }, sim,
         qualiMode, layout.w, 8, layout.h - 8, clockText, clockColor, msg)
+    shadowOn = false
     return
   end
 
+  shadowOn = true
+  M.DrawSimple(layout, sim, data, qualiMode, rollingText, rollingColor, rollingActive)
+  shadowOn = false
+end
+
+function M.DrawSimple(layout, sim, data, qualiMode, rollingText, rollingColor, rollingActive)
   drawTimePanel(layout, sim)
 
   if S.showPositionLap then

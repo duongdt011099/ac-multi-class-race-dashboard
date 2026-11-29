@@ -28,7 +28,7 @@ local function roll(i)
   local p = {
     skill = skill,
     aggression = between(-C.HAI_AGGR_SPREAD, C.HAI_AGGR_SPREAD),
-    caution = between(-C.HAI_CAUTION_SPREAD, C.HAI_CAUTION_SPREAD),
+    caution = between(0, C.HAI_CAUTION_SPREAD),   -- never less careful than the game's AI
     focus = random(),
     errors = between(0.6, 1.4) * (1.0 + 0.6 * weak),
     stamina = between(0.7, 1.3),

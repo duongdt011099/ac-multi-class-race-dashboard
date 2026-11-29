@@ -23,6 +23,7 @@ S.storedSettings = ac.storage({
   showLeaderboard = true,
   humanCarColor = "",
   leaderboardExtended = true,
+  leaderboardOpacity = 0.55,
   enhancedAIEnabled = true,
 })
 
@@ -80,6 +81,9 @@ do
   end
 end
 S.leaderboardExtended = S.storedSettings.leaderboardExtended ~= false
+-- Opacity of the leaderboard's glass background (0 = fully see-through, 1 = solid).
+S.leaderboardOpacity = tonumber(S.storedSettings.leaderboardOpacity) or 0.55
+S.leaderboardOpacity = math.max(0, math.min(1, S.leaderboardOpacity))
 -- Enhanced AI (ai/persona, human, racecraft, strategy): personality, mistakes, racecraft and pit
 -- strategy for the AI cars. One switch, on by default.
 S.enhancedAIEnabled = S.storedSettings.enhancedAIEnabled ~= false

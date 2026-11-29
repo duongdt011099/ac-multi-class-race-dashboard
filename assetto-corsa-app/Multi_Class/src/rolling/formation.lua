@@ -840,7 +840,7 @@ local function MaintainCar(carIndex, state, trackLength, moves)
   end
 end
 
--- Per-class green transition: ramp caution from 0 to 1 over the reference window. Keeps running
+-- Per-class green transition: ramp caution from GREEN_CAUTION_FLOOR to 1 over the reference window. Keeps running
 -- after the rolling start completes (update.lua), so the class that went green last - and with it
 -- the whole field once every class is green - still gets its full low-caution launch; the AI
 -- tuning layer leaves a car alone until its class ramp is done.
@@ -849,9 +849,10 @@ local function RampClassCaution(dt)
     if group.green and (group.windowCloseTimer or 0) <= C.ROLLING_START_GREEN_WINDOW_SECONDS + 0.1 then
       group.windowCloseTimer = (group.windowCloseTimer or 0) + dt
       local progress = math.min(1.0, group.windowCloseTimer / C.ROLLING_START_GREEN_WINDOW_SECONDS)
+      local floor = C.ROLLING_START_GREEN_CAUTION_FLOOR or 0.0
       for _, memberIndex in ipairs(group.cars) do
         if memberIndex ~= 0 or RCtl.DevAutopilotActive() then
-          setAICaution(memberIndex, progress)
+          setAICaution(memberIndex, floor + (1.0 - floor) * progress)
         end
       end
     end

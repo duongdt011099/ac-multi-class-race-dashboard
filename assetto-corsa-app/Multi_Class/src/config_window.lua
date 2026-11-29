@@ -280,6 +280,15 @@ local function drawGeneralSection(w)
     if ui.itemHovered() then
       ui.setTooltip("Lap, overall and class position panels with the gap to the cars next to you.")
     end
+    if ui.setNextItemWidth then ui.setNextItemWidth(math.max(160, w - 48 - 18)) end
+    local opacity, opacityChanged = ui.slider("##lbOpacity", S.leaderboardOpacity * 100, 0, 100, "Background opacity: %.0f%%")
+    if opacityChanged then
+      S.leaderboardOpacity = math.max(0, math.min(1, opacity / 100))
+      S.storedSettings.leaderboardOpacity = S.leaderboardOpacity
+    end
+    if ui.itemHovered() then
+      ui.setTooltip("How solid the leaderboard background is. Lower values let more of the track show through.")
+    end
     if not S.leaderboardExtended then
       if checkRow("Show position / lap on the leaderboard", S.showPositionLap) then
         S.showPositionLap = not S.showPositionLap

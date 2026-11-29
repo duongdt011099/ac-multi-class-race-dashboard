@@ -13,16 +13,18 @@ local ROW_H = 32
 local FONT = "Bahnschrift;Weight=SemiBold"
 local sFormat = string.format
 
-local ROW_FILL = rgbm(0.09, 0.10, 0.12, 0.92)
-local PLAYER_FILL = rgbm(0.10, 0.36, 0.78, 0.70)
+-- The human car's row: a blue glass highlight with a brighter rim, so it reads on the see-through card.
+local PLAYER_FILL = rgbm(0.14, 0.42, 0.90, 0.38)
+local PLAYER_RIM = rgbm(0.45, 0.72, 1.0, 0.75)
 local WHITE = rgbm(0.95, 0.96, 1, 1)
-local DIM = rgbm(0.58, 0.62, 0.70, 1)
+local DIM = rgbm(0.66, 0.70, 0.78, 1)
 local ACCENT = rgbm(0.40, 0.68, 1.0, 1)
 local DARK = rgbm(0.05, 0.05, 0.07, 1)
-local HEADER_FILL = rgbm(1, 1, 1, 0.05)
-local STRIPE_FILL = rgbm(1, 1, 1, 0.035)
+local HEADER_FILL = rgbm(1, 1, 1, 0.06)
+local STRIPE_FILL = rgbm(1, 1, 1, 0.03)
 local CLOCK_ACCENT = rgbm(0.95, 0.40, 0.40, 1)
-local SEPARATOR = rgbm(1, 1, 1, 0.08)
+local SEPARATOR = rgbm(1, 1, 1, 0.07)
+local SHADOW = rgbm(0, 0, 0, 0.55)
 local BLOCK_EMPTY = rgbm(1, 1, 1, 0.16)
 
 local FUEL_GREEN = rgbm(0.25, 0.85, 0.40, 1)
@@ -146,7 +148,9 @@ local function drawFuel(leftX, cy, height, textSize, pct)
   end
   local label = pct and sFormat("%d%%", math.floor(pct + 0.5)) or "--"
   local m = ui.measureDWriteText(label, textSize)
-  ui.dwriteDrawText(label, textSize, vec2(leftX + blocksW + 10 + textW - m.x, cy - m.y / 2), WHITE)
+  local lp = vec2(leftX + blocksW + 10 + textW - m.x, cy - m.y / 2)
+  ui.dwriteDrawText(label, textSize, vec2(lp.x + 1, lp.y + 1), SHADOW)
+  ui.dwriteDrawText(label, textSize, lp, WHITE)
 end
 
 local function fitName(name, fontSize, maxW)
@@ -178,9 +182,16 @@ local function lapText()
   return "LAP " .. c
 end
 
+-- Text with a soft drop shadow, so it stays readable over the see-through background.
+local function shadowText(text, size, pos, color)
+  local o = math.max(1, size / 18)
+  ui.dwriteDrawText(text, size, vec2(pos.x + o, pos.y + o), SHADOW)
+  ui.dwriteDrawText(text, size, pos, color)
+end
+
 local function textAt(text, size, x, cy, color, alignRight)
   local m = ui.measureDWriteText(text, size)
-  ui.dwriteDrawText(text, size, vec2(alignRight and (x - m.x) or x, cy - m.y / 2), color)
+  shadowText(text, size, vec2(alignRight and (x - m.x) or x, cy - m.y / 2), color)
   return m
 end
 
@@ -221,7 +232,7 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
   h.DrawCard(x1, top, x2, y2)
 
   -- Clock band on top.
-  ui.drawRectFilled(vec2(x1, top), vec2(x2, top + 3), CLOCK_ACCENT, 6, ui.CornerFlags and ui.CornerFlags.Top)
+  h.DrawAccentTop(x1, top, x2, CLOCK_ACCENT)
   h.DrawClock(clockText or "00:00:00", (x1 + x2) / 2, top + clockH / 2 + 1, 44, clockColor or WHITE)
 
   -- Title band: class on the left, the human driver's lap on the right.
@@ -236,11 +247,11 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
   local labelCy = labelY + labelH / 2
   local lfs = 10
   local pm = ui.measureDWriteText("POS", lfs)
-  ui.dwriteDrawText("POS", lfs, vec2(posCx - pm.x / 2, labelCy - pm.y / 2), DIM)
+  shadowText("POS", lfs, vec2(posCx - pm.x / 2, labelCy - pm.y / 2), DIM)
   textAt("DRIVER", lfs, nameX, labelCy, DIM, false)
   textAt(qualiMode and "BEST" or "GAP", lfs, gapRight, labelCy, DIM, true)
   local fm = ui.measureDWriteText("FUEL", lfs)
-  ui.dwriteDrawText("FUEL", lfs, vec2(fuelRight - fuelW / 2 - fm.x / 2, labelCy - fm.y / 2), DIM)
+  shadowText("FUEL", lfs, vec2(fuelRight - fuelW / 2 - fm.x / 2, labelCy - fm.y / 2), DIM)
 
   for i, c in ipairs(rows) do
     local ry1 = labelY + labelH + (i - 1) * rowH
@@ -252,16 +263,19 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
 
     if isMe then
       ui.drawRectFilled(vec2(x1, ry1), vec2(x2, ry2), PLAYER_FILL)
+      h.DrawVGradient(x1, ry1, x2, ry2, rgbm(1, 1, 1, 0.08), rgbm(1, 1, 1, 0))
+      ui.drawLine(vec2(x1, ry1 + 0.5), vec2(x2, ry1 + 0.5), PLAYER_RIM, 1)
+      ui.drawLine(vec2(x1, ry2 - 0.5), vec2(x2, ry2 - 0.5), PLAYER_RIM, 1)
     elseif i % 2 == 0 then
       ui.drawRectFilled(vec2(x1, ry1), vec2(x2, ry2), STRIPE_FILL)
     end
-    ui.drawLine(vec2(x1, ry1), vec2(x2, ry1), SEPARATOR, 1)
+    if not isMe then ui.drawLine(vec2(x1 + 8, ry1), vec2(x2 - 8, ry1), SEPARATOR, 1) end
     -- Class-coloured marker on the left edge.
-    ui.drawRectFilled(vec2(x1, ry1 + 2), vec2(x1 + 4, ry2 - 2), accent)
+    ui.drawRectFilled(vec2(x1 + 1, ry1 + 4), vec2(x1 + 4, ry2 - 4), accent, 1.5)
 
     local posText = sFormat("%d", c.rank)
     local pmm = ui.measureDWriteText(posText, fs)
-    ui.dwriteDrawText(posText, fs, vec2(posCx - pmm.x / 2, cy - pmm.y / 2), isMe and WHITE or WHITE)
+    shadowText(posText, fs, vec2(posCx - pmm.x / 2, cy - pmm.y / 2), WHITE)
 
     local gapStr = gapText(h, sim, qualiMode, c, playerRank, playerBest, leaderKey)
     local gs = math.max(11, fs * 0.92)
@@ -275,7 +289,7 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
 
   -- Flag / rolling-start message band at the bottom of the same panel.
   if msg then
-    ui.drawLine(vec2(x1, rowsEnd), vec2(x2, rowsEnd), SEPARATOR, 1)
+    ui.drawLine(vec2(x1 + 8, rowsEnd), vec2(x2 - 8, rowsEnd), SEPARATOR, 1)
     h.DrawMessage(x1, rowsEnd, x2, y2, msg.text, msg.color, msg.flag)
   end
   ui.popDWriteFont()

@@ -112,7 +112,8 @@ function M.Step(i, car, now, ctx)
   local f = fatigue(s, p, now)
   level = level - C.HAI_FATIGUE_LEVEL * f
 
-  -- Lapse in focus.
+  -- Lapse in focus (ended at once when traffic arrives).
+  if ctx.busy then s.lapseUntil = -1 end
   if s.lapseUntil > now then
     level = level - s.lapseDrop
   elseif now >= s.nextLapseAt then
@@ -159,6 +160,12 @@ function M.SeenInPit(i, now)
   local s = stateOf(i, now)
   s.pitSeen = true
   s.lapseUntil, s.armedUntil = -1, -1
+end
+
+-- On its out-lap after a pit stop or a rejoin (until the tyres are warm).
+function M.IsOutLap(i, now)
+  local s = cars[i]
+  return s ~= nil and (s.pitSeen or s.outLapUntil > now)
 end
 
 function M.IsLapsing(i, now)
