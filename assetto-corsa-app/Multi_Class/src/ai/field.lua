@@ -1,7 +1,9 @@
 -- Field snapshot for the AI layer (a light track monitor). A few times a
 -- second every car in the race gets: track progress and lateral position (-1..1 across the track),
 -- the next turn ahead, the nearest car ahead / behind on the same line with its distance, the
--- nearest car of any kind, and whether it is side by side with another car.
+-- nearest car of any kind, whether it is side by side with another car, and whether it is in trouble
+-- (spinning, sliding sideways, going backwards, or losing speed faster than braking can: a crash
+-- starting), latched for TROUBLE_HOLD_SECONDS so the cars behind can react before it has stopped.
 local S = require("src/state")
 local C = require("src/constants")
 
@@ -48,6 +50,7 @@ function F.Update(dt)
     local d = data[i]
     if not d then d = {}; data[i] = d end
     fresh(d)
+    if not d.valid then d.lastSpeed, d.decelS = nil, 0 end
     d.valid = false
     local car = getCar(i)
     if car and car.position and i ~= S.safetyCarIndex and not inPit(car) then
@@ -59,6 +62,26 @@ function F.Update(dt)
         d.speed = car.speedKmh or 0
         d.accel = (car.acceleration and car.acceleration.z) or 0
         d.turnDist, d.turnAngle = 999.0, 0.0
+        -- Trouble: heading against direction of travel, or a deceleration no brake gives (impact).
+        local trouble = false
+        local look, vel = car.look, car.velocity
+        if look and vel and d.speed > C.HAI_TROUBLE_MIN_KMH then
+          local lh = sqrt(look.x * look.x + look.z * look.z)
+          local vh = sqrt(vel.x * vel.x + vel.z * vel.z)
+          if lh > 0.01 and vh > 0.01 then
+            local cosA = (look.x * vel.x + look.z * vel.z) / (lh * vh)
+            if cosA < C.HAI_TROUBLE_SLIP_COS then trouble = true end
+          end
+        end
+        local dtScan = clock - (d.scanAt or clock)
+        if d.lastSpeed and dtScan > 0 then
+          local decel = (d.lastSpeed - d.speed) / dtScan
+          d.decelS = (d.decelS or 0) * 0.6 + decel * 0.4
+          if d.decelS > C.HAI_TROUBLE_DECEL_KMHS then trouble = true end
+        end
+        d.lastSpeed, d.scanAt = d.speed, clock
+        if trouble then d.troubleUntil = clock + C.HAI_TROUBLE_HOLD_SECONDS end
+        d.trouble = (d.troubleUntil or -1) > clock
         local okT, turn = pcall(ac.getTrackUpcomingTurn, i)
         if okT and turn then d.turnDist, d.turnAngle = turn.x or 999.0, turn.y or 0.0 end
       end

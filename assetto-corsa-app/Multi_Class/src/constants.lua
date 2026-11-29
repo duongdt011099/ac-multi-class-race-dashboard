@@ -473,7 +473,7 @@ C.AI_CLASS_PROFILES          = {}
 -- Stuck cars: under STUCK_KMH for STUCK_SECONDS (after GRACE_SECONDS of racing, under green, with no
 -- car under QUEUE_KMH within AHEAD_M in front of it) is sent to the pits and held FREEZE_SECONDS.
 C.AI_STUCK_KMH               = 35
-C.AI_STUCK_SECONDS           = 14.0
+C.AI_STUCK_SECONDS           = 10.0    -- was 14: later cars ran into wrecks still sitting there (keep > CRASH_MIN_HAZARD_SECONDS)
 C.AI_STUCK_GRACE_SECONDS     = 20.0
 C.AI_STUCK_AHEAD_M           = 60
 C.AI_STUCK_QUEUE_KMH         = 60
@@ -570,6 +570,17 @@ C.HAI_HAZARD_KMH             = 30
 C.HAI_HAZARD_M               = 350
 C.HAI_HAZARD_DECEL           = 7.0
 C.HAI_HAZARD_PASS_KMH        = 60
+-- A car in trouble (ai/field.lua) also counts as a hazard, from the moment the crash starts: the
+-- stopped-car rule alone fired with the follower 6-20 m away and the pack piled into it. Closing speed
+-- needed for either kind of hazard: HAZARD_CLOSING_KMH.
+C.HAI_HAZARD_CLOSING_KMH     = 25
+-- Trouble: above TROUBLE_MIN_KMH, heading more than ~40 degrees off the direction of travel (cos <
+-- TROUBLE_SLIP_COS; a spin, or going backwards) or a smoothed deceleration over TROUBLE_DECEL_KMHS
+-- (about 3.7 g: an impact, harder than any braking). Latched for TROUBLE_HOLD_SECONDS.
+C.HAI_TROUBLE_MIN_KMH        = 15
+C.HAI_TROUBLE_SLIP_COS       = 0.77
+C.HAI_TROUBLE_DECEL_KMHS     = 130
+C.HAI_TROUBLE_HOLD_SECONDS   = 3.0
 -- Defending: an attacker within DEFEND_GAP_M behind, closing by DEFEND_CLOSING_KMH and pulling out of line (DEFEND_PULL_LAT of the
 -- track width) is covered once per attacker per lap, with the driver's defend probability: the car
 -- moves DEFEND_OFFSET_M towards the attacker's side at DEFEND_RATE_MPS, holds at most

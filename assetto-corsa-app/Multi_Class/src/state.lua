@@ -20,6 +20,7 @@ S.storedSettings = ac.storage({
   showPositionLap = true,
   showTimeGap = true,
   showMap = true,
+  mapFollowMode = false,
   showLeaderboard = true,
   humanCarColor = "",
   leaderboardExtended = true,
@@ -70,6 +71,8 @@ S.autoExitAfterRace   = S.storedSettings.autoExitAfterRace ~= false
 S.showPositionLap     = S.storedSettings.showPositionLap ~= false
 S.showTimeGap         = S.storedSettings.showTimeGap ~= false
 S.showMap             = S.storedSettings.showMap ~= false
+-- Track map view: false = whole track, true = zoomed in on the player, heading up.
+S.mapFollowMode       = S.storedSettings.mapFollowMode == true
 S.showLeaderboard     = S.storedSettings.showLeaderboard ~= false
 -- Colour of the human car on the track map (hex); nil = use the class colour.
 S.humanCarColor = nil

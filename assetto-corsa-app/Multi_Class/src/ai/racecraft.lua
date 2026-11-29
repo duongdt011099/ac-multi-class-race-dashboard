@@ -7,8 +7,9 @@
 --   Mods()    slipstream (less caution in the tow on a straight), dirty air (a little slower and
 --             more careful following close through a turn), final laps (more aggression against a
 --             class rival), front radar (lift off before running into the car ahead)
---   HazardCap() a stopped car ahead (a crash): the car coming up to it gets a top speed it can
---             still brake from in the distance left, like a driver lifting for a local yellow
+--   HazardCap() a stopped car ahead, or one in trouble (spinning / just hit something): the car coming
+--             up to it gets a top speed it can still brake from in the distance left, like a driver
+--             lifting for a local yellow
 -- Sides are -1 / +1 in Field's lateral terms; ai/lateral.lua moves the car.
 local C = require("src/constants")
 local S = require("src/state")
@@ -272,7 +273,8 @@ function M.HazardCap(i, d)
   local best, bestDist
   for j = 0, S.driverCount - 1 do
     local dj = j ~= i and Field.Get(j)
-    if dj and dj.speed < C.HAI_HAZARD_KMH and d.speed - dj.speed >= C.HAI_OBSTACLE_CLOSING_KMH then
+    local hazard = dj and (dj.speed < C.HAI_HAZARD_KMH or dj.trouble)
+    if hazard and d.speed - dj.speed >= C.HAI_HAZARD_CLOSING_KMH then
       local dp = progDelta(d, dj)
       if dp > 0 and dp < 0.1 then
         local dd = dist(d, dj)
@@ -285,8 +287,9 @@ function M.HazardCap(i, d)
   local cap = sqrt(vMin * vMin + 2 * C.HAI_HAZARD_DECEL * max(0, bestDist - 10)) * 3.6
   if hazardSeen[i] ~= best then
     hazardSeen[i] = best
-    U.Log(sFormat("HAI: car %d slows for stopped car %d (%.0f km/h, %.0f m ahead): top speed %.0f km/h",
-        i, best, Field.Get(best).speed, bestDist, cap))
+    local bd = Field.Get(best)
+    U.Log(sFormat("HAI: car %d slows for %s car %d (%.0f km/h, %.0f m ahead): top speed %.0f km/h",
+        i, bd.trouble and "crashing" or "stopped", best, bd.speed, bestDist, cap))
   end
   return cap
 end
