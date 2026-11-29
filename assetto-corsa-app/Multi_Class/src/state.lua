@@ -23,6 +23,7 @@ S.storedSettings = ac.storage({
   showLeaderboard = true,
   humanCarColor = "",
   leaderboardExtended = true,
+  enhancedAIEnabled = true,
 })
 
 -- Grid / session tracking
@@ -79,6 +80,9 @@ do
   end
 end
 S.leaderboardExtended = S.storedSettings.leaderboardExtended ~= false
+-- Enhanced AI (ai/persona, human, racecraft, strategy): personality, mistakes, racecraft and pit
+-- strategy for the AI cars. One switch, on by default.
+S.enhancedAIEnabled = S.storedSettings.enhancedAIEnabled ~= false
 -- os.clock() time at which the game is shut down after a finished race (nil = not scheduled).
 S.raceExitAt          = nil
 -- Faster-class AI cars commit to passes on slower classes (see overtake/overtake.lua).

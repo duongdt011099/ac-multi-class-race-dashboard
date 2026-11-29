@@ -269,7 +269,10 @@ function M.UpdateRollingStart(sim)
   if TearDownIfSessionChanged(sim) then return end
   local now = type(sim.time) == "number" and sim.time / 1000 or 0
   if S.rollingStartState == "complete" then
-    EasePostGreenOffsets(ClampedFrameDelta(now))
+    local dt = ClampedFrameDelta(now)
+    EasePostGreenOffsets(dt)
+    -- The last class went green on the frame the start completed: finish its caution ramp.
+    Formation.RampClassCaution(dt)
     return
   end
   if S.rollingStartState == "unavailable" or S.rollingStartState == "finished" then return end

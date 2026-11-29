@@ -25,8 +25,26 @@ public sealed class RaceIniBuilder
         bool rollingStartLapCompensation = false,
         Func<string?, string?, string?>? resolveSkin = null,
         string? safetyCar = null,
-        bool quickRace = false)
+        bool quickRace = false,
+        Random? random = null)
     {
+        // A strength or aggression range works as in Content Manager: every launch rolls each car a value inside it.
+        random ??= Random.Shared;
+        var builder = new StringBuilder();
+
+        void AppendAi(Driver? driver)
+        {
+            if (driver?.StrengthRange is { } strength)
+            {
+                builder.Append("AI_LEVEL=").AppendLine(strength.Pick(random).ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (driver?.AggressionRange is { } aggression)
+            {
+                builder.Append("AI_AGGRESSION=").AppendLine(aggression.Pick(random).ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
         string? ResolveSkin(string? car, string? skin)
         {
             var trimmed = skin?.Trim();
@@ -47,7 +65,6 @@ public sealed class RaceIniBuilder
             "[RESTART]\r\nACTIVE=0\r\n\r\n" +
             "[__PREVIEW_GENERATION]\r\nACTIVE=0\r\n\r\n";
 
-        var builder = new StringBuilder();
         builder.Append(model);
         builder.Append("[LIGHTING]\r\n");
         builder.Append("SUN_ANGLE=").AppendLine(sunAngle.ToString("0.##", CultureInfo.InvariantCulture));
@@ -114,14 +131,7 @@ public sealed class RaceIniBuilder
         builder.Append("DRIVER_NAME=").AppendLine(human?.DriverName ?? string.Empty);
         builder.Append("NATIONALITY=").AppendLine(human?.Nationality ?? string.Empty);
         builder.Append("NATION_CODE=").AppendLine(Countries.GetNationCode(human?.Nationality));
-        if (human?.DriverStrength is int hs)
-        {
-            builder.Append("AI_LEVEL=").AppendLine(hs.ToString(CultureInfo.InvariantCulture));
-        }
-        if (human?.DriverAgression is int ha)
-        {
-            builder.Append("AI_AGGRESSION=").AppendLine(ha.ToString(CultureInfo.InvariantCulture));
-        }
+        AppendAi(human);
         builder.Append("\r\n");
 
         for (var i = 0; i < opponents.Count; i++)
@@ -135,14 +145,7 @@ public sealed class RaceIniBuilder
             builder.Append("DRIVER_NAME=").AppendLine(driver.DriverName?.Trim());
             builder.Append("NATIONALITY=").AppendLine(driver.Nationality?.Trim() ?? string.Empty);
             builder.Append("NATION_CODE=").AppendLine(Countries.GetNationCode(driver.Nationality));
-            if (driver.DriverStrength is int ds)
-            {
-                builder.Append("AI_LEVEL=").AppendLine(ds.ToString(CultureInfo.InvariantCulture));
-            }
-            if (driver.DriverAgression is int da)
-            {
-                builder.Append("AI_AGGRESSION=").AppendLine(da.ToString(CultureInfo.InvariantCulture));
-            }
+            AppendAi(driver);
             builder.Append("\r\n");
         }
 

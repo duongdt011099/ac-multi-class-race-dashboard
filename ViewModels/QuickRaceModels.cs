@@ -45,11 +45,31 @@ public class QuickRaceSettingsModel
 
     public int QualifyingMinutes { get; set; } = 20;
 
-    /// <summary>AI_LEVEL (70-100) for every opponent that has no level of its own.</summary>
+    /// <summary>AI_LEVEL for every opponent that has no level of its own (low end of the range).</summary>
     public int AiDifficulty { get; set; } = 100;
 
-    /// <summary>AI_AGGRESSION for every opponent that has no aggression of its own.</summary>
+    /// <summary>High end of the AI_LEVEL range; null when every opponent gets <see cref="AiDifficulty"/>.</summary>
+    public int? AiDifficultyMax { get; set; }
+
+    /// <summary>AI_AGGRESSION for every opponent that has no aggression of its own (low end of the range).</summary>
     public int AiAggression { get; set; } = 50;
+
+    /// <summary>High end of the AI_AGGRESSION range; null when every opponent gets <see cref="AiAggression"/>.</summary>
+    public int? AiAggressionMax { get; set; }
+
+    [JsonIgnore]
+    public AiRange DifficultyRange
+    {
+        get => new(AiDifficulty, AiDifficultyMax ?? AiDifficulty);
+        set => (AiDifficulty, AiDifficultyMax) = (value.Min, value.StoredMax);
+    }
+
+    [JsonIgnore]
+    public AiRange AggressionRange
+    {
+        get => new(AiAggression, AiAggressionMax ?? AiAggression);
+        set => (AiAggression, AiAggressionMax) = (value.Min, value.StoredMax);
+    }
 }
 
 /// <summary>One car on the grid. The human entry carries no car of its own: it follows the race settings.</summary>
@@ -71,7 +91,19 @@ public class QuickRaceEntryModel
 
     public int? AiStrength { get; set; }
 
+    /// <summary>High end of the strength range; null when the strength is a single value.</summary>
+    public int? AiStrengthMax { get; set; }
+
     public int? AiAggression { get; set; }
+
+    /// <summary>High end of the aggression range; null when the aggression is a single value.</summary>
+    public int? AiAggressionMax { get; set; }
+
+    [JsonIgnore]
+    public AiRange? StrengthRange => AiRange.From(AiStrength, AiStrengthMax);
+
+    [JsonIgnore]
+    public AiRange? AggressionRange => AiRange.From(AiAggression, AiAggressionMax);
 
     public bool IsHuman { get; set; }
 

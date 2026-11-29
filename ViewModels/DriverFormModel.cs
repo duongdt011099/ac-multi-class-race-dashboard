@@ -1,3 +1,5 @@
+using MulticlassRace.Models;
+
 namespace MulticlassRace.ViewModels;
 
 public class DriverFormModel
@@ -18,7 +20,25 @@ public class DriverFormModel
 
     public int? DriverAgression { get; set; }
 
+    public int? DriverAgressionMax { get; set; }
+
     public int? DriverStrength { get; set; }
+
+    public int? DriverStrengthMax { get; set; }
+
+    /// <summary>AI strength as a range; null when not set. Setting it fills both columns.</summary>
+    public AiRange? StrengthRange
+    {
+        get => AiRange.From(DriverStrength, DriverStrengthMax);
+        set => (DriverStrength, DriverStrengthMax) = (value?.Min, value?.StoredMax);
+    }
+
+    /// <summary>AI aggression as a range; null when not set. Setting it fills both columns.</summary>
+    public AiRange? AggressionRange
+    {
+        get => AiRange.From(DriverAgression, DriverAgressionMax);
+        set => (DriverAgression, DriverAgressionMax) = (value?.Min, value?.StoredMax);
+    }
 
     public Guid? TeamId { get; set; }
 

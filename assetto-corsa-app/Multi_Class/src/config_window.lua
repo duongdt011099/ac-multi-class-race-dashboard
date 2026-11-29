@@ -8,6 +8,7 @@ local Writer = require("src/export/writer")
 local Exporter = require("src/export/exporter")
 local Audio = require("src/audio")
 local RCtl = require("src/rolling/control")
+local AITuning = require("src/ai/tuning")
 
 local Config = {}
 
@@ -365,6 +366,22 @@ local function drawYellowFlagSection(w)
   ui.dummy(vec2(0, 8))
 end
 
+local function drawAISection(w)
+  if checkRow("Enhanced AI drivers", S.enhancedAIEnabled) then
+    S.enhancedAIEnabled = not S.enhancedAIEnabled
+    S.storedSettings.enhancedAIEnabled = S.enhancedAIEnabled
+    pcall(AITuning.OnEnhancedToggled)
+    U.Log("HAI: enhanced AI " .. (S.enhancedAIEnabled and "on" or "off"))
+  end
+  if ui.itemHovered() then
+    ui.setTooltip("Makes the AI drive more like people: a personality per driver, lapses and mistakes, fatigue, "
+        .. "same-class overtakes, defending, slipstream, dirty air, final-lap battles, lifting before contact, "
+        .. "going round stopped cars, yielding in practice / qualifying, and their own pit strategy. "
+        .. "Off: the game's AI with this app's class passing only.")
+  end
+  ui.dummy(vec2(0, 8))
+end
+
 -- The classes come from the dashboard's session file, so this is a read-only summary.
 local function drawClassRow(ci)
   local clsName = S.releaseClasses[ci]
@@ -466,6 +483,7 @@ function Config.Draw()
     sections[#sections + 1] = { key = "music", title = "Music", fn = drawMusicSection }
     sections[#sections + 1] = { key = "autopilot", title = "Autopilot", fn = drawAutopilotSection }
     sections[#sections + 1] = { key = "flags", title = "Flags", fn = drawYellowFlagSection }
+    sections[#sections + 1] = { key = "ai", title = "AI drivers", fn = drawAISection }
     if not valid then
       sections[#sections + 1] = { key = "notice", title = "Notice",
         fn = function(width) drawUnsupportedMessage(width, err) end }

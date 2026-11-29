@@ -700,3 +700,17 @@
     height: var(--qr-row-h);
     flex-shrink: 0;
 }
+
+/* Named AI levels under the quick race AI range sliders: one click sets a fixed value. */
+.wec-ai-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+}
+
+.wec-ai-presets .wec-timed-chip {
+    flex: 0 0 auto;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.75rem;
+}

@@ -1,3 +1,4 @@
+using MulticlassRace.Models;
 using MulticlassRace.ViewModels;
 using MulticlassRace.Services.Drivers;
 
@@ -49,16 +50,16 @@ public sealed class FakeDriverService : IDriverService
         return Store(model);
     }
 
-    public List<(IReadOnlyCollection<Guid> Ids, int? Aggression, int? Strength)> BatchUpdates { get; } = new();
+    public List<(IReadOnlyCollection<Guid> Ids, AiRange? Aggression, AiRange? Strength)> BatchUpdates { get; } = new();
 
-    public Task BatchUpdateAiAsync(IReadOnlyCollection<Guid> driverIds, int? aggression, int? strength)
+    public Task BatchUpdateAiAsync(IReadOnlyCollection<Guid> driverIds, AiRange? aggression, AiRange? strength)
     {
         BatchUpdates.Add((driverIds, aggression, strength));
 
         foreach (var driver in Drivers.Where(d => driverIds.Contains(d.DriverId)))
         {
-            driver.DriverAgression = aggression ?? driver.DriverAgression;
-            driver.DriverStrength = strength ?? driver.DriverStrength;
+            driver.AggressionRange = aggression ?? driver.AggressionRange;
+            driver.StrengthRange = strength ?? driver.StrengthRange;
         }
 
         return Task.CompletedTask;

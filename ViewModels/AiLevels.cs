@@ -44,6 +44,9 @@ public static class AiLevels
         return match.Name is null ? value.Value.ToString() : $"{match.Name} ({match.Value})";
     }
 
+    /// <summary>Left end of the strength slider: AI below this level is of no use in a race.</summary>
+    public const int StrengthSliderMin = 50;
+
     public const int Min = 0;
 
     public const int Max = 100;

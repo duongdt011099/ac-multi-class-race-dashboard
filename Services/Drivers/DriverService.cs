@@ -64,8 +64,10 @@ public class DriverService : IDriverService
             Skin = model.Skin.Trim(),
             Nationality = string.IsNullOrWhiteSpace(model.Nationality) ? null : model.Nationality.Trim(),
             Age = model.Age,
-            DriverAgression = AiLevels.Clamp(model.DriverAgression),
-            DriverStrength = AiLevels.Clamp(model.DriverStrength),
+            DriverAgression = model.AggressionRange?.Min,
+            DriverAgressionMax = model.AggressionRange?.StoredMax,
+            DriverStrength = model.StrengthRange?.Min,
+            DriverStrengthMax = model.StrengthRange?.StoredMax,
             Team = model.TeamId is { } teamId ? await _teamRepository.GetByIdAsync(teamId) : null,
             IsActive = model.IsActive,
             IsHuman = model.IsHuman
@@ -94,8 +96,8 @@ public class DriverService : IDriverService
         driver.Skin = model.Skin.Trim();
         driver.Nationality = string.IsNullOrWhiteSpace(model.Nationality) ? null : model.Nationality.Trim();
         driver.Age = model.Age;
-        driver.DriverAgression = AiLevels.Clamp(model.DriverAgression);
-        driver.DriverStrength = AiLevels.Clamp(model.DriverStrength);
+        (driver.DriverAgression, driver.DriverAgressionMax) = (model.AggressionRange?.Min, model.AggressionRange?.StoredMax);
+        (driver.DriverStrength, driver.DriverStrengthMax) = (model.StrengthRange?.Min, model.StrengthRange?.StoredMax);
         driver.Team = model.TeamId is { } teamId ? await _teamRepository.GetByIdAsync(teamId) : null;
         driver.IsActive = model.IsActive;
         driver.IsHuman = model.IsHuman;
@@ -103,14 +105,14 @@ public class DriverService : IDriverService
         await _driverRepository.UpdateAsync(driver);
     }
 
-    public async Task BatchUpdateAiAsync(IReadOnlyCollection<Guid> driverIds, int? aggression, int? strength)
+    public async Task BatchUpdateAiAsync(IReadOnlyCollection<Guid> driverIds, AiRange? aggression, AiRange? strength)
     {
         if (driverIds.Count == 0 || (aggression is null && strength is null))
         {
             return;
         }
 
-        await _driverRepository.UpdateAiAsync(driverIds, AiLevels.Clamp(aggression), AiLevels.Clamp(strength));
+        await _driverRepository.UpdateAiAsync(driverIds, aggression, strength);
     }
 
     public async Task DeleteDriverAsync(Guid driverId)
@@ -147,6 +149,9 @@ public class DriverService : IDriverService
             var skin = preset.SkinIds[i]?.Trim() ?? string.Empty;
             var name = i < preset.Names.Count ? preset.Names[i]?.Trim() : null;
 
+            var aggression = ParseAiValue(preset.AiAggressions, i);
+            var strength = ParseAiValue(preset.AiLevels, i);
+
             drivers.Add(new Driver
             {
                 DriverId = Guid.NewGuid(),
@@ -154,8 +159,10 @@ public class DriverService : IDriverService
                 CarDisplayName = car,
                 Car = car,
                 Skin = skin,
-                DriverAgression = ParseAiValue(preset.AiAggressions, i),
-                DriverStrength = ParseAiValue(preset.AiLevels, i),
+                DriverAgression = aggression?.Min,
+                DriverAgressionMax = aggression?.StoredMax,
+                DriverStrength = strength?.Min,
+                DriverStrengthMax = strength?.StoredMax,
                 IsActive = true
             });
         }
@@ -193,15 +200,9 @@ public class DriverService : IDriverService
         return (await _pathResolver.GetAsync()).Path;
     }
 
-    private static int? ParseAiValue(List<string> values, int index)
-    {
-        if (index >= values.Count || !int.TryParse(values[index]?.Trim(), out var value))
-        {
-            return null;
-        }
-
-        return value < 0 ? null : value;
-    }
+    // A preset value is a single number, or a "min-max" range.
+    private static AiRange? ParseAiValue(List<string> values, int index)
+        => index < values.Count ? AiRange.Parse(values[index]) : null;
 
     private sealed class AcGridPreset
     {

@@ -1,3 +1,4 @@
+using MulticlassRace.Models;
 using Microsoft.AspNetCore.Components;
 using MulticlassRace.Common;
 using MulticlassRace.ViewModels;
@@ -234,7 +235,7 @@ public partial class Drivers : IDisposable
         }
     }
 
-    private async Task SaveBatchAsync((int? Aggression, int? Strength) values)
+    private async Task SaveBatchAsync((AiRange? Aggression, AiRange? Strength) values)
     {
         if (values.Aggression is null && values.Strength is null)
         {
@@ -311,7 +312,9 @@ public partial class Drivers : IDisposable
             Nationality = driver.Nationality,
             Age = driver.Age,
             DriverAgression = driver.DriverAgression,
+            DriverAgressionMax = driver.DriverAgressionMax,
             DriverStrength = driver.DriverStrength,
+            DriverStrengthMax = driver.DriverStrengthMax,
             TeamId = driver.TeamId,
             TeamName = driver.TeamName,
             IsActive = driver.IsActive,

@@ -67,17 +67,17 @@
             <FormField For="driver-age" Label="Age" CssClass="wec-form-field--number wec-form-field--number--wide">
                 <input id="driver-age" type="number" min="0" @bind="Driver.Age" />
             </FormField>
-
-            <FormField For="driver-strength" Label="AI Strength" CssClass="wec-form-field--number wec-form-field--number--wide">
-                <input id="driver-strength" type="number" min="@AiLevels.Min" max="@AiLevels.Max" step="1" placeholder="Not set"
-                       @bind:get="Driver.DriverStrength" @bind:set="v => Driver.DriverStrength = AiLevels.Clamp(v)" />
-            </FormField>
         </div>
 
         <div class="wec-form-row">
-            <FormField For="driver-agression" Label="AI Aggression" CssClass="wec-form-field--number wec-form-field--number--wide">
-                <input id="driver-agression" type="number" min="@AiLevels.Min" max="@AiLevels.Max" step="1" placeholder="Not set"
-                       @bind:get="Driver.DriverAgression" @bind:set="v => Driver.DriverAgression = AiLevels.Clamp(v)" />
+            <FormField For="driver-strength" Label="AI Strength" Hint="Drag the handles apart for a range: each session gives the driver a random value inside it.">
+                <AiRangeSlider Id="driver-strength" AriaLabel="AI strength" @bind-Value="Driver.StrengthRange" AllowEmpty="true"
+                               Lower="@AiLevels.StrengthSliderMin" EmptyPosition="100" />
+            </FormField>
+
+            <FormField For="driver-agression" Label="AI Aggression">
+                <AiRangeSlider Id="driver-agression" AriaLabel="AI aggression" @bind-Value="Driver.AggressionRange" AllowEmpty="true"
+                               EmptyPosition="50" />
             </FormField>
         </div>
 

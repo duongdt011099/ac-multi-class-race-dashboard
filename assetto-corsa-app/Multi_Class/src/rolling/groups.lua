@@ -118,16 +118,6 @@ function M.GetRollingLaneOffset(gridPosition)
   return isOdd and -C.ROLLING_START_LANE_METERS or C.ROLLING_START_LANE_METERS
 end
 
--- Gentle side-to-side wave once the race is under way, so the two columns are not perfectly rigid.
-function M.GetOrganicLaneOffset(carIndex)
-  if not S.rollingStartRaceHasStarted then return 0.0 end
-
-  local time = S.rollingStartSessionTime
-  local wave1 = math.sin(time * 0.25 + carIndex * 1.7) * 0.40
-  local wave2 = math.cos(time * 0.40 - carIndex * 2.3) * 0.10
-  return wave1 + wave2
-end
-
 -- Time-based release: a car goes when the shared release timer reaches its class start plus its
 -- own slot within the class. The first car of the first class has threshold 0, so the overall
 -- leader always gets the field moving (which then starts the timer via the "field is moving"

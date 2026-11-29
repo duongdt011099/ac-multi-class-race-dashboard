@@ -96,7 +96,7 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
         return toAdd.Count;
     }
 
-    public async Task UpdateAiAsync(IReadOnlyCollection<Guid> driverIds, int? aggression, int? strength)
+    public async Task UpdateAiAsync(IReadOnlyCollection<Guid> driverIds, AiRange? aggression, AiRange? strength)
     {
         var drivers = await _context.Driver
             .Where(d => driverIds.Contains(d.DriverId))
@@ -104,14 +104,14 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
 
         foreach (var driver in drivers)
         {
-            if (aggression is not null)
+            if (aggression is { } a)
             {
-                driver.DriverAgression = aggression;
+                (driver.DriverAgression, driver.DriverAgressionMax) = (a.Min, a.StoredMax);
             }
 
-            if (strength is not null)
+            if (strength is { } s)
             {
-                driver.DriverStrength = strength;
+                (driver.DriverStrength, driver.DriverStrengthMax) = (s.Min, s.StoredMax);
             }
         }
 

@@ -492,7 +492,8 @@ end
 
 local function DoubleFileTargets(carIndex, state, group, car, trackLength)
   local cautionLevel = 0.7
-  local targetOffset = Centre.LaneOffset(state, car, trackLength) + RGroups.GetOrganicLaneOffset(carIndex)
+  -- Double file holds its lane: no side-to-side movement (the tyre-warming weave is single file only).
+  local targetOffset = Centre.LaneOffset(state, car, trackLength)
   local targetSpeed, throttleLimit = Spacing.ApplyRollingPhaseTwoSpacing(state, group, trackLength)
   targetSpeed, throttleLimit = ApplyLaneGuard(state, car, trackLength, targetSpeed, throttleLimit)
   -- Only the front row waits for the stragglers. Every other car follows the car ahead through the
@@ -595,7 +596,9 @@ local function CommandFormationAI(carIndex, state, group, car, trackLength, maxL
   -- Final safety net, applied to every car: never run into whatever is physically ahead.
   targetSpeed, throttleLimit = Spacing.ProximityGuard(carIndex, car, S.carsTotal or S.driverCount, targetSpeed, throttleLimit)
 
-  if carIndex == 0 and RCtl.DevAutopilotActive() then
+  -- Any autopilot, not only developer mode: without it the human car closes on the car ahead in its
+  -- column, CSP's AI steers out to pass and the lane offset pulls it back (shaking left/right).
+  if carIndex == 0 and S.playerAutopilotOn == true then
     targetSpeed, throttleLimit = ApplyNoOvertakeGuard(state, group, car, trackLength, targetSpeed, throttleLimit)
   end
 
@@ -837,7 +840,10 @@ local function MaintainCar(carIndex, state, trackLength, moves)
   end
 end
 
--- Per-class green transition: ramp caution from 0 to 1 over the reference window.
+-- Per-class green transition: ramp caution from 0 to 1 over the reference window. Keeps running
+-- after the rolling start completes (update.lua), so the class that went green last - and with it
+-- the whole field once every class is green - still gets its full low-caution launch; the AI
+-- tuning layer leaves a car alone until its class ramp is done.
 local function RampClassCaution(dt)
   for _, group in ipairs(S.rollingStartGroups or {}) do
     if group.green and (group.windowCloseTimer or 0) <= C.ROLLING_START_GREEN_WINDOW_SECONDS + 0.1 then
@@ -941,6 +947,16 @@ function M.MaintainRollingFormation(dt, trackLength)
   Centre.Calibrate()
   ProbeLaneSide()
   LogFormationDiagnostics()
+end
+
+M.RampClassCaution = RampClassCaution
+
+-- True while car i's class is still inside its post-green caution ramp.
+function M.CautionRamping(carIndex)
+  local state = S.rollingStartCars and S.rollingStartCars[carIndex]
+  local group = state and S.rollingStartGroups and S.rollingStartGroups[state.groupIndex]
+  return group ~= nil and group.green == true
+      and (group.windowCloseTimer or 0) <= C.ROLLING_START_GREEN_WINDOW_SECONDS + 0.1
 end
 
 return M

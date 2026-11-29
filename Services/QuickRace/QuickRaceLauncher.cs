@@ -137,22 +137,33 @@ public class QuickRaceLauncher : IQuickRaceLauncher
             Skin = human.Skin,
             Nationality = humanDriver?.Nationality,
             DriverStrength = humanDriver?.DriverStrength,
+            DriverStrengthMax = humanDriver?.DriverStrengthMax,
             DriverAgression = humanDriver?.DriverAgression,
+            DriverAgressionMax = humanDriver?.DriverAgressionMax,
             IsHuman = true
         };
 
         var entriesByIndex = QuickRaceGrid.Flatten(setup).Where(c => !c.Entry.IsHuman).Select(c => c.Entry).ToList();
 
         var opponents = entriesByIndex
-            .Select(e => new Driver
+            .Select(e =>
             {
-                DriverName = e.DriverName.Trim(),
-                CarDisplayName = e.CarDisplayName,
-                Car = e.Car.Trim(),
-                Skin = e.Skin,
-                Nationality = e.Nationality,
-                DriverStrength = e.AiStrength ?? settings.AiDifficulty,
-                DriverAgression = e.AiAggression ?? settings.AiAggression
+                // An opponent without a level or aggression of its own takes the quick race range.
+                var strength = e.StrengthRange ?? settings.DifficultyRange;
+                var aggression = e.AggressionRange ?? settings.AggressionRange;
+
+                return new Driver
+                {
+                    DriverName = e.DriverName.Trim(),
+                    CarDisplayName = e.CarDisplayName,
+                    Car = e.Car.Trim(),
+                    Skin = e.Skin,
+                    Nationality = e.Nationality,
+                    DriverStrength = strength.Min,
+                    DriverStrengthMax = strength.StoredMax,
+                    DriverAgression = aggression.Min,
+                    DriverAgressionMax = aggression.StoredMax
+                };
             })
             .ToList();
 

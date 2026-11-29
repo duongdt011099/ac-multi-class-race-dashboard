@@ -169,13 +169,26 @@
         </div>
 
         <div class="wec-form-row">
-            <FormField For="qr-ai-level" Label="AI Difficulty" Hint="Applies to opponents without a level of their own.">
-                <ImageSelect ShowImages="false" Id="qr-ai-level" Value="@Settings.AiDifficulty.ToString()" ValueChanged="HandleAiDifficultyChanged"
-                             Options="AiLevels.DifficultyOptions" OrphanLabel="@Settings.AiDifficulty.ToString()" />
+            <FormField For="qr-ai-level" Label="AI Difficulty" Hint="Applies to opponents without a level of their own. A range gives each of them a random level inside it.">
+                <AiRangeSlider Id="qr-ai-level" AriaLabel="AI difficulty" Value="Settings.DifficultyRange" ValueChanged="HandleAiDifficultyChanged"
+                               Lower="@AiLevels.StrengthSliderMin" />
+                <div class="wec-ai-presets">
+                    @foreach (var level in AiLevels.Difficulty)
+                    {
+                        <button type="button" class="wec-timed-chip @(Settings.DifficultyRange == AiRange.Fixed(level.Value) ? "wec-timed-chip--active" : "")"
+                                title="@($"{level.Name} ({level.Value})")" @onclick="() => HandleAiDifficultyChanged(AiRange.Fixed(level.Value))">@level.Name</button>
+                    }
+                </div>
             </FormField>
             <FormField For="qr-ai-aggression" Label="AI Aggression" Hint="Applies to opponents without an aggression of their own.">
-                <ImageSelect ShowImages="false" Id="qr-ai-aggression" Value="@Settings.AiAggression.ToString()" ValueChanged="HandleAiAggressionChanged"
-                             Options="AiLevels.AggressionOptions" OrphanLabel="@Settings.AiAggression.ToString()" />
+                <AiRangeSlider Id="qr-ai-aggression" AriaLabel="AI aggression" Value="Settings.AggressionRange" ValueChanged="HandleAiAggressionChanged" />
+                <div class="wec-ai-presets">
+                    @foreach (var level in AiLevels.Aggression)
+                    {
+                        <button type="button" class="wec-timed-chip @(Settings.AggressionRange == AiRange.Fixed(level.Value) ? "wec-timed-chip--active" : "")"
+                                title="@($"{level.Name} ({level.Value})")" @onclick="() => HandleAiAggressionChanged(AiRange.Fixed(level.Value))">@level.Name</button>
+                    }
+                </div>
             </FormField>
         </div>
 
@@ -356,15 +369,15 @@
         return OnChanged.InvokeAsync();
     }
 
-    private Task HandleAiDifficultyChanged(string value)
+    private Task HandleAiDifficultyChanged(AiRange? value)
     {
-        Settings.AiDifficulty = AiLevels.Parse(value) ?? 100;
+        Settings.DifficultyRange = value ?? AiRange.Fixed(100);
         return OnChanged.InvokeAsync();
     }
 
-    private Task HandleAiAggressionChanged(string value)
+    private Task HandleAiAggressionChanged(AiRange? value)
     {
-        Settings.AiAggression = AiLevels.Parse(value) ?? 50;
+        Settings.AggressionRange = value ?? AiRange.Fixed(50);
         return OnChanged.InvokeAsync();
     }
 

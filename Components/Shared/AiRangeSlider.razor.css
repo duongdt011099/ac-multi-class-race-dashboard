@@ -1,0 +1,173 @@
+.ai-range {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 100%;
+    user-select: none;
+}
+
+.ai-range__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 1.5rem;
+}
+
+.ai-range__summary {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--wec-text, #f4f4f5);
+}
+
+.ai-range__spread {
+    margin-left: 0.1rem;
+    font-weight: 600;
+    color: var(--wec-red-hot, #e10600);
+}
+
+.ai-range__ends {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #a1a1aa;
+}
+
+.ai-range--empty .ai-range__summary {
+    font-weight: 500;
+    color: #71717a;
+}
+
+.ai-range__clear {
+    border: none;
+    background: transparent;
+    color: #a1a1aa;
+    padding: 0 0.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ai-range__clear:hover {
+    color: var(--wec-red-hot, #e10600);
+}
+
+/* The side padding leaves room for the outer handles, which sit just outside their end of the range. */
+.ai-range__track {
+    position: relative;
+    height: 2rem;
+    margin: 0 14px;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.ai-range__rail,
+.ai-range__fill {
+    position: absolute;
+    top: 50%;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 2px;
+    pointer-events: none;
+}
+
+.ai-range__rail {
+    left: -14px;
+    right: -14px;
+    background: var(--wec-border, #3f3f46);
+}
+
+.ai-range__fill {
+    left: var(--lo);
+    width: calc(var(--hi) - var(--lo));
+    background: rgba(225, 6, 0, 0.55);
+}
+
+.ai-range--empty .ai-range__fill {
+    background: #52525b;
+}
+
+.ai-range__handle {
+    position: absolute;
+    top: 50%;
+    height: 22px;
+    margin-top: -11px;
+    box-sizing: border-box;
+    cursor: grab;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ai-range__track--dragging,
+.ai-range__track--dragging .ai-range__handle {
+    cursor: grabbing;
+}
+
+/* Middle handle: the value itself. */
+.ai-range__handle--mid {
+    left: var(--mid);
+    width: 8px;
+    margin-left: -4px;
+    border-radius: 2px;
+    background: var(--wec-red-hot, #e10600);
+    z-index: 2;
+}
+
+/* Outer handles: brackets around the middle, "[" for minus and "]" for plus. */
+.ai-range__handle--minus,
+.ai-range__handle--plus {
+    width: 9px;
+    border: 2px solid #d4d4d8;
+    background: transparent;
+    z-index: 1;
+}
+
+.ai-range__handle--minus {
+    left: var(--lo);
+    margin-left: -15px;
+    border-right: none;
+    border-radius: 3px 0 0 3px;
+}
+
+.ai-range__handle--plus {
+    left: var(--hi);
+    margin-left: 6px;
+    border-left: none;
+    border-radius: 0 3px 3px 0;
+}
+
+.ai-range__handle:hover,
+.ai-range__handle:focus-visible {
+    border-color: #fff;
+    box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.3);
+}
+
+.ai-range__handle--mid:hover,
+.ai-range__handle--mid:focus-visible {
+    box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.35);
+}
+
+/* A single value: the brackets hug the middle and look quieter, inviting a drag outwards. */
+.ai-range__track--fixed .ai-range__handle--minus,
+.ai-range__track--fixed .ai-range__handle--plus {
+    border-color: #71717a;
+}
+
+.ai-range--empty .ai-range__handle--mid {
+    background: #71717a;
+}
+
+.ai-range--empty .ai-range__handle--minus,
+.ai-range--empty .ai-range__handle--plus {
+    border-color: #52525b;
+}
+
+.ai-range--disabled {
+    opacity: 0.55;
+}
+
+.ai-range--disabled .ai-range__track,
+.ai-range--disabled .ai-range__handle {
+    cursor: not-allowed;
+}

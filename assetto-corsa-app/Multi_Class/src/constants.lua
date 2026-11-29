@@ -413,6 +413,9 @@ C.PANEL_OVERLAY_BRIGHTNESS    = 1.0    -- redrawn boards: 1 = the exact colour (
 C.PANEL_YELLOW_RGB            = { 230, 185, 20 }
 C.PANEL_GREEN_RGB             = { 30, 230, 10 }
 C.PANEL_BRIGHTNESS            = 1.1
+-- Rolling start: the track's flag panels (which AC lights green when the session starts) are held
+-- dark through the formation, then shown green for this long when the first class gets the green.
+C.START_GREEN_PANEL_SECONDS   = 5.0
 
 -- Multi-class pass (ai/modifiers.lua): a faster-class AI car within RANGE_M of a slower-class car
 -- (inside LATERAL_M sideways) with a clear side lowers its caution to CAUTION and raises aggression
@@ -475,6 +478,140 @@ C.AI_STUCK_FREEZE_SECONDS    = 10.0
 -- Diagnostics: a car under SLOWLOG_KMH for SLOWLOG_SECONDS is logged once ("AI: ... slow at").
 C.AI_SLOWLOG_KMH             = 60
 C.AI_SLOWLOG_SECONDS         = 5.0
+
+-- Enhanced AI (ai/persona.lua, ai/human.lua, ai/racecraft.lua, ai/strategy.lua): human-like
+-- behaviour on top of the AI layer above. One switch in the app window (on by default) turns all of
+-- it off; the class passing / modifiers above stay as they were. Levels are fractions of the car's
+-- own AI level (the dashboard's driver skill): -0.01 = 1 % slower.
+-- Personality, rolled at random for every session: SKILL_SPREAD = the slowest driver gives up this
+-- much level (nobody is made faster than the dashboard set); AGGR/CAUTION_SPREAD = +/- offsets;
+-- DRIFT = slow pace wander amplitude over DRIFT_PERIOD_MIN..MAX seconds.
+C.HAI_SKILL_SPREAD           = 0.015
+C.HAI_AGGR_SPREAD            = 0.08
+C.HAI_CAUTION_SPREAD         = 0.10
+C.HAI_DRIFT                  = 0.004
+C.HAI_DRIFT_PERIOD_MIN       = 60
+C.HAI_DRIFT_PERIOD_MAX       = 180
+-- Lapses in focus: every INTERVAL_MIN..MAX seconds (longer for focused drivers) a driver loses
+-- DROP_MIN..MAX of level for DUR_MIN..MAX seconds; never side by side, defending or yielding.
+C.HAI_LAPSE_INTERVAL_MIN     = 240
+C.HAI_LAPSE_INTERVAL_MAX     = 720
+C.HAI_LAPSE_DUR_MIN          = 1.0
+C.HAI_LAPSE_DUR_MAX          = 3.0
+C.HAI_LAPSE_DROP_MIN         = 0.02
+C.HAI_LAPSE_DROP_MAX         = 0.045
+-- Driving mistakes (CSP setAIBrakeMistake / setAITractionMistake): RATE_PER_HOUR per average driver,
+-- scaled by the driver's error factor, fatigue and lapses. A drawn mistake is armed for ARM_SECONDS
+-- and fires at the next hard braking (BRAKE_PEDAL above BRAKE_KMH) or full-throttle corner exit
+-- (GAS_PEDAL under TRACTION_KMH). At most one mistake on track every GAP_SECONDS, none in the first
+-- START_SECONDS of a race, none within PLAYER_GAP_M of the player, none side by side.
+C.HAI_MISTAKE_RATE_PER_HOUR  = 1.0
+C.HAI_MISTAKE_ARM_SECONDS    = 15
+C.HAI_MISTAKE_GAP_SECONDS    = 45
+C.HAI_MISTAKE_COOLDOWN       = 180
+C.HAI_MISTAKE_START_SECONDS  = 60
+C.HAI_MISTAKE_PLAYER_GAP_M   = 40
+C.HAI_MISTAKE_BRAKE_PEDAL    = 0.6
+C.HAI_MISTAKE_BRAKE_KMH      = 120
+C.HAI_MISTAKE_GAS_PEDAL      = 0.8
+C.HAI_MISTAKE_TRACTION_KMH   = 180
+C.HAI_MISTAKE_BRAKE_TIME     = { 0.4, 0.9 }
+C.HAI_MISTAKE_TRACTION_TIME  = { 0.3, 0.7 }
+C.HAI_MISTAKE_TRACTION_SEV   = 1.4
+-- Fatigue: over FATIGUE_SECONDS of one stint (reset at every pit stop) a driver loses up to
+-- FATIGUE_LEVEL and makes up to FATIGUE_MISTAKES times more mistakes (times its stamina).
+C.HAI_FATIGUE_SECONDS        = 3600
+C.HAI_FATIGUE_LEVEL          = 0.008
+C.HAI_FATIGUE_MISTAKES       = 1.0
+-- Out-lap: after a pit stop the car runs OUTLAP_LEVEL slower until its tyres reach their working
+-- temperature (within OUTLAP_TEMP_MARGIN degrees) or OUTLAP_MAX_SECONDS have passed.
+C.HAI_OUTLAP_LEVEL           = 0.06
+C.HAI_OUTLAP_MAX_SECONDS     = 90
+C.HAI_OUTLAP_TEMP_MARGIN     = 5
+-- Racecraft. Same-class overtakes: held up behind a car on its line within PASS_HELD_M for
+-- PASS_HELD_SECONDS (or closing by PASS_CLOSING_KMH within PASS_RANGE_M), a driver pulls out to the
+-- open side; a failed try waits PASS_RETRY_SECONDS.
+C.HAI_PASS_HELD_M            = 25
+C.HAI_PASS_HELD_SECONDS      = 4.0
+C.HAI_PASS_CLOSING_KMH       = 12
+C.HAI_PASS_RANGE_M           = 40
+C.HAI_PASS_RETRY_SECONDS     = 6.0
+-- Start: for START_CALM_SECONDS after the green (the whole field bunched up and accelerating) there
+-- are no same-class passes and no defending, and only a nearly stopped car counts as an obstacle.
+C.HAI_START_CALM_SECONDS     = 30
+-- Defending: an attacker within DEFEND_GAP_M behind, closing by DEFEND_CLOSING_KMH and pulling out of line (DEFEND_PULL_LAT of the
+-- track width) is covered once per attacker per lap, with the driver's defend probability: the car
+-- moves DEFEND_OFFSET_M towards the attacker's side at DEFEND_RATE_MPS, holds at most
+-- DEFEND_MAX_SECONDS, never under braking or with a turn closer than DEFEND_TURN_M.
+C.HAI_DEFEND_GAP_M           = 14
+C.HAI_DEFEND_CLOSING_KMH     = 3
+C.HAI_DEFEND_PULL_LAT        = 0.12
+C.HAI_DEFEND_OFFSET_M        = 1.6
+C.HAI_DEFEND_RATE_MPS        = 1.0
+C.HAI_DEFEND_MAX_SECONDS     = 4.0
+C.HAI_DEFEND_TURN_M          = 60
+-- Slipstream: within TOW_MIN_M..TOW_MAX_M behind a car on its line, over TOW_KMH on a straight
+-- (no turn within TOW_STRAIGHT_M), after TOW_SECONDS the follower drops TOW_CAUTION of caution.
+C.HAI_TOW_MIN_M              = 6
+C.HAI_TOW_MAX_M              = 40
+C.HAI_TOW_KMH                = 150
+C.HAI_TOW_STRAIGHT_M         = 150
+C.HAI_TOW_SECONDS            = 1.0
+C.HAI_TOW_CAUTION            = 0.12
+-- Dirty air: within DIRTY_GAP_M behind a car through a turn (closer than DIRTY_TURN_M, sharper than
+-- DIRTY_TURN_DEG) the follower loses DIRTY_LEVEL and gains DIRTY_CAUTION.
+C.HAI_DIRTY_GAP_M            = 20
+C.HAI_DIRTY_TURN_M           = 60
+C.HAI_DIRTY_TURN_DEG         = 20
+C.HAI_DIRTY_LEVEL            = 0.01
+C.HAI_DIRTY_CAUTION          = 0.08
+-- Final laps: in the last FINAL_LAPS laps (at most FINAL_SHARE of the race) a driver with a rival of
+-- its class within FINAL_RANGE_M gains FINAL_AGGRESSION and defends FINAL_DEFEND_MULT more often.
+C.HAI_FINAL_LAPS             = 3
+C.HAI_FINAL_SHARE            = 0.2
+C.HAI_FINAL_RANGE_M          = 80
+C.HAI_FINAL_AGGRESSION       = 0.15
+C.HAI_FINAL_DEFEND_MULT      = 1.4
+-- Front radar: time to contact with the car ahead on the line under RADAR_WARN_TTC adds caution (up
+-- to RADAR_CAUTION); under RADAR_LIFT_TTC, closing by at least RADAR_LIFT_CLOSING_KMH, the throttle
+-- is limited to RADAR_LIFT_THROTTLE.
+C.HAI_RADAR_WARN_TTC         = 2.5
+C.HAI_RADAR_LIFT_TTC         = 1.2
+C.HAI_RADAR_CAUTION          = 0.3
+C.HAI_RADAR_LIFT_THROTTLE    = 0.35
+C.HAI_RADAR_RANGE_M          = 80
+C.HAI_RADAR_LIFT_CLOSING_KMH = 15
+-- Obstacle avoidance: a car under OBSTACLE_KMH (START_OBSTACLE_KMH during the start calm) and at
+-- least OBSTACLE_CLOSING_KMH slower, within OBSTACLE_M ahead near the car's line, is gone round on the free side, AVOID_OFFSET_M at AVOID_RATE_MPS, with AVOID_CAUTION.
+C.HAI_OBSTACLE_KMH           = 25
+C.HAI_START_OBSTACLE_KMH     = 10
+C.HAI_OBSTACLE_CLOSING_KMH   = 40
+C.HAI_OBSTACLE_M             = 150
+C.HAI_OBSTACLE_LAT           = 0.35
+C.HAI_AVOID_OFFSET_M         = 3.0
+C.HAI_AVOID_RATE_MPS         = 2.5
+C.HAI_AVOID_CAUTION          = 0.6
+-- Practice / qualifying yield: a car with a faster car closing by YIELD_CLOSING_KMH within
+-- YIELD_GAP_M behind moves YIELD_OFFSET_M aside and lifts YIELD_LEVEL until it has gone by.
+C.HAI_YIELD_GAP_M            = 60
+C.HAI_YIELD_CLOSING_KMH      = 8
+C.HAI_YIELD_OFFSET_M         = 2.5
+C.HAI_YIELD_RATE_MPS         = 1.2
+C.HAI_YIELD_LEVEL            = 0.03
+C.HAI_YIELD_MAX_SECONDS      = 10
+-- Pit strategy (race only): each AI stops when its fuel (with FUEL_RESERVE_LAPS spare) or its tyres
+-- (front wear reaching its strategist's TYRE_STOP_WEAR) will not last the next lap, unless the race
+-- ends first. Strategists: "early" stops EARLY_LAPS sooner and undercuts a class rival within
+-- UNDERCUT_GAP_S ahead, "late" stretches LATE_LAPS longer on fuel-safe tyres. No stop in the last
+-- NO_STOP_LAPS laps, on the first lap, or under a yellow / safety car.
+C.HAI_FUEL_RESERVE_LAPS      = 0.6
+C.HAI_FUEL_MARGIN            = 1.05
+C.HAI_TYRE_STOP_WEAR         = { early = 0.26, normal = 0.30, late = 0.35 }
+C.HAI_EARLY_LAPS             = 1
+C.HAI_LATE_LAPS              = 1
+C.HAI_UNDERCUT_GAP_S         = 2.5
+C.HAI_UNDERCUT_LAPS          = 3
+C.HAI_NO_STOP_LAPS           = 2
 
 -- Safety car (safetycar/safetycar.lua): placed AHEAD_M in front of the first row of the first class,
 -- leads the formation lap at the race cars' formation speed, slowing when the leader is more than

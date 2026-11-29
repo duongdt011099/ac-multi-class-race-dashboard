@@ -33,6 +33,8 @@ local lastLapCount = {}   -- car index -> lap count at the last scan
 local lapChangedAt = {}   -- car index -> clock of its last lap count change
 local pairSince = {}      -- "lapper>lapped" -> clock the pair was first seen (unbroken)
 local preStart = {}       -- car index -> true while it is on the grid behind the line (lap 0)
+local startHeld = false   -- the panels are being held dark through a rolling start's formation
+local startGreenLeft = 0  -- seconds the panels still show green after the rolling start's first green
 
 local function colour(c, scale)
   local k = (scale or 1.0) / 255
@@ -352,6 +354,57 @@ function M.Reset()
   lastLapCount, lapChangedAt, pairSince, preStart = {}, {}, {}, {}
   lastScanAt = -1000.0
   clock = 0.0
+  startHeld, startGreenLeft = false, 0
+end
+
+-- True once any car of the rolling start has been given the green.
+local function anyRollingGreen()
+  for _, state in pairs(S.rollingStartCars or {}) do
+    if type(state) == "table" and state.green then return true end
+  end
+  return false
+end
+
+-- Rolling start: AC lights the flag panels green the moment the session starts, which is the start
+-- of the formation, not of the race. The panels are held dark (the same per-panel takeover the blue
+-- flag uses) until the first class gets the green, then show green for C.START_GREEN_PANEL_SECONDS.
+-- Returns "dark", "green" or nil (nothing to do: the normal panel logic runs).
+local function startPanelMode(sim, dt)
+  if not Sess.IsRaceMode(sim) then
+    startHeld, startGreenLeft = false, 0
+    return nil
+  end
+  local live = S.rollingStartState == "staged" or S.rollingStartState == "rolling"
+  local green = anyRollingGreen() or S.rollingStartState == "complete"
+  if live and not green then
+    startHeld, startGreenLeft = true, 0
+    return "dark"
+  end
+  if startHeld then
+    startHeld = false
+    -- Green only when the race really started (not when the rolling start was abandoned).
+    if green then
+      startGreenLeft = C.START_GREEN_PANEL_SECONDS
+      U.Log("BLUE: rolling start green; track panels green")
+    else
+      U.Log("BLUE: rolling start ended without a green; track panels released")
+    end
+  end
+  if startGreenLeft > 0 then
+    startGreenLeft = startGreenLeft - (dt or 0.016)
+    if startGreenLeft > 0 then return "green" end
+  end
+  return nil
+end
+
+local function applyStartColours(mode)
+  local want = mode == "green" and colour(C.PANEL_GREEN_RGB, C.PANEL_BRIGHTNESS) or DARK
+  for _, panel in ipairs(Panels.List()) do
+    panel.want, panel.wantKey, panel.force = want, mode, true
+  end
+  active = #Panels.List() > 0
+  pushColours()
+  if active then ensureDrawHandle() end
 end
 
 -- A race session, by name or (a replay opened from Content Manager may have no session name) by
@@ -388,6 +441,15 @@ function M.Update(sim, dt, replay)
           shouldRun(sim, true) and "follow the replay" or "off: not a race, or the blue flag option is off"))
     else
       U.Log("BLUE: replay ended, blue flag lights follow the live race")
+    end
+  end
+  -- Rolling start: panels dark through the formation, green at the real start (live only, and
+  -- whether or not the blue flag option is on).
+  if not replay then
+    local startMode = startPanelMode(sim, dt)
+    if startMode then
+      if Panels.Discover() > 0 then applyStartColours(startMode) end
+      return
     end
   end
   if not shouldRun(sim, replay) then

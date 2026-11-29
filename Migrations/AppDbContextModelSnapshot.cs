@@ -257,11 +257,17 @@ namespace multi_class_race_dashboard.Migrations
                     b.Property<int?>("DriverAgression")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("DriverAgressionMax")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("DriverName")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("DriverStrength")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DriverStrengthMax")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsActive")
