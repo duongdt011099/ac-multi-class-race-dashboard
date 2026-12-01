@@ -27,12 +27,10 @@ public partial class Online : IDisposable
 
     [Inject] private IClassSettingService ClassSettingService { get; set; } = default!;
 
-    [Inject] private MulticlassRace.Services.Drivers.IDriverService DriverService { get; set; } = default!;
 
     [Inject] private IAssettoCorsaContentService ContentService { get; set; } = default!;
 
     // For the host's Class Setup: the championship drivers and cars the Quick Race driver picker offers.
-    private List<DriverModel> teamDrivers = new();
     private IReadOnlyList<CarOptionModel> cars = Array.Empty<CarOptionModel>();
 
     /// <summary>The cars on this PC, by folder name: the car picker marks the host's other cars as downloads.</summary>
@@ -94,7 +92,6 @@ public partial class Online : IDisposable
             hostSettings = await Profile.GetHostSettingsAsync();
             tracks = (await TrackService.GetTrackOptionsAsync()).ToList();
             classSettings = (await ClassSettingService.GetAllAsync()).ToList();
-            teamDrivers = (await DriverService.GetActiveDriversAsync()).Where(d => !d.IsHuman).ToList();
             await LoadCarsAsync();
 
             // Also when the page opens while already hosting: Class Setup edits the host's saved setup.
@@ -319,56 +316,6 @@ public partial class Online : IDisposable
             return ex.Message;
         }
     }
-
-    /// <summary>
-    /// AI drivers picked with the Quick Race picker. Names are made to fit online nicknames (and each other) before they
-    /// go to the lobby, which turns away anything else.
-    /// </summary>
-    private async Task AddAiAsync(LobbyAiAdd add)
-    {
-        var taken = Lobby.Snapshot?.Drivers.Select(d => d.Name).ToList() ?? new List<string>();
-        var drivers = new List<LobbyAiDriver>();
-
-        foreach (var entry in add.Entries)
-        {
-            entry.DriverName = OnlineNickname.MakeUnique(entry.DriverName, taken);
-            taken.Add(entry.DriverName);
-            drivers.Add(entry.ToLobbyAi());
-        }
-
-        try
-        {
-            if (await Lobby.AddAiDriversAsync(add.ClassId, drivers) is { } error)
-            {
-                Toast.Show(error, isError: true);
-            }
-        }
-        catch (Exception ex)
-        {
-            Toast.Show($"Could not add the AI drivers: {ex.Message}", isError: true);
-        }
-    }
-
-    private async Task UpdateAiAsync((string SlotId, QuickRaceEntryModel Entry) edit)
-    {
-        var others = Lobby.Snapshot?.Drivers.Where(d => d.SlotId != edit.SlotId).Select(d => d.Name) ?? Enumerable.Empty<string>();
-        edit.Entry.DriverName = OnlineNickname.MakeUnique(edit.Entry.DriverName, others);
-
-        try
-        {
-            if (await Lobby.UpdateAiDriverAsync(edit.SlotId, edit.Entry.ToLobbyAi()) is { } error)
-            {
-                Toast.Show(error, isError: true);
-            }
-        }
-        catch (Exception ex)
-        {
-            Toast.Show($"Could not change the AI driver: {ex.Message}", isError: true);
-        }
-    }
-
-    private Task RemoveAiAsync(LobbyDriver driver) =>
-        TryAsync(() => Lobby.RemoveAiDriverAsync(driver.SlotId), "Could not remove the AI driver");
 
     private Task MoveDriverAsync(LobbyDriverMove move) =>
         TryAsync(() => Lobby.MoveDriverAsync(move.SlotId, move.ClassId, move.BeforeSlotId), "Could not move the driver");

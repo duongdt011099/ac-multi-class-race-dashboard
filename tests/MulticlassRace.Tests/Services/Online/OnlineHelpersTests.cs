@@ -255,18 +255,4 @@ public class OnlineHelpersTests
                 }
                 : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[100]) });
     }
-
-    [Theory]
-    [InlineData("Seán O'Brien", new string[0], "Sen OBrien")]
-    [InlineData("Max Power", new[] { "max power" }, "Max Power 2")]
-    [InlineData("Max Power", new[] { "Max Power", "Max Power 2" }, "Max Power 3")]
-    [InlineData("!!", new string[0], "AI Driver")]
-    [InlineData("Bartholomew Montgomery-Smithson", new string[0], "Bartholomew Montgomery-S")]
-    public void Nickname_MakeUnique(string name, string[] taken, string expected)
-    {
-        var result = OnlineNickname.MakeUnique(name, taken);
-
-        Assert.Equal(expected, result);
-        Assert.Null(OnlineNickname.Validate(result));
-    }
 }

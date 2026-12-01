@@ -22,31 +22,6 @@ public static partial class OnlineNickname
     /// <summary>Trims the name and folds runs of spaces into one.</summary>
     public static string Normalize(string? name) => RepeatedSpaces().Replace((name ?? string.Empty).Trim(), " ");
 
-    /// <summary>
-    /// Turns any name (a generated one, say) into a usable nickname that is not in <paramref name="taken"/>:
-    /// unsupported characters dropped, cut to length, and numbered when it clashes.
-    /// </summary>
-    public static string MakeUnique(string? name, IEnumerable<string> taken, string fallback = "AI Driver")
-    {
-        var used = new HashSet<string>(taken, StringComparer.OrdinalIgnoreCase);
-        var cleaned = Normalize(new string((name ?? string.Empty).Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '_' or '-' or '.').ToArray()));
-        cleaned = cleaned.Length > MaxLength ? cleaned[..MaxLength].TrimEnd() : cleaned;
-
-        if (Validate(cleaned) is not null)
-        {
-            cleaned = fallback;
-        }
-        var candidate = cleaned;
-
-        for (var number = 2; used.Contains(candidate); number++)
-        {
-            var suffix = $" {number}";
-            candidate = (cleaned.Length + suffix.Length > MaxLength ? cleaned[..(MaxLength - suffix.Length)].TrimEnd() : cleaned) + suffix;
-        }
-
-        return candidate;
-    }
-
     /// <summary>Null when <paramref name="name"/> can be used as it is after <see cref="Normalize"/>.</summary>
     public static string? Validate(string? name)
     {

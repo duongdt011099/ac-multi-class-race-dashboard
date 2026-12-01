@@ -381,7 +381,7 @@ public class OnlinePageTests : PageTestContext
     }
 
     [Fact]
-    public async Task Host_AddsAiDriversWithTheQuickRacePicker_EditsAndRemovesThem()
+    public async Task ClassSetup_HasNoAiDrivers_OnlyThePeopleInTheLobby()
     {
         DriverService.Drivers.Add(FakeDriverService.Driver("Max Verstappen", teamName: "Red Bull"));
 
@@ -400,40 +400,13 @@ public class OnlinePageTests : PageTestContext
         await cut.InvokeAsync(() => OpenClassPopup(cut, "Class Setup"));
         Assert.Equal(2, cut.FindAll(".wec-modal .wec-qr-col").Count);
 
-        // "Add driver" opens the Quick Race picker; pick the team driver.
-        await cut.InvokeAsync(() => cut.Find(".wec-qr-col[data-class='lmp2'] .wec-lobby-class__add-ai").Click());
-        cut.WaitForAssertion(() => Assert.Contains("Add drivers to LMP2", cut.Markup), TimeSpan.FromSeconds(5));
-        await cut.InvokeAsync(() => cut.FindAll(".wec-qr-picker__row input[type=checkbox]")[0].Change(true));
-        await cut.InvokeAsync(() => cut.FindAll(".wec-modal__btn--primary").Single(b => b.TextContent.Contains("Add 1 driver")).Click());
-
-        cut.WaitForAssertion(() => Assert.Contains(lobby.Snapshot!.Drivers, d => d.IsAi && d.ClassId == "lmp2"), TimeSpan.FromSeconds(10));
-        var ai = lobby.Snapshot!.Drivers.Single(d => d.IsAi);
-        Assert.Equal("Max Verstappen", ai.Name);
-        Assert.Equal("car", ai.Ai!.Car);
-        Assert.Contains(lobby.Snapshot.ContentList, i => i.Kind == "cars" && i.Id == "car");
-
-        cut.WaitForAssertion(() => Assert.Contains("Max Verstappen",
-            cut.Find(".wec-qr-col[data-class='lmp2'] .wec-qr-col__list").TextContent), TimeSpan.FromSeconds(10));
-        Assert.Contains("0 of 0 ready", cut.Find(".wec-lobby-drivers__head").TextContent);
-
-        // The lobby lists only people; AI drivers are counted (in the total too), and Class Setup lists them.
-        cut.WaitForAssertion(() => Assert.Contains("1 AI", cut.Find(".wec-lobby-drivers__ai").TextContent), TimeSpan.FromSeconds(10));
-        Assert.Contains($"(2/{LobbyProtocol.MaxDrivers})", cut.Find(".wec-lobby-drivers__head").TextContent);
-        Assert.DoesNotContain("Max Verstappen", cut.Find(".wec-lobby-drivers__list").TextContent);
-        Assert.Single(cut.FindAll(".wec-lobby-driver"));
-        var hostRow = cut.FindAll(".wec-modal .wec-qr-row").Single(r => r.TextContent.Contains("Hosty"));
-        Assert.Contains("wec-lobby-setup__person", hostRow.ClassName);
-        Assert.DoesNotContain("wec-lobby-setup__person", cut.FindAll(".wec-modal .wec-qr-row").Single(r => r.TextContent.Contains("Max")).ClassName);
-
-        // A click on the AI driver opens the Quick Race edit popup.
-        await cut.InvokeAsync(() => cut.Find(".wec-qr-col[data-class='lmp2'] .wec-qr-row--clickable").Click());
-        cut.WaitForAssertion(() => Assert.Contains("Edit Max Verstappen", cut.Markup), TimeSpan.FromSeconds(5));
-        await cut.InvokeAsync(() => cut.Find("#qr-edit-name").Input("Max V"));
-        await cut.InvokeAsync(() => cut.FindAll(".wec-modal__btn--primary").Single(b => b.TextContent.Trim() == "Save").Click());
-        cut.WaitForAssertion(() => Assert.Contains(lobby.Snapshot!.Drivers, d => d.Name == "Max V"), TimeSpan.FromSeconds(10));
-
-        await cut.InvokeAsync(() => cut.Find(".wec-modal button[aria-label='Remove Max V']").Click());
-        cut.WaitForAssertion(() => Assert.DoesNotContain(lobby.Snapshot!.Drivers, d => d.IsAi), TimeSpan.FromSeconds(10));
+        // Online races have no AI: nothing adds, edits or counts them, and the team drivers are not offered.
+        Assert.Empty(cut.FindAll(".wec-modal .wec-lobby-class__add-ai"));
+        Assert.Empty(cut.FindAll(".wec-modal .wec-qr-row--clickable"));
+        Assert.Empty(cut.FindAll(".bi-robot"));
+        Assert.DoesNotContain("AI", cut.Find(".wec-qr-mode__summary").TextContent);
+        Assert.DoesNotContain("Max Verstappen", cut.Markup);
+        Assert.Contains($"(1/{LobbyProtocol.MaxDrivers})", cut.Find(".wec-lobby-drivers__head").TextContent);
     }
 
     [Fact]
@@ -475,18 +448,29 @@ public class OnlinePageTests : PageTestContext
         await Profile.SetHostClassSetupAsync(setup);
         await Profile.SetNicknameAsync("Hosty");
         await lobby.HostAsync("Hosty", "p-host", new LobbyRaceSettings(), classes: setup.CustomClasses);
-        await lobby.AddAiDriversAsync("gt3", new[]
+        await OtherDriver().JoinAsync($"127.0.0.1:{server.Port}", "Robo One", "p-one");
+        await OtherDriver().JoinAsync($"127.0.0.1:{server.Port}", "Robo Two", "p-two");
+        for (var waited = 0; lobby.Snapshot!.Drivers.Count < 3 && waited < 10_000; waited += 25)
         {
-            new LobbyAiDriver("Robo One", new LobbyAiDetails("car")),
-            new LobbyAiDriver("Robo Two", new LobbyAiDetails("car"))
-        });
+            await Task.Delay(25);
+        }
+
+        // Joining drivers go to the emptiest class; put both at the back of GT3, Robo One first.
+        var one = lobby.Snapshot!.Drivers.Single(d => d.Name == "Robo One").SlotId;
+        var two = lobby.Snapshot!.Drivers.Single(d => d.Name == "Robo Two").SlotId;
+        await lobby.MoveDriverAsync(one, "lmp2", null);
+        await lobby.MoveDriverAsync(two, "lmp2", null);
+        await lobby.MoveDriverAsync(one, "gt3", null);
+        await lobby.MoveDriverAsync(two, "gt3", null);
 
         var cut = RenderComponent<OnlinePage>();
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wec-online-mine__row")), TimeSpan.FromSeconds(10));
         await cut.InvokeAsync(() => OpenClassPopup(cut, "Class Setup"));
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".wec-qr-col[data-class='gt3'] .wec-qr-row").Count), TimeSpan.FromSeconds(10));
-
         string Slot(string name) => lobby.Snapshot!.Drivers.Single(d => d.Name == name).SlotId;
+
+        // The drivers joined and were moved over the network: wait until the page shows where they ended up.
+        cut.WaitForAssertion(() => Assert.Equal(new[] { Slot("Hosty"), Slot("Robo One"), Slot("Robo Two") },
+            cut.FindAll(".wec-qr-col[data-class='gt3'] .wec-qr-row").Select(r => r.GetAttribute("data-slot"))), TimeSpan.FromSeconds(10));
 
         // Drag Robo Two onto Robo One: it takes Robo One's place.
         await cut.InvokeAsync(() => cut.Find($".wec-qr-row[data-slot='{Slot("Robo Two")}']").DragStart());

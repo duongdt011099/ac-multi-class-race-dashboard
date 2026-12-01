@@ -9,7 +9,7 @@ namespace MulticlassRace.Services.Online;
 public static class LobbyProtocol
 {
     /// <summary>Raise when any message or record below changes shape.</summary>
-    public const int Version = 7;
+    public const int Version = 8;
 
     /// <summary>TCP port the lobby listens on. The host network check opens exactly this port.</summary>
     public const int DefaultPort = 9650;
@@ -56,47 +56,24 @@ public sealed record LobbyDriver(
     bool IsConnected,
     string? ClassId = null,
     LobbyContentStatus? Content = null,
-    LobbyAiDetails? Ai = null,
     LobbyCarChoice? Car = null)
 {
-    /// <summary>An AI driver the host added; not a person, never connects.</summary>
-    public bool IsAi => Ai is not null;
+    /// <summary>The car the driver picked; null until they pick one.</summary>
+    public string? CarId => Car?.Car;
 
-    /// <summary>The car on the grid: the AI's, or the one a person picked (null until they pick one).</summary>
-    public string? CarId => Ai?.Car ?? Car?.Car;
+    public string? SkinId => Car?.Skin;
 
-    public string? SkinId => Ai is not null ? Ai.Skin : Car?.Skin;
-
-    public string? CarName => Ai is not null ? Ai.CarName ?? Ai.Car : Car is null ? null : Car.CarName ?? Car.Car;
+    public string? CarName => Car is null ? null : Car.CarName ?? Car.Car;
 }
 
 /// <summary>
 /// The car a person races, picked from the host's cars (a folder name under content\cars) with one of the skins the
-/// host has for it. Every driver downloads it from the host, like the AI cars.
+/// host has for it. Every other driver downloads it from the host if they do not have it.
 /// </summary>
 public sealed record LobbyCarChoice(string Car, string? Skin = null, string? CarName = null);
 
 /// <summary>A car the host has and drivers can pick, for the car picker.</summary>
 public sealed record LobbyCarOption(string Car, string Name);
-
-/// <summary>
-/// The car and skill of an AI driver, as the host picked them with the Quick Race driver picker. The car is a folder
-/// name under content\cars; every driver downloads it from the host before they can get ready.
-/// </summary>
-public sealed record LobbyAiDetails(
-    string Car,
-    string? Skin = null,
-    string? CarName = null,
-    string? TeamName = null,
-    string? Nationality = null,
-    int? Strength = null,
-    int? StrengthMax = null,
-    int? Aggression = null,
-    int? AggressionMax = null,
-    Guid? SourceDriverId = null);
-
-/// <summary>An AI driver to add or change: the name it races under and its details.</summary>
-public sealed record LobbyAiDriver(string Name, LobbyAiDetails Details);
 
 /// <summary>
 /// A class of the race. Only the host sets the classes up; every driver picks which one they race in
@@ -135,7 +112,7 @@ public sealed class LobbyRaceSettings
     public bool Penalties { get; set; } = true;
 }
 
-/// <param name="Content">Everything the race needs on each PC: the track and the cars of the AI drivers.</param>
+/// <param name="Content">Everything the race needs on each PC: the track and the cars the drivers picked.</param>
 public sealed record LobbySnapshot(
     IReadOnlyList<LobbyDriver> Drivers,
     LobbyRaceSettings Settings,

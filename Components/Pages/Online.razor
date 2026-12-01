@@ -272,9 +272,8 @@ else
 {
     <LobbyClassSetupModal IsHost="Lobby.IsHost" Setup="classSetup" LobbyClasses="classSnapshot.ClassList" Drivers="classSnapshot.Drivers"
                           MySlotId="@Lobby.MySlotId" ClassSettings="classSettings"
-                          TeamDrivers="teamDrivers" Cars="cars"
-                          OnSetupChanged="HandleClassSetupChangedAsync" OnMove="MoveDriverAsync" OnClose="() => showClassPopup = false"
-                          OnAddAi="AddAiAsync" OnUpdateAi="UpdateAiAsync" OnRemoveAi="RemoveAiAsync" />
+                          Cars="cars"
+                          OnSetupChanged="HandleClassSetupChangedAsync" OnMove="MoveDriverAsync" OnClose="() => showClassPopup = false" />
 }
 
 @if (showCarPicker && Lobby.InLobby)
@@ -287,7 +286,6 @@ else
 @if (downloadPopup && Lobby.InLobby && !Lobby.IsHost)
 {
     <LobbyDownloadModal Status="Lobby.Me?.Content" TrackName="@Lobby.Snapshot?.Settings.TrackName"
-                        CarCount="@(Lobby.Snapshot?.ContentList.Count(i => i.Kind == LobbyContentRules.CarsFolder) ?? 0)"
                         OnRetry="Lobby.RetryDownload" OnLeave="LeaveAsync" OnFinished="HandleDownloadFinished" />
 }
 

@@ -101,6 +101,3 @@ public sealed class LobbyClassSetup
 
 /// <summary>A driver dropped into a class: in front of (or behind) <see cref="BeforeSlotId"/>, or at the end when null.</summary>
 public sealed record LobbyDriverMove(string SlotId, string ClassId, string? BeforeSlotId);
-
-/// <summary>AI drivers the host picked for a class with the Quick Race driver picker.</summary>
-public sealed record LobbyAiAdd(string ClassId, IReadOnlyList<QuickRaceEntryModel> Entries);

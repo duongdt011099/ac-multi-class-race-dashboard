@@ -195,7 +195,6 @@
 
 .wec-lobby-driver__car .wec-qr-row__img { width: 4.2rem; height: 2.4rem; cursor: help; }
 .wec-lobby-driver__car .bi { color: var(--wec-muted); }
-.wec-lobby-drivers__ai { margin-left: 0.4rem; vertical-align: 1px; text-transform: none; letter-spacing: 0; }
 
 @media (max-width: 700px) {
     .wec-lobby-driver { grid-template-columns: minmax(0, 1fr) 4.6rem auto 2rem; }
@@ -427,16 +426,6 @@
     animation: wec-shimmer 1.3s linear infinite;
 }
 
-/* AI drivers */
-
-.wec-lobby-badge--ai { border-color: rgba(96, 165, 250, 0.45); color: #93c5fd; }
-.wec-lobby-badge--ai .bi { font-size: 0.72rem; }
-
-/* People in Class Setup: a Human tag sets them apart from the AI drivers. */
-.wec-lobby-setup__person .wec-qr-row__img--empty { color: #4ade80; }
-
-.wec-lobby-badge--human { border-color: rgba(34, 197, 94, 0.5); color: #4ade80; }
-
 /* Your car, under the driver list */
 
 
@@ -467,5 +456,3 @@
 .wec-lobby-carpick__note--ok { border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.08); }
 .wec-lobby-carpick__note .bi { margin-top: 0.1rem; }
 
-.wec-lobby-class__add-ai { margin-top: 0; }
-.wec-lobby-class__add-ai:disabled { opacity: 0.5; cursor: not-allowed; }

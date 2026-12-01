@@ -24,11 +24,6 @@ public sealed class LobbyState
 
         public required bool IsHost { get; init; }
 
-        /// <summary>An AI driver the host added: no connection, no files to fetch, never "ready".</summary>
-        public LobbyAiDetails? Ai { get; set; }
-
-        public bool IsAi => Ai is not null;
-
         public string? ConnectionId { get; set; }
 
         public bool IsReady { get; set; }
@@ -47,8 +42,8 @@ public sealed class LobbyState
 
         public string DownloadToken { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
-        public LobbyDriver ToDriver() => new(SlotId, Name, Address, IsHost, IsReady, IsAi || ConnectionId is not null, ClassId,
-            IsHost || IsAi ? null : Content, Ai, IsAi ? null : Car);
+        public LobbyDriver ToDriver() => new(SlotId, Name, Address, IsHost, IsReady, ConnectionId is not null, ClassId,
+            IsHost ? null : Content, Car);
     }
 
     private readonly object _gate = new();
@@ -354,7 +349,7 @@ public sealed class LobbyState
             var caller = FindByConnection(callerConnectionId);
             var target = _slots.FirstOrDefault(s => s.SlotId == slotId);
 
-            if (caller is not { IsHost: true } || target is null || target.IsHost || target.IsAi)
+            if (caller is not { IsHost: true } || target is null || target.IsHost)
             {
                 return null;
             }
@@ -379,108 +374,6 @@ public sealed class LobbyState
             // No chat line for this: the host tweaks settings often and everyone sees them change anyway.
             var before = ContentItemsLocked();
             _settings = Sanitize(settings);
-            RecheckContentIfChanged(before);
-            return true;
-        }
-    }
-
-    /// <summary>
-    /// The host adds AI drivers to a class (the emptiest class when none is given). Drivers whose name or car cannot
-    /// be used, or that do not fit any more, are left out. Null when all were added, otherwise why some were not.
-    /// </summary>
-    public string? AddAiDrivers(string callerConnectionId, string? classId, IEnumerable<LobbyAiDriver>? drivers)
-    {
-        lock (_gate)
-        {
-            if (FindByConnection(callerConnectionId) is not { IsHost: true })
-            {
-                return "Only the host adds AI drivers.";
-            }
-
-            if (classId is not null && _classes.All(c => c.ClassId != classId))
-            {
-                return "That class no longer exists.";
-            }
-
-            var before = ContentItemsLocked();
-            string? error = null;
-
-            foreach (var driver in drivers ?? Enumerable.Empty<LobbyAiDriver>())
-            {
-                if (_slots.Count >= LobbyProtocol.MaxDrivers)
-                {
-                    error = $"The lobby is full ({LobbyProtocol.MaxDrivers} drivers).";
-                    break;
-                }
-
-                var name = OnlineNickname.Normalize(driver?.Name);
-                var problem = CheckAiDriver(name, driver?.Details, except: null);
-
-                if (problem is not null)
-                {
-                    error ??= problem;
-                    continue;
-                }
-
-                _slots.Add(new Slot
-                {
-                    SlotId = Guid.NewGuid().ToString("N"),
-                    PlayerId = "ai:" + Guid.NewGuid().ToString("N"),
-                    Name = name,
-                    Address = "AI",
-                    IsHost = false,
-                    Ai = SanitizeAi(driver!.Details),
-                    ClassId = classId ?? LeastFullClass(),
-                    Content = LobbyContentStatus.Ready
-                });
-            }
-
-            RecheckContentIfChanged(before);
-            return error;
-        }
-    }
-
-    /// <summary>The host changes an AI driver's name, car or skill. Null when it was taken, otherwise why not.</summary>
-    public string? UpdateAiDriver(string callerConnectionId, string slotId, LobbyAiDriver? driver)
-    {
-        lock (_gate)
-        {
-            var target = _slots.FirstOrDefault(s => s.SlotId == slotId);
-
-            if (FindByConnection(callerConnectionId) is not { IsHost: true } || target is not { IsAi: true })
-            {
-                return "Only the host changes AI drivers.";
-            }
-
-            var name = OnlineNickname.Normalize(driver?.Name);
-
-            if (CheckAiDriver(name, driver?.Details, except: target) is { } problem)
-            {
-                return problem;
-            }
-
-            var before = ContentItemsLocked();
-            target.Name = name;
-            target.Ai = SanitizeAi(driver!.Details);
-            RecheckContentIfChanged(before);
-            return null;
-        }
-    }
-
-    /// <summary>The host takes an AI driver out again. True when one was removed.</summary>
-    public bool RemoveAiDriver(string callerConnectionId, string slotId)
-    {
-        lock (_gate)
-        {
-            var target = _slots.FirstOrDefault(s => s.SlotId == slotId);
-
-            if (FindByConnection(callerConnectionId) is not { IsHost: true } || target is not { IsAi: true })
-            {
-                return false;
-            }
-
-            var before = ContentItemsLocked();
-            _slots.Remove(target);
             RecheckContentIfChanged(before);
             return true;
         }
@@ -560,10 +453,10 @@ public sealed class LobbyState
         }
 
         items.AddRange(_slots
-            .Select(s => s.Ai is { } ai ? (Car: ai.Car, Name: ai.CarName) : s.Car is { } car ? (Car: car.Car, Name: car.CarName) : default)
-            .Where(c => c.Car is not null)
+            .Select(s => s.Car)
+            .OfType<LobbyCarChoice>()
             .GroupBy(c => c.Car, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new LobbyContentItem(LobbyContentRules.CarsFolder, g.First().Car, g.First().Name)));
+            .Select(g => new LobbyContentItem(LobbyContentRules.CarsFolder, g.First().Car, g.First().CarName)));
 
         return items;
     }
@@ -583,53 +476,11 @@ public sealed class LobbyState
             return;
         }
 
-        foreach (var slot in _slots.Where(s => !s.IsHost && !s.IsAi))
+        foreach (var slot in _slots.Where(s => !s.IsHost))
         {
             slot.Content = LobbyContentStatus.Pending;
             slot.IsReady = false;
         }
-    }
-
-    private string? CheckAiDriver(string name, LobbyAiDetails? details, Slot? except)
-    {
-        if (OnlineNickname.Validate(name) is { } nameError)
-        {
-            return nameError;
-        }
-
-        if (_slots.Any(s => s != except && string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            return $"There is already a driver called \"{name}\".";
-        }
-
-        if (details is null || !LobbyContentRules.IsSafeId(details.Car))
-        {
-            return $"{name} needs a car.";
-        }
-
-        if (details.Skin is { Length: > 0 } skin && !LobbyContentRules.IsSafeId(skin))
-        {
-            return $"The skin of {name} cannot be used.";
-        }
-
-        return null;
-    }
-
-    private static LobbyAiDetails SanitizeAi(LobbyAiDetails d)
-    {
-        static int? Level(int? value) => value is { } v ? Math.Clamp(v, 0, 100) : null;
-
-        return new LobbyAiDetails(
-            d.Car,
-            string.IsNullOrWhiteSpace(d.Skin) ? null : d.Skin,
-            Clip(d.CarName, 128),
-            Clip(d.TeamName, 128),
-            Clip(d.Nationality, 64),
-            Level(d.Strength),
-            Level(d.StrengthMax),
-            Level(d.Aggression),
-            Level(d.AggressionMax),
-            d.SourceDriverId);
     }
 
     /// <summary>Only drivers in the lobby may fetch files from the host.</summary>
@@ -663,7 +514,7 @@ public sealed class LobbyState
         {
             var slot = FindByConnection(connectionId);
 
-            if (slot is null || slot.IsHost || slot.IsAi || report.ContentKey != ContentKeyLocked())
+            if (slot is null || slot.IsHost || report.ContentKey != ContentKeyLocked())
             {
                 return false;
             }

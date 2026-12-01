@@ -37,36 +37,6 @@ public static class LobbySettingsMapping
         };
     }
 
-    /// <summary>A car picked with the Quick Race driver picker, as an AI driver of the lobby.</summary>
-    public static LobbyAiDriver ToLobbyAi(this QuickRaceEntryModel entry) =>
-        new(entry.DriverName, new LobbyAiDetails(
-            entry.Car,
-            string.IsNullOrWhiteSpace(entry.Skin) ? null : entry.Skin,
-            entry.CarDisplayName,
-            entry.TeamName,
-            entry.Nationality,
-            entry.AiStrength,
-            entry.AiStrengthMax,
-            entry.AiAggression,
-            entry.AiAggressionMax,
-            entry.SourceDriverId));
-
-    /// <summary>An AI driver of the lobby, as the Quick Race driver edit popup works on it.</summary>
-    public static QuickRaceEntryModel ToEntry(this LobbyDriver driver) => new()
-    {
-        DriverName = driver.Name,
-        Car = driver.Ai?.Car ?? string.Empty,
-        Skin = driver.Ai?.Skin ?? string.Empty,
-        CarDisplayName = driver.Ai?.CarName ?? driver.Ai?.Car ?? string.Empty,
-        TeamName = driver.Ai?.TeamName,
-        Nationality = driver.Ai?.Nationality,
-        AiStrength = driver.Ai?.Strength,
-        AiStrengthMax = driver.Ai?.StrengthMax,
-        AiAggression = driver.Ai?.Aggression,
-        AiAggressionMax = driver.Ai?.AggressionMax,
-        SourceDriverId = driver.Ai?.SourceDriverId
-    };
-
     public static string RaceLengthLabel(this LobbyRaceSettings settings) =>
         settings.TimedRaceMinutes is > 0
             ? RaceFormat.FormatDuration(settings.TimedRaceMinutes.Value * 60)

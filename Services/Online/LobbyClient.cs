@@ -224,14 +224,6 @@ public sealed class LobbyClient : IAsyncDisposable, IDisposable
 
     public Task KickAsync(string slotId) => InvokeAsync("Kick", slotId);
 
-    /// <summary>Host only. Null when every AI driver was added, otherwise why some were not.</summary>
-    public Task<string?> AddAiDriversAsync(string? classId, IReadOnlyList<LobbyAiDriver> drivers) =>
-        InvokeWithAnswerAsync("AddAiDrivers", classId, drivers.ToList());
-
-    /// <summary>Host only. Null when the change was taken, otherwise why not.</summary>
-    public Task<string?> UpdateAiDriverAsync(string slotId, LobbyAiDriver driver) =>
-        InvokeWithAnswerAsync("UpdateAiDriver", slotId, driver);
-
     /// <summary>Puts a driver in a class, in front of (or behind) another driver; the host places anyone, a driver only changes their own class.</summary>
     public Task MoveDriverAsync(string slotId, string classId, string? beforeSlotId) => InvokeAsync("MoveDriver", slotId, classId, beforeSlotId);
 
@@ -268,8 +260,6 @@ public sealed class LobbyClient : IAsyncDisposable, IDisposable
 
     /// <summary>Races this car (one the host has). Null when it was taken, otherwise why not.</summary>
     public Task<string?> ChooseCarAsync(string car, string? skin) => InvokeWithAnswerAsync("ChooseCar", car, skin);
-
-    public Task RemoveAiDriverAsync(string slotId) => InvokeAsync("RemoveAiDriver", slotId);
 
     public Task UpdateRaceSettingsAsync(LobbyRaceSettings settings) => InvokeAsync("UpdateRaceSettings", settings);
 

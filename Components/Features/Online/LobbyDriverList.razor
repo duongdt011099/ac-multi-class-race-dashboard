@@ -2,26 +2,19 @@
 @using MulticlassRace.Services.Online
 @inject IAssettoCorsaContentService ContentService
 
-@* The people in the lobby. AI drivers are only counted here (the count includes them, as they take places on the
-   grid); Class Setup lists them. Everyone sees the same list; only the host gets the kick buttons. *@
+@* The people in the lobby. Everyone sees the same list; only the host gets the kick buttons. *@
 
 <div class="wec-lobby-panels">
     <div class="wec-lobby-drivers wec-lobby-drivers--humans">
         <div class="wec-lobby-drivers__head">
             <span>
                 <i class="bi bi-people-fill" aria-hidden="true"></i> Drivers <span class="wec-text-muted">(@Drivers.Count/@LobbyProtocol.MaxDrivers)</span>
-                @if (AiCount > 0)
-                {
-                    <span class="wec-lobby-badge wec-lobby-badge--ai wec-lobby-drivers__ai" title="AI drivers on the grid. Class Setup lists them.">
-                        <i class="bi bi-robot" aria-hidden="true"></i> @AiCount AI
-                    </span>
-                }
             </span>
             <span class="wec-text-muted">@ReadyCount of @GuestCount ready</span>
         </div>
 
         <ul class="wec-lobby-drivers__list">
-            @foreach (var driver in Humans)
+            @foreach (var driver in Drivers)
             {
                 var isMe = driver.SlotId == MySlotId;
                 var syncing = driver.Content is { State: not ContentSyncState.Ready };
@@ -127,17 +120,13 @@
 
     [Parameter] public IReadOnlyList<LobbyClass> Classes { get; set; } = Array.Empty<LobbyClass>();
 
-    /// <summary>Only the host kicks (and removes AI drivers).</summary>
+    /// <summary>Only the host kicks.</summary>
     [Parameter] public bool CanKick { get; set; }
 
     [Parameter] public EventCallback<LobbyDriver> OnKick { get; set; }
 
     /// <summary>The cars this PC has: only those have a picture to show.</summary>
     [Parameter] public IReadOnlySet<string> InstalledCars { get; set; } = new HashSet<string>();
-
-    private IReadOnlyList<LobbyDriver> Humans => Drivers.Where(d => !d.IsAi).ToList();
-
-    private int AiCount => Drivers.Count(d => d.IsAi);
 
     /// <summary>The car in its skin; null while this PC does not have the car.</summary>
     private string? CarImage(LobbyDriver driver) => driver.CarId is { } car && InstalledCars.Contains(car)
@@ -158,8 +147,7 @@
         }
     };
 
-    // AI drivers have nothing to get ready for.
-    private int GuestCount => Drivers.Count(d => !d.IsHost && !d.IsAi);
+    private int GuestCount => Drivers.Count(d => !d.IsHost);
 
-    private int ReadyCount => Drivers.Count(d => !d.IsHost && !d.IsAi && d.IsReady);
+    private int ReadyCount => Drivers.Count(d => !d.IsHost && d.IsReady);
 }

@@ -1,14 +1,13 @@
 @using MulticlassRace.Services.AssettoCorsa
 @using MulticlassRace.Services.Online
 @using MulticlassRace.ViewModels
-@using multi_class_race_dashboard.Components.Features.QuickRace
 @inject IAssettoCorsaContentService ContentService
 
 @* The lobby's classes and grid, in a popup, built like the Quick Race Drivers tab: the class system switch, the
    class columns (drag a header to reorder classes; rename, colour and remove custom ones), the drivers of each class
-   in start order (drag to reorder or move to another class), "Add driver" opening the Quick Race driver picker for
-   AI drivers, and a click on an AI driver opening the Quick Race edit popup. Only the host does any of that; every
-   other driver sees the same grid and picks their own class ("Race in ..."). Changes go to the lobby straight away. *@
+   in start order (drag to reorder or move to another class). Only the host does any of that; every other driver sees
+   the same grid and picks their own class ("Race in ..."). Changes go to the lobby straight away. Online races have
+   no AI drivers: the game's own server does not run them. *@
 
 <Modal @ref="modal" Title="@(IsHost ? "Class Setup" : "Choose Class")" Size="ModalSize.Wider" OnClose="OnClose">
     <ChildContent>
@@ -41,11 +40,11 @@
                     <ToolbarButton Icon="bi-plus-lg" Disabled="@(Setup.CustomClasses.Count >= LobbyProtocol.MaxClasses)" OnClick="AddClassAsync">Add Class</ToolbarButton>
                 }
 
-                <span class="wec-qr-mode__summary">@Drivers.Count driver@(Drivers.Count == 1 ? "" : "s") in @Classes.Count class@(Classes.Count == 1 ? "" : "es") (@Drivers.Count(d => d.IsAi) AI)</span>
+                <span class="wec-qr-mode__summary">@Drivers.Count driver@(Drivers.Count == 1 ? "" : "s") in @Classes.Count class@(Classes.Count == 1 ? "" : "es")</span>
             </div>
 
             <p class="wec-text-muted wec-qr-hint">
-                Click an AI driver to edit them. Drag a driver to change their place@(Setup.Mode == LobbyClassMode.Custom ? " or move them to another class" : "")
+                Drag a driver to change their place@(Setup.Mode == LobbyClassMode.Custom ? " or move them to another class" : "")
                 and drag a column header to change the class order. Drivers who joined pick their own class too.
             </p>
         }
@@ -133,10 +132,9 @@
                                 var isMe = driver.SlotId == MySlotId;
                                 var imageUrl = ImageFor(driver);
 
-                                <li class="wec-qr-row @(IsHost && driver.IsAi ? "wec-qr-row--clickable" : "wec-lobby-setup__row") @(driver.IsAi ? "" : "wec-lobby-setup__person") @(isMe ? "wec-qr-row--human" : "") @(overSlotId == driver.SlotId && dragSlotId != driver.SlotId ? "wec-qr-row--over" : "")"
+                                <li class="wec-qr-row wec-lobby-setup__row @(isMe ? "wec-qr-row--human" : "") @(overSlotId == driver.SlotId && dragSlotId != driver.SlotId ? "wec-qr-row--over" : "")"
                                     draggable="@(IsHost ? "true" : "false")" data-slot="@driver.SlotId"
-                                    title="@(IsHost ? (driver.IsAi ? "Click to edit, drag to change the start position" : "Drag to change the start position") : null)"
-                                    @onclick="() => OpenEdit(driver)"
+                                    title="@(IsHost ? "Drag to change the start position" : null)"
                                     @ondragstart="() => StartDriverDrag(driver)" @ondragend="ClearDrag"
                                     @ondragenter="() => overSlotId = driver.SlotId"
                                     @ondragover:preventDefault @ondrop:preventDefault @ondrop:stopPropagation
@@ -149,7 +147,7 @@
                                     }
                                     else
                                     {
-                                        <span class="wec-qr-row__img wec-qr-row__img--empty"><i class="bi @(driver.IsAi ? "bi-robot" : "bi-person-fill")"></i></span>
+                                        <span class="wec-qr-row__img wec-qr-row__img--empty"><i class="bi bi-person-fill"></i></span>
                                     }
                                     <span class="wec-qr-row__text">
                                         <span class="wec-qr-row__name">@driver.Name</span>
@@ -161,21 +159,6 @@
                                     {
                                         <span class="wec-qr-row__you" title="You">YOU</span>
                                     }
-                                    else if (driver.IsAi)
-                                    {
-                                        <span class="wec-lobby-badge wec-lobby-badge--ai"><i class="bi bi-robot" aria-hidden="true"></i> AI</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="wec-lobby-badge wec-lobby-badge--human" title="A person in the lobby"><i class="bi bi-person-fill" aria-hidden="true"></i> Human</span>
-                                    }
-                                    @if (IsHost && driver.IsAi)
-                                    {
-                                        <button type="button" class="wec-qr-icon wec-qr-icon--danger" title="@($"Remove {driver.Name}")"
-                                                aria-label="@($"Remove {driver.Name}")" @onclick:stopPropagation="true" @onclick="() => OnRemoveAi.InvokeAsync(driver)">
-                                            <i class="bi bi-x-lg"></i>
-                                        </button>
-                                    }
                                 </li>
                             }
                         </ol>
@@ -183,15 +166,6 @@
                         @if (members.Count == 0)
                         {
                             <div class="wec-qr-col__empty">No drivers in this class yet.</div>
-                        }
-
-                        @if (IsHost)
-                        {
-                            <button type="button" class="wec-qr-col__add wec-lobby-class__add-ai" disabled="@(Drivers.Count >= LobbyProtocol.MaxDrivers)"
-                                    title="@(Drivers.Count >= LobbyProtocol.MaxDrivers ? "The lobby is full." : "Add AI drivers to this class")"
-                                    @onclick="() => pickerClass = current">
-                                <i class="bi bi-plus-lg"></i> Add driver
-                            </button>
                         }
 
                         @if (!mine && MySlotId is not null)
@@ -211,19 +185,6 @@
     </Footer>
 </Modal>
 
-@if (pickerClass is not null)
-{
-    <QuickRaceDriverPicker Mode="PickerMode" TargetClass="PickerTarget(pickerClass)" Drivers="TeamDrivers" Cars="Cars"
-                           UsedDriverIds="UsedDriverIds" UsedNames="UsedNames"
-                           OnAdd="AddDriversAsync" OnClose="() => pickerClass = null" />
-}
-
-@if (editing is not null)
-{
-    <QuickRaceDriverEditModal Entry="editing.Value.Entry" Cars="Cars" UsedNames="UsedNames"
-                              OnSave="SaveEditAsync" OnClose="() => editing = null" />
-}
-
 @code {
     private Modal modal = default!;
     private string? editingClassId;
@@ -231,8 +192,6 @@
     private string? dragClassId;
     private string? overSlotId;
     private string? overClassId;
-    private LobbyClass? pickerClass;
-    private (string SlotId, QuickRaceEntryModel Entry)? editing;
 
     /// <summary>The host sets the classes and the grid up; everyone else only picks a class.</summary>
     [Parameter] public bool IsHost { get; set; }
@@ -250,22 +209,12 @@
 
     [Parameter] public IReadOnlyList<ClassSettingModel> ClassSettings { get; set; } = Array.Empty<ClassSettingModel>();
 
-    /// <summary>The championship team drivers the host can add as AI (Quick Race picker).</summary>
-    [Parameter] public IReadOnlyList<DriverModel> TeamDrivers { get; set; } = Array.Empty<DriverModel>();
-
+    /// <summary>The cars this PC has: only those have a picture to show.</summary>
     [Parameter] public IReadOnlyList<CarOptionModel> Cars { get; set; } = Array.Empty<CarOptionModel>();
 
     [Parameter] public EventCallback OnSetupChanged { get; set; }
 
     [Parameter] public EventCallback<LobbyDriverMove> OnMove { get; set; }
-
-    /// <summary>Host only: AI drivers picked for a class.</summary>
-    [Parameter] public EventCallback<LobbyAiAdd> OnAddAi { get; set; }
-
-    /// <summary>Host only: an AI driver was edited.</summary>
-    [Parameter] public EventCallback<(string SlotId, QuickRaceEntryModel Entry)> OnUpdateAi { get; set; }
-
-    [Parameter] public EventCallback<LobbyDriver> OnRemoveAi { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
 
@@ -276,24 +225,9 @@
 
     private string? MyClassId => Drivers.FirstOrDefault(d => d.SlotId == MySlotId)?.ClassId;
 
-    private QuickRaceGridMode PickerMode => Setup.Mode == LobbyClassMode.Custom ? QuickRaceGridMode.Custom : QuickRaceGridMode.ExistingClasses;
-
-    private IReadOnlySet<Guid> UsedDriverIds =>
-        Drivers.Where(d => d.Ai?.SourceDriverId is not null).Select(d => d.Ai!.SourceDriverId!.Value).ToHashSet();
-
-    private IReadOnlySet<string> UsedNames => Drivers.Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
     private IEnumerable<SelectOption> ClassSettingOptions => ClassSettings
         .OrderBy(s => s.ClassSettingName, StringComparer.OrdinalIgnoreCase)
         .Select(s => new SelectOption(s.ClassSettingId.ToString(), s.ClassSettingName + (s.IsDefault ? " (default)" : "")));
-
-    /// <summary>The picker works on a Quick Race class; in an existing class system its id is the class setting item's.</summary>
-    private static QuickRaceClassModel PickerTarget(LobbyClass lobbyClass) => new()
-    {
-        ClassId = Guid.TryParse(lobbyClass.ClassId, out var id) ? id : Guid.NewGuid(),
-        Name = lobbyClass.Name,
-        Color = LobbyState.SafeColor(lobbyClass.Color)
-    };
 
     /// <summary>A picture of the driver's car, when this PC has it (a person's car may still be downloading).</summary>
     private string ImageFor(LobbyDriver driver) => driver.CarId is not { } car || !InstalledCars.Contains(car)
@@ -311,34 +245,6 @@
         {
             installedFrom = Cars;
             installed = null;
-        }
-    }
-
-    private void OpenEdit(LobbyDriver driver)
-    {
-        if (IsHost && driver.IsAi)
-        {
-            editing = (driver.SlotId, driver.ToEntry());
-        }
-    }
-
-    private async Task SaveEditAsync()
-    {
-        if (editing is { } edit)
-        {
-            editing = null;
-            await OnUpdateAi.InvokeAsync(edit);
-        }
-    }
-
-    private async Task AddDriversAsync(IReadOnlyList<QuickRaceEntryModel> entries)
-    {
-        var target = pickerClass;
-        pickerClass = null;
-
-        if (target is not null && entries.Count > 0)
-        {
-            await OnAddAi.InvokeAsync(new LobbyAiAdd(target.ClassId, entries));
         }
     }
 
@@ -452,12 +358,7 @@
         overClassId = null;
     }
 
-    /// <summary>As in Quick Race: with an existing class system, an AI team driver stays in their own class.</summary>
-    private bool CanMoveTo(string slotId, string classId)
-    {
-        var driver = Drivers.FirstOrDefault(d => d.SlotId == slotId);
-        return driver is not null && (driver.ClassId == classId || !driver.IsAi || Setup.Mode == LobbyClassMode.Custom);
-    }
+    private bool CanMoveTo(string slotId, string classId) => Drivers.Any(d => d.SlotId == slotId);
 
     private async Task DropOnDriverAsync(LobbyClass lobbyClass, LobbyDriver target)
     {

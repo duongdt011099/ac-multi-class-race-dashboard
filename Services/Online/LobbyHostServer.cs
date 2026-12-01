@@ -157,7 +157,7 @@ public sealed class LobbyHostServer : IAsyncDisposable, IDisposable
     }
 
     /// <summary>
-    /// The files of the race (the track and the AI drivers' cars), for drivers who do not have them. Only joined
+    /// The files of the race (the track and the cars the drivers picked), for drivers who do not have them. Only joined
     /// drivers (download token) get anything, only what the current race needs is served, and every path is
     /// checked to stay inside that track's or car's folder.
     /// </summary>

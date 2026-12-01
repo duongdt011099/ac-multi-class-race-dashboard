@@ -118,38 +118,9 @@ public sealed class LobbyHub(LobbyState state, LobbyConnections connections, Lob
         }
     }
 
-    /// <summary>Host only. Null when every AI driver was added, otherwise why some were not.</summary>
-    public async Task<string?> AddAiDrivers(string? classId, List<LobbyAiDriver> drivers)
-    {
-        var error = state.AddAiDrivers(Context.ConnectionId, classId, drivers);
-        await broadcaster.PublishAsync();
-        return error;
-    }
-
-    /// <summary>Host only. Null when the change was taken, otherwise why not.</summary>
-    public async Task<string?> UpdateAiDriver(string slotId, LobbyAiDriver driver)
-    {
-        var error = state.UpdateAiDriver(Context.ConnectionId, slotId, driver);
-
-        if (error is null)
-        {
-            await broadcaster.PublishAsync();
-        }
-
-        return error;
-    }
-
     public async Task MoveDriver(string slotId, string classId, string? beforeSlotId)
     {
         if (state.MoveDriver(Context.ConnectionId, slotId, classId, beforeSlotId))
-        {
-            await broadcaster.PublishAsync();
-        }
-    }
-
-    public async Task RemoveAiDriver(string slotId)
-    {
-        if (state.RemoveAiDriver(Context.ConnectionId, slotId))
         {
             await broadcaster.PublishAsync();
         }

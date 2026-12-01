@@ -373,25 +373,19 @@ public sealed class LobbyNetworkTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AiCars_AreDownloadedToo_AndTheHostPlacesDrivers()
+    public async Task TheHostPlacesDrivers_AndEveryoneSeesTheOrder()
     {
-        hostContent.AddCar("ks_porsche_911", ("data.acd", 40_000), ("skins/red/preview.jpg", 500), ("ui/ui_car.json", 300));
         await host.UpdateClassesAsync(new[] { new LobbyClass("gt3", "GT3", "#2563eb") });
 
         var bob = NewClient();
         await bob.JoinAsync(Address, "Bob", "p-bob");
-        await Eventually(() => bob.Me?.Content?.State == ContentSyncState.Ready, "Bob has the track");
+        var eve = NewClient();
+        await eve.JoinAsync(Address, "Eve", "p-eve");
+        await Eventually(() => host.Snapshot?.Drivers.Count == 3, "Bob and Eve are in");
 
-        Assert.Null(await host.AddAiDriversAsync("gt3", new[] { new LobbyAiDriver("Robo", new LobbyAiDetails("ks_porsche_911", "red", "Porsche 911")) }));
-
-        await Eventually(() => File.Exists(Path.Combine(driverContents.Last().Root, "cars", "ks_porsche_911", "data.acd"))
-            && bob.Me!.Content?.State == ContentSyncState.Ready, "Bob has the AI car");
-        Assert.Equal("Porsche 911", bob.Snapshot!.Drivers.Single(d => d.IsAi).Ai!.CarName);
-
-        // The host drags Robo in front of Bob.
-        var robo = host.Snapshot!.Drivers.Single(d => d.IsAi).SlotId;
-        await host.MoveDriverAsync(robo, "gt3", bob.MySlotId);
-        await Eventually(() => bob.Snapshot!.Drivers.Select(d => d.Name).SequenceEqual(new[] { "Hosty", "Robo", "Bob" }), "Bob sees the new order");
+        // The host drags Eve in front of Bob.
+        await host.MoveDriverAsync(eve.MySlotId!, "gt3", bob.MySlotId);
+        await Eventually(() => bob.Snapshot!.Drivers.Select(d => d.Name).SequenceEqual(new[] { "Hosty", "Eve", "Bob" }), "Bob sees the new order");
     }
 
     [Fact]

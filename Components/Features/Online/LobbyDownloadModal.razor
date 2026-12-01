@@ -24,7 +24,7 @@
             }
             else
             {
-                @:The host's race is on <strong>@TrackName</strong>@(CarCount > 0 ? $" with {CarCount} AI car{(CarCount == 1 ? "" : "s")}" : ""). Files you do not have, or that differ from the host's, are copied from the host into your Assetto Corsa folder.
+                @:The host's race is on <strong>@TrackName</strong>. Files you do not have, or that differ from the host's, are copied from the host into your Assetto Corsa folder.
             }
         </p>
 
@@ -82,9 +82,6 @@
     [Parameter] public LobbyContentStatus? Status { get; set; }
 
     [Parameter] public string? TrackName { get; set; }
-
-    /// <summary>How many different AI cars the race needs on this PC.</summary>
-    [Parameter] public int CarCount { get; set; }
 
     [Parameter] public EventCallback OnRetry { get; set; }
 

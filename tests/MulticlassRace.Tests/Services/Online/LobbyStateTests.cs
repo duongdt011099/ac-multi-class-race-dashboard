@@ -360,84 +360,7 @@ public class LobbyStateTests
     }
 
     [Fact]
-    public void AiDrivers_OnlyTheHostAddsThem_AndTheyNeedNoFilesOrReady()
-    {
-        var lobby = HostedLobby();
-        lobby.UpdateClasses("c-host", new[] { Gt3, Lmp2 });
-        lobby.Join(Guest("Bob", "p-bob"), "c-bob", "10.0.0.2");
-
-        Assert.NotNull(AddAi(lobby, "c-bob", "Robo", null));
-        Assert.Null(AddAi(lobby, "c-host", "Robo", "lmp2"));
-
-        var ai = lobby.Snapshot().Drivers.Single(d => d.Name == "Robo");
-        Assert.True(ai.IsAi);
-        Assert.True(ai.IsConnected);
-        Assert.Null(ai.Content);
-        Assert.Equal("lmp2", ai.ClassId);
-        Assert.False(lobby.RemoveExpired());
-        Assert.Contains(lobby.Snapshot().Drivers, d => d.Name == "Robo");
-    }
-
-    [Fact]
-    public void AiDrivers_NamesAreUnique_AndCountTowardsTheLimit()
-    {
-        var lobby = HostedLobby();
-
-        Assert.Null(AddAi(lobby, "c-host", "Robo", null));
-        Assert.Contains("already", AddAi(lobby, "c-host", "robo", null));
-        Assert.Contains("already taken", lobby.Join(Guest("ROBO", "p-x"), "c-x", "10.0.0.9").Error);
-
-        for (var i = lobby.Snapshot().Drivers.Count; i < LobbyProtocol.MaxDrivers; i++)
-        {
-            Assert.Null(AddAi(lobby, "c-host", $"Bot {i}", null));
-        }
-
-        Assert.Contains("full", AddAi(lobby, "c-host", "One More", null));
-    }
-
-    [Fact]
-    public void AiDrivers_HostRemovesAndMovesThem_TheyCannotBeKicked()
-    {
-        var lobby = HostedLobby();
-        lobby.UpdateClasses("c-host", new[] { Gt3, Lmp2 });
-        lobby.Join(Guest("Bob", "p-bob"), "c-bob", "10.0.0.2");
-        AddAi(lobby, "c-host", "Robo", "gt3");
-        var robo = lobby.Snapshot().Drivers.Single(d => d.IsAi).SlotId;
-
-        Assert.False(lobby.MoveToClass("c-bob", robo, "lmp2"));
-        Assert.True(lobby.MoveToClass("c-host", robo, "lmp2"));
-        Assert.Null(lobby.Kick("c-host", robo));
-        Assert.False(lobby.RemoveAiDriver("c-bob", robo));
-        Assert.True(lobby.RemoveAiDriver("c-host", robo));
-        Assert.DoesNotContain(lobby.Snapshot().Drivers, d => d.IsAi);
-    }
-
-    [Fact]
-    public void TrackChange_DoesNotTouchAiDrivers()
-    {
-        var lobby = HostedLobby();
-        AddAi(lobby, "c-host", "Robo", null);
-
-        lobby.UpdateSettings("c-host", new LobbyRaceSettings { TrackId = "spa" });
-
-        Assert.Null(lobby.Snapshot().Drivers.Single(d => d.IsAi).Content);
-    }
-
-    private static string? AddAi(LobbyState lobby, string caller, string name, string? classId, string car = "ks_car") =>
-        lobby.AddAiDrivers(caller, classId, new[] { new LobbyAiDriver(name, new LobbyAiDetails(car, CarName: car.ToUpperInvariant())) });
-
-    [Fact]
-    public void AiDrivers_NeedASafeCar()
-    {
-        var lobby = HostedLobby();
-
-        Assert.NotNull(AddAi(lobby, "c-host", "Robo", null, car: "../evil"));
-        Assert.NotNull(lobby.AddAiDrivers("c-host", null, new[] { new LobbyAiDriver("Robo", null!) }));
-        Assert.Empty(lobby.Snapshot().Drivers.Where(d => d.IsAi));
-    }
-
-    [Fact]
-    public void Content_IsTheTrackAndEveryAiCar_AndChangingItUnreadiesDrivers()
+    public void Content_IsTheTrackAndEveryPickedCar_AndChangingItUnreadiesDrivers()
     {
         var lobby = HostedLobby();
         lobby.UpdateSettings("c-host", new LobbyRaceSettings { TrackId = "spa", TrackName = "Spa" });
@@ -446,8 +369,10 @@ public class LobbyStateTests
         Assert.True(lobby.ReportContent("c-bob", new LobbyContentReport(lobby.Snapshot().ContentKey, ContentSyncState.Ready, 0, 0, null)));
         Assert.True(lobby.SetReady("c-bob", true));
 
-        AddAi(lobby, "c-host", "Robo", null, car: "ks_porsche");
-        AddAi(lobby, "c-host", "Robo Two", null, car: "KS_PORSCHE");
+        lobby.Join(Guest("Eve", "p-eve"), "c-eve", "10.0.0.3");
+        lobby.Join(Guest("Max", "p-max"), "c-max", "10.0.0.4");
+        Assert.Null(lobby.ChooseCar("c-eve", new LobbyCarChoice("ks_porsche")));
+        Assert.Null(lobby.ChooseCar("c-max", new LobbyCarChoice("KS_PORSCHE")));
 
         var snapshot = lobby.Snapshot();
         Assert.Equal(new[] { "tracks/spa", "cars/ks_mx5", "cars/ks_porsche" }, snapshot.ContentList.Select(i => $"{i.Kind}/{i.Id.ToLowerInvariant()}"));
@@ -463,32 +388,13 @@ public class LobbyStateTests
     }
 
     [Fact]
-    public void UpdateAiDriver_ChangesNameCarAndSkill_OnlyForTheHost()
-    {
-        var lobby = HostedLobby();
-        lobby.Join(Guest("Bob", "p-bob"), "c-bob", "10.0.0.2");
-        AddAi(lobby, "c-host", "Robo", null);
-        var robo = lobby.Snapshot().Drivers.Single(d => d.IsAi).SlotId;
-        var change = new LobbyAiDriver("Robo Prime", new LobbyAiDetails("ks_ferrari", "red", "Ferrari", Strength: 150, Aggression: 40));
-
-        Assert.NotNull(lobby.UpdateAiDriver("c-bob", robo, change));
-        Assert.Contains("already", lobby.UpdateAiDriver("c-host", robo, change with { Name = "Bob" }));
-        Assert.Null(lobby.UpdateAiDriver("c-host", robo, change));
-
-        var ai = lobby.Snapshot().Drivers.Single(d => d.IsAi);
-        Assert.Equal("Robo Prime", ai.Name);
-        Assert.Equal("ks_ferrari", ai.Ai!.Car);
-        Assert.Equal(100, ai.Ai.Strength);
-    }
-
-    [Fact]
     public void MoveDriver_PlacesDriversLikeDraggingInQuickRace()
     {
         var lobby = HostedLobby();
         lobby.UpdateClasses("c-host", new[] { Gt3 });
         foreach (var name in new[] { "A1", "A2", "A3" })
         {
-            AddAi(lobby, "c-host", name, "gt3");
+            lobby.Join(Guest(name, "p-" + name), "c-" + name, "10.0.0.9");
         }
 
         string[] Order() => lobby.Snapshot().Drivers.Where(d => d.ClassId == "gt3").Select(d => d.Name).ToArray();
