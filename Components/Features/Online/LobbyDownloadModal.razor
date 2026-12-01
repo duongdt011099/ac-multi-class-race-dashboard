@@ -1,0 +1,121 @@
+@using System.Globalization
+@using MulticlassRace.Services.Online
+
+@* Shown to a driver who joins (or whose host picks another track) until they have the race's files:
+   verifying what is on this PC, then downloading what is missing from the host. The lobby opens up once
+   it is done: the popup shows "Files ready" for a moment and closes with its animation, and it always stays
+   up long enough to finish opening, so a quick check does not flash it open and shut. Same progress card as
+   the dashboard's own update download. *@
+
+<Modal @ref="modal" Title="Getting the Race Files" Size="ModalSize.Default">
+    <ChildContent>
+        @{
+            var state = finishing ? ContentSyncState.Ready : Status?.State ?? ContentSyncState.Pending;
+            var failed = state == ContentSyncState.Failed;
+            var downloading = state == ContentSyncState.Downloading;
+            var done = state == ContentSyncState.Ready;
+            var percent = downloading ? Status!.Percent : done ? 100 : 0;
+        }
+
+        <p class="wec-text-muted">
+            @if (string.IsNullOrWhiteSpace(TrackName))
+            {
+                @:Making sure you have everything the host's race needs.
+            }
+            else
+            {
+                @:The host's race is on <strong>@TrackName</strong>@(CarCount > 0 ? $" with {CarCount} AI car{(CarCount == 1 ? "" : "s")}" : ""). Files you do not have, or that differ from the host's, are copied from the host into your Assetto Corsa folder.
+            }
+        </p>
+
+        <div class="wec-update-progress @(failed ? "wec-lobby-sync--failed" : done ? "wec-update-progress--ready" : null)" role="status" aria-live="polite">
+            <div class="wec-update-progress__head">
+                <span class="wec-update-progress__icon" aria-hidden="true">
+                    <i class="bi @(failed ? "bi-exclamation-triangle" : done ? "bi-shield-check" : downloading ? "bi-cloud-arrow-down" : "bi-search")"></i>
+                </span>
+                <div class="wec-update-progress__label">
+                    <span class="wec-update-progress__title">
+                        @(failed ? "Download failed" : done ? "Files ready" : downloading ? "Downloading race files" : "Verifying files")
+                    </span>
+                    <span class="wec-update-progress__sub">
+                        @if (failed)
+                        {
+                            @Status!.Error
+                        }
+                        else if (done)
+                        {
+                            @:Everything is in place. Opening the lobby...
+                        }
+                        else if (downloading)
+                        {
+                            @($"{LobbyContentRules.FormatBytes(Status!.DoneBytes)} of {LobbyContentRules.FormatBytes(Status.TotalBytes)}")
+                        }
+                        else
+                        {
+                            @:Comparing your files with the host's...
+                        }
+                    </span>
+                </div>
+                @if (!failed)
+                {
+                    <span class="wec-update-progress__percent">@percent<small>%</small></span>
+                }
+            </div>
+            <div class="wec-update-progress__track" role="progressbar" aria-label="Race files download"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent">
+                <div class="wec-update-progress__fill @(downloading || failed || done ? null : "wec-lobby-sync__fill--scan")"
+                     style="width: @((downloading || failed || done ? percent : 100).ToString(CultureInfo.InvariantCulture))%"></div>
+            </div>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="wec-modal__btn wec-modal__btn--secondary" disabled="@finishing" @onclick="() => modal.CloseAsync(OnLeave)">Leave lobby</button>
+        @if (!finishing && Status?.State == ContentSyncState.Failed)
+        {
+            <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="OnRetry">Try again</button>
+        }
+    </Footer>
+</Modal>
+
+@code {
+    /// <summary>This driver's download, as the lobby last reported it; null before the first report.</summary>
+    [Parameter] public LobbyContentStatus? Status { get; set; }
+
+    [Parameter] public string? TrackName { get; set; }
+
+    /// <summary>How many different AI cars the race needs on this PC.</summary>
+    [Parameter] public int CarCount { get; set; }
+
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    [Parameter] public EventCallback OnLeave { get; set; }
+
+    /// <summary>Raised once the popup has finished closing after the files were ready.</summary>
+    [Parameter] public EventCallback OnFinished { get; set; }
+
+    /// <summary>Long enough for the opening animation to finish before anything closes it.</summary>
+    private static readonly TimeSpan MinimumOpen = TimeSpan.FromMilliseconds(1000);
+
+    /// <summary>How long "Files ready" stays on screen.</summary>
+    private static readonly TimeSpan ReadyPause = TimeSpan.FromMilliseconds(700);
+
+    private Modal modal = default!;
+    private readonly DateTime openedUtc = DateTime.UtcNow;
+    private bool finishing;
+
+    protected override void OnParametersSet()
+    {
+        if (!finishing && Status?.State == ContentSyncState.Ready)
+        {
+            finishing = true;
+            _ = FinishAsync();
+        }
+    }
+
+    private async Task FinishAsync()
+    {
+        var wait = MinimumOpen - (DateTime.UtcNow - openedUtc);
+        await Task.Delay(wait > ReadyPause ? wait : ReadyPause);
+        await InvokeAsync(() => modal.CloseAsync(OnFinished));
+    }
+}

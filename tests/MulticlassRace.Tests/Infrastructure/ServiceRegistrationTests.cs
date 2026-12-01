@@ -137,6 +137,10 @@ public class ServiceRegistrationTests
     [InlineData(typeof(UpdateStateService))]
     [InlineData(typeof(IRandomNameService))]
     [InlineData(typeof(UpdateInstallerService))]
+    [InlineData(typeof(MulticlassRace.Services.Online.LobbyClient))]
+    [InlineData(typeof(MulticlassRace.Services.Online.LobbyHostServer))]
+    [InlineData(typeof(MulticlassRace.Services.Online.OnlineProfileStore))]
+    [InlineData(typeof(MulticlassRace.Services.Online.IHostNetworkCheck))]
     public void SharedStateServicesAreSingletons(Type serviceType)
     {
         using var provider = Build();

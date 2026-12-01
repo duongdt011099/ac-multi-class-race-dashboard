@@ -46,7 +46,7 @@ internal sealed class DashboardWindow : Form
         _token = token;
         _logger = logger;
 
-        Text = "Endurance Race Dashboard";
+        Text = "Endurance Race Dashboard" + AppInstance.TitleSuffix;
         Size = new Size(1360, 860);
         MinimumSize = new Size(900, 600);
         StartPosition = FormStartPosition.CenterScreen;
@@ -300,10 +300,13 @@ internal sealed class DashboardWindow : Form
     {
         try
         {
+            // Extra copies (multiple instances allowed) get their own browser profile. Cookies are not kept
+            // apart by port, so a shared profile would let one copy's access cookie overwrite another's on
+            // 127.0.0.1, and the other copy would then answer its own window with 404s.
             var userData = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "EnduranceRaceDashboard",
-                "WebView2");
+                $"WebView2{AppInstance.FileSuffix}");
 
             var environment = await CoreWebView2Environment.CreateAsync(browserExecutableFolder: null, userDataFolder: userData);
             await _webView.EnsureCoreWebView2Async(environment);

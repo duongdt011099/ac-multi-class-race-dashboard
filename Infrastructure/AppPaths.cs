@@ -8,5 +8,6 @@ internal static class AppPaths
 {
     public static string LogsDirectory => Path.Combine(AppContext.BaseDirectory, "logs");
 
-    public static string LogFilePath => Path.Combine(LogsDirectory, "dashboard.log");
+    /// <summary>Extra copies (multiple instances allowed) write their own log so they do not fight over one file.</summary>
+    public static string LogFilePath => Path.Combine(LogsDirectory, $"dashboard{AppInstance.FileSuffix}.log");
 }

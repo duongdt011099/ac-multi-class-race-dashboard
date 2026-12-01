@@ -1,0 +1,87 @@
+@using MulticlassRace.Services.Online
+@using MulticlassRace.ViewModels
+@using MulticlassRace.Services.AssettoCorsa
+@inject ITrackService TrackService
+
+@* The host's race settings as a joined driver sees them: read only, and with a warning when the track
+   is not installed here, which this driver will need before the race. *@
+
+<div class="wec-lobby-summary">
+    @if (string.IsNullOrWhiteSpace(Settings.TrackId))
+    {
+        <p class="wec-text-muted">The host has not picked a track yet.</p>
+    }
+    else
+    {
+        <dl class="wec-lobby-summary__list">
+            <dt>Track</dt>
+            <dd>@Settings.TrackName</dd>
+            <dt>Layout</dt>
+            <dd>@LayoutLabel</dd>
+            <dt>Race length</dt>
+            <dd>@Settings.RaceLengthLabel()</dd>
+            <dt>Qualifying</dt>
+            <dd>@(Settings.QualifyingEnabled ? $"{Settings.QualifyingMinutes} min" : "Off")</dd>
+            <dt>Weather</dt>
+            <dd>@Settings.WeatherLabel()</dd>
+            <dt>Time of day</dt>
+            <dd>@SessionConditionOptions.LabelFor(Settings.SunAngle)</dd>
+            <dt>Penalties</dt>
+            <dd>@(Settings.Penalties ? "On" : "Off")</dd>
+        </dl>
+
+        @if (!TrackInstalled)
+        {
+            <div class="wec-online-warning" role="alert">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span>@Settings.TrackName is not installed on this PC. You will need it to race.</span>
+            </div>
+        }
+        else if (CanPreview)
+        {
+            <div class="wec-track-preview">
+                <div class="wec-track-preview__item">
+                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Settings.TrackId!, Settings.LayoutId, "outline")" alt="Track map" />
+                    <span class="wec-track-preview__label">Map</span>
+                </div>
+                <div class="wec-track-preview__item">
+                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Settings.TrackId!, Settings.LayoutId, "preview")" alt="Track preview" />
+                    <span class="wec-track-preview__label">Preview</span>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LobbyRaceSettings Settings { get; set; } = new();
+
+    /// <summary>Tracks installed on this PC.</summary>
+    [Parameter] public IReadOnlyList<TrackOptionModel> Tracks { get; set; } = Array.Empty<TrackOptionModel>();
+
+    private bool TrackInstalled => Tracks.Any(t => string.Equals(t.TrackId, Settings.TrackId, StringComparison.OrdinalIgnoreCase));
+
+    // The layouts of the host's track as installed here, so the pictures are only asked for when they exist:
+    // a track made only of layouts has no pictures of its own until the host picks one.
+    private IReadOnlyList<TrackLayoutOptionModel> layouts = Array.Empty<TrackLayoutOptionModel>();
+    private string? layoutsFor;
+
+    private bool CanPreview => RaceFormRules.ShowTrackPreview(
+        new RaceFormModel { RaceName = "Online", TrackName = Settings.TrackId, TrackLayout = Settings.LayoutId }, layouts);
+
+    private string LayoutLabel => Settings.LayoutName
+        ?? (layouts.Count > 0 && !RaceFormRules.HasDefaultLayout(layouts) ? "Not picked yet" : "Default");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(layoutsFor, Settings.TrackId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        layoutsFor = Settings.TrackId;
+        layouts = TrackInstalled && !string.IsNullOrWhiteSpace(Settings.TrackId)
+            ? await TrackService.GetTrackLayoutOptionsAsync(Settings.TrackId)
+            : Array.Empty<TrackLayoutOptionModel>();
+    }
+}

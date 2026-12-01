@@ -114,8 +114,25 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#MyAppExeName} /F"; Flags: run
 ; could not start the game. Leave nothing behind for it to hold on to.
 Filename: "{sys}\sc.exe"; Parameters: "stop {#MyLegacyServiceName}"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "StopLegacyService"; Check: IsAdminInstallMode
 Filename: "{sys}\sc.exe"; Parameters: "delete {#MyLegacyServiceName}"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "DeleteLegacyService"; Check: IsAdminInstallMode
+; The firewall rules added at install time.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Endurance Race Dashboard - Online Lobby (TCP 9650)"""; Flags: runhidden waituntilterminated; RunOnceId: "DeleteFirewallTCP9650"; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Endurance Race Dashboard - Race Server (TCP 9600)"""; Flags: runhidden waituntilterminated; RunOnceId: "DeleteFirewallTCP9600"; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Endurance Race Dashboard - Race Server (UDP 9600)"""; Flags: runhidden waituntilterminated; RunOnceId: "DeleteFirewallUDP9600"; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Endurance Race Dashboard - Race Server HTTP (TCP 8081)"""; Flags: runhidden waituntilterminated; RunOnceId: "DeleteFirewallTCP8081"; Check: IsAdminInstallMode
 
 [Run]
+; Inbound firewall rules for online lobbies (the race server ports are for the next phase). Only an
+; administrator install can add them; a per-user install leaves it to the Online tab's network check,
+; which adds the same rules (same names) after a Windows prompt. Deleted first so a reinstall never
+; stacks duplicates. Private and Domain networks only, matching the in-app rules.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Endurance Race Dashboard - Online Lobby (TCP 9650)"""; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Endurance Race Dashboard - Online Lobby (TCP 9650)"" dir=in action=allow protocol=TCP localport=9650 profile=private,domain"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Endurance Race Dashboard - Race Server (TCP 9600)"""; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Endurance Race Dashboard - Race Server (TCP 9600)"" dir=in action=allow protocol=TCP localport=9600 profile=private,domain"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Endurance Race Dashboard - Race Server (UDP 9600)"""; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Endurance Race Dashboard - Race Server (UDP 9600)"" dir=in action=allow protocol=UDP localport=9600 profile=private,domain"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Endurance Race Dashboard - Race Server HTTP (TCP 8081)"""; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Endurance Race Dashboard - Race Server HTTP (TCP 8081)"" dir=in action=allow protocol=TCP localport=8081 profile=private,domain"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
 ; Same cleanup on the way in, so an upgrade does not leave the old session-0 copy fighting for the
 ; port. Only possible with administrator rights, hence the dialog on the setup page.
 Filename: "{sys}\sc.exe"; Parameters: "stop {#MyLegacyServiceName}"; Flags: runhidden waituntilterminated skipifdoesntexist; Check: IsAdminInstallMode

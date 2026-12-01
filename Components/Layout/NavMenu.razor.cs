@@ -58,7 +58,7 @@ public partial class NavMenu : IDisposable
             var first = relativePath.Split('?', '#')[0].Trim('/').Split('/')[0].ToLowerInvariant();
             return first switch
             {
-                "" or "races" or "quick-race" => Racing,
+                "" or "races" or "quick-race" or "online" => Racing,
                 "teams" or "drivers" or "achievements" => Roster,
                 "class-settings" or "pointsettings" or "database" or "gameconfig" => Settings,
                 _ => null

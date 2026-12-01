@@ -1,0 +1,307 @@
+@page "/online"
+@rendermode Interactive
+@using MulticlassRace.Services.Online
+@using MulticlassRace.ViewModels
+@using multi_class_race_dashboard.Components.Features.Online
+@using multi_class_race_dashboard.Components.Features.QuickRace
+@inherits PageBase
+@implements IDisposable
+
+<PageHeader Title="Online" />
+
+@if (isLoading)
+{
+    <div class="wec-empty wec-empty--block">Loading...</div>
+}
+else
+{
+    <div class="wec-online-identity">
+        <span class="wec-text-muted">Racing online as</span>
+        @if (nickname is null)
+        {
+            <strong>no nickname yet</strong>
+        }
+        else
+        {
+            <strong class="wec-online-identity__name">@nickname</strong>
+        }
+        <button type="button" class="wec-qr-link" disabled="@Lobby.InLobby"
+                title="@(Lobby.InLobby ? "Leave the lobby to change your nickname." : "Change the name other drivers see")"
+                @onclick="() => showNickname = true">@(nickname is null ? "Set nickname" : "Change")</button>
+    </div>
+
+    @if (!Lobby.InLobby)
+    {
+        @if (Lobby.EndedReason is { } ended)
+        {
+            <div class="wec-online-warning" role="alert">
+                <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                <span>@ended</span>
+                <button type="button" class="wec-qr-icon" aria-label="Dismiss" @onclick="Lobby.ClearEndedReason">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+        }
+
+        <div class="wec-online-start">
+            <section class="wec-online-card">
+                <h2 class="wec-online-card__title"><i class="bi bi-broadcast" aria-hidden="true"></i> Host a lobby</h2>
+                <p class="wec-text-muted">Open a lobby on this PC. Drivers on your network join with its address, and you set up the race.</p>
+                <ToolbarButton Icon="bi-plus-lg" Disabled="@(isBusy || nickname is null)" OnClick="CreateLobbyAsync">
+                    @(isChecking ? "Checking..." : "Create lobby")
+                </ToolbarButton>
+            </section>
+
+            <section class="wec-online-card">
+                <h2 class="wec-online-card__title"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Join a lobby</h2>
+                <form class="wec-online-join" @onsubmit="JoinLobbyAsync" @onsubmit:preventDefault="true">
+                    <FormField For="online-address" Label="Host address" Hint="The address the host's lobby shows, for example 192.168.1.20.">
+                        <input id="online-address" type="text" autocomplete="off" placeholder="192.168.1.20"
+                               @bind="joinAddress" @bind:event="oninput" disabled="@isBusy" />
+                    </FormField>
+                    <button type="submit" class="wec-toolbar__btn" disabled="@(isBusy || nickname is null || string.IsNullOrWhiteSpace(joinAddress))">
+                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> @(isJoining ? "Joining..." : "Join")
+                    </button>
+                </form>
+                @if (joinError is not null)
+                {
+                    <p class="wec-online-error" role="alert">@joinError</p>
+                }
+            </section>
+        </div>
+    }
+    else
+    {
+        var snapshot = Lobby.Snapshot;
+        var me = Lobby.Me;
+
+        <div class="wec-online-bar">
+            <div class="wec-online-bar__info">
+                @if (Lobby.IsHost)
+                {
+                    <span class="wec-text-muted">Lobby address</span>
+                    @if (lanAddresses.Count == 0)
+                    {
+                        <span class="wec-online-error">No network found</span>
+                    }
+                    @foreach (var address in lanAddresses)
+                    {
+                        var shown = Lobby.HostPort == LobbyProtocol.DefaultPort ? address.Address : $"{address.Address}:{Lobby.HostPort}";
+                        <button type="button" class="wec-online-address" title="@($"{address.AdapterName} - click to copy")"
+                                @onclick="() => CopyAsync(shown)">
+                            <strong>@shown</strong> <i class="bi bi-copy" aria-hidden="true"></i>
+                        </button>
+                    }
+                }
+                else
+                {
+                    <span class="wec-text-muted">Connected to</span>
+                    <strong>@Lobby.LobbyAddress</strong>
+                }
+
+                @switch (Lobby.Status)
+                {
+                    case LobbyConnectionStatus.Reconnecting:
+                        <span class="wec-status wec-status--inprogress">Reconnecting...</span>
+                        break;
+                    case LobbyConnectionStatus.Connecting:
+                        <span class="wec-status wec-status--inprogress">Connecting...</span>
+                        break;
+                    default:
+                        <span class="wec-status wec-status--finished">Connected</span>
+                        break;
+                }
+            </div>
+            <div class="wec-online-bar__actions">
+                @if (Lobby.IsHost)
+                {
+                    <ToolbarButton Icon="bi-shield-check" OnClick="() => OpenNetworkCheck(forCreate: false)">Network check</ToolbarButton>
+                    <ToolbarButton Icon="bi-x-circle" OnClick="() => confirmClose = true">Close lobby</ToolbarButton>
+                }
+                else
+                {
+                    <ToolbarButton Icon="bi-box-arrow-left" OnClick="LeaveAsync">Leave lobby</ToolbarButton>
+                }
+            </div>
+        </div>
+
+        @if (snapshot is not null)
+        {
+            <div class="wec-online-lobby">
+                <div class="wec-online-lobby__main">
+                    <LobbyDriverList Drivers="snapshot.Drivers" Classes="snapshot.ClassList" MySlotId="@Lobby.MySlotId" CanKick="Lobby.IsHost"
+                                     InstalledCars="installedCars" OnKick="d => kickTarget = d" />
+
+                    @{
+                        var myClass = snapshot.ClassList.FirstOrDefault(c => c.ClassId == me?.ClassId);
+                    }
+                    <div class="wec-online-mine">
+                        <div class="wec-online-mine__row">
+                            <span class="wec-online-mine__label">Your class</span>
+                            <span class="wec-online-mine__value">
+                                @if (myClass is not null)
+                                {
+                                    <span class="wec-class-dot" style="background: @LobbyState.SafeColor(myClass.Color)"></span>
+                                    <strong class="wec-online-mine__main">@myClass.Name</strong>
+                                }
+                                else
+                                {
+                                    <strong class="wec-online-mine__main">@(snapshot.ClassList.Count == 0 ? "No classes yet" : "None")</strong>
+                                }
+                            </span>
+                            <ToolbarButton Icon="@(Lobby.IsHost ? "bi-sliders" : "bi-diagram-3")" Disabled="@(Lobby.Status != LobbyConnectionStatus.Connected)"
+                                           OnClick="() => showClassPopup = true">
+                                @(Lobby.IsHost ? "Class Setup" : "Choose class")
+                            </ToolbarButton>
+                        </div>
+
+                        <div class="wec-online-mine__row wec-online-car">
+                            <span class="wec-online-mine__label">Your car</span>
+                            <span class="wec-online-mine__value">
+                                @if (me?.Car is { } myCar)
+                                {
+                                    var myCarName = myCar.CarName ?? myCar.Car;
+                                    @if (installedCars.Contains(myCar.Car))
+                                    {
+                                        <img class="wec-online-mine__img" alt="" loading="lazy"
+                                             src="@(ContentService.BuildSkinPreviewUrl(myCar.Car, myCar.Skin) ?? $"/car-thumb?car={Uri.EscapeDataString(myCar.Car)}")" />
+                                    }
+                                    else
+                                    {
+                                        <span class="wec-online-mine__img wec-online-mine__img--empty" aria-hidden="true"><i class="bi bi-car-front-fill"></i></span>
+                                    }
+                                    <span class="wec-online-mine__text">
+                                        <strong class="wec-online-mine__main" title="@myCarName">@myCarName</strong>
+                                        @if (!Lobby.IsHost && !installedCars.Contains(myCar.Car))
+                                        {
+                                            <span class="wec-lobby-carpick__need"><i class="bi bi-cloud-arrow-down" aria-hidden="true"></i> Downloading from the host</span>
+                                        }
+                                        else if (myCar.Skin is { } mySkin)
+                                        {
+                                            <span class="wec-online-mine__sub" title="@mySkin">@mySkin</span>
+                                        }
+                                    </span>
+                                }
+                                else
+                                {
+                                    <strong class="wec-online-mine__main">None yet</strong>
+                                }
+                            </span>
+                            <ToolbarButton Icon="bi-car-front" Disabled="@(Lobby.Status != LobbyConnectionStatus.Connected)" OnClick="() => showCarPicker = true">
+                                Choose car
+                            </ToolbarButton>
+                        </div>
+                    </div>
+
+                    @if (Lobby.IsHost)
+                    {
+                        @if (snapshot.Drivers.Count(d => !d.IsHost) == 0)
+                        {
+                            <p class="wec-text-muted wec-online-hint">
+                                Waiting for drivers... Give them the lobby address above. If nobody can connect,
+                                <button type="button" class="wec-qr-link" @onclick="() => OpenNetworkCheck(forCreate: false)">run the network check again</button>.
+                            </p>
+                        }
+                    }
+                    else if (me is not null)
+                    {
+                        var hasFiles = me.Content?.State == ContentSyncState.Ready;
+                        var hasCar = me.Car is not null;
+                        <div class="wec-online-ready">
+                            <button type="button" class="wec-toolbar__btn @(me.IsReady ? "wec-online-ready__btn--ready" : "")"
+                                    disabled="@(Lobby.Status != LobbyConnectionStatus.Connected || !hasFiles || (!hasCar && !me.IsReady))" @onclick="ToggleReadyAsync"
+                                    title="@(!hasCar ? "Choose a car first." : hasFiles ? null : "Available once the race's files are downloaded.")">
+                                <i class="bi @(me.IsReady ? "bi-check-circle-fill" : "bi-circle")" aria-hidden="true"></i>
+                                @(me.IsReady ? "Ready" : "Not ready")
+                            </button>
+                            <span class="wec-text-muted">
+                                @if (me.Content?.State == ContentSyncState.Failed)
+                                {
+                                    <span>The download failed. </span>
+                                    <button type="button" class="wec-qr-link" @onclick="Lobby.RetryDownload">Try again</button>
+                                }
+                                else if (!hasFiles)
+                                {
+                                    <span>Waiting for the race's files to download from the host...</span>
+                                }
+                                else if (!hasCar)
+                                {
+                                    <span>Choose the car you race, then get ready.</span>
+                                }
+                                else
+                                {
+                                    @(me.IsReady ? "Click to say you are not ready after all." : "Click when you are ready to race.")
+                                }
+                            </span>
+                        </div>
+                    }
+
+                    <LobbyChat Messages="Lobby.Chat" MySlotId="@Lobby.MySlotId" HostSlotId="@snapshot.Drivers.FirstOrDefault(d => d.IsHost)?.SlotId"
+                               Disabled="@(Lobby.Status != LobbyConnectionStatus.Connected)" OnSend="SendChatAsync" />
+                </div>
+
+                <section class="wec-online-lobby__settings">
+                    <h2 class="wec-online-card__title">Race Settings</h2>
+                    @if (Lobby.IsHost)
+                    {
+                        <QuickRaceSettingsTab Settings="hostSettings" Human="noHuman" Tracks="tracks" Layouts="layouts" OnlineMode="true"
+                                              OnChanged="HandleSettingsChangedAsync" OnTrackChanged="HandleTrackChangedAsync" />
+                    }
+                    else
+                    {
+                        <LobbySettingsSummary Settings="snapshot.Settings" Tracks="tracks" />
+                    }
+                </section>
+            </div>
+        }
+    }
+}
+
+@if (showNickname)
+{
+    <OnlineNicknameModal Current="@nickname" OnCancel="() => showNickname = false" OnSave="SaveNicknameAsync" />
+}
+
+@if (networkCheckFor is { } forCreate)
+{
+    <HostNetworkCheckModal ForCreate="forCreate" Initial="networkReport" SkipNextTime="skipHostChecks"
+                           OnCancel="CloseNetworkCheck" OnConfirm="ConfirmCreateAsync" />
+}
+
+@if (showClassPopup && Lobby.InLobby && Lobby.Snapshot is { } classSnapshot)
+{
+    <LobbyClassSetupModal IsHost="Lobby.IsHost" Setup="classSetup" LobbyClasses="classSnapshot.ClassList" Drivers="classSnapshot.Drivers"
+                          MySlotId="@Lobby.MySlotId" ClassSettings="classSettings"
+                          TeamDrivers="teamDrivers" Cars="cars"
+                          OnSetupChanged="HandleClassSetupChangedAsync" OnMove="MoveDriverAsync" OnClose="() => showClassPopup = false"
+                          OnAddAi="AddAiAsync" OnUpdateAi="UpdateAiAsync" OnRemoveAi="RemoveAiAsync" />
+}
+
+@if (showCarPicker && Lobby.InLobby)
+{
+    <LobbyCarPickerModal Current="@Lobby.Me?.Car" InstalledCars="installedCars" LoadCars="Lobby.GetCarsAsync" LoadSkins="Lobby.GetSkinsAsync"
+                         OnChoose="ChooseCarAsync" OnClose="() => showCarPicker = false" />
+}
+
+@* A driver does not get into the lobby until they have the race's files. *@
+@if (downloadPopup && Lobby.InLobby && !Lobby.IsHost)
+{
+    <LobbyDownloadModal Status="Lobby.Me?.Content" TrackName="@Lobby.Snapshot?.Settings.TrackName"
+                        CarCount="@(Lobby.Snapshot?.ContentList.Count(i => i.Kind == LobbyContentRules.CarsFolder) ?? 0)"
+                        OnRetry="Lobby.RetryDownload" OnLeave="LeaveAsync" OnFinished="HandleDownloadFinished" />
+}
+
+@if (kickTarget is not null)
+{
+    <ConfirmDialog Title="Kick Driver" ConfirmText="Kick" BusyText="Kicking..." OnCancel="() => kickTarget = null" OnConfirm="KickAsync">
+        Remove @kickTarget.Name from the lobby? They cannot rejoin this lobby.
+    </ConfirmDialog>
+}
+
+@if (confirmClose)
+{
+    <ConfirmDialog Title="Close Lobby" ConfirmText="Close lobby" BusyText="Closing..." IsBusy="isBusy"
+                   OnCancel="() => confirmClose = false" OnConfirm="CloseLobbyAsync">
+        Close the lobby? Every driver in it is sent back to the Online tab.
+    </ConfirmDialog>
+}

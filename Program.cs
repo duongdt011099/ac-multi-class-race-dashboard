@@ -19,11 +19,24 @@ var openOnStart = args.Any(argument => string.Equals(argument, "--open-dashboard
 // The app also starts when you sign in, so a shortcut click is usually a second copy. It asks the
 // running copy to show its window and steps aside. Checked before the host is built, so a duplicate
 // click never reaches the database.
-using var instance = DashboardInstance.TryClaimOrHandOver();
+//
+// For trying the online lobby on one PC, Dashboard:AllowMultipleInstances (appsettings.json, or
+// --Dashboard:AllowMultipleInstances=true on the command line) lets extra copies start instead. Each gets
+// its own number, preferences and log; see AppInstance.
+var allowMultiple = builder.Configuration.GetValue<bool>(AppInstance.AllowMultipleSetting);
+using var instance = allowMultiple ? DashboardInstance.TryClaimNext() : DashboardInstance.TryClaimOrHandOver();
 
 if (instance is null)
 {
     return;
+}
+
+AppInstance.Set(instance.Number);
+
+// An extra copy is only ever started by hand to test with, so it shows its window rather than hiding in the tray.
+if (AppInstance.IsSecondary)
+{
+    openOnStart = true;
 }
 
 // The dashboard is reachable only from its own window. The server must listen on a local port, so

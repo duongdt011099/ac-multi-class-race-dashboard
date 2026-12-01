@@ -1,0 +1,165 @@
+@using MulticlassRace.Services.AssettoCorsa
+@using MulticlassRace.Services.Online
+@inject IAssettoCorsaContentService ContentService
+
+@* The people in the lobby. AI drivers are only counted here (the count includes them, as they take places on the
+   grid); Class Setup lists them. Everyone sees the same list; only the host gets the kick buttons. *@
+
+<div class="wec-lobby-panels">
+    <div class="wec-lobby-drivers wec-lobby-drivers--humans">
+        <div class="wec-lobby-drivers__head">
+            <span>
+                <i class="bi bi-people-fill" aria-hidden="true"></i> Drivers <span class="wec-text-muted">(@Drivers.Count/@LobbyProtocol.MaxDrivers)</span>
+                @if (AiCount > 0)
+                {
+                    <span class="wec-lobby-badge wec-lobby-badge--ai wec-lobby-drivers__ai" title="AI drivers on the grid. Class Setup lists them.">
+                        <i class="bi bi-robot" aria-hidden="true"></i> @AiCount AI
+                    </span>
+                }
+            </span>
+            <span class="wec-text-muted">@ReadyCount of @GuestCount ready</span>
+        </div>
+
+        <ul class="wec-lobby-drivers__list">
+            @foreach (var driver in Humans)
+            {
+                var isMe = driver.SlotId == MySlotId;
+                var syncing = driver.Content is { State: not ContentSyncState.Ready };
+                <li class="wec-lobby-driver @(driver.IsReady ? "wec-lobby-driver--ready" : "") @(driver.IsConnected ? "" : "wec-lobby-driver--away") @(syncing ? "wec-lobby-driver--syncing" : "")"
+                    data-slot="@driver.SlotId">
+                    <div class="wec-lobby-driver__who">
+                        @ClassDot(driver)
+                        <span class="wec-lobby-driver__name">@driver.Name</span>
+                        @if (driver.Content is { State: not ContentSyncState.Ready } content)
+                        {
+                            <span class="wec-lobby-download wec-lobby-download--@content.State.ToString().ToLowerInvariant()" title="@content.Error">
+                                @switch (content.State)
+                                {
+                                    case ContentSyncState.Downloading:
+                                        <i class="bi bi-cloud-arrow-down" aria-hidden="true"></i>
+                                        <span>Downloading @content.Percent%</span>
+                                        break;
+                                    case ContentSyncState.Failed:
+                                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                                        <span>Download failed</span>
+                                        break;
+                                    default:
+                                        <i class="bi bi-search" aria-hidden="true"></i>
+                                        <span>Verifying files...</span>
+                                        break;
+                                }
+                            </span>
+                        }
+                        @if (driver.IsHost)
+                        {
+                            <span class="wec-lobby-badge wec-lobby-badge--host">Host</span>
+                        }
+                        @if (isMe)
+                        {
+                            <span class="wec-lobby-badge">You</span>
+                        }
+                    </div>
+                    <span class="wec-lobby-driver__car">
+                        @if (driver.CarName is null)
+                        {
+                            <span class="wec-text-muted">No car yet</span>
+                        }
+                        else if (CarImage(driver) is { } image)
+                        {
+                            <img src="@image" class="wec-qr-row__img" alt="@CarTitle(driver)" title="@CarTitle(driver)" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="wec-qr-row__img wec-qr-row__img--empty" title="@CarTitle(driver)" aria-label="@CarTitle(driver)">
+                                <i class="bi bi-car-front-fill" aria-hidden="true"></i>
+                            </span>
+                        }
+                    </span>
+                    <span class="wec-lobby-driver__ip">
+                        @driver.Address
+                        @if (ClassOf(driver) is { } shownClass)
+                        {
+                            <span class="wec-lobby-driver__class">@shownClass.Name</span>
+                        }
+                    </span>
+                    <span class="wec-lobby-driver__state">
+                        @if (!driver.IsConnected)
+                        {
+                            <span class="wec-status wec-status--inprogress">Reconnecting...</span>
+                        }
+                        else if (driver.IsHost)
+                        {
+                            <span class="wec-text-muted">Sets up the race</span>
+                        }
+                        else if (syncing)
+                        {
+                            <span class="wec-status wec-status--notstarted">Getting files</span>
+                        }
+                        else if (driver.IsReady)
+                        {
+                            <span class="wec-status wec-status--finished">Ready</span>
+                        }
+                        else
+                        {
+                            <span class="wec-status wec-status--notstarted">Not ready</span>
+                        }
+                    </span>
+                    <span class="wec-lobby-driver__actions">
+                        @if (CanKick && !driver.IsHost)
+                        {
+                            <button type="button" class="wec-qr-icon wec-qr-icon--danger" title="Kick @driver.Name from the lobby"
+                                    aria-label="Kick @driver.Name" @onclick="() => OnKick.InvokeAsync(driver)">
+                                <i class="bi bi-person-x-fill" aria-hidden="true"></i>
+                            </button>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    </div>
+
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<LobbyDriver> Drivers { get; set; } = Array.Empty<LobbyDriver>();
+
+    [Parameter] public string? MySlotId { get; set; }
+
+    [Parameter] public IReadOnlyList<LobbyClass> Classes { get; set; } = Array.Empty<LobbyClass>();
+
+    /// <summary>Only the host kicks (and removes AI drivers).</summary>
+    [Parameter] public bool CanKick { get; set; }
+
+    [Parameter] public EventCallback<LobbyDriver> OnKick { get; set; }
+
+    /// <summary>The cars this PC has: only those have a picture to show.</summary>
+    [Parameter] public IReadOnlySet<string> InstalledCars { get; set; } = new HashSet<string>();
+
+    private IReadOnlyList<LobbyDriver> Humans => Drivers.Where(d => !d.IsAi).ToList();
+
+    private int AiCount => Drivers.Count(d => d.IsAi);
+
+    /// <summary>The car in its skin; null while this PC does not have the car.</summary>
+    private string? CarImage(LobbyDriver driver) => driver.CarId is { } car && InstalledCars.Contains(car)
+        ? ContentService.BuildSkinPreviewUrl(car, driver.SkinId) ?? $"/car-thumb?car={Uri.EscapeDataString(car)}"
+        : null;
+
+    private static string CarTitle(LobbyDriver driver) =>
+        driver.SkinId is { } skin ? $"{driver.CarName} ({skin})" : driver.CarName ?? string.Empty;
+
+    private LobbyClass? ClassOf(LobbyDriver driver) => Classes.FirstOrDefault(c => c.ClassId == driver.ClassId);
+
+
+    private RenderFragment ClassDot(LobbyDriver driver) => __builder =>
+    {
+        if (ClassOf(driver) is { } driverClass)
+        {
+            <span class="wec-class-dot" style="background: @LobbyState.SafeColor(driverClass.Color)" title="@driverClass.Name"></span>
+        }
+    };
+
+    // AI drivers have nothing to get ready for.
+    private int GuestCount => Drivers.Count(d => !d.IsHost && !d.IsAi);
+
+    private int ReadyCount => Drivers.Count(d => !d.IsHost && !d.IsAi && d.IsReady);
+}

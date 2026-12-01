@@ -28,10 +28,41 @@ internal sealed class DashboardInstance : IDisposable
     private RegisteredWaitHandle? _registration;
     private bool _disposed;
 
-    private DashboardInstance(Mutex handle, EventWaitHandle showEvent)
+    /// <summary>Most copies a developer can start side by side with multiple instances allowed.</summary>
+    private const int MaxInstances = 9;
+
+    private DashboardInstance(Mutex handle, EventWaitHandle showEvent, int number = 1)
     {
         _handle = handle;
         _showEvent = showEvent;
+        Number = number;
+    }
+
+    /// <summary>1 for the normal copy; 2 and up for extra copies started with multiple instances allowed.</summary>
+    public int Number { get; }
+
+    /// <summary>
+    /// For testing the online lobby on one PC: claims the first free copy number instead of handing over
+    /// to a running copy. Copy 1 takes the usual claim, so a shortcut started without the setting still
+    /// finds it. Returns null only when every number is taken.
+    /// </summary>
+    public static DashboardInstance? TryClaimNext()
+    {
+        for (var number = 1; number <= MaxInstances; number++)
+        {
+            var suffix = number == 1 ? string.Empty : $".{number}";
+            var handle = new Mutex(initiallyOwned: false, MutexName + suffix, out var createdNew);
+
+            if (createdNew)
+            {
+                var showEvent = new EventWaitHandle(initialState: false, EventResetMode.AutoReset, ShowEventName + suffix);
+                return new DashboardInstance(handle, showEvent, number);
+            }
+
+            handle.Dispose();
+        }
+
+        return null;
     }
 
     /// <summary>

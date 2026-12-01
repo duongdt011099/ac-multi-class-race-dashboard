@@ -101,7 +101,7 @@ internal sealed class DashboardTray : IDisposable
             icon = new NotifyIcon
             {
                 Icon = image,
-                Text = "Endurance Race dashboard",
+                Text = "Endurance Race dashboard" + AppInstance.TitleSuffix,
                 ContextMenuStrip = menu
             };
 

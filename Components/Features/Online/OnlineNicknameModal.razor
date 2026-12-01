@@ -1,0 +1,49 @@
+@using MulticlassRace.Services.Online
+
+@* The online nickname is separate from the offline human driver: it is what other drivers see in the
+   lobby and, later, in the race. *@
+
+<Modal @ref="modal" Title="Online Nickname" Size="ModalSize.Small" OnClose="OnCancel">
+    <ChildContent>
+        <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+            <FormField For="online-nickname" Label="Nickname"
+                       Hint="@($"What other drivers see in the lobby. {OnlineNickname.MinLength}-{OnlineNickname.MaxLength} characters: letters, digits, spaces and _ - .")">
+                <input id="online-nickname" type="text" maxlength="@OnlineNickname.MaxLength" autocomplete="off"
+                       @bind="value" @bind:event="oninput" />
+            </FormField>
+            @if (error is not null)
+            {
+                <p class="wec-online-error" role="alert">@error</p>
+            }
+        </form>
+    </ChildContent>
+    <Footer>
+        <ModalActions ConfirmText="Save" OnCancel="OnCancel" OnConfirm="SaveAsync" Disabled="@string.IsNullOrWhiteSpace(value)" />
+    </Footer>
+</Modal>
+
+@code {
+    private string value = string.Empty;
+    private Modal modal = default!;
+    private string? error;
+
+    [Parameter] public string? Current { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    /// <summary>Raised with the cleaned-up nickname once it is valid.</summary>
+    [Parameter] public EventCallback<string> OnSave { get; set; }
+
+    protected override void OnInitialized() => value = Current ?? string.Empty;
+
+    private async Task SaveAsync()
+    {
+        error = OnlineNickname.Validate(value);
+
+        if (error is null)
+        {
+            var nickname = OnlineNickname.Normalize(value);
+            await modal.CloseAsync(EventCallback.Factory.Create(this, () => OnSave.InvokeAsync(nickname)));
+        }
+    }
+}

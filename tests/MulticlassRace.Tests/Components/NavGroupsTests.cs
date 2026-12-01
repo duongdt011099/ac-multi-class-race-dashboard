@@ -8,6 +8,7 @@ public class NavGroupsTests
     [InlineData("", "racing")]
     [InlineData("races", "racing")]
     [InlineData("quick-race", "racing")]
+    [InlineData("online", "racing")]
     [InlineData("teams", "roster")]
     [InlineData("drivers?edit=3", "roster")]
     [InlineData("Achievements", "roster")]

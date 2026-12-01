@@ -100,9 +100,12 @@
             </div>
         </fieldset>
 
-        <CheckboxField Id="qr-safety-car" Label="Safety car leads the formation lap" Value="Settings.UseSafetyCar"
-                       ValueChanged="HandleSafetyCarChanged"
-                       Title="The safety car (set in the side menu) leads the rolling-start formation lap and pulls into the pits when the field is in double file." />
+        @if (!OnlineMode)
+        {
+            <CheckboxField Id="qr-safety-car" Label="Safety car leads the formation lap" Value="Settings.UseSafetyCar"
+                           ValueChanged="HandleSafetyCarChanged"
+                           Title="The safety car (set in the side menu) leads the rolling-start formation lap and pulls into the pits when the field is in double file." />
+        }
 
         <CheckboxField Id="qr-qualifying" Label="Enable qualifying" Value="Settings.QualifyingEnabled" ValueChanged="HandleQualifyingEnabledChanged"
                        Title="Run a qualifying session first. The cars start the race in qualifying order." />
@@ -119,6 +122,8 @@
     </div>
 
     <div class="wec-qr-settings__col">
+        @if (!OnlineMode)
+        {
         <div class="wec-form-field">
             <label for="qr-human-car">Human Driver Car</label>
             <ImageSelect Id="qr-human-car" Value="@Human.Car" ValueChanged="HandleHumanCarChangedAsync"
@@ -154,6 +159,7 @@
                 <img src="@HumanPreviewUrl" class="wec-skin-preview__img" alt="@Human.CarDisplayName" />
             </div>
         }
+        }
 
         <div class="wec-form-field wec-qr-weather">
             <label for="qr-weather">Weather</label>
@@ -168,6 +174,8 @@
                        title="Time of day, as AC takes it: a sun angle from -80 (08:00) to 80 (18:00)." />
         </div>
 
+        @if (!OnlineMode)
+        {
         <div class="wec-form-row">
             <FormField For="qr-ai-level" Label="AI Difficulty" Hint="Applies to opponents without a level of their own. A range gives each of them a random level inside it.">
                 <AiRangeSlider Id="qr-ai-level" AriaLabel="AI difficulty" Value="Settings.DifficultyRange" ValueChanged="HandleAiDifficultyChanged"
@@ -191,6 +199,7 @@
                 </div>
             </FormField>
         </div>
+        }
 
         <CheckboxField Id="qr-penalties" Label="Penalties" Value="Settings.Penalties" ValueChanged="HandlePenaltiesChanged" />
 
@@ -214,6 +223,12 @@
     [Parameter, EditorRequired] public QuickRaceSettingsModel Settings { get; set; } = default!;
 
     [Parameter, EditorRequired] public QuickRaceHuman Human { get; set; } = default!;
+
+    /// <summary>
+    /// The online lobby's race settings: every driver brings their own car and there are no AI opponents
+    /// or safety car, so only the track, length, qualifying and conditions are shown.
+    /// </summary>
+    [Parameter] public bool OnlineMode { get; set; }
 
     /// <summary>The human driver of the side menu; the default car comes from them.</summary>
     [Parameter] public DriverModel? HumanDriver { get; set; }

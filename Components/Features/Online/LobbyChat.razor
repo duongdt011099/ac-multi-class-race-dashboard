@@ -1,0 +1,85 @@
+@using MulticlassRace.Services.Online
+
+@* The lobby chat. The list is laid out bottom-up (column-reverse), so the browser keeps it pinned to the
+   newest message without any script, and leaves it alone while the user has scrolled up to read.
+   Text is always rendered as text: chat comes from other people's PCs. *@
+
+<div class="wec-lobby-chat">
+    <div class="wec-lobby-chat__head">Chat</div>
+    <div class="wec-lobby-chat__scroll" role="log" aria-live="polite">
+        <ul class="wec-lobby-chat__list">
+            @foreach (var message in Messages)
+            {
+                if (message.Kind == LobbyChatKind.System)
+                {
+                    <li class="wec-lobby-chat__msg wec-lobby-chat__msg--system wec-lobby-chat__msg--@message.Tone.ToString().ToLowerInvariant()">
+                        <span class="wec-lobby-chat__time">@Time(message)</span>
+                        <span>@message.Text</span>
+                    </li>
+                }
+                else
+                {
+                    var mine = message.SenderSlotId == MySlotId;
+                    <li class="wec-lobby-chat__msg @(mine ? "wec-lobby-chat__msg--mine" : "")">
+                        <span class="wec-lobby-chat__time">@Time(message)</span>
+                        <span class="wec-lobby-chat__sender">
+                            @message.SenderName
+                            @if (message.SenderSlotId == HostSlotId)
+                            {
+                                <span class="wec-lobby-badge wec-lobby-badge--host">Host</span>
+                            }
+                        </span>
+                        <span class="wec-lobby-chat__text">@message.Text</span>
+                    </li>
+                }
+            }
+        </ul>
+    </div>
+    <form class="wec-lobby-chat__form" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+        <input type="text" maxlength="@LobbyProtocol.ChatMaxLength" placeholder="Say something..." autocomplete="off"
+               aria-label="Chat message" disabled="@Disabled" @bind="draft" @bind:event="oninput" />
+        <button type="submit" class="wec-toolbar__btn" disabled="@(Disabled || string.IsNullOrWhiteSpace(draft) || isSending)">
+            <i class="bi bi-send-fill" aria-hidden="true"></i> Send
+        </button>
+    </form>
+</div>
+
+@code {
+    private string draft = string.Empty;
+    private bool isSending;
+
+    [Parameter, EditorRequired] public IReadOnlyList<LobbyChatMessage> Messages { get; set; } = Array.Empty<LobbyChatMessage>();
+
+    [Parameter] public string? MySlotId { get; set; }
+
+    [Parameter] public string? HostSlotId { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Sends the message; returns null when it went out, otherwise why not (the draft is kept).</summary>
+    [Parameter] public Func<string, Task<string?>>? OnSend { get; set; }
+
+    private static string Time(LobbyChatMessage message) => message.SentUtc.ToLocalTime().ToString("HH:mm");
+
+    private async Task SendAsync()
+    {
+        if (OnSend is null || string.IsNullOrWhiteSpace(draft) || isSending)
+        {
+            return;
+        }
+
+        isSending = true;
+
+        try
+        {
+            if (await OnSend(draft) is null)
+            {
+                draft = string.Empty;
+            }
+        }
+        finally
+        {
+            isSending = false;
+        }
+    }
+}

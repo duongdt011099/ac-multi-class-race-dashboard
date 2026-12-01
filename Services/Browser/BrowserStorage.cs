@@ -19,10 +19,14 @@ public class BrowserStorage
         _filePath = filePath;
     }
 
-    public static string DefaultFilePath { get; } = Path.Combine(
+    /// <summary>
+    /// Extra copies of the dashboard (multiple instances allowed, for testing online lobbies) keep their own
+    /// file, so each has its own online nickname and player id.
+    /// </summary>
+    public static string DefaultFilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "EnduranceRaceDashboard",
-        "preferences.json");
+        $"preferences{MulticlassRace.Infrastructure.AppInstance.FileSuffix}.json");
 
     public Task<string?> GetAsync(string key)
     {

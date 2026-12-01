@@ -4,6 +4,7 @@ using MulticlassRace.Services.Championships;
 using MulticlassRace.Services.Database;
 using MulticlassRace.Services.Drivers;
 using MulticlassRace.Services.Notifications;
+using MulticlassRace.Services.Online;
 using MulticlassRace.Services.QuickRace;
 using MulticlassRace.Services.Races;
 using MulticlassRace.Services.Results;
@@ -23,6 +24,7 @@ public static class ServiceRegistration
             .AddChampionshipServices()
             .AddRaceServices()
             .AddQuickRaceServices()
+            .AddOnlineServices()
             .AddSettingsServices()
             .AddDatabaseServices()
             .AddTeamServices()

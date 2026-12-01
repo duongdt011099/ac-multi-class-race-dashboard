@@ -1,0 +1,162 @@
+@using MulticlassRace.Services.Online
+@inject IHostNetworkCheck NetworkCheck
+
+@* Shown before a lobby opens (and on demand from inside it): what this PC needs so other drivers can
+   reach the lobby, checked rather than just listed. Create stays available when a check fails: the host
+   may know better (a third-party firewall, a network the check cannot see). *@
+
+<Modal @ref="modal" Title="Before You Host" Size="ModalSize.Wide" OnClose="OnCancel">
+    <ChildContent>
+        <p class="wec-text-muted">Other drivers connect to this PC. Windows has to let them in, or they will not be able to join.</p>
+
+        @if (report is null)
+        {
+            <div class="wec-online-check__loading" role="status">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Checking this PC...
+            </div>
+        }
+        else
+        {
+            <ul class="wec-online-check">
+                @foreach (var item in report.Items)
+                {
+                    <li class="wec-online-check__item wec-online-check__item--@item.Status.ToString().ToLowerInvariant()">
+                        <i class="bi @Icon(item.Status)" aria-hidden="true"></i>
+                        <div>
+                            <div class="wec-online-check__title">@item.Title</div>
+                            <div class="wec-online-check__detail">@item.Detail</div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="wec-online-check__actions">
+            <button type="button" class="wec-modal__btn wec-modal__btn--secondary" disabled="@isBusy" @onclick="AddRulesAsync"
+                    title="Adds inbound rules for the lobby and race server ports on Private networks. Windows asks for administrator rights.">
+                <i class="bi bi-shield-check" aria-hidden="true"></i> @(isAddingRules ? "Waiting for Windows..." : "Add firewall rules")
+            </button>
+            <button type="button" class="wec-modal__btn wec-modal__btn--secondary" disabled="@isBusy" @onclick="RunAsync">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Check again
+            </button>
+        </div>
+
+        @if (fixMessage is not null)
+        {
+            <p class="@(fixFailed ? "wec-online-error" : "wec-text-muted")" role="status">@fixMessage</p>
+        }
+
+        <ul class="wec-online-notes">
+            <li>Drivers who join do not need any of this.</li>
+            <li>If Windows asked earlier whether to allow the dashboard and the answer was Cancel, it added a rule that blocks it. Remove that rule in Windows Defender Firewall &gt; Allow an app.</li>
+            <li>Other security software with its own firewall (Norton, Kaspersky, ...) needs TCP port @LobbyProtocol.DefaultPort opened there too.</li>
+            <li>Racing over the internet rather than a LAN needs a virtual LAN (Radmin VPN, ZeroTier, Tailscale) or port forwarding on the router.</li>
+        </ul>
+
+        @if (ForCreate)
+        {
+            <CheckboxField Id="online-skip-checks" Label="Don't show this again while everything passes"
+                           Value="skipNextTime" ValueChanged="v => skipNextTime = v" />
+        }
+    </ChildContent>
+    <Footer>
+        @if (ForCreate)
+        {
+            <ModalActions ConfirmText="@(report is { AllPassed: false } ? "Create anyway" : "Create lobby")"
+                          Disabled="@(report is null || isBusy)" OnCancel="OnCancel" OnConfirm="ConfirmAsync" />
+        }
+        else
+        {
+            <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="() => modal.CloseAsync(OnCancel)">Close</button>
+        }
+    </Footer>
+</Modal>
+
+@code {
+    private NetworkCheckReport? report;
+    private Modal modal = default!;
+    private bool isChecking;
+    private bool isAddingRules;
+    private bool skipNextTime;
+    private string? fixMessage;
+    private bool fixFailed;
+
+    private bool isBusy => isChecking || isAddingRules;
+
+    /// <summary>Before creating a lobby (Create button) rather than a check from inside one (Close button).</summary>
+    [Parameter] public bool ForCreate { get; set; }
+
+    /// <summary>A report already run by the page, so the dialog does not check twice.</summary>
+    [Parameter] public NetworkCheckReport? Initial { get; set; }
+
+    [Parameter] public bool SkipNextTime { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    /// <summary>Create the lobby; carries whether to skip this dialog next time.</summary>
+    [Parameter] public EventCallback<bool> OnConfirm { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        skipNextTime = SkipNextTime;
+        report = Initial;
+
+        if (report is null)
+        {
+            await RunAsync();
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        isChecking = true;
+        report = null;
+        StateHasChanged();
+
+        try
+        {
+            report = await NetworkCheck.RunAsync();
+        }
+        finally
+        {
+            isChecking = false;
+        }
+    }
+
+    private async Task AddRulesAsync()
+    {
+        isAddingRules = true;
+        fixMessage = null;
+        StateHasChanged();
+
+        FirewallFixOutcome outcome;
+
+        try
+        {
+            outcome = await NetworkCheck.AddFirewallRulesAsync();
+        }
+        finally
+        {
+            isAddingRules = false;
+        }
+
+        (fixMessage, fixFailed) = outcome switch
+        {
+            FirewallFixOutcome.Added => ("Firewall rules added.", false),
+            FirewallFixOutcome.Cancelled => ("Nothing was changed: Windows did not get administrator rights.", true),
+            _ => ("The firewall rules could not be added. See the dashboard log for details.", true)
+        };
+
+        await RunAsync();
+    }
+
+    private Task ConfirmAsync() => modal.CloseAsync(EventCallback.Factory.Create(this, () => OnConfirm.InvokeAsync(skipNextTime)));
+
+    private static string Icon(NetworkCheckStatus status) => status switch
+    {
+        NetworkCheckStatus.Pass => "bi-check-circle-fill",
+        NetworkCheckStatus.Warning => "bi-info-circle-fill",
+        NetworkCheckStatus.Fail => "bi-x-circle-fill",
+        _ => "bi-question-circle-fill"
+    };
+}

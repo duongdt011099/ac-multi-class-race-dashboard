@@ -1,0 +1,471 @@
+/* ---------- Online ---------- */
+
+.wec-online-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.wec-online-identity__name { color: var(--wec-text); font-size: 1.05rem; }
+
+.wec-online-error { color: #ff7b72; margin: 0.5rem 0 0; font-size: 0.88rem; }
+
+.wec-online-warning {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 1rem;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 6px;
+    background: rgba(251, 191, 36, 0.08);
+    color: #fde68a;
+    font-size: 0.9rem;
+}
+
+.wec-online-warning > span { flex: 1; }
+
+.wec-online-hint { margin: 0.75rem 0 0; font-size: 0.88rem; }
+
+/* Start screen: host and join side by side */
+
+.wec-online-start {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+@media (max-width: 900px) {
+    .wec-online-start { grid-template-columns: minmax(0, 1fr); }
+}
+
+.wec-online-card,
+.wec-online-lobby__settings {
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--wec-border);
+    border-radius: 8px;
+    background: var(--wec-surface);
+}
+
+.wec-online-card__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.wec-online-join .wec-form-field { margin-bottom: 0.75rem; }
+
+/* Lobby: address bar, then drivers and chat beside the race settings */
+
+.wec-online-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--wec-border);
+    border-radius: 8px;
+    background: var(--wec-surface);
+}
+
+.wec-online-bar__info,
+.wec-online-bar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.wec-online-address {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--wec-border);
+    border-radius: 4px;
+    background: var(--wec-surface-2);
+    color: var(--wec-text);
+    font-family: ui-monospace, Consolas, monospace;
+    cursor: pointer;
+}
+
+.wec-online-address:hover { border-color: var(--wec-red-hot); }
+.wec-online-address .bi { color: var(--wec-muted); font-size: 0.8rem; }
+
+.wec-online-lobby {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (max-width: 1100px) {
+    .wec-online-lobby { grid-template-columns: minmax(0, 1fr); }
+}
+
+.wec-online-lobby__main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+/* The race settings form was built for two columns of a full page; here it has half the room. */
+.wec-online-lobby__settings .wec-qr-settings { grid-template-columns: minmax(0, 1fr); }
+
+/* Driver list */
+
+.wec-lobby-drivers {
+    border: 1px solid var(--wec-border);
+    border-radius: 8px;
+    background: var(--wec-surface);
+    overflow: hidden;
+}
+
+.wec-lobby-drivers__head,
+.wec-lobby-chat__head {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--wec-red);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--wec-text-2);
+}
+
+.wec-lobby-drivers__list { list-style: none; margin: 0; padding: 0; }
+
+.wec-lobby-driver {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) 4.6rem minmax(0, 1fr) minmax(0, 1fr) 2rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--wec-border-soft);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wec-lobby-driver:last-child { border-bottom: none; }
+
+.wec-lobby-driver--ready {
+    background: rgba(34, 197, 94, 0.12);
+    box-shadow: inset 3px 0 0 #22c55e;
+}
+
+.wec-lobby-driver--away { opacity: 0.55; }
+
+.wec-lobby-driver__who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; min-width: 0; }
+.wec-lobby-driver__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wec-lobby-driver__ip { color: var(--wec-muted); font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
+.wec-lobby-driver__actions { display: flex; justify-content: flex-end; }
+
+.wec-lobby-badge {
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--wec-border);
+    border-radius: 3px;
+    color: var(--wec-text-2);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.wec-lobby-badge--host { border-color: rgba(255, 46, 36, 0.5); color: var(--wec-red-hot); }
+
+/* People and AI drivers each get their own panel. */
+.wec-lobby-panels { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.wec-lobby-drivers__head .bi { margin-right: 0.3rem; }
+.wec-lobby-drivers__empty { margin: 0; padding: 0.6rem 0.9rem; font-size: 0.85rem; }
+
+.wec-lobby-driver__car {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    font-size: 0.85rem;
+}
+
+.wec-lobby-driver__car .wec-qr-row__img { width: 4.2rem; height: 2.4rem; cursor: help; }
+.wec-lobby-driver__car .bi { color: var(--wec-muted); }
+.wec-lobby-drivers__ai { margin-left: 0.4rem; vertical-align: 1px; text-transform: none; letter-spacing: 0; }
+
+@media (max-width: 700px) {
+    .wec-lobby-driver { grid-template-columns: minmax(0, 1fr) 4.6rem auto 2rem; }
+    .wec-lobby-driver__ip { display: none; }
+}
+
+/* Ready button */
+
+.wec-online-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+
+.wec-online-ready__btn--ready,
+.wec-online-ready__btn--ready:hover {
+    background: #15803d;
+    border-color: #22c55e;
+    color: #fff;
+}
+
+/* Chat */
+
+.wec-lobby-chat {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--wec-border);
+    border-radius: 8px;
+    background: var(--wec-surface);
+    overflow: hidden;
+}
+
+/* column-reverse keeps the list pinned to the newest message unless the user scrolls up. */
+.wec-lobby-chat__scroll {
+    display: flex;
+    flex-direction: column-reverse;
+    height: 18rem;
+    overflow-y: auto;
+}
+
+.wec-lobby-chat__list { list-style: none; margin: 0; padding: 0.5rem 0.9rem; }
+
+.wec-lobby-chat__msg {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem;
+    padding: 0.2rem 0;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.wec-lobby-chat__time { color: var(--wec-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.wec-lobby-chat__sender { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; color: var(--wec-text); }
+.wec-lobby-chat__sender::after { content: ":"; }
+.wec-lobby-chat__text { color: var(--wec-text-2); flex: 1 1 12rem; min-width: 0; }
+
+.wec-lobby-chat__msg--mine .wec-lobby-chat__sender { color: var(--wec-red-hot); }
+.wec-lobby-chat__msg--system { color: var(--wec-text-2); }
+.wec-lobby-chat__msg--ready { color: #4ade80; }
+.wec-lobby-chat__msg--notready { color: var(--wec-muted); }
+.wec-lobby-chat__msg--left { color: var(--wec-muted); font-style: italic; }
+.wec-lobby-chat__msg--system .wec-lobby-chat__time { color: var(--wec-muted); }
+
+.wec-lobby-chat__form {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    border-top: 1px solid var(--wec-border);
+}
+
+.wec-lobby-chat__form input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--wec-border);
+    border-radius: 4px;
+    background: var(--wec-surface-2);
+    color: var(--wec-text);
+}
+
+.wec-lobby-chat__form input:focus {
+    outline: none;
+    background: var(--wec-surface-3);
+    border-color: var(--wec-red-hot);
+    box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.25);
+}
+
+/* Read-only race settings for drivers who joined */
+
+.wec-lobby-summary__list {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.45rem 1.25rem;
+    margin: 0 0 1rem;
+}
+
+.wec-lobby-summary__list dt { color: var(--wec-muted); font-weight: 500; }
+.wec-lobby-summary__list dd { margin: 0; color: var(--wec-text); font-weight: 600; }
+
+/* Host network check */
+
+.wec-online-check { list-style: none; margin: 0.75rem 0; padding: 0; }
+
+.wec-online-check__loading { display: flex; align-items: center; gap: 0.5rem; margin: 1rem 0; color: var(--wec-text-2); }
+
+.wec-online-check__item {
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.6rem 0.2rem;
+    border-bottom: 1px solid var(--wec-border-soft);
+}
+
+.wec-online-check__item > .bi { font-size: 1.1rem; line-height: 1.3; }
+.wec-online-check__item--pass > .bi { color: #22c55e; }
+.wec-online-check__item--warning > .bi { color: #fbbf24; }
+.wec-online-check__item--fail > .bi { color: #ff4d42; }
+.wec-online-check__item--unknown > .bi { color: var(--wec-muted); }
+
+.wec-online-check__title { font-weight: 700; }
+.wec-online-check__detail { color: var(--wec-text-2); font-size: 0.88rem; }
+
+.wec-online-check__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+
+.wec-online-notes { margin: 0.5rem 0 1rem; padding-left: 1.1rem; color: var(--wec-muted); font-size: 0.85rem; }
+.wec-online-notes li + li { margin-top: 0.3rem; }
+
+/* Your class, under the driver list */
+
+.wec-online-mine {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--wec-border);
+    border-radius: 8px;
+    background: var(--wec-surface);
+}
+
+/* Label, value, button: the same three columns on every row, so they line up. */
+.wec-online-mine__row {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr) 10rem;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.4rem;
+    padding: 0.5rem 0.9rem;
+}
+
+.wec-online-mine__row + .wec-online-mine__row { border-top: 1px solid var(--wec-border-soft); }
+
+.wec-online-mine__label { color: var(--wec-muted); font-size: 0.85rem; }
+
+.wec-online-mine__value { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+
+.wec-online-mine__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+
+.wec-online-mine__main,
+.wec-online-mine__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.wec-online-mine__sub { color: var(--wec-muted); font-size: 0.8rem; }
+
+.wec-online-mine__img {
+    width: 4.2rem;
+    height: 2.4rem;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 4px;
+    background: var(--wec-surface-3);
+}
+
+.wec-online-mine__img--empty { display: grid; place-items: center; color: var(--wec-muted); }
+
+.wec-online-mine__row .wec-toolbar__btn { width: 100%; justify-content: center; }
+
+@media (max-width: 600px) {
+    .wec-online-mine__row { grid-template-columns: minmax(0, 1fr) auto; }
+    .wec-online-mine__label { grid-column: 1 / -1; }
+}
+
+/* Classes */
+
+.wec-lobby-driver__class {
+    display: block;
+    color: var(--wec-text-2);
+    font-family: inherit;
+    font-size: 0.78rem;
+}
+
+.wec-lobby-class { display: flex; flex-direction: column; }
+.wec-lobby-class--mine { box-shadow: 0 0 0 1px var(--qr-class-color, var(--wec-red)); }
+
+/* Columns here are not dragged, unlike Quick Race. */
+.wec-lobby-setup__head,
+.wec-lobby-setup__row { cursor: default; }
+.wec-lobby-setup__head:active,
+.wec-lobby-setup__row:active { cursor: default; }
+
+.wec-lobby-setup__row { min-height: 2.4rem; }
+.wec-lobby-setup__row .wec-qr-row__text { flex: 1; min-width: 0; }
+
+
+.wec-lobby-class__move { max-width: 8rem; font-size: 0.8rem; }
+
+/* A driver still getting the race's files: greyed out, with the progress under their name. */
+
+.wec-lobby-driver--syncing .wec-lobby-driver__name,
+.wec-lobby-driver--syncing .wec-lobby-driver__ip { opacity: 0.45; }
+.wec-lobby-driver--syncing .wec-class-dot { filter: grayscale(1); opacity: 0.5; }
+
+.wec-lobby-download {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--wec-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.wec-lobby-download--downloading { color: var(--wec-text-2); }
+.wec-lobby-download--failed { color: #ff7b72; }
+
+/* Download popup: the update progress card, plus a failed look and a sweep while verifying. */
+
+.wec-lobby-sync--failed {
+    --wec-progress-accent: #ff7b72;
+    border-color: rgba(255, 123, 114, 0.35);
+}
+
+.wec-lobby-sync__fill--scan {
+    opacity: 0.35;
+    background-size: 200% 100%;
+    animation: wec-shimmer 1.3s linear infinite;
+}
+
+/* AI drivers */
+
+.wec-lobby-badge--ai { border-color: rgba(96, 165, 250, 0.45); color: #93c5fd; }
+.wec-lobby-badge--ai .bi { font-size: 0.72rem; }
+
+/* People in Class Setup: a Human tag sets them apart from the AI drivers. */
+.wec-lobby-setup__person .wec-qr-row__img--empty { color: #4ade80; }
+
+.wec-lobby-badge--human { border-color: rgba(34, 197, 94, 0.5); color: #4ade80; }
+
+/* Your car, under the driver list */
+
+
+/* Car picker */
+
+.wec-lobby-carpick__need {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #fbbf24;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.wec-lobby-carpick__note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 6px;
+    background: rgba(251, 191, 36, 0.08);
+    font-size: 0.85rem;
+}
+
+.wec-lobby-carpick__note--ok { border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.08); }
+.wec-lobby-carpick__note .bi { margin-top: 0.1rem; }
+
+.wec-lobby-class__add-ai { margin-top: 0; }
+.wec-lobby-class__add-ai:disabled { opacity: 0.5; cursor: not-allowed; }

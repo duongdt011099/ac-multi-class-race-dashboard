@@ -1,0 +1,173 @@
+@using MulticlassRace.Common
+@using MulticlassRace.Services.AssettoCorsa
+@using MulticlassRace.Services.Online
+@inject IAssettoCorsaContentService ContentService
+
+@* Picks the car (and skin) a driver races. The list is the host's cars, because the host is where every other driver
+   gets the car from. Cars this PC does not have yet say so; picking one starts its download from the host, and the
+   driver can get ready once it is done. Pictures only show for cars this PC has. *@
+
+<Modal @ref="modal" Title="Choose Your Car" Size="ModalSize.Wide" OnClose="OnClose">
+    <ChildContent>
+        @if (loadError is not null)
+        {
+            <p class="wec-online-error" role="alert">@loadError</p>
+        }
+        else if (hostCars is null)
+        {
+            <div class="wec-empty wec-empty--block">Loading the host's cars...</div>
+        }
+        else if (hostCars.Count == 0)
+        {
+            <div class="wec-empty wec-empty--block">The host has no cars to offer. Their Assetto Corsa folder may not be set up.</div>
+        }
+        else
+        {
+            <p class="wec-text-muted">These are the host's cars. Everyone in the lobby gets the car you pick from the host if they do not have it.</p>
+
+            <div class="wec-form-row">
+                <FormField For="lobby-car" Label="Car">
+                    <ImageSelect Id="lobby-car" Value="@car" ValueChanged="HandleCarChangedAsync" Options="CarOptions" EmptyLabel="Select car...">
+                        <OptionExtra Context="option">
+                            @if (!IsInstalled(option.Value))
+                            {
+                                <span class="wec-lobby-carpick__need" title="Not on this PC: downloads from the host when you pick it">
+                                    <i class="bi bi-cloud-arrow-down" aria-hidden="true"></i> Download needed
+                                </span>
+                            }
+                        </OptionExtra>
+                    </ImageSelect>
+                </FormField>
+
+                <FormField For="lobby-skin" Label="Skin">
+                    <ImageSelect Id="lobby-skin" @bind-Value="skin" Options="SkinOptions" EmptyLabel="Random skin" EmptyIcon="bi-question-lg"
+                                 Disabled="@(string.IsNullOrWhiteSpace(car) || skins.Count == 0)" />
+                </FormField>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(car))
+            {
+                @if (IsInstalled(car))
+                {
+                    <div class="wec-lobby-carpick__note wec-lobby-carpick__note--ok">
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        <span>You have this car. The lobby still checks your files match the host's.</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="wec-lobby-carpick__note">
+                        <i class="bi bi-cloud-arrow-down-fill" aria-hidden="true"></i>
+                        <span>This car is not on your PC. It downloads from the host when you pick it, and you can get ready once it is done.</span>
+                    </div>
+                }
+            }
+        }
+    </ChildContent>
+    <Footer>
+        <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="() => modal.CloseAsync(OnClose)">Cancel</button>
+        <button type="button" class="wec-modal__btn wec-modal__btn--primary" disabled="@(string.IsNullOrWhiteSpace(car) || isSaving)" @onclick="ChooseAsync">
+            @(isSaving ? "Saving..." : IsInstalled(car) ? "Race this car" : "Download and race")
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    /// <summary>What the driver races now; preselected.</summary>
+    [Parameter] public LobbyCarChoice? Current { get; set; }
+
+    /// <summary>The cars this PC has (by folder name), for pictures and the download hints.</summary>
+    [Parameter] public IReadOnlySet<string> InstalledCars { get; set; } = new HashSet<string>();
+
+    [Parameter, EditorRequired] public Func<Task<IReadOnlyList<LobbyCarOption>>> LoadCars { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<string, Task<IReadOnlyList<string>>> LoadSkins { get; set; } = default!;
+
+    /// <summary>The pick; returns null when the lobby took it, otherwise why not (the popup then stays open).</summary>
+    [Parameter, EditorRequired] public Func<LobbyCarChoice, Task<string?>> OnChoose { get; set; } = default!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Modal modal = default!;
+    private IReadOnlyList<LobbyCarOption>? hostCars;
+    private IReadOnlyList<string> skins = Array.Empty<string>();
+    private string car = string.Empty;
+    private string skin = string.Empty;
+    private string? loadError;
+    private bool isSaving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            hostCars = await LoadCars();
+
+            if (Current is { } current && hostCars.FirstOrDefault(c => string.Equals(c.Car, current.Car, StringComparison.OrdinalIgnoreCase)) is { } match)
+            {
+                car = match.Car;
+                skins = await LoadSkins(car);
+                skin = skins.FirstOrDefault(s => string.Equals(s, current.Skin, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+            }
+        }
+        catch (Exception ex)
+        {
+            loadError = $"Could not get the host's cars: {ex.Message}";
+        }
+    }
+
+    private bool IsInstalled(string? carId) => !string.IsNullOrWhiteSpace(carId) && InstalledCars.Contains(carId);
+
+    private IEnumerable<SelectOption> CarOptions => (hostCars ?? Array.Empty<LobbyCarOption>())
+        .Select(c => new SelectOption(c.Car, c.Name, IsInstalled(c.Car) ? $"/car-thumb?car={Uri.EscapeDataString(c.Car)}" : null));
+
+    private IEnumerable<SelectOption> SkinOptions => skins
+        .Select(s => new SelectOption(s, s, IsInstalled(car) ? ContentService.BuildSkinPreviewUrl(car, s) : null));
+
+    private async Task HandleCarChangedAsync(string value)
+    {
+        car = value;
+        skin = string.Empty;
+        skins = Array.Empty<string>();
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        try
+        {
+            skins = await LoadSkins(value);
+        }
+        catch (Exception)
+        {
+            // Without the list the car still races, in a skin the game picks.
+        }
+
+        // A car always shows in one of its skins: the first one, until another is picked.
+        skin = skins.FirstOrDefault() ?? string.Empty;
+    }
+
+    private async Task ChooseAsync()
+    {
+        if (string.IsNullOrWhiteSpace(car) || isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            var name = hostCars?.FirstOrDefault(c => c.Car == car)?.Name;
+
+            if (await OnChoose(new LobbyCarChoice(car, string.IsNullOrWhiteSpace(skin) ? null : skin, name)) is null)
+            {
+                await modal.CloseAsync(OnClose);
+            }
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
