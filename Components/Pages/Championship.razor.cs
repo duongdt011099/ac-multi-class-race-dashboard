@@ -45,6 +45,9 @@ public partial class Championship
     private SeasonModel? cloningSeason;
     private string? cloneSeasonName;
     private bool isCloningSeason;
+    private bool isAddingSeasonOpen;
+    private SeasonEditFormModel? editingSeason;
+    private bool isSavingSeason;
 
     private IEnumerable<ChampionshipModel> DisplayChampionships
     {
@@ -166,12 +169,7 @@ public partial class Championship
     private async Task OpenSeasons(ChampionshipModel championship)
     {
         selectedChampionship = championship;
-        detailsForm = new ChampionshipFormModel
-        {
-            ChampionshipId = championship.ChampionshipId,
-            ChampionshipName = championship.ChampionshipName,
-            IsActive = championship.IsActive
-        };
+        detailsForm = null;
         newSeasonName = null;
         seasons = null;
 
@@ -184,38 +182,21 @@ public partial class Championship
     private IEnumerable<ClassSettingModel> OrderedClassSettings =>
         classSettings.OrderBy(c => c.ClassSettingName, StringComparer.OrdinalIgnoreCase);
 
-    private async Task SeasonClassSettingChanged(SeasonModel season, ChangeEventArgs e)
-    {
-        if (!Guid.TryParse(e.Value?.ToString(), out var parsed) || parsed == Guid.Empty)
-        {
-            return;
-        }
+    private IEnumerable<SelectOption> ClassSettingOptions =>
+        OrderedClassSettings.Select(c => new SelectOption(c.ClassSettingId.ToString(), c.ClassSettingName));
 
-        await TryAsync(async () =>
-        {
-            await SeasonService.SetSeasonClassSettingAsync(season.SeasonId, parsed);
-            await LoadSeasonsAsync();
-            Toast.Show($"'{season.SeasonName}' class system updated. New races will use it.");
-        }, "Could not change the class system");
+    private void NewSeasonClassSettingChanged(string value)
+    {
+        newSeasonClassSettingId = Guid.TryParse(value, out var parsed) ? parsed : Guid.Empty;
     }
 
-    private async Task SeasonRoundsChanged(SeasonModel season, ChangeEventArgs e)
+    private static string StateIcon(SeasonState state) => state switch
     {
-        if (!int.TryParse(e.Value?.ToString(), out var rounds))
-        {
-            await LoadSeasonsAsync();
-            return;
-        }
-
-        await TryAsync(async () =>
-        {
-            await SeasonService.SetSeasonRoundsAsync(season.SeasonId, rounds);
-            Toast.Show($"'{season.SeasonName}' now has {rounds} rounds.");
-        }, "Could not change the number of rounds");
-
-        // Reload either way so a rejected value snaps back and a season that just finished shows as finished.
-        await LoadSeasonsAsync();
-    }
+        SeasonState.Completed => "bi-flag-fill",
+        SeasonState.InProgress => "bi-play-circle-fill",
+        SeasonState.NotStarted => "bi-hourglass-split",
+        _ => "bi-exclamation-triangle-fill"
+    };
 
     private async Task LoadSeasonsAsync()
     {
@@ -227,7 +208,30 @@ public partial class Championship
         seasons = (await SeasonService.GetSeasonsByChampionshipAsync(selectedChampionship.ChampionshipId)).ToList();
     }
 
-    // The details popup is where a championship is edited: name and active flag sit above its seasons.
+    // The championship is edited from its seasons popup, in a small dialog on top of it.
+    private void OpenDetailsEdit()
+    {
+        if (selectedChampionship is null)
+        {
+            return;
+        }
+
+        detailsForm = new ChampionshipFormModel
+        {
+            ChampionshipId = selectedChampionship.ChampionshipId,
+            ChampionshipName = selectedChampionship.ChampionshipName,
+            IsActive = selectedChampionship.IsActive
+        };
+    }
+
+    private void CloseDetailsEdit()
+    {
+        if (!isSavingDetails)
+        {
+            detailsForm = null;
+        }
+    }
+
     private async Task SaveDetailsAsync()
     {
         if (detailsForm is null || selectedChampionship is null
@@ -252,6 +256,8 @@ public partial class Championship
                 selectedChampionship = championships?.FirstOrDefault(c => c.ChampionshipId == form.ChampionshipId)
                     ?? selectedChampionship;
                 Toast.Show("Championship updated.");
+                isSavingDetails = false;
+                CloseDetailsEdit();
             }
         }
         finally
@@ -262,9 +268,11 @@ public partial class Championship
 
     private void CloseSeasons()
     {
-        if (!isAddingSeason && !isDeletingSeason && !isCloningSeason && !isSavingDetails)
+        if (!isAddingSeason && !isDeletingSeason && !isCloningSeason && !isSavingDetails && !isSavingSeason)
         {
             detailsForm = null;
+            isAddingSeasonOpen = false;
+            editingSeason = null;
             selectedChampionship = null;
             seasons = null;
             newSeasonName = null;
@@ -279,6 +287,22 @@ public partial class Championship
         }
 
         Nav.NavigateTo($"/races?championshipId={selectedChampionship.ChampionshipId}&seasonId={season.SeasonId}");
+    }
+
+    private void OpenAddSeason()
+    {
+        newSeasonName = null;
+        newSeasonRounds = MulticlassRace.Models.Season.DefaultNumberOfRounds;
+        newSeasonClassSettingId = classSettings.FirstOrDefault(c => c.IsDefault)?.ClassSettingId ?? Guid.Empty;
+        isAddingSeasonOpen = true;
+    }
+
+    private void CloseAddSeason()
+    {
+        if (!isAddingSeason)
+        {
+            isAddingSeasonOpen = false;
+        }
     }
 
     private async Task HandleNewSeasonEnter(KeyboardEventArgs e)
@@ -312,6 +336,7 @@ public partial class Championship
                 await SeasonService.CreateSeasonAsync(
                     championship.ChampionshipId, newSeasonName!, newSeasonClassSettingId, newSeasonRounds);
                 newSeasonName = null;
+                isAddingSeasonOpen = false;
                 await LoadSeasonsAsync();
                 await LoadChampionshipsAsync();
                 Toast.Show($"Season added to '{championship.ChampionshipName}'.");
@@ -321,6 +346,87 @@ public partial class Championship
         {
             isAddingSeason = false;
         }
+    }
+
+    private void OpenSeasonEdit(SeasonModel season)
+    {
+        editingSeason = SeasonEditFormModel.From(season);
+    }
+
+    private void CloseSeasonEdit()
+    {
+        if (!isSavingSeason)
+        {
+            editingSeason = null;
+        }
+    }
+
+    private void EditSeasonClassSettingChanged(string value)
+    {
+        if (editingSeason is not null)
+        {
+            editingSeason.ClassSettingId = Guid.TryParse(value, out var parsed) ? parsed : Guid.Empty;
+        }
+    }
+
+    private async Task SaveSeasonEditAsync()
+    {
+        if (editingSeason is null)
+        {
+            return;
+        }
+
+        var form = editingSeason;
+
+        if (!form.RoundsChanged && !form.ClassSettingChosen)
+        {
+            CloseSeasonEdit();
+            return;
+        }
+
+        isSavingSeason = true;
+
+        try
+        {
+            var saved = await TryAsync(async () =>
+            {
+                if (form.ClassSettingChosen)
+                {
+                    await SeasonService.SetSeasonClassSettingAsync(form.SeasonId, form.ClassSettingId);
+                }
+
+                if (form.RoundsChanged)
+                {
+                    await SeasonService.SetSeasonRoundsAsync(form.SeasonId, form.NumberOfRounds!.Value);
+                }
+            }, "Could not save the season");
+
+            // Reload either way: part of the change may have been saved, and the season may have just finished.
+            await LoadSeasonsAsync();
+
+            if (saved)
+            {
+                Toast.Show($"Season '{form.SeasonName}' updated.");
+                isSavingSeason = false;
+                CloseSeasonEdit();
+            }
+        }
+        finally
+        {
+            isSavingSeason = false;
+        }
+    }
+
+    // Deleting starts from the Edit dialog; the usual confirmation follows.
+    private void RequestDeleteEditingSeason()
+    {
+        if (editingSeason is null || !editingSeason.CanDelete)
+        {
+            return;
+        }
+
+        confirmDeleteSeason = seasons?.FirstOrDefault(s => s.SeasonId == editingSeason.SeasonId);
+        editingSeason = null;
     }
 
     private async Task DeleteSeasonAsync()

@@ -36,6 +36,7 @@ public static class ChampionshipMappings
             NumberOfRounds = season.NumberOfRounds,
             FinishedRaceCount = season.Races.Count(r => r.Status == RaceStatus.Finished),
             IsFinished = season.IsFinished,
+            FinishedAt = season.FinishedAt,
             ClassSettingId = season.ClassSettingId,
             ClassSettingName = season.ClassSetting?.ClassSettingName
         };
