@@ -50,7 +50,7 @@ local function collect(qualiMode)
       if name and name ~= "" then
         local key
         if qualiMode then
-          local best = car.bestLapTimeMs
+          local best = Positions.GetCarBestLapMs(i)
           key = (type(best) == "number" and best > 0) and best or (1e12 + i)
         else
           -- Once the race is finished the engine rewrites racePosition: keep the frozen one.

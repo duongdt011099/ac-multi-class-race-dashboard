@@ -4,6 +4,7 @@ local S = require("src/state")
 local U = require("src/util")
 local Sess = require("src/session")
 local TimedRace = require("src/timed_race")
+local LapValidity = require("src/lap_validity")
 
 local M = {}
 
@@ -40,11 +41,8 @@ function M.LeaderboardProgress(carIndex)
 end
 
 function M.GetCarBestLapMs(idx)
-  local ok, car = pcall(getCar, idx)
-  if ok and car then
-    local okBt, bt = pcall(function() return car.bestLapTimeMs end)
-    if okBt and type(bt) == "number" and bt > 0 then return bt end
-  end
+  local ok, bt = pcall(LapValidity.BestLapMs, idx)
+  if ok then return bt end
   return nil
 end
 

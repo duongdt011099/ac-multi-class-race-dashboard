@@ -1731,7 +1731,8 @@ a.wec-modal__btn {
     flex: 0 0 auto;
 }
 
-.wec-drivers__result--with-car {
+/* Doubled class: .wec-drivers__result (column layout) comes later in this file and would win otherwise. */
+.wec-drivers__result.wec-drivers__result--with-car {
     flex-direction: row;
     align-items: center;
     gap: 0.75rem;

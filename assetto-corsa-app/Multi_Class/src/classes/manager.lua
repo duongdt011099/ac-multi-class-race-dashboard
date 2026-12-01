@@ -3,6 +3,7 @@ local S = require("src/state")
 local U = require("src/util")
 local SessionFile = require("src/classes/session_file")
 local Settings = require("src/settings")
+local LapValidity = require("src/lap_validity")
 
 local Classes = {}
 
@@ -38,7 +39,7 @@ local function bestLapOfClass(key)
     if S.driverClass[i] == key then
       local ok, car = pcall(getCar, i)
       if ok and car then
-        local okBt, btMs = pcall(function() return car.bestLapTimeMs end)
+        local okBt, btMs = pcall(LapValidity.BestLapMs, i, car)
         if okBt and btMs and type(btMs) == "number" and btMs > 0 then
           if best == nil or btMs < best then
             best = btMs

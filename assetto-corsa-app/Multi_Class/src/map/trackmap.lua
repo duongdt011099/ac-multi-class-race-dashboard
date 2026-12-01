@@ -2,6 +2,7 @@
 local Roster = require("src/map/roster")
 local Track = require("src/map/track")
 local S = require("src/state")
+local LapValidity = require("src/lap_validity")
 
 local M = {}
 
@@ -91,7 +92,7 @@ local function collectCars(race)
   for i = 0, total - 1 do
     local car = ac.getCar(i)
     if car and car.isConnected and i ~= S.safetyCarIndex then
-      local best = car.bestLapTimeMs
+      local best = LapValidity.BestLapMs(i, car)
       cars[#cars + 1] = {
         index = i, car = car, info = Roster.byIndex[i],
         key = race and (car.racePosition or 999) or ((best and best > 0) and best or 1e12 + i),
