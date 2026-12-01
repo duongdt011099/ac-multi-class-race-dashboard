@@ -35,7 +35,7 @@ public static class DriverMappings
     }
 
     /// <summary>
-    /// The lighter shape used inside a team: no class tags, and only the car image link
+    /// The lighter shape used inside a team: no class tags, only the car and livery image links
     /// (left out when <paramref name="gamePath"/> is unknown).
     /// </summary>
     public static DriverModel ToSummaryModel(this Driver driver, string? gamePath = null)
@@ -47,11 +47,13 @@ public static class DriverMappings
             CarDisplayName = driver.CarDisplayName,
             Car = driver.Car,
             Skin = driver.Skin,
+            LiveryImageUrl = BuildImageUrl(gamePath, driver.Car, driver.Skin, "livery"),
             CarImageUrl = BuildImageUrl(gamePath, driver.Car, driver.Skin, "car"),
             Nationality = driver.Nationality,
             TeamId = driver.Team?.TeamId,
             TeamLogo = driver.Team?.TeamLogo,
-            IsActive = driver.IsActive
+            IsActive = driver.IsActive,
+            IsHuman = driver.IsHuman
         };
     }
 

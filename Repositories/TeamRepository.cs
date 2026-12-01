@@ -40,6 +40,18 @@ public class TeamRepository : GenericRepository<Team>, ITeamRepository
         .ToListAsync();
     }
 
+    public async Task<IEnumerable<Team>> GetActiveTeamsWithDriversAsync()
+    {
+        return await _context.Teams
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(team => team.ClassSettingItems)
+                .ThenInclude(item => item.ClassSetting)
+            .Include(team => team.Drivers)
+            .Where(t => t.IsActive)
+            .ToListAsync();
+    }
+
     public async Task<Team?> GetTeamDetailsAsync(Guid teamId)
     {
         return await _context.Teams

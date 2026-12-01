@@ -31,6 +31,17 @@ public class TeamService : ITeamService
             .ToList();
     }
 
+    public async Task<IEnumerable<TeamModel>> GetActiveTeamsWithDriversAsync()
+    {
+        var teams = await _teamRepository.GetActiveTeamsWithDriversAsync();
+        var gamePath = (await _pathResolver.GetAsync()).Path;
+
+        return teams
+            .Select(t => t.ToModel(includeDrivers: true, gamePath))
+            .OrderBy(t => t.TeamName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     public async Task<TeamModel?> GetTeamByIdAsync(Guid teamId)
     {
         var team = await _teamRepository.GetTeamDetailsAsync(teamId);

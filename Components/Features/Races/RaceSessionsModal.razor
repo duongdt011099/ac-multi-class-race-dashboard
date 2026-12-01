@@ -85,9 +85,10 @@
 
     @if (selectedTab == RacePopupTab.Teams)
     {
-        <RaceTeamsTab Teams="availableTeams" SelectedTeamIds="selectedTeamIds" Filter="TeamFilter"
+        <RaceTeamsTab Teams="availableTeams" Selection="entrySelection" Filter="TeamFilter"
                       HasClassSetting="@(RaceClassSetting is not null)" @bind-ClassFilter="teamClassFilter"
-                      IsSaving="@(isSavingTeams || IsReadOnly)" OnToggleTeam="ToggleTeamAsync" OnToggleAllVisible="ToggleAllVisibleAsync" />
+                      IsSaving="@(isSavingTeams || IsReadOnly)" OnToggleTeam="ToggleTeamAsync"
+                      OnToggleDriver="ToggleDriverAsync" OnToggleAllVisible="ToggleAllVisibleAsync" />
     }
     else
     {

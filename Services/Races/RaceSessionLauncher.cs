@@ -81,6 +81,10 @@ public class RaceSessionLauncher : IRaceSessionLauncher
 
         var teams = (await _raceRepository.GetEnteredTeamsWithDriversAsync(raceId)).ToList();
 
+        // Drivers unticked in the race's team list sit it out; they get no car in race.ini or the session file.
+        var excludedDriverIds = await _raceRepository.GetExcludedDriverIdsAsync(raceId);
+        bool Races(Driver d) => d.IsActive && !excludedDriverIds.Contains(d.DriverId);
+
         var rollingStartLapCompensation = sessionType == SessionType.Race &&
             HasTrackAiSpline(gamePath, race.TrackName, race.TrackLayout);
 
@@ -90,7 +94,7 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             ? await ResolveSafetyCarAsync(gamePath)
             : null;
 
-        var activeDriverCount = teams.Sum(t => t.Drivers.Count(d => d.IsActive));
+        var activeDriverCount = teams.Sum(t => t.Drivers.Count(Races));
         var pitCount = await _trackService.GetPitCountAsync(
             race.TrackName,
             string.IsNullOrWhiteSpace(race.TrackLayout) ? null : race.TrackLayout);
@@ -107,7 +111,7 @@ public class RaceSessionLauncher : IRaceSessionLauncher
         var classOrderByItemId = RaceClassOrdering.OrderById(race);
 
         var drivers = teams
-            .SelectMany(t => t.Drivers.Where(d => d.IsActive))
+            .SelectMany(t => t.Drivers.Where(Races))
             .OrderBy(d => RaceClassOrdering.IndexOf(RaceClassOrdering.ClassItemOf(race, d.Team), classOrderByItemId))
             .ThenBy(d => d.Team?.TeamName)
             .ThenBy(d => d.DriverName)

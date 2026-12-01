@@ -32,6 +32,21 @@ namespace multi_class_race_dashboard.Migrations
                     b.ToTable("TeamClassSettingItem", (string)null);
                 });
 
+            modelBuilder.Entity("DriverRace", b =>
+                {
+                    b.Property<Guid>("ExcludedDriversDriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RaceId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ExcludedDriversDriverId", "RaceId");
+
+                    b.HasIndex("RaceId");
+
+                    b.ToTable("RaceExcludedDrivers", (string)null);
+                });
+
             modelBuilder.Entity("MulticlassRace.Models.Achievement", b =>
                 {
                     b.Property<Guid>("AchievementId")
@@ -670,6 +685,21 @@ namespace multi_class_race_dashboard.Migrations
                     b.HasOne("MulticlassRace.Models.Team", null)
                         .WithMany()
                         .HasForeignKey("TeamsTeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DriverRace", b =>
+                {
+                    b.HasOne("MulticlassRace.Models.Driver", null)
+                        .WithMany()
+                        .HasForeignKey("ExcludedDriversDriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MulticlassRace.Models.Race", null)
+                        .WithMany()
+                        .HasForeignKey("RaceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

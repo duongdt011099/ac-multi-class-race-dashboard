@@ -1,3 +1,4 @@
+@using multi_class_race_dashboard.Components.Features.Teams
 @using MulticlassRace.Common
 @using MulticlassRace.ViewModels
 
@@ -36,19 +37,64 @@
         <div class="wec-race-teams__list">
             @foreach (var team in visibleTeams)
             {
-                <label class="wec-race-teams__row @(SelectedTeamIds.Contains(team.TeamId) ? "wec-race-teams__row--selected" : "")">
-                    <input type="checkbox" checked="@SelectedTeamIds.Contains(team.TeamId)"
-                           disabled="@IsSaving" @onchange="() => OnToggleTeam.InvokeAsync(team.TeamId)" />
-                    @if (!string.IsNullOrWhiteSpace(team.TeamLogo))
+                var selected = Selection.IsTeamSelected(team.TeamId);
+                var expanded = Selection.IsExpanded(team.TeamId);
+                var panelId = $"race-team-drivers-{team.TeamId:N}";
+
+                <div class="wec-race-teams__entry @(expanded ? "wec-race-teams__entry--expanded" : "") @(selected ? "wec-race-teams__entry--selected" : "")">
+                    <div class="wec-race-teams__row @(selected ? "wec-race-teams__row--selected" : "")">
+                        <label class="wec-race-teams__team">
+                            <input type="checkbox" checked="@selected"
+                                   disabled="@IsSaving" @onchange="() => OnToggleTeam.InvokeAsync(team.TeamId)" />
+                            @if (!string.IsNullOrWhiteSpace(team.TeamLogo))
+                            {
+                                <img src="@team.TeamLogo" alt="@team.TeamName" class="wec-table__logo" />
+                            }
+                            <span>@team.TeamName</span>
+                            @if (!string.IsNullOrWhiteSpace(Filter.ClassName(team)))
+                            {
+                                <span class="wec-badge" style="background-color: @Filter.ClassColor(team)">@Filter.ClassName(team)</span>
+                            }
+                        </label>
+                        <span class="wec-race-teams__count">@Selection.DriverCountLabel(team)</span>
+                        <IconButton Icon="@(expanded ? "bi-chevron-up" : "bi-chevron-down")"
+                                    Title="@(expanded ? $"Hide {team.TeamName} drivers" : $"Show {team.TeamName} drivers")"
+                                    OnClick="() => Selection.ToggleExpanded(team.TeamId)"
+                                    aria-expanded="@(expanded ? "true" : "false")" aria-controls="@panelId" />
+                    </div>
+
+                    @if (expanded)
                     {
-                        <img src="@team.TeamLogo" alt="@team.TeamName" class="wec-table__logo" />
+                        var drivers = RaceDriverSelection.DriversOf(team);
+
+                        <div id="@panelId" class="wec-race-teams__drivers" role="group" aria-label="@($"{team.TeamName} drivers")">
+                            @if (drivers.Count == 0)
+                            {
+                                <div class="wec-race-teams__drivers-empty">This team has no active drivers.</div>
+                            }
+                            else
+                            {
+                                @foreach (var driver in drivers)
+                                {
+<label class="wec-race-teams__driver" for="@($"race-driver-{driver.DriverId:N}")">
+                                        <input id="@($"race-driver-{driver.DriverId:N}")" type="checkbox"
+                                               checked="@Selection.IsDriverSelected(team, driver.DriverId)" disabled="@IsSaving"
+                                               @onchange="() => OnToggleDriver.InvokeAsync((team.TeamId, driver.DriverId))" />
+                                        <DriverCarImage Driver="driver" />
+                                        @if (!string.IsNullOrEmpty(driver.LiveryImageUrl))
+                                        {
+                                            <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@($"{driver.Skin} livery")" title="@driver.Skin" loading="lazy" />
+                                        }
+                                        <span class="wec-race-teams__driver-text">
+                                            <span class="wec-race-teams__driver-name">@driver.DriverName@(driver.IsHuman ? " (you)" : "")</span>
+                                            <span class="wec-race-teams__driver-car">@CarLabel(driver)</span>
+                                        </span>
+                                    </label>
+                                }
+                            }
+                        </div>
                     }
-                    <span>@team.TeamName</span>
-                    @if (!string.IsNullOrWhiteSpace(Filter.ClassName(team)))
-                    {
-                        <span class="wec-badge" style="background-color: @Filter.ClassColor(team)">@Filter.ClassName(team)</span>
-                    }
-                </label>
+                </div>
             }
         </div>
     }
@@ -61,7 +107,8 @@
 
     [Parameter, EditorRequired] public IReadOnlyList<TeamModel> Teams { get; set; } = Array.Empty<TeamModel>();
 
-    [Parameter, EditorRequired] public ISet<Guid> SelectedTeamIds { get; set; } = new HashSet<Guid>();
+    /// <summary>The entered teams and drivers; the tab reads it and toggles which driver lists are open.</summary>
+    [Parameter, EditorRequired] public RaceDriverSelection Selection { get; set; } = new();
 
     [Parameter, EditorRequired] public RaceTeamFilter Filter { get; set; } = default!;
 
@@ -76,7 +123,19 @@
 
     [Parameter] public EventCallback<Guid> OnToggleTeam { get; set; }
 
+    /// <summary>Raised with (team, driver) when a driver of a selected team is ticked or unticked.</summary>
+    [Parameter] public EventCallback<(Guid TeamId, Guid DriverId)> OnToggleDriver { get; set; }
+
     [Parameter] public EventCallback OnToggleAllVisible { get; set; }
+
+    /// <summary>Car and skin, such as "Ferrari 499P · red"; a missing skin means the game picks one.</summary>
+    private static string CarLabel(DriverModel driver)
+    {
+        var car = string.IsNullOrWhiteSpace(driver.CarDisplayName) ? driver.Car : driver.CarDisplayName;
+        var skin = string.IsNullOrWhiteSpace(driver.Skin) ? "random skin" : driver.Skin;
+
+        return $"{car} · {skin}";
+    }
 
     private IEnumerable<SelectOption> ClassFilterOptions
     {
@@ -88,8 +147,8 @@
 
     protected override void OnParametersSet()
     {
-        eligibleTeams = Filter.Eligible(Teams, SelectedTeamIds);
+        eligibleTeams = Filter.Eligible(Teams, Selection.SelectedTeamIds);
         visibleTeams = Filter.Filter(eligibleTeams, ClassFilter);
-        allVisibleSelected = visibleTeams.Count > 0 && visibleTeams.All(t => SelectedTeamIds.Contains(t.TeamId));
+        allVisibleSelected = visibleTeams.Count > 0 && visibleTeams.All(t => Selection.IsTeamSelected(t.TeamId));
     }
 }

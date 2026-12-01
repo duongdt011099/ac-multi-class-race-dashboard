@@ -1,4 +1,4 @@
-<button type="button" class="wec-btn @(Variant is null ? "" : $"wec-btn--{Variant}")" title="@Title" disabled="@Disabled" @onclick="OnClick" @onclick:stopPropagation="StopPropagation">
+<button type="button" class="wec-btn @(Variant is null ? "" : $"wec-btn--{Variant}")" title="@Title" disabled="@Disabled" @onclick="OnClick" @onclick:stopPropagation="StopPropagation" @attributes="AdditionalAttributes">
     <i class="bi @Icon"></i>
 </button>
 
@@ -17,4 +17,7 @@
     [Parameter] public bool StopPropagation { get; set; }
 
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    /// <summary>Extra attributes for the button, such as aria-expanded.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 }

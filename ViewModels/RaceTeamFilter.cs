@@ -42,7 +42,7 @@ public sealed class RaceTeamFilter
     /// The teams that can enter the race: only those holding a class of the race's class setting. A team
     /// already entered stays listed even without one, so an older entry can still be removed.
     /// </summary>
-    public List<TeamModel> Eligible(IEnumerable<TeamModel> teams, ISet<Guid> selectedTeamIds)
+    public List<TeamModel> Eligible(IEnumerable<TeamModel> teams, IReadOnlySet<Guid> selectedTeamIds)
     {
         return _classSettingId is null
             ? teams.ToList()
