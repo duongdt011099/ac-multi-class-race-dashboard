@@ -1,11 +1,12 @@
--- Best lap of the player's car counting valid laps only.
---
--- With penalties on, AC still records a cut (invalid) lap in car.bestLapTimeMs, so a player who
--- cuts the track in qualifying would top the leaderboard with a lap that should not count. This
--- module watches the player's laps and keeps the best of the valid ones; BestLapMs() hands that
--- out for the player car and AC's own value for every other car (AI never cut, and lap validity
--- is physics-only so it is not reliable for them).
+-- Best lap of every car, counting only the laps that should count. AC's car.bestLapTimeMs counts
+-- every lap, so this module watches each car's laps and keeps its own best:
+--   * a lap that touched the pit lane does not count: the out lap of a car that started from the
+--     pits (timed from the pit exit, so it can look quick) and the in lap. A car leaving the pits
+--     sets its first time on the lap after its out lap;
+--   * with penalties on, a cut (invalid) lap of the player does not count. Lap validity is
+--     physics-only, so it is only checked for the player's car.
 local U = require("src/util")
+local S = require("src/state")
 
 local M = {}
 
@@ -13,94 +14,113 @@ local M = {}
 -- up before the completed lap is judged anyway.
 local SETTLE_SECONDS = 1.0
 
-local track
+local sessionIndex = nil
+local cars = {}   -- car index -> per-car tracking, see newTrack
 
-function M.Reset()
-  track = {
-    sessionIndex = nil,
-    lapCount = nil,      -- player's lap count when last seen
-    lapValid = true,     -- current lap has stayed valid so far
-    pending = nil,       -- completed lap waiting to be judged: { valid, prevMs, since }
-    bestMs = nil,        -- best valid lap of this session
+local function newTrack()
+  return {
+    lapCount = nil,      -- lap count when last seen
+    lapValid = true,     -- current lap has stayed valid so far (player only)
+    lapInPit = false,    -- current lap touched the pit lane
+    pending = nil,       -- completed lap waiting to be judged: { valid, inPit, prevMs, since }
+    bestMs = nil,        -- best counted lap of this session
   }
 end
-M.Reset()
+
+function M.Reset()
+  sessionIndex = nil
+  cars = {}
+end
 
 local function penaltiesOn(sim)
   local ok, on = pcall(function() return sim.penaltiesEnabled end)
   return ok and on == true
 end
 
-local function num(car, field)
-  local ok, v = pcall(function() return car[field] end)
-  if ok and type(v) == "number" then return v end
-  return 0
+local function num(v)
+  return type(v) == "number" and v or 0
 end
 
-local function bool(car, field)
-  local ok, v = pcall(function() return car[field] end)
-  if ok and type(v) == "boolean" then return v end
-  return nil
+local function inPits(car)
+  return car.isInPitlane == true or car.isInPit == true
 end
 
-local function judgePending(car, force)
-  local p = track.pending
+local function judgePending(i, t, car, force, checkValidity)
+  local p = t.pending
   if not p then return end
-  local prevMs = num(car, "previousLapTimeMs")
+  local prevMs = num(car.previousLapTimeMs)
   if not force and prevMs == p.prevMs and os.clock() - p.since < SETTLE_SECONDS then return end
-  track.pending = nil
-  local valid = p.valid and bool(car, "isLastLapValid") ~= false
-  -- AC's best covers every counted lap, valid or not: a lap faster than it is not a counted lap
-  -- (an out lap from the pits, for example), so it never becomes the best.
-  local acBest = num(car, "bestLapTimeMs")
-  local counted = prevMs > 0 and acBest > 0 and prevMs >= acBest
-  if valid and counted and (track.bestMs == nil or prevMs < track.bestMs) then
-    track.bestMs = prevMs
+  t.pending = nil
+  if prevMs <= 0 then return end
+  if p.inPit then
+    if i == 0 then U.Log(string.format("LAP: player lap %d touched the pits (%d ms) - not counted", t.lapCount or 0, prevMs)) end
+    return
   end
-  if not valid and prevMs > 0 then
-    U.Log(string.format("LAP: player lap %d invalid (%d ms) - not counted", track.lapCount or 0, prevMs))
+  if checkValidity and not (p.valid and car.isLastLapValid ~= false) then
+    U.Log(string.format("LAP: player lap %d invalid (%d ms) - not counted", t.lapCount or 0, prevMs))
+    return
   end
+  if t.bestMs == nil or prevMs < t.bestMs then t.bestMs = prevMs end
+end
+
+local function updateCar(i, car, checkValidity, now)
+  local t = cars[i]
+  if not t then t = newTrack(); cars[i] = t end
+  local lc = num(car.lapCount)
+  if t.lapCount and lc < t.lapCount then t = newTrack(); cars[i] = t end
+
+  if t.lapCount == nil then
+    -- First look at this car (app loaded mid-session): AC's best is all there is to go on.
+    t.lapCount = lc
+    if lc >= 2 and not checkValidity then
+      local acBest = num(car.bestLapTimeMs)
+      if acBest > 0 then t.bestMs = acBest end
+    end
+    t.lapInPit = inPits(car)
+    return
+  elseif lc > t.lapCount then
+    judgePending(i, t, car, true, checkValidity)
+    -- A car crossing the line inside the pit lane is still on a pit lap.
+    t.pending = { valid = t.lapValid, inPit = t.lapInPit, prevMs = num(car.previousLapTimeMs), since = now }
+    t.lapCount = lc
+    t.lapValid = true
+    t.lapInPit = false
+  end
+
+  if t.pending then judgePending(i, t, car, false, checkValidity) end
+  if inPits(car) then t.lapInPit = true end
+  if checkValidity and car.isLapValid == false then t.lapValid = false end
 end
 
 -- Called every live frame.
 function M.Update(sim)
-  local okCar, car = pcall(ac.getCar, 0)
-  if not okCar or not car then return end
-  local lc = num(car, "lapCount")
-
-  if track.sessionIndex ~= sim.currentSessionIndex or (track.lapCount and lc < track.lapCount) then
+  if sessionIndex ~= sim.currentSessionIndex then
     M.Reset()
-    track.sessionIndex = sim.currentSessionIndex
+    sessionIndex = sim.currentSessionIndex
   end
-
-  if track.lapCount == nil then
-    -- First look at this session (app loaded mid-session): only the last lap can be judged.
-    track.lapCount = lc
-    local prevMs = num(car, "previousLapTimeMs")
-    if lc > 0 and prevMs > 0 and bool(car, "isLastLapValid") == true then track.bestMs = prevMs end
-  elseif lc > track.lapCount then
-    judgePending(car, true)
-    track.pending = { valid = track.lapValid, prevMs = num(car, "previousLapTimeMs"), since = os.clock() }
-    track.lapCount = lc
-    track.lapValid = true
+  local penalties = penaltiesOn(sim)
+  local now = os.clock()
+  local count = S.driverCount or 0
+  for i = 0, count - 1 do
+    local ok, car = pcall(ac.getCar, i)
+    if ok and car then
+      local okU, err = pcall(updateCar, i, car, i == 0 and penalties, now)
+      if not okU then U.Log("LAP: update failed for car " .. i .. ": " .. tostring(err)) end
+    end
   end
-
-  judgePending(car, false)
-  if bool(car, "isLapValid") == false then track.lapValid = false end
 end
 
--- Best lap of car idx in ms, or nil when it has none. The player's car counts valid laps only
--- while penalties are on.
+-- Best counted lap of car idx in ms, or nil when it has none yet.
 function M.BestLapMs(idx, car)
-  if idx == 0 and penaltiesOn(ac.getSim()) then
-    return track.bestMs
-  end
+  local t = cars[idx]
+  if t then return t.bestMs end
+  -- Not tracked (the safety car, or before the first update): AC's own value.
   if not car then
     local ok, c = pcall(ac.getCar, idx)
     if not ok or not c then return nil end
     car = c
   end
-  local bt = num(car, "bestLapTimeMs")
+  local bt = num(car.bestLapTimeMs)
   if bt > 0 then return bt end
   return nil
 end

@@ -3,6 +3,7 @@ local Roster = require("src/map/roster")
 local Track = require("src/map/track")
 local S = require("src/state")
 local LapValidity = require("src/lap_validity")
+local RaceOrder = require("src/race_order")
 
 local M = {}
 
@@ -95,7 +96,7 @@ local function collectCars(race)
       local best = LapValidity.BestLapMs(i, car)
       cars[#cars + 1] = {
         index = i, car = car, info = Roster.byIndex[i],
-        key = race and (car.racePosition or 999) or ((best and best > 0) and best or 1e12 + i),
+        key = race and (RaceOrder.Position(i, car) or 999) or ((best and best > 0) and best or 1e12 + i),
       }
     end
   end

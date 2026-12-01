@@ -5,6 +5,7 @@ local U = require("src/util")
 local Sess = require("src/session")
 local Positions = require("src/leaderboard/positions")
 local TimedRace = require("src/timed_race")
+local SessionTimeUp = require("src/session_time_up")
 local Extended = require("src/leaderboard/extended")
 
 local M = {}
@@ -474,7 +475,8 @@ local function timePanelText(sim)
   end
   local ok, left = pcall(function() return sim.sessionTimeLeft end)
   local seconds = (ok and type(left) == "number" and left > 0) and left / 1000 or 0
-  return TimedRace.FormatClock(seconds), rgbm(0.95, 0.96, 1, 1)
+  local color = SessionTimeUp.IsTimeUp() and rgbm(1.0, 0.85, 0.25, 1) or rgbm(0.95, 0.96, 1, 1)
+  return TimedRace.FormatClock(seconds), color
 end
 
 local function drawTimePanel(layout, sim)

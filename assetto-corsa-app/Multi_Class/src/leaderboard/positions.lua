@@ -5,6 +5,7 @@ local U = require("src/util")
 local Sess = require("src/session")
 local TimedRace = require("src/timed_race")
 local LapValidity = require("src/lap_validity")
+local RaceOrder = require("src/race_order")
 
 local M = {}
 
@@ -181,7 +182,8 @@ local function enginePosition(idx)
     return frozenPosition
   end
 
-  local ok, p = pcall(function() return getCar(idx).racePosition end)
+  -- RaceOrder instead of AC's racePosition: AC ranks a car in the pits by where its pit box is.
+  local ok, p = pcall(RaceOrder.Position, idx)
   if ok and type(p) == "number" and p > 0 then
     return p
   end

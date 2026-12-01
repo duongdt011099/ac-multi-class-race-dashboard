@@ -5,6 +5,7 @@ local U = require("src/util")
 local Sess = require("src/session")
 local TimedRace = require("src/timed_race")
 local LapValidity = require("src/lap_validity")
+local RaceOrder = require("src/race_order")
 
 local Snap = {}
 
@@ -47,7 +48,7 @@ function Snap.GetCarLapData(i)
   local okB, bt = pcall(LapValidity.BestLapMs, i, car)
   if okB and type(bt) == "number" and bt > 0 then data.bestMs = bt end
 
-  local okP, p = pcall(function() return car.racePosition end)
+  local okP, p = pcall(RaceOrder.Position, i, car)
   if okP and type(p) == "number" and p > 0 then data.position = p end
 
   local okPit, inPit = pcall(function() return car.isInPit end)
