@@ -109,6 +109,10 @@ public sealed class LobbyHostServer : IAsyncDisposable, IDisposable
         }
     }
 
+    /// <summary>The race's grid as the hosted lobby has it, Steam IDs included; empty when no lobby is hosted.</summary>
+    public IReadOnlyList<LobbyRaceEntry> RaceEntries() =>
+        _app?.Services.GetRequiredService<LobbyState>().RaceEntries() ?? Array.Empty<LobbyRaceEntry>();
+
     /// <summary>Tells every driver the lobby is closing, then stops listening.</summary>
     public async Task StopAsync(string reason = "The host closed the lobby.")
     {

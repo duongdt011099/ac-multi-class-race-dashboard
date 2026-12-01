@@ -16,8 +16,12 @@ public static class OnlineServiceRegistration
             sp.GetRequiredService<IGameContentFolders>(), sp.GetRequiredService<ILogger<LobbyContentDownloader>>()));
         services.AddSingleton<LobbyHostServer>(sp => new LobbyHostServer(
             sp.GetRequiredService<ILoggerFactory>(), sp.GetRequiredService<ILanAddressProvider>(), sp.GetRequiredService<IGameContentFolders>()));
+        services.AddSingleton<ISteamIdentity, SteamIdentity>();
         services.AddSingleton<LobbyClient>(sp => new LobbyClient(
-            sp.GetRequiredService<LobbyHostServer>(), sp.GetRequiredService<ILogger<LobbyClient>>(), sp.GetRequiredService<LobbyContentDownloader>()));
+            sp.GetRequiredService<LobbyHostServer>(), sp.GetRequiredService<ILogger<LobbyClient>>(), sp.GetRequiredService<LobbyContentDownloader>(),
+            sp.GetRequiredService<ISteamIdentity>()));
+        services.AddSingleton<IOnlineRaceServer, OnlineRaceServer>();
+        services.AddSingleton<OnlineRace>();
 
         return services;
     }

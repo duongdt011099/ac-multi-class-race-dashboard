@@ -194,6 +194,49 @@ public class QuickRaceService : IQuickRaceService
         return model;
     }
 
+    public async Task<QuickRaceResultModel?> SaveResultAsync(
+        string fileName,
+        DateTime raceDate,
+        string? trackName,
+        string? trackLayout,
+        IReadOnlyList<QuickRaceResultRow> rows)
+    {
+        if (rows.Count == 0)
+        {
+            throw new InvalidOperationException("The result has no drivers.");
+        }
+
+        var existing = await _repository.GetResultsAsync();
+
+        if (existing.Any(r => string.Equals(r.FileName, fileName, StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        var human = rows.FirstOrDefault(r => r.IsHuman);
+
+        var entity = new QuickRaceResult
+        {
+            QuickRaceResultId = Guid.NewGuid(),
+            RaceDate = raceDate,
+            FileName = fileName,
+            TrackName = trackName,
+            TrackLayout = trackLayout,
+            DriverCount = rows.Count,
+            HumanPosition = human?.Position,
+            HumanClassPosition = human?.ClassPosition,
+            HumanClassName = human is null || string.IsNullOrWhiteSpace(human.ClassName) ? null : human.ClassName,
+            ResultJson = QuickRaceJson.Serialize(rows)
+        };
+
+        await _repository.AddResultAsync(entity);
+
+        var model = ToModel(entity);
+        _notifier.NotifyQuickRaceImported(model.ResultId);
+
+        return model;
+    }
+
     public async Task<QuickRaceQualifyingModel> ImportQualifyingFromPathAsync(string fullPath, string? fileName)
     {
         var resolvedName = string.IsNullOrWhiteSpace(fileName) ? Path.GetFileName(fullPath) : fileName.Trim();

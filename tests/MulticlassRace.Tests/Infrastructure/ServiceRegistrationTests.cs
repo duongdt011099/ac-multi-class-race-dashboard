@@ -138,6 +138,8 @@ public class ServiceRegistrationTests
     [InlineData(typeof(IRandomNameService))]
     [InlineData(typeof(UpdateInstallerService))]
     [InlineData(typeof(MulticlassRace.Services.Online.LobbyClient))]
+    [InlineData(typeof(MulticlassRace.Services.Online.OnlineRace))]
+    [InlineData(typeof(MulticlassRace.Services.Online.IOnlineRaceServer))]
     [InlineData(typeof(MulticlassRace.Services.Online.LobbyHostServer))]
     [InlineData(typeof(MulticlassRace.Services.Online.OnlineProfileStore))]
     [InlineData(typeof(MulticlassRace.Services.Online.IHostNetworkCheck))]

@@ -32,6 +32,7 @@ public sealed class LobbyClient : IAsyncDisposable, IDisposable
 
     private readonly LobbyHostServer _server;
     private readonly LobbyContentDownloader? _downloader;
+    private readonly ISteamIdentity? _steam;
     private readonly ILogger<LobbyClient> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _stateGate = new();
@@ -50,11 +51,13 @@ public sealed class LobbyClient : IAsyncDisposable, IDisposable
     private LobbyContentReport? _lastReport;
 
     /// <param name="downloader">Fetches the host's track for a driver who joins; null fetches nothing (and the driver can never get ready).</param>
-    public LobbyClient(LobbyHostServer server, ILogger<LobbyClient> logger, LobbyContentDownloader? downloader = null)
+    /// <param name="steam">Who is signed in to Steam here; the race server seats this driver in their car by it.</param>
+    public LobbyClient(LobbyHostServer server, ILogger<LobbyClient> logger, LobbyContentDownloader? downloader = null, ISteamIdentity? steam = null)
     {
         _server = server;
         _logger = logger;
         _downloader = downloader;
+        _steam = steam;
     }
 
     /// <summary>Raised from any thread whenever something on this page of state changed.</summary>
@@ -70,6 +73,9 @@ public sealed class LobbyClient : IAsyncDisposable, IDisposable
 
     /// <summary>Where this client is connected, as the user typed it (or the host's port when hosting).</summary>
     public string? LobbyAddress { get; private set; }
+
+    /// <summary>The host's address as this PC reaches it (127.0.0.1 for the host itself): where the race server is.</summary>
+    public string? HostAddress => _lobbyUri?.Host;
 
     /// <summary>The port the hosted lobby listens on; only meaningful while hosting.</summary>
     public int HostPort => _server.Port;
@@ -114,7 +120,7 @@ public sealed class LobbyClient : IAsyncDisposable, IDisposable
             try
             {
                 await ConnectAsync("127.0.0.1", _server.Port,
-                    new LobbyJoinRequest(nickname, playerId, LobbyProtocol.Version, _server.HostKey), isHost: true);
+                    new LobbyJoinRequest(nickname, playerId, LobbyProtocol.Version, _server.HostKey, SteamId()), isHost: true);
             }
             catch
             {
@@ -149,7 +155,7 @@ public sealed class LobbyClient : IAsyncDisposable, IDisposable
         try
         {
             EnsureIdle();
-            await ConnectAsync(host, port, new LobbyJoinRequest(nickname, playerId, LobbyProtocol.Version), isHost: false);
+            await ConnectAsync(host, port, new LobbyJoinRequest(nickname, playerId, LobbyProtocol.Version, SteamId: SteamId()), isHost: false);
             LobbyAddress = port == LobbyProtocol.DefaultPort ? host : $"{host}:{port}";
         }
         finally
@@ -260,6 +266,45 @@ public sealed class LobbyClient : IAsyncDisposable, IDisposable
 
     /// <summary>Races this car (one the host has). Null when it was taken, otherwise why not.</summary>
     public Task<string?> ChooseCarAsync(string car, string? skin) => InvokeWithAnswerAsync("ChooseCar", car, skin);
+
+    /// <summary>Host only: fixes the grid for a race. Its id, or why it cannot start.</summary>
+    public async Task<LobbyRaceBegin> BeginRaceAsync()
+    {
+        var connection = _connection;
+
+        if (connection is null || connection.State != HubConnectionState.Connected)
+        {
+            return new LobbyRaceBegin(null, "Not connected to the lobby.");
+        }
+
+        return await connection.InvokeAsync<LobbyRaceBegin>("BeginRace");
+    }
+
+    /// <summary>Host only: the race server is up; every driver on the grid joins it.</summary>
+    public Task RaceStartedAsync(string raceId, int tcpPort, int httpPort, string password) =>
+        InvokeAsync("RaceStarted", raceId, tcpPort, httpPort, password);
+
+    /// <summary>Host only: the race is over, or could not start.</summary>
+    public Task EndRaceAsync(string? problem = null) => InvokeAsync("EndRace", problem);
+
+    /// <summary>Host only: the race's result, read from the race server's files, for everyone's history.</summary>
+    public Task ShareResultAsync(LobbyRaceResult result) => InvokeAsync("ShareResult", result);
+
+    /// <summary>The cars of the race in grid order, Steam IDs included; only the host has them.</summary>
+    public IReadOnlyList<LobbyRaceEntry> RaceEntries() => IsHost ? _server.RaceEntries() : Array.Empty<LobbyRaceEntry>();
+
+    private string? SteamId()
+    {
+        try
+        {
+            return _steam?.GetSteamId();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Reading the Steam ID failed");
+            return null;
+        }
+    }
 
     public Task UpdateRaceSettingsAsync(LobbyRaceSettings settings) => InvokeAsync("UpdateRaceSettings", settings);
 

@@ -15,6 +15,9 @@ public partial class Online : IDisposable
 {
     [Inject] private LobbyClient Lobby { get; set; } = default!;
 
+    /// <summary>Starts the race (host) and opens the game for it (everyone); created with this page, it keeps working without it.</summary>
+    [Inject] private OnlineRace RaceService { get; set; } = default!;
+
     [Inject] private OnlineProfileStore Profile { get; set; } = default!;
 
     [Inject] private IHostNetworkCheck NetworkCheck { get; set; } = default!;
@@ -65,6 +68,7 @@ public partial class Online : IDisposable
     private bool isJoining;
     private bool skipHostChecks;
     private bool confirmClose;
+    private bool confirmEndRace;
     private LobbyDriver? kickTarget;
 
     /// <summary>Null when the network check dialog is closed; otherwise whether it leads to creating a lobby.</summary>
@@ -82,6 +86,7 @@ public partial class Online : IDisposable
     protected override async Task OnInitializedAsync()
     {
         Lobby.Changed += OnLobbyChanged;
+        RaceService.Changed += OnRaceChanged;
 
         try
         {
@@ -348,6 +353,24 @@ public partial class Online : IDisposable
         }
     }
 
+    private void OnRaceChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task StartRaceAsync()
+    {
+        if (await RaceService.StartAsync() is { } problem)
+        {
+            Toast.Show(problem, isError: true);
+        }
+    }
+
+    private async Task EndRaceAsync()
+    {
+        await RaceService.EndAsync();
+        confirmEndRace = false;
+    }
+
+    private Task JoinRaceAgainAsync() => RaceService.JoinAgainAsync();
+
     private Task ToggleReadyAsync() =>
         TryAsync(() => Lobby.SetReadyAsync(!(Lobby.Me?.IsReady ?? false)), "Could not change your ready state");
 
@@ -423,5 +446,6 @@ public partial class Online : IDisposable
     public void Dispose()
     {
         Lobby.Changed -= OnLobbyChanged;
+        RaceService.Changed -= OnRaceChanged;
     }
 }

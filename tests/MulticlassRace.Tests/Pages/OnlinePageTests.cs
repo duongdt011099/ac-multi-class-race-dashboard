@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using MulticlassRace.Services.AssettoCorsa;
 using MulticlassRace.Services.Online;
 using MulticlassRace.Tests.Support;
 using OnlinePage = multi_class_race_dashboard.Components.Pages.Online;
@@ -40,18 +41,26 @@ public class OnlinePageTests : PageTestContext
     private readonly LobbyHostServer server;
     private readonly LobbyClient lobby;
     private readonly List<LobbyClient> others = new();
+    private readonly FakeOnlineRaceServer raceServer = new();
+    private readonly FakeGameSessionLauncher game = new();
 
     public OnlinePageTests()
     {
         hostContent.AddTrack("nordschleife", TestGameContent.SmallTrack);
         hostContent.AddTrack("spa", TestGameContent.SmallTrack);
-        hostContent.AddCar("ks_mx5", ("skins/red/preview.jpg", 100), ("mx5.kn5", 5_000));
+        hostContent.AddCar("ks_mx5", ("data.acd", 300), ("skins/red/preview.jpg", 100), ("mx5.kn5", 5_000));
         server = new LobbyHostServer(NullLoggerFactory.Instance, new FixedAddresses(), myContent) { ListenPort = 0 };
         lobby = new LobbyClient(server, NullLogger<LobbyClient>.Instance, myContent.Downloader());
         Services.AddSingleton(lobby);
         Services.AddSingleton<IHostNetworkCheck>(networkCheck);
         Services.AddSingleton<ILanAddressProvider>(new FixedAddresses());
         Services.AddSingleton<OnlineProfileStore>();
+        Services.AddSingleton(raceServer);
+        Services.AddSingleton<IOnlineRaceServer>(raceServer);
+        Services.AddSingleton<ISteamIdentity>(new FakeSteamIdentity());
+        Services.AddSingleton(game);
+        Services.AddSingleton<IGameSessionLauncher>(game);
+        Services.AddSingleton<OnlineRace>();
     }
 
     protected override void Dispose(bool disposing)
@@ -146,7 +155,7 @@ public class OnlinePageTests : PageTestContext
     public async Task Host_SeesJoinedDrivers_WithKickButtons()
     {
         await Profile.SetNicknameAsync("Hosty");
-        myContent.AddCar("ks_mx5", ("skins/red/preview.jpg", 100), ("mx5.kn5", 5_000));
+        myContent.AddCar("ks_mx5", ("data.acd", 300), ("skins/red/preview.jpg", 100), ("mx5.kn5", 5_000));
         await lobby.HostAsync("Hosty", "p-host", new LobbyRaceSettings());
         var cut = RenderComponent<OnlinePage>();
 
@@ -488,5 +497,47 @@ public class OnlinePageTests : PageTestContext
         await cut.InvokeAsync(() => cut.Find(".wec-qr-col[data-class='gt3']").Drop());
         cut.WaitForAssertion(() => Assert.Equal(new[] { "lmp2", "gt3" }, lobby.Snapshot!.ClassList.Select(c => c.ClassId)), TimeSpan.FromSeconds(10));
         Assert.Equal(new[] { "lmp2", "gt3" }, (await Profile.GetHostClassSetupAsync())!.ClassOrder);
+    }
+
+    [Fact]
+    public async Task Host_StartsTheRace_WhenEveryoneIsReady_AndCanEndIt()
+    {
+        var gameFolder = Path.GetDirectoryName(myContent.Root)!;
+        File.WriteAllText(Path.Combine(gameFolder, "acs.exe"), string.Empty);
+        using (var context = Db.CreateContext())
+        {
+            context.AssettoCorsaGameConfigs.Add(new MulticlassRace.Models.AssettoCorsaGameConfig { AssettoCorsaGameConfigId = Guid.NewGuid(), GamePath = gameFolder });
+            context.SaveChanges();
+        }
+
+        myContent.AddTrack("spa", TestGameContent.SmallTrack);
+        myContent.AddCar("ks_mx5", ("data.acd", 300), ("skins/red/preview.jpg", 100), ("mx5.kn5", 5_000));
+        await Profile.SetNicknameAsync("Hosty");
+        await lobby.HostAsync("Hosty", "p-host", new LobbyRaceSettings { TrackId = "spa", TrackName = "Spa" }, classes: new[] { new LobbyClass("gt3", "GT3", "#2563eb") });
+        var cut = RenderComponent<OnlinePage>();
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wec-online-start__btn")), TimeSpan.FromSeconds(10));
+
+        // Not before the host has a car: the page says what is missing.
+        Assert.True(cut.Find(".wec-online-start__btn").HasAttribute("disabled"));
+        Assert.Contains("Choose your car first.", cut.Find(".wec-online-ready").TextContent);
+
+        Assert.Null(await lobby.ChooseCarAsync("ks_mx5", "red"));
+        cut.WaitForAssertion(() => Assert.False(cut.Find(".wec-online-start__btn").HasAttribute("disabled")), TimeSpan.FromSeconds(10));
+
+        await cut.InvokeAsync(() => cut.Find(".wec-online-start__btn").Click());
+
+        cut.WaitForAssertion(() => Assert.Contains("The race is on", cut.Find(".wec-online-race").TextContent), TimeSpan.FromSeconds(10));
+        var race = Assert.Single(raceServer.Started);
+        Assert.Equal("Hosty", Assert.Single(race.Entries).Name);
+        cut.WaitForAssertion(() => Assert.Single(game.Launches), TimeSpan.FromSeconds(10));
+        Assert.Contains("SERVER_IP=127.0.0.1", game.Launches[0].RaceIni);
+        Assert.Empty(cut.FindAll(".wec-online-start__btn"));
+
+        // End race, confirmed: back to the lobby.
+        await cut.InvokeAsync(() => cut.FindAll(".wec-online-race button").Single(b => b.TextContent.Contains("End race")).Click());
+        await cut.InvokeAsync(() => cut.FindAll(".wec-modal__btn--danger").Single(b => b.TextContent.Contains("End race")).Click());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-online-race")), TimeSpan.FromSeconds(10));
+        Assert.Equal(1, raceServer.Stops);
+        Assert.NotEmpty(cut.FindAll(".wec-online-start__btn"));
     }
 }

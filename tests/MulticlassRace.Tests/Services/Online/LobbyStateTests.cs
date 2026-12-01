@@ -528,4 +528,148 @@ public class LobbyStateTests
             new[] { LobbyChatTone.NotReady, LobbyChatTone.Info, LobbyChatTone.Left, LobbyChatTone.Ready },
             lobby.DrainMessages().Select(m => m.Tone));
     }
+
+    /// <summary>Host and Bob in GT3, Eve in LMP2 (joined last), all with cars and files, Bob and Eve ready.</summary>
+    private LobbyState ReadyLobby()
+    {
+        var lobby = HostedLobby();
+        lobby.UpdateClasses("c-host", new[] { Gt3, Lmp2 });
+        lobby.UpdateSettings("c-host", new LobbyRaceSettings { TrackId = "spa", TrackName = "Spa" });
+        lobby.Join(Guest("Bob", "p-bob") with { SteamId = "76561197960265730" }, "c-bob", "10.0.0.2");
+        lobby.Join(Guest("Eve", "p-eve") with { SteamId = "not-a-steam-id" }, "c-eve", "10.0.0.3");
+        lobby.MoveDriver("c-host", lobby.Snapshot().Drivers.Single(d => d.Name == "Bob").SlotId, "gt3", null);
+        lobby.MoveDriver("c-host", lobby.Snapshot().Drivers.Single(d => d.Name == "Eve").SlotId, "lmp2", null);
+        lobby.ChooseCar("c-host", new LobbyCarChoice("ks_mx5", "red"));
+        lobby.ChooseCar("c-bob", new LobbyCarChoice("ks_mx5", "blue"));
+        lobby.ChooseCar("c-eve", new LobbyCarChoice("ks_porsche"));
+
+        foreach (var guest in new[] { "c-bob", "c-eve" })
+        {
+            Assert.True(lobby.ReportContent(guest, new LobbyContentReport(lobby.Snapshot().ContentKey, ContentSyncState.Ready, 0, 0, null)));
+            Assert.True(lobby.SetReady(guest, true));
+        }
+
+        return lobby;
+    }
+
+    [Fact]
+    public void BeginRace_OnlyTheHost_OnceEveryoneIsReady()
+    {
+        var lobby = ReadyLobby();
+        lobby.SetReady("c-eve", false);
+
+        Assert.Equal("Only the host starts the race.", lobby.BeginRace("c-bob").Error);
+        Assert.Equal("Eve is not ready.", lobby.BeginRace("c-host").Error);
+        Assert.Null(lobby.Snapshot().Race);
+
+        lobby.SetReady("c-eve", true);
+        var begin = lobby.BeginRace("c-host");
+
+        Assert.Null(begin.Error);
+        var race = lobby.Snapshot().Race!;
+        Assert.Equal(begin.RaceId, race.RaceId);
+        Assert.Equal(LobbyRacePhase.Starting, race.Phase);
+        Assert.Equal(3, race.SlotIds.Count);
+        Assert.Equal("The race is already on.", lobby.BeginRace("c-host").Error);
+    }
+
+    [Theory]
+    [InlineData("track", "Pick a track first.")]
+    [InlineData("hostcar", "Choose your car first.")]
+    [InlineData("files", "Bob is still getting the race's files.")]
+    [InlineData("away", "Bob is reconnecting.")]
+    public void WhyNotStart_SaysWhatIsMissing(string missing, string expected)
+    {
+        var lobby = HostedLobby();
+        lobby.UpdateClasses("c-host", new[] { Gt3 });
+        lobby.UpdateSettings("c-host", new LobbyRaceSettings { TrackId = missing == "track" ? null : "spa" });
+        lobby.Join(Guest("Bob", "p-bob"), "c-bob", "10.0.0.2");
+        lobby.ChooseCar("c-bob", new LobbyCarChoice("ks_mx5"));
+
+        if (missing != "hostcar")
+        {
+            lobby.ChooseCar("c-host", new LobbyCarChoice("ks_mx5"));
+        }
+
+        if (missing != "files")
+        {
+            lobby.ReportContent("c-bob", new LobbyContentReport(lobby.Snapshot().ContentKey, ContentSyncState.Ready, 0, 0, null));
+        }
+
+        if (missing == "away")
+        {
+            lobby.Disconnected("c-bob");
+        }
+
+        Assert.Equal(expected, lobby.WhyNotStart());
+    }
+
+    [Fact]
+    public void RaceEntries_AreTheGridClassByClass_WithValidSteamIdsOnly()
+    {
+        var lobby = ReadyLobby();
+        lobby.UpdateClasses("c-host", new[] { Lmp2, Gt3 });
+
+        var entries = lobby.RaceEntries();
+
+        Assert.Equal(new[] { "Eve", "Hosty", "Bob" }, entries.Select(e => e.Name));
+        Assert.Equal(new[] { "LMP2", "GT3", "GT3" }, entries.Select(e => e.ClassName));
+        Assert.Equal(new[] { "ks_porsche", "ks_mx5", "ks_mx5" }, entries.Select(e => e.Car));
+        Assert.Equal(new string?[] { null, null, "76561197960265730" }, entries.Select(e => e.SteamId));
+    }
+
+    [Fact]
+    public void WhileTheRaceIsOn_TheGridStaysAsItIs_ThenEveryoneGetsReadyAgain()
+    {
+        var lobby = ReadyLobby();
+        var raceId = lobby.BeginRace("c-host").RaceId!;
+        var bob = lobby.Snapshot().Drivers.Single(d => d.Name == "Bob").SlotId;
+
+        Assert.False(lobby.RaceStarted("c-bob", raceId, 9600, 8081, "pw"));
+        Assert.False(lobby.RaceStarted("c-host", "another-race", 9600, 8081, "pw"));
+        Assert.True(lobby.RaceStarted("c-host", raceId, 9600, 8081, "pw"));
+        Assert.Equal(new LobbyRace(raceId, LobbyRacePhase.Running, lobby.Snapshot().Race!.SlotIds, 9600, 8081, "pw"), lobby.Snapshot().Race);
+
+        Assert.NotNull(lobby.ChooseCar("c-bob", new LobbyCarChoice("ks_porsche")));
+        Assert.False(lobby.UpdateSettings("c-host", new LobbyRaceSettings { TrackId = "monza" }));
+        Assert.False(lobby.UpdateClasses("c-host", new[] { Gt3 }));
+        Assert.False(lobby.MoveDriver("c-host", bob, "lmp2", null));
+        Assert.False(lobby.SetReady("c-bob", false));
+
+        Assert.False(lobby.EndRace("c-bob", null));
+        Assert.True(lobby.EndRace("c-host", null));
+
+        var snapshot = lobby.Snapshot();
+        Assert.Null(snapshot.Race);
+        Assert.All(snapshot.Drivers.Where(d => !d.IsHost), d => Assert.False(d.IsReady));
+        Assert.Contains(lobby.DrainMessages(), m => m.Text == "The race is over. Back to the lobby.");
+        Assert.Null(lobby.ChooseCar("c-bob", new LobbyCarChoice("ks_porsche")));
+    }
+
+    [Fact]
+    public void ShareResult_OnlyTheHost_KeepsItInTheSnapshot_Cleaned()
+    {
+        var lobby = ReadyLobby();
+        lobby.DrainMessages();
+
+        var result = new LobbyRaceResult("r1", DateTime.UtcNow, "Spa", null, new[]
+        {
+            new LobbyResultRow(1, 1, "Eve", "not-a-steam-id", "ks_porsche", null, "LMP2", "javascript:red", 10, 120_000, 1_200_000),
+            new LobbyResultRow(2, 1, "Bob", "76561197960265730", "ks_mx5", "blue", "GT3", "#2563eb", 10, 125_000, 1_250_000)
+        });
+
+        Assert.False(lobby.ShareResult("c-bob", result));
+        Assert.False(lobby.ShareResult("c-host", result with { Rows = Array.Empty<LobbyResultRow>() }));
+        Assert.Null(lobby.Snapshot().LastResult);
+
+        Assert.True(lobby.ShareResult("c-host", result));
+        Assert.False(lobby.ShareResult("c-host", result));
+
+        var shared = lobby.Snapshot().LastResult!;
+        Assert.Equal("r1", shared.ResultId);
+        Assert.Null(shared.Rows[0].SteamId);
+        Assert.Equal(LobbyState.SafeColor(null), shared.Rows[0].ClassColor);
+        Assert.Equal("76561197960265730", shared.Rows[1].SteamId);
+        Assert.Contains(lobby.DrainMessages(), m => m.Text.StartsWith("The results are in: Eve", StringComparison.Ordinal));
+    }
 }

@@ -193,8 +193,57 @@ else
                         </div>
                     </div>
 
-                    @if (Lobby.IsHost)
+                    @if (snapshot.Race is { } race)
                     {
+                        var running = race.Phase == LobbyRacePhase.Running;
+                        var onGrid = Lobby.MySlotId is { } mySlot && race.SlotIds.Contains(mySlot);
+                        <div class="wec-online-race @(running ? "wec-online-race--on" : "")" role="status">
+                            <span class="wec-online-race__icon" aria-hidden="true"><i class="bi @(running ? "bi-flag-fill" : "bi-hourglass-split")"></i></span>
+                            <span class="wec-online-race__text">
+                                <strong>@(running ? "The race is on" : "Starting the race...")</strong>
+                                <span class="wec-text-muted">
+                                    @if (!running)
+                                    {
+                                        @(Lobby.IsHost ? "Starting Assetto Corsa's race server on this PC..." : "The host is starting the race server.")
+                                    }
+                                    else if (onGrid)
+                                    {
+                                        @:Assetto Corsa opens and joins the host's race. Closed it by mistake? Open it again.
+                                    }
+                                    else
+                                    {
+                                        @:You joined after the race started. You will be on the grid of the next one.
+                                    }
+                                </span>
+                                @if (RaceService.GameError is { } gameError)
+                                {
+                                    <span class="wec-online-error" role="alert">@gameError</span>
+                                }
+                            </span>
+                            <span class="wec-online-race__actions">
+                                @if (running && onGrid)
+                                {
+                                    <ToolbarButton Icon="bi-play-fill" OnClick="JoinRaceAgainAsync">Open the game again</ToolbarButton>
+                                }
+                                @if (Lobby.IsHost)
+                                {
+                                    <ToolbarButton Icon="bi-stop-fill" Disabled="@RaceService.IsBusy" OnClick="() => confirmEndRace = true">End race</ToolbarButton>
+                                }
+                            </span>
+                        </div>
+                    }
+                    else if (Lobby.IsHost)
+                    {
+                        var whyNot = LobbyRaceRules.WhyNotStart(snapshot);
+                        <div class="wec-online-ready">
+                            <button type="button" class="wec-toolbar__btn wec-online-start__btn"
+                                    disabled="@(Lobby.Status != LobbyConnectionStatus.Connected || whyNot is not null || RaceService.IsBusy)" @onclick="StartRaceAsync">
+                                <i class="bi bi-flag-fill" aria-hidden="true"></i>
+                                @(RaceService.IsBusy ? "Starting..." : "Start race")
+                            </button>
+                            <span class="wec-text-muted">@(whyNot ?? "Everyone is ready. Start the race and Assetto Corsa opens on every PC.")</span>
+                        </div>
+
                         @if (snapshot.Drivers.Count(d => !d.IsHost) == 0)
                         {
                             <p class="wec-text-muted wec-online-hint">
@@ -234,6 +283,15 @@ else
                                 }
                             </span>
                         </div>
+                    }
+
+                    @if (snapshot.Race is null && snapshot.LastResult is { } lastResult)
+                    {
+                        <LobbyRaceResultCard Result="lastResult" Saved="@(RaceService.SavedResultId == lastResult.ResultId)" IsMine="RaceService.IsMine" />
+                    }
+                    @if (RaceService.ResultError is { } resultError)
+                    {
+                        <p class="wec-online-error" role="alert">@resultError</p>
                     }
 
                     <LobbyChat Messages="Lobby.Chat" MySlotId="@Lobby.MySlotId" HostSlotId="@snapshot.Drivers.FirstOrDefault(d => d.IsHost)?.SlotId"
@@ -287,6 +345,13 @@ else
 {
     <LobbyDownloadModal Status="Lobby.Me?.Content" TrackName="@Lobby.Snapshot?.Settings.TrackName"
                         OnRetry="Lobby.RetryDownload" OnLeave="LeaveAsync" OnFinished="HandleDownloadFinished" />
+}
+
+@if (confirmEndRace)
+{
+    <ConfirmDialog Title="End Race" ConfirmText="End race" BusyText="Ending..." OnCancel="() => confirmEndRace = false" OnConfirm="EndRaceAsync">
+        Stop the race server? Everyone still racing is dropped from the race and goes back to the lobby.
+    </ConfirmDialog>
 }
 
 @if (kickTarget is not null)

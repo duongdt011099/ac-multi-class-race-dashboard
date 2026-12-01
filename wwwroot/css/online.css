@@ -212,6 +212,42 @@
     color: #fff;
 }
 
+/* The race: the host's Start button, then the race's status for everyone */
+
+.wec-online-start__btn:not(:disabled) {
+    background: #b91c1c;
+    border-color: #ef4444;
+    color: #fff;
+}
+
+.wec-online-start__btn:not(:disabled):hover { background: #dc2626; }
+
+.wec-online-race {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--wec-border, rgba(255, 255, 255, 0.12));
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.wec-online-race--on { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.07); }
+
+.wec-online-race__icon { font-size: 1.3rem; color: var(--wec-text-2, #a3a3a3); }
+.wec-online-race--on .wec-online-race__icon { color: #4ade80; }
+
+.wec-online-race__text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.wec-online-race__text .wec-online-error { margin: 0.2rem 0 0; }
+
+.wec-online-race__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+
+@media (max-width: 600px) {
+    .wec-online-race { grid-template-columns: auto minmax(0, 1fr); }
+    .wec-online-race__actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
 /* Chat */
 
 .wec-lobby-chat {
@@ -456,3 +492,50 @@
 .wec-lobby-carpick__note--ok { border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.08); }
 .wec-lobby-carpick__note .bi { margin-top: 0.1rem; }
 
+
+/* Last race result */
+
+.wec-online-result {
+    border: 1px solid var(--wec-border, rgba(255, 255, 255, 0.12));
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    overflow: hidden;
+}
+
+.wec-online-result__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.75rem;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--wec-border, rgba(255, 255, 255, 0.12));
+}
+
+.wec-online-result__title { font-weight: 600; }
+.wec-online-result__title .bi { color: #facc15; }
+
+.wec-online-result__saved { margin-left: auto; font-size: 0.85rem; color: #4ade80; text-decoration: none; }
+.wec-online-result__saved:hover { text-decoration: underline; }
+
+.wec-online-result__scroll { overflow-x: auto; max-height: 22rem; }
+
+.wec-online-result__table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.wec-online-result__table th,
+.wec-online-result__table td { padding: 0.35rem 0.75rem; text-align: left; white-space: nowrap; }
+.wec-online-result__table th { font-weight: 600; color: var(--wec-text-2, #a3a3a3); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.wec-online-result__table tbody tr { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.wec-online-result__row--mine { background: rgba(225, 6, 0, 0.12); font-weight: 600; }
+.wec-online-result__num { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+.wec-online-result__class {
+    display: inline-block;
+    padding: 0.05rem 0.45rem;
+    border-radius: 4px;
+    border-left: 3px solid var(--class-color, #888);
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+    .wec-online-result__car { display: none; }
+}

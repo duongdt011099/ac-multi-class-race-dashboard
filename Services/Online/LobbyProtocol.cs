@@ -9,7 +9,7 @@ namespace MulticlassRace.Services.Online;
 public static class LobbyProtocol
 {
     /// <summary>Raise when any message or record below changes shape.</summary>
-    public const int Version = 8;
+    public const int Version = 10;
 
     /// <summary>TCP port the lobby listens on. The host network check opens exactly this port.</summary>
     public const int DefaultPort = 9650;
@@ -117,7 +117,9 @@ public sealed record LobbySnapshot(
     IReadOnlyList<LobbyDriver> Drivers,
     LobbyRaceSettings Settings,
     IReadOnlyList<LobbyClass>? Classes = null,
-    IReadOnlyList<LobbyContentItem>? Content = null)
+    IReadOnlyList<LobbyContentItem>? Content = null,
+    LobbyRace? Race = null,
+    LobbyRaceResult? LastResult = null)
 {
     public IReadOnlyList<LobbyClass> ClassList => Classes ?? Array.Empty<LobbyClass>();
 
@@ -157,7 +159,8 @@ public enum LobbyChatTone
 
 /// <param name="PlayerId">A secret the driver's dashboard keeps; joining again with it reclaims the same place.</param>
 /// <param name="HostKey">Only the host's own dashboard knows it; it makes that driver the host.</param>
-public sealed record LobbyJoinRequest(string Name, string PlayerId, int ProtocolVersion, string? HostKey = null);
+/// <param name="SteamId">The driver's Steam ID (SteamID64), when Steam is signed in: the race server puts them in their own car by it.</param>
+public sealed record LobbyJoinRequest(string Name, string PlayerId, int ProtocolVersion, string? HostKey = null, string? SteamId = null);
 
 /// <param name="DownloadToken">Lets this driver (and only drivers in the lobby) fetch the race's files from the host.</param>
 public sealed record LobbyJoinResult(
@@ -169,4 +172,112 @@ public sealed record LobbyJoinResult(
     string? DownloadToken = null)
 {
     public static LobbyJoinResult Rejected(string error) => new(false, error, null, null, null);
+}
+
+public enum LobbyRacePhase
+{
+    /// <summary>The host is starting the race server.</summary>
+    Starting,
+
+    /// <summary>The race server is up; every driver on <see cref="LobbyRace.SlotIds"/> joins it.</summary>
+    Running
+}
+
+/// <summary>
+/// The race the host started from the lobby, on Assetto Corsa's own server (acServer) on the host's PC. Drivers reach
+/// it at the host's address; <see cref="Password"/> keeps it to the people in the lobby.
+/// </summary>
+/// <param name="SlotIds">The drivers on the grid: everyone in the lobby when the host pressed Start.</param>
+public sealed record LobbyRace(
+    string RaceId,
+    LobbyRacePhase Phase,
+    IReadOnlyList<string> SlotIds,
+    int TcpPort = 0,
+    int HttpPort = 0,
+    string? Password = null);
+
+/// <summary>The answer to the host's Start: the race's id, or why it cannot start.</summary>
+public sealed record LobbyRaceBegin(string? RaceId, string? Error);
+
+/// <summary>A car on the race server's entry list, in grid order. Only the host builds these.</summary>
+public sealed record LobbyRaceEntry(string SlotId, string Name, string Car, string? Skin, string? ClassName, string? SteamId);
+
+/// <summary>
+/// The result of the lobby's last race, read by the host from the race server's result files and shared with
+/// everyone, so each driver's dashboard keeps it in its own history.
+/// </summary>
+public sealed record LobbyRaceResult(
+    string ResultId,
+    DateTime FinishedUtc,
+    string? TrackName,
+    string? LayoutName,
+    IReadOnlyList<LobbyResultRow> Rows);
+
+/// <summary>One car of a race result, in finishing order.</summary>
+/// <param name="TotalTimeMs">Race time to the flag; 0 when the car did not finish.</param>
+/// <param name="QualifyingPosition">Overall qualifying position when the race had qualifying and the car set a time.</param>
+public sealed record LobbyResultRow(
+    int Position,
+    int ClassPosition,
+    string Name,
+    string? SteamId,
+    string Car,
+    string? Skin,
+    string ClassName,
+    string ClassColor,
+    int Laps,
+    int BestLapMs,
+    long TotalTimeMs,
+    int? QualifyingPosition = null,
+    int? QualifyingTimeMs = null,
+    string? CarName = null);
+
+public static class LobbyRaceRules
+{
+    /// <summary>
+    /// Why the host cannot start the race yet, or null when they can: a track, a car and a class for everyone, and
+    /// every other driver connected, with the race's files and ready. The lobby decides by this; the page shows it.
+    /// </summary>
+    public static string? WhyNotStart(LobbySnapshot snapshot)
+    {
+        if (snapshot.Race is not null)
+        {
+            return "The race is already on.";
+        }
+
+        if (string.IsNullOrWhiteSpace(snapshot.Settings.TrackId))
+        {
+            return "Pick a track first.";
+        }
+
+        if (snapshot.Drivers.FirstOrDefault(d => d.Car is null) is { } carless)
+        {
+            return carless.IsHost ? "Choose your car first." : $"{carless.Name} has not chosen a car yet.";
+        }
+
+        if (snapshot.Drivers.FirstOrDefault(d => d.ClassId is null || snapshot.ClassList.All(c => c.ClassId != d.ClassId)) is { } classless)
+        {
+            return $"{classless.Name} is not in a class.";
+        }
+
+        foreach (var driver in snapshot.Drivers.Where(d => !d.IsHost))
+        {
+            if (!driver.IsConnected)
+            {
+                return $"{driver.Name} is reconnecting.";
+            }
+
+            if (driver.Content is not { State: ContentSyncState.Ready })
+            {
+                return $"{driver.Name} is still getting the race's files.";
+            }
+
+            if (!driver.IsReady)
+            {
+                return $"{driver.Name} is not ready.";
+            }
+        }
+
+        return null;
+    }
 }

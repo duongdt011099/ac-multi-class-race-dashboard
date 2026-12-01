@@ -38,6 +38,12 @@ public interface IQuickRaceService
     Task<QuickRaceResultModel> ImportResultFromPathAsync(string fullPath, string? fileName);
 
     /// <summary>
+    /// Stores a result that did not come from a file of this PC (an online race) in the history. Null when a result
+    /// of that <paramref name="fileName"/> is there already.
+    /// </summary>
+    Task<QuickRaceResultModel?> SaveResultAsync(string fileName, DateTime raceDate, string? trackName, string? trackLayout, IReadOnlyList<QuickRaceResultRow> rows);
+
+    /// <summary>
     /// Reads a qualifying result and puts the cars of the saved grid in qualifying order. Returns the
     /// qualifying order, so the page can celebrate a pole position.
     /// </summary>

@@ -59,7 +59,8 @@ public sealed partial class GameCarCatalog(IGameContentFolders folders) : ILobby
             {
                 var id = Path.GetFileName(dir);
 
-                if (LobbyContentRules.IsSafeId(id))
+                // A car without physics (an unowned DLC leaves only its "ui" folder) cannot be raced or served.
+                if (LobbyContentRules.IsSafeId(id) && (File.Exists(Path.Combine(dir, "data.acd")) || Directory.Exists(Path.Combine(dir, "data"))))
                 {
                     cars.Add(new LobbyCarOption(id, await ReadNameAsync(dir) ?? id));
                 }

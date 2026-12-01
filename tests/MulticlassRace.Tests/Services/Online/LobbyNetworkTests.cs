@@ -24,7 +24,7 @@ public sealed class LobbyNetworkTests : IAsyncLifetime
     public LobbyNetworkTests()
     {
         hostContent.AddTrack("ks_monza", TestGameContent.SmallTrack);
-        hostContent.AddCar("ks_mx5", ("ui/ui_car.json", 0), ("skins/red/preview.jpg", 100), ("skins/blue/preview.jpg", 100), ("mx5.kn5", 20_000));
+        hostContent.AddCar("ks_mx5", ("data.acd", 300), ("ui/ui_car.json", 0), ("skins/red/preview.jpg", 100), ("skins/blue/preview.jpg", 100), ("mx5.kn5", 20_000));
         File.WriteAllText(Path.Combine(hostContent.Root, "cars", "ks_mx5", "ui", "ui_car.json"), "{ \"name\": \"Mazda MX-5\" }");
         server = new LobbyHostServer(NullLoggerFactory.Instance, new FixedAddresses(), hostContent);
     }

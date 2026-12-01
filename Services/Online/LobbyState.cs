@@ -34,6 +34,9 @@ public sealed class LobbyState
 
         public string? ClassId { get; set; }
 
+        /// <summary>SteamID64 the driver's dashboard reported; the race server seats them in their own car by it.</summary>
+        public string? SteamId { get; set; }
+
         /// <summary>The car a person picked from the host's cars; null until they pick one.</summary>
         public LobbyCarChoice? Car { get; set; }
 
@@ -56,6 +59,8 @@ public sealed class LobbyState
     private readonly TimeProvider _time;
     private LobbyRaceSettings _settings = new();
     private List<LobbyClass> _classes = new();
+    private LobbyRace? _race;
+    private LobbyRaceResult? _lastResult;
 
     public const string DefaultClassColor = "#e10600";
 
@@ -175,6 +180,7 @@ public sealed class LobbyState
                 // A reconnect. The old connection may not have been noticed as gone yet; the new one wins.
                 existing.ConnectionId = connectionId;
                 existing.DisconnectedUtc = null;
+                existing.SteamId = SafeSteamId(request.SteamId) ?? existing.SteamId;
                 existing.Address = existing.IsHost ? _hostAddress : address;
 
                 if (existing.Name != name)
@@ -204,7 +210,8 @@ public sealed class LobbyState
                 Address = wantsHost ? _hostAddress : address,
                 IsHost = wantsHost,
                 ConnectionId = connectionId,
-                ClassId = LeastFullClass()
+                ClassId = LeastFullClass(),
+                SteamId = SafeSteamId(request.SteamId)
             };
 
             // The host always heads the list.
@@ -284,7 +291,7 @@ public sealed class LobbyState
         {
             var slot = FindByConnection(connectionId);
 
-            if (slot is null || slot.IsHost || slot.IsReady == ready)
+            if (slot is null || slot.IsHost || slot.IsReady == ready || _race is not null)
             {
                 return false;
             }
@@ -366,7 +373,7 @@ public sealed class LobbyState
     {
         lock (_gate)
         {
-            if (FindByConnection(callerConnectionId) is not { IsHost: true })
+            if (FindByConnection(callerConnectionId) is not { IsHost: true } || _race is not null)
             {
                 return false;
             }
@@ -402,6 +409,11 @@ public sealed class LobbyState
             if (slot is null)
             {
                 return "Join the lobby to pick a car.";
+            }
+
+            if (_race is not null)
+            {
+                return "The race is on. Pick another car once it is over.";
             }
 
             var picked = new LobbyCarChoice(choice.Car, string.IsNullOrWhiteSpace(choice.Skin) ? null : choice.Skin, Clip(choice.CarName, 128));
@@ -547,7 +559,7 @@ public sealed class LobbyState
     {
         lock (_gate)
         {
-            if (FindByConnection(callerConnectionId) is not { IsHost: true })
+            if (FindByConnection(callerConnectionId) is not { IsHost: true } || _race is not null)
             {
                 return false;
             }
@@ -579,7 +591,7 @@ public sealed class LobbyState
             var caller = FindByConnection(callerConnectionId);
             var target = _slots.FirstOrDefault(s => s.SlotId == slotId);
 
-            if (caller is null || target is null || _classes.All(c => c.ClassId != classId) || beforeSlotId == slotId)
+            if (caller is null || target is null || _race is not null || _classes.All(c => c.ClassId != classId) || beforeSlotId == slotId)
             {
                 return false;
             }
@@ -620,6 +632,146 @@ public sealed class LobbyState
         }
     }
 
+    /// <summary>
+    /// Why the host cannot start the race yet, or null when they can: a track, a car and a class for everyone, and
+    /// every other driver connected, with the race's files and ready.
+    /// </summary>
+    public string? WhyNotStart()
+    {
+        lock (_gate)
+        {
+            return WhyNotStartLocked();
+        }
+    }
+
+    private string? WhyNotStartLocked() => LobbyRaceRules.WhyNotStart(BuildSnapshot());
+
+    /// <summary>
+    /// The host presses Start: the grid is fixed (everyone in the lobby now) and nothing about it can change until the
+    /// race is over. The race's id when it is starting, otherwise why not.
+    /// </summary>
+    public LobbyRaceBegin BeginRace(string callerConnectionId)
+    {
+        lock (_gate)
+        {
+            if (FindByConnection(callerConnectionId) is not { IsHost: true })
+            {
+                return new LobbyRaceBegin(null, "Only the host starts the race.");
+            }
+
+            if (WhyNotStartLocked() is { } reason)
+            {
+                return new LobbyRaceBegin(null, reason);
+            }
+
+            _race = new LobbyRace(Guid.NewGuid().ToString("N"), LobbyRacePhase.Starting, _slots.Select(s => s.SlotId).ToList());
+            AddSystemMessage("The host is starting the race...");
+            return new LobbyRaceBegin(_race.RaceId, null);
+        }
+    }
+
+    /// <summary>The race server is up: every driver on the grid now joins it. True when it was the race being started.</summary>
+    public bool RaceStarted(string callerConnectionId, string raceId, int tcpPort, int httpPort, string password)
+    {
+        lock (_gate)
+        {
+            if (FindByConnection(callerConnectionId) is not { IsHost: true } || _race is not { Phase: LobbyRacePhase.Starting } race
+                || race.RaceId != raceId || tcpPort is <= 0 or > 65535 || httpPort is <= 0 or > 65535)
+            {
+                return false;
+            }
+
+            _race = race with { Phase = LobbyRacePhase.Running, TcpPort = tcpPort, HttpPort = httpPort, Password = Clip(password, 64) };
+            AddSystemMessage("The race is on. Assetto Corsa is starting...", LobbyChatTone.Ready);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// The race is over (or never got going): back to the lobby, where everyone gets ready again for the next one.
+    /// <paramref name="problem"/> is why it stopped, when it did not end normally. True when a race was on.
+    /// </summary>
+    public bool EndRace(string callerConnectionId, string? problem)
+    {
+        lock (_gate)
+        {
+            if (FindByConnection(callerConnectionId) is not { IsHost: true } || _race is null)
+            {
+                return false;
+            }
+
+            _race = null;
+
+            foreach (var slot in _slots.Where(s => !s.IsHost))
+            {
+                slot.IsReady = false;
+            }
+
+            AddSystemMessage(Clip(problem, 200) is { } why ? $"The race could not go on: {why}" : "The race is over. Back to the lobby.", LobbyChatTone.Left);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Host only: the result of the race, read from the race server's files. Everyone's dashboard keeps it in its
+    /// history. True when it was taken.
+    /// </summary>
+    public bool ShareResult(string callerConnectionId, LobbyRaceResult? result)
+    {
+        lock (_gate)
+        {
+            if (FindByConnection(callerConnectionId) is not { IsHost: true } || result is null || result.Rows is not { Count: > 0 }
+                || string.IsNullOrWhiteSpace(result.ResultId) || result.ResultId == _lastResult?.ResultId)
+            {
+                return false;
+            }
+
+            var rows = result.Rows
+                .Take(LobbyProtocol.MaxDrivers)
+                .Select(r => r with
+                {
+                    Name = Clip(r.Name, 40) ?? "Driver",
+                    SteamId = SafeSteamId(r.SteamId),
+                    Car = Clip(r.Car, 80) ?? string.Empty,
+                    Skin = Clip(r.Skin, 80),
+                    CarName = Clip(r.CarName, 80),
+                    ClassName = Clip(r.ClassName, 40) ?? string.Empty,
+                    ClassColor = SafeColor(r.ClassColor)
+                })
+                .ToList();
+
+            _lastResult = result with
+            {
+                ResultId = Clip(result.ResultId, 64)!,
+                TrackName = Clip(result.TrackName, 80),
+                LayoutName = Clip(result.LayoutName, 80),
+                Rows = rows
+            };
+
+            AddSystemMessage($"The results are in: {rows[0].Name} won.", LobbyChatTone.Ready);
+            return true;
+        }
+    }
+
+    /// <summary>The cars of the race in grid order: class by class, in the order each class lists its drivers.</summary>
+    public IReadOnlyList<LobbyRaceEntry> RaceEntries()
+    {
+        lock (_gate)
+        {
+            var onGrid = _race?.SlotIds.ToHashSet() ?? _slots.Select(s => s.SlotId).ToHashSet();
+
+            return _classes
+                .SelectMany(c => _slots.Where(s => s.ClassId == c.ClassId).Select(s => (Slot: s, Class: c)))
+                .Where(x => onGrid.Contains(x.Slot.SlotId) && x.Slot.Car is not null)
+                .Select(x => new LobbyRaceEntry(x.Slot.SlotId, x.Slot.Name, x.Slot.Car!.Car, x.Slot.Car.Skin, x.Class.Name, x.Slot.SteamId))
+                .ToList();
+        }
+    }
+
+    /// <summary>A SteamID64 is 17 digits; anything else is dropped.</summary>
+    private static string? SafeSteamId(string? value) =>
+        value is { Length: 17 } id && id.All(char.IsAsciiDigit) ? id : null;
+
     private Slot? FindByConnection(string connectionId) => _slots.FirstOrDefault(s => s.ConnectionId == connectionId);
 
     /// <summary>Where a newcomer (or a driver whose class was removed) goes: the class with the fewest drivers.</summary>
@@ -628,7 +780,7 @@ public sealed class LobbyState
         .FirstOrDefault()?.ClassId;
 
     private LobbySnapshot BuildSnapshot() =>
-        new(_slots.Select(s => s.ToDriver()).ToList(), Copy(_settings), _classes.ToList(), ContentItemsLocked().ToList());
+        new(_slots.Select(s => s.ToDriver()).ToList(), Copy(_settings), _classes.ToList(), ContentItemsLocked().ToList(), _race, _lastResult);
 
     private LobbyJoinResult Accepted(Slot slot) =>
         new(true, null, slot.SlotId, BuildSnapshot(), _history.ToList(), slot.IsHost ? null : slot.DownloadToken);

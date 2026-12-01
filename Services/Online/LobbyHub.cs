@@ -126,6 +126,46 @@ public sealed class LobbyHub(LobbyState state, LobbyConnections connections, Lob
         }
     }
 
+    /// <summary>Host only. The race's id when it is starting (the host then starts the race server), otherwise why not.</summary>
+    public async Task<LobbyRaceBegin> BeginRace()
+    {
+        var begin = state.BeginRace(Context.ConnectionId);
+
+        if (begin.Error is null)
+        {
+            await broadcaster.PublishAsync();
+        }
+
+        return begin;
+    }
+
+    /// <summary>Host only: the race server is up, so every driver on the grid joins it.</summary>
+    public async Task RaceStarted(string raceId, int tcpPort, int httpPort, string password)
+    {
+        if (state.RaceStarted(Context.ConnectionId, raceId, tcpPort, httpPort, password))
+        {
+            await broadcaster.PublishAsync();
+        }
+    }
+
+    /// <summary>Host only: the race is over, or could not start (<paramref name="problem"/> says why).</summary>
+    public async Task EndRace(string? problem)
+    {
+        if (state.EndRace(Context.ConnectionId, problem))
+        {
+            await broadcaster.PublishAsync();
+        }
+    }
+
+    /// <summary>Host only: the race's result, for everyone's history.</summary>
+    public async Task ShareResult(LobbyRaceResult result)
+    {
+        if (state.ShareResult(Context.ConnectionId, result))
+        {
+            await broadcaster.PublishAsync();
+        }
+    }
+
     public async Task ReportContent(LobbyContentReport report)
     {
         if (state.ReportContent(Context.ConnectionId, report))

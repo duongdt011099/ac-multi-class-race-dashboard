@@ -1,0 +1,74 @@
+@using MulticlassRace.Services.Online
+@using MulticlassRace.ViewModels
+
+@* The lobby's last race result, read by the host from the race server's files and shared with everyone.
+   Names come from other people's PCs, so they are rendered as text only. *@
+
+<section class="wec-online-result" aria-label="Last race result">
+    <div class="wec-online-result__head">
+        <span class="wec-online-result__title"><i class="bi bi-trophy-fill" aria-hidden="true"></i> Last race</span>
+        @if (!string.IsNullOrWhiteSpace(Result.TrackName))
+        {
+            <span class="wec-text-muted">@Result.TrackName@(string.IsNullOrWhiteSpace(Result.LayoutName) ? null : $" · {Result.LayoutName}")</span>
+        }
+        @if (Saved)
+        {
+            <a class="wec-online-result__saved" href="quick-race"><i class="bi bi-check2" aria-hidden="true"></i> Saved in your Quick Race history</a>
+        }
+    </div>
+    <div class="wec-online-result__scroll">
+        <table class="wec-online-result__table">
+            <thead>
+                <tr>
+                    <th scope="col">Pos</th>
+                    <th scope="col">Class</th>
+                    <th scope="col">Driver</th>
+                    <th scope="col" class="wec-online-result__car">Car</th>
+                    <th scope="col" class="wec-online-result__num">Laps</th>
+                    <th scope="col" class="wec-online-result__num">Best lap</th>
+                    @if (HasQualifying)
+                    {
+                        <th scope="col" class="wec-online-result__num">Qualified</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Result.Rows)
+                {
+                    <tr class="@(IsMine?.Invoke(row) == true ? "wec-online-result__row--mine" : null)">
+                        <td>@row.Position</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(row.ClassName))
+                            {
+                                <span class="wec-online-result__class" style="--class-color: @LobbyState.SafeColor(row.ClassColor)">@row.ClassName @row.ClassPosition</span>
+                            }
+                        </td>
+                        <td>@row.Name</td>
+                        <td class="wec-online-result__car">@(row.CarName ?? row.Car)</td>
+                        <td class="wec-online-result__num">@row.Laps</td>
+                        <td class="wec-online-result__num">@RaceFormat.FormatLap(row.BestLapMs)</td>
+                        @if (HasQualifying)
+                        {
+                            <td class="wec-online-result__num">@(row.QualifyingPosition?.ToString() ?? "—")</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public LobbyRaceResult Result { get; set; } = default!;
+
+    /// <summary>This dashboard kept the result in its Quick Race history.</summary>
+    [Parameter]
+    public bool Saved { get; set; }
+
+    /// <summary>Which row is this driver's, to highlight it.</summary>
+    [Parameter]
+    public Func<LobbyResultRow, bool>? IsMine { get; set; }
+
+    private bool HasQualifying => Result.Rows.Any(r => r.QualifyingPosition is not null);
+}
