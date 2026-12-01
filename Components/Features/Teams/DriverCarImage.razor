@@ -1,0 +1,15 @@
+@using MulticlassRace.ViewModels
+
+@* The driver's car (in its skin) as a small thumbnail; a placeholder when there is no image link. *@
+@if (!string.IsNullOrEmpty(Driver.CarImageUrl))
+{
+    <img src="@Driver.CarImageUrl" class="wec-drivers__car-img" alt="@Driver.CarDisplayName" title="@Driver.CarDisplayName" loading="lazy" />
+}
+else
+{
+    <span class="wec-drivers__car-img wec-drivers__car-img--empty" title="@Driver.CarDisplayName" aria-hidden="true"><i class="bi bi-car-front"></i></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public DriverModel Driver { get; set; } = default!;
+}

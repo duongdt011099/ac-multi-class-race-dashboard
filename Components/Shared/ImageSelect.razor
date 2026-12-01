@@ -4,7 +4,7 @@
    (visually hidden) so the id, label, form semantics and assistive technology keep working; the
    visible trigger and menu are drawn on top of it. *@
 
-<div class="wec-imgselect @(open ? "wec-imgselect--open" : null) @(Disabled ? "wec-imgselect--disabled" : null) @CssClass"
+<div @ref="wrapper" class="wec-imgselect @(open ? "wec-imgselect--open" : null) @(Disabled ? "wec-imgselect--disabled" : null) @CssClass"
      @onkeydown="HandleKeyDown">
     <select id="@Id" class="wec-imgselect__native" value="@Value" disabled="@Disabled" tabindex="-1" aria-hidden="true"
             @onchange="HandleNativeChange" @attributes="AdditionalAttributes">
@@ -36,6 +36,10 @@
             <span class="wec-imgselect__img wec-imgselect__img--empty" aria-hidden="true"><i class="bi @(HasValue || EmptyIcon is null ? "bi-image" : EmptyIcon)"></i></span>
         }
         <span class="wec-imgselect__text @(HasValue ? null : "wec-imgselect__text--placeholder")">@DisplayText</span>
+        @if (OptionExtra is not null && Selected is { } selectedOption)
+        {
+            <span class="wec-imgselect__extra">@OptionExtra(selectedOption)</span>
+        }
         <i class="bi bi-chevron-down wec-imgselect__chevron" aria-hidden="true"></i>
     </button>
 
@@ -81,6 +85,10 @@
                             <span class="wec-imgselect__img wec-imgselect__img--empty" aria-hidden="true"><i class="bi bi-image"></i></span>
                         }
                         <span class="wec-imgselect__text">@current.Label</span>
+                        @if (OptionExtra is not null)
+                        {
+                            <span class="wec-imgselect__extra">@OptionExtra(current)</span>
+                        }
                         @if (current.Value == Value)
                         {
                             <i class="bi bi-check-lg wec-imgselect__check" aria-hidden="true"></i>
@@ -102,6 +110,7 @@
     private bool open;
     private string filter = string.Empty;
     private ElementReference searchBox;
+    private ElementReference wrapper;
     private bool focusSearch;
 
     [Parameter] public string? Id { get; set; }
@@ -128,6 +137,9 @@
 
     /// <summary>False for a text-only dropdown (no picture slot); styling and search stay the same.</summary>
     [Parameter] public bool ShowImages { get; set; } = true;
+
+    /// <summary>Extra content drawn after an entry's text (in the menu and on the closed dropdown), such as class badges.</summary>
+    [Parameter] public RenderFragment<SelectOption>? OptionExtra { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
@@ -177,8 +189,26 @@
         }
     }
 
+    [Inject] private Microsoft.JSInterop.IJSRuntime Js { get; set; } = default!;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!open)
+        {
+            return;
+        }
+
+        // The menu is position:fixed (a scrolling popup would clip it), so it is placed by script.
+        // Placed after every render, as the search filter changes its height.
+        try
+        {
+            await Js.InvokeVoidAsync("wecPlaceSelectMenu", wrapper);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException or TaskCanceledException)
+        {
+            // Placement is cosmetic; without it the menu still opens, just unanchored.
+        }
+
         if (focusSearch && open)
         {
             focusSearch = false;

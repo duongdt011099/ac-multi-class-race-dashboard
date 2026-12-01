@@ -80,3 +80,5 @@ else
 {
     <ResultCelebrationPopup Celebration="celebration" Colors="celebrationColors" ShowPoints="false" OnClose="() => celebration = null" />
 }
+
+<SafetyCarPitWarning @ref="safetyCarWarning" OnContinue="StartWithoutSafetyCarAsync" />

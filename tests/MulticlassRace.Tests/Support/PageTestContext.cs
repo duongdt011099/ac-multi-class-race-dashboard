@@ -36,6 +36,7 @@ public class PageTestContext : TestContext
             new MulticlassRace.Services.QuickRace.RandomNameService(new[] { "Ann" }, new[] { "Lee" }));
         Services.AddScoped<IClassSettingService, ClassSettingService>();
         Services.AddScoped<IPointSettingService, PointSettingService>();
+        Services.AddSingleton<AssettoCorsaPathResolver>();
         Services.AddScoped<ITeamService, TeamService>();
         Services.AddSingleton<IDriverService>(DriverService);
         Services.AddScoped<ITeamLogoStorage>(_ => new TeamLogoStorage(UploadsRoot));

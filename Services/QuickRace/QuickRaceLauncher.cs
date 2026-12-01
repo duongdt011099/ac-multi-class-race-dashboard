@@ -49,7 +49,7 @@ public class QuickRaceLauncher : IQuickRaceLauncher
         _steamStatus = steamStatus;
     }
 
-    public async Task LaunchAsync(SessionType sessionType = SessionType.Race)
+    public async Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false)
     {
         var setup = await _quickRaceService.GetSetupAsync();
         var settings = setup.Settings;
@@ -85,19 +85,21 @@ public class QuickRaceLauncher : IQuickRaceLauncher
 
         var rollingStartLapCompensation = sessionType == SessionType.Race && RaceSessionLauncher.HasTrackAiSpline(gamePath, trackName, layout);
 
-        var safetyCar = sessionType == SessionType.Race && rollingStartLapCompensation && settings.UseSafetyCar
+        var safetyCar = sessionType == SessionType.Race && rollingStartLapCompensation && settings.UseSafetyCar && !withoutSafetyCar
             ? RaceSessionLauncher.ResolveSafetyCar(gamePath, (await (_configService?.GetAsync() ?? Task.FromResult<AssettoCorsaGameConfigModel?>(null)))?.SafetyCar?.Trim())
             : null;
 
         var (launchCars, playerStartPosition) = QuickRaceGrid.BuildLaunchCars(setup, human);
 
         var pitCount = await _trackService.GetPitCountAsync(trackName, layout);
-        var carCount = launchCars.Count + (safetyCar is null ? 0 : 1);
 
-        if (QuickRaceGrid.ValidatePitCapacity(carCount, pitCount) is { } capacityProblem)
+        if (QuickRaceGrid.ValidatePitCapacity(launchCars.Count, pitCount) is { } capacityProblem)
         {
             throw new InvalidOperationException(capacityProblem);
         }
+
+        // The safety car needs a pit of its own: Assetto Corsa loads no more cars than the track has pits.
+        SafetyCarPitCapacityException.ThrowIfSafetyCarDoesNotFit(launchCars.Count, pitCount, safetyCar is not null);
 
         var executable = Path.Combine(gamePath, "acs.exe");
 

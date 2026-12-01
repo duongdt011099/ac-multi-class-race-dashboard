@@ -1,5 +1,6 @@
 using MulticlassRace.Mapping;
 using MulticlassRace.Repositories.Abstractions;
+using MulticlassRace.Services.AssettoCorsa;
 using MulticlassRace.ViewModels;
 
 namespace MulticlassRace.Services.Teams;
@@ -7,10 +8,12 @@ namespace MulticlassRace.Services.Teams;
 public class TeamService : ITeamService
 {
     private readonly ITeamRepository _teamRepository;
+    private readonly AssettoCorsaPathResolver _pathResolver;
 
-    public TeamService(ITeamRepository teamRepository)
+    public TeamService(ITeamRepository teamRepository, AssettoCorsaPathResolver pathResolver)
     {
         _teamRepository = teamRepository;
+        _pathResolver = pathResolver;
     }
 
     public Task DeacivateTeamAsync(Guid teamId)
@@ -32,7 +35,13 @@ public class TeamService : ITeamService
     {
         var team = await _teamRepository.GetTeamDetailsAsync(teamId);
 
-        return team?.ToModel(includeDrivers: true);
+        if (team is null)
+        {
+            return null;
+        }
+
+        var gamePath = (await _pathResolver.GetAsync()).Path;
+        return team.ToModel(includeDrivers: true, gamePath);
     }
 
     public Task CreateTeamAsync(TeamFormModel team, IReadOnlyCollection<Guid> driverIds)

@@ -1053,6 +1053,13 @@ tr:hover .wec-race-track__thumb { transform: scale(1.06); }
     animation: wec-img-reveal 0.5s var(--wec-ease) backwards;
 }
 
+/* A car slot with no picture is a static placeholder, not a loading image. */
+span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-error) {
+    animation: none;
+    background-image: none;
+    color: var(--wec-muted);
+}
+
 /* A picture that failed keeps a calm static box instead of shimmering forever. */
 .is-error { animation: none; background-image: none; }
 
@@ -1222,11 +1229,11 @@ tr:hover .wec-race-track__thumb { transform: scale(1.06); }
 
 .wec-imgselect__backdrop { position: fixed; inset: 0; z-index: 70; }
 
+/* Fixed, so a scrolling popup cannot clip it; js/image-select.js places it at the trigger. */
 .wec-imgselect__menu {
-    position: absolute;
-    top: calc(100% + 6px);
+    position: fixed;
+    top: 0;
     left: 0;
-    right: 0;
     z-index: 71;
     display: flex;
     flex-direction: column;
@@ -1283,6 +1290,43 @@ tr:hover .wec-race-track__thumb { transform: scale(1.06); }
 .wec-imgselect__option:hover .wec-imgselect__img { border-color: var(--wec-red); }
 .wec-imgselect__option--selected { background: linear-gradient(90deg, rgba(225, 6, 0, 0.28), transparent); box-shadow: inset 3px 0 0 var(--wec-red-hot); }
 .wec-imgselect__option--none { color: var(--wec-muted); }
+.wec-imgselect__extra { flex: 0 0 auto; display: inline-flex; align-items: center; }
+/* Class + Team in the driver popup: one framed panel, the class narrowing the team list. */
+.wec-team-pick {
+    min-width: 0;
+    margin: 0 0 1rem;
+    padding: 0.25rem 1rem 1rem;
+    border: 1px solid var(--wec-border);
+    border-radius: 10px;
+    background: var(--wec-surface-2);
+}
+.wec-team-pick legend {
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--wec-red-hot);
+}
+.wec-team-pick__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    column-gap: 0.75rem;
+}
+.wec-team-pick__grid > * { min-width: 0; }
+.wec-team-pick__arrow {
+    align-self: end;
+    display: flex;
+    align-items: center;
+    height: 2.9rem;
+    color: var(--wec-muted);
+    font-size: 1.1rem;
+}
+.wec-class-dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset; }
 .wec-imgselect__check { flex: 0 0 auto; color: var(--wec-red-hot); }
 .wec-imgselect__empty { padding: 0.9rem; text-align: center; color: var(--wec-muted); font-size: 0.85rem; }
 

@@ -44,6 +44,30 @@ public partial class NavMenu : IDisposable
     private string? safetyCar;
     private string SafetyCarName => carOptions.FirstOrDefault(c => string.Equals(c.CarId, safetyCar, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? safetyCar ?? string.Empty;
 
+    /// <summary>The sidebar sections that can be collapsed; the one holding the current page starts open.</summary>
+    internal static class NavGroups
+    {
+        public const string Racing = "racing";
+        public const string Roster = "roster";
+        public const string Settings = "settings";
+        public const string Help = "help";
+
+        /// <summary>Section that holds the page at <paramref name="relativePath"/> (no leading slash, no query).</summary>
+        public static string? ForPath(string relativePath)
+        {
+            var first = relativePath.Split('?', '#')[0].Trim('/').Split('/')[0].ToLowerInvariant();
+            return first switch
+            {
+                "" or "races" or "quick-race" => Racing,
+                "teams" or "drivers" or "achievements" => Roster,
+                "class-settings" or "pointsettings" or "database" or "gameconfig" => Settings,
+                _ => null
+            };
+        }
+    }
+
+    private bool IsGroupOpen(string group) => NavGroups.ForPath(Nav.ToBaseRelativePath(Nav.Uri)) == group;
+
     private string VersionTitle => hasUpdate
         ? "Update available - click to view"
         : "Click to view version status";

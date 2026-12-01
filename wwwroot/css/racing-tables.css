@@ -1717,6 +1717,34 @@ a.wec-modal__btn {
     background: #f4f4f5;
 }
 
+.wec-drivers__car-img--empty {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    color: #a1a1aa;
+    font-size: 1.1rem;
+}
+
+.wec-drivers__row > .wec-drivers__car-img,
+.wec-drivers__result--with-car > .wec-drivers__car-img {
+    flex: 0 0 auto;
+}
+
+.wec-drivers__result--with-car {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.wec-drivers__result-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
 .wec-drivers__car-btn {
     display: inline-block;
     padding: 0;

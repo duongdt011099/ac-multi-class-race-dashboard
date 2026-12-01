@@ -61,18 +61,21 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
 
     public async Task<IEnumerable<Driver>> SearchUnassignedDriversAsync(string? searchTerm, int limit = 10)
     {
-        var query = _context.Driver.Where(d => d.IsActive && d.Team == null);
-
-        if (!string.IsNullOrWhiteSpace(searchTerm))
-        {
-            var term = searchTerm.Trim();
-            query = query.Where(d => d.DriverName.Contains(term));
-        }
-
-        return await query
-            .OrderBy(d => d.DriverName)
-            .Take(limit)
+        var drivers = await _context.Driver
+            .Where(d => d.IsActive && d.Team == null)
             .ToListAsync();
+
+        // Matched here rather than in SQL: SQLite's text search is case-sensitive, so "giovi" would
+        // not find "Giovinazzi". The unassigned drivers are few enough to filter in memory.
+        var term = searchTerm?.Trim();
+        var matches = string.IsNullOrEmpty(term)
+            ? drivers
+            : drivers.Where(d => d.DriverName.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+        return matches
+            .OrderBy(d => d.DriverName, StringComparer.OrdinalIgnoreCase)
+            .Take(limit)
+            .ToList();
     }
 
     public async Task<int> AddMissingAsync(IEnumerable<Driver> candidates)

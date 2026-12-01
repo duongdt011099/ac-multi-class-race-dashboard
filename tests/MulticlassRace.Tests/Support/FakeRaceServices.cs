@@ -85,9 +85,20 @@ public sealed class FakeRaceService : IRaceService, IRaceSessionLauncher, IRaceR
         return Task.CompletedTask;
     }
 
-    public Task LaunchSessionAsync(Guid raceId, SessionType sessionType, string weather, double sunAngle, bool penalties = true)
+    /// <summary>When set, a launch with the safety car fails because the safety car does not fit the pits.</summary>
+    public bool SafetyCarDoesNotFit { get; set; }
+
+    public List<bool> LaunchedWithoutSafetyCar { get; } = new();
+
+    public Task LaunchSessionAsync(Guid raceId, SessionType sessionType, string weather, double sunAngle, bool penalties = true, bool withoutSafetyCar = false)
     {
+        if (SafetyCarDoesNotFit && !withoutSafetyCar)
+        {
+            throw new MulticlassRace.Services.Races.SafetyCarPitCapacityException(24, 24);
+        }
+
         Launched.Add((raceId, sessionType, weather, sunAngle, penalties));
+        LaunchedWithoutSafetyCar.Add(withoutSafetyCar);
         return Task.CompletedTask;
     }
 

@@ -46,6 +46,10 @@ public interface IQuickRaceService
 
 public interface IQuickRaceLauncher
 {
-    /// <summary>Builds race.ini and the session file from the saved quick race setup and starts Assetto Corsa.</summary>
-    Task LaunchAsync(SessionType sessionType = SessionType.Race);
+    /// <summary>
+    /// Builds race.ini and the session file from the saved quick race setup and starts Assetto Corsa.
+    /// Throws <see cref="MulticlassRace.Services.Races.SafetyCarPitCapacityException"/> when only the safety
+    /// car does not fit the pits; start again with <paramref name="withoutSafetyCar"/> to leave it out.
+    /// </summary>
+    Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false);
 }

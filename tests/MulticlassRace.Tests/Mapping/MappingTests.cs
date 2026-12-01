@@ -140,6 +140,17 @@ public class MappingTests
     }
 
     [Fact]
+    public void DriverSummary_WithGamePath_HasCarImageOnly()
+    {
+        var team = new Team { TeamId = Guid.NewGuid(), TeamName = "T" };
+        var summary = Driver("Alonso", team).ToSummaryModel(@"C:\AC");
+
+        Assert.NotNull(summary.CarImageUrl);
+        Assert.Contains("type=car", summary.CarImageUrl);
+        Assert.Null(summary.LiveryImageUrl);
+    }
+
+    [Fact]
     public void DriverForm_CopiesEditableFields()
     {
         var team = new Team { TeamId = Guid.NewGuid(), TeamName = "T" };

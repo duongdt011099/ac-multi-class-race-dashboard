@@ -111,6 +111,9 @@
               Value="@null" IncludeFiles="true" FilePattern="*.json" ShowBrowseButton="false"
               ValueChanged="HandleSessionResultPickedAsync" />
 
+@* Outside the modal so it stacks above it. *@
+<SafetyCarPitWarning @ref="safetyCarWarning" OnContinue="StartWithoutSafetyCarAsync" />
+
 @if (celebration is not null)
 {
     <ResultCelebrationPopup Celebration="celebration" Colors="Colors" OnClose="CloseCelebration" />

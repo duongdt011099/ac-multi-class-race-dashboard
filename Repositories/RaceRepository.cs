@@ -11,9 +11,12 @@ public class RaceRepository : GenericRepository<Race>, IRaceRepository
     {
     }
 
+    // Read-only list for the page. Untracked so a result imported in another scope (the Lua import
+    // worker) is not hidden behind an entity this circuit's context already tracks with the old status.
     public async Task<IEnumerable<Race>> GetRacesBySeasonAsync(Guid seasonId)
     {
         return await _context.Races
+            .AsNoTracking()
             .Include(r => r.Sessions)
                 .ThenInclude(s => s.DriverStandings)
             .Include(r => r.PointSetting)
@@ -25,11 +28,21 @@ public class RaceRepository : GenericRepository<Race>, IRaceRepository
 
     public async Task<Race?> GetRaceWithClassSettingAsync(Guid raceId)
     {
-        return await _context.Races
+        var race = await _context.Races
             .Include(r => r.Season)
             .Include(r => r.ClassSetting)
                 .ThenInclude(c => c.Items)
             .FirstOrDefaultAsync(r => r.RaceId == raceId);
+
+        // An import decides on the race status and the season's finished flag, and either may have been
+        // changed by another scope since this context first tracked them, so read them fresh.
+        if (race is not null)
+        {
+            await _context.Entry(race).ReloadAsync();
+            await _context.Entry(race.Season).ReloadAsync();
+        }
+
+        return race;
     }
 
     public async Task<IEnumerable<Session>> GetSessionsByRaceAsync(Guid raceId)

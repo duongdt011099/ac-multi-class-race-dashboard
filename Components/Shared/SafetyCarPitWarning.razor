@@ -1,0 +1,41 @@
+@* Shown when the grid fits the track's pits but the safety car would need one more. Assetto Corsa
+   loads no more cars than the track has pits, so the session can only start without the safety car.
+   Asked every time. *@
+@if (message is not null)
+{
+    <Modal Title="Safety car" OnClose="Cancel">
+        <ChildContent>
+            <p class="wec-sc-warning__message">@message</p>
+            <p>Continue without the safety car?</p>
+        </ChildContent>
+        <Footer>
+            <button type="button" class="wec-modal__btn wec-modal__btn--secondary wec-sc-warning__no"
+                    @onclick="Cancel">No</button>
+            <button type="button" class="wec-modal__btn wec-modal__btn--primary wec-sc-warning__yes"
+                    @onclick="ContinueAsync">Yes</button>
+        </Footer>
+    </Modal>
+}
+
+@code {
+    /// <summary>Starts the session again without the safety car.</summary>
+    [Parameter, EditorRequired] public EventCallback OnContinue { get; set; }
+
+    private string? message;
+
+    /// <summary>Asks whether to start without the safety car.</summary>
+    public Task ShowAsync(string reason)
+    {
+        message = reason;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void Cancel() => message = null;
+
+    private async Task ContinueAsync()
+    {
+        message = null;
+        await OnContinue.InvokeAsync();
+    }
+}

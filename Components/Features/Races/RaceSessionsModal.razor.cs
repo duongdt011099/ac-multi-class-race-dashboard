@@ -325,14 +325,21 @@ public partial class RaceSessionsModal : IDisposable
         }
     }
 
-    private async Task StartSessionAsync()
+    private SafetyCarPitWarning safetyCarWarning = default!;
+
+    private Task StartSessionAsync() => LaunchSessionAsync(withoutSafetyCar: false);
+
+    private Task StartWithoutSafetyCarAsync() => LaunchSessionAsync(withoutSafetyCar: true);
+
+    private async Task LaunchSessionAsync(bool withoutSafetyCar)
     {
-        if (!Context.CanStartSession)
+        if (!Context.CanStartSession || isStarting)
         {
             return;
         }
 
         isStarting = true;
+        string? safetyCarProblem = null;
 
         try
         {
@@ -343,8 +350,14 @@ public partial class RaceSessionsModal : IDisposable
                 selectedSessionType,
                 current.Weather,
                 current.SunAngle,
-                current.Penalties);
-            Toast.Show($"Started {RaceFormat.SessionTypeLabel(selectedSessionType)} session in Assetto Corsa.");
+                current.Penalties,
+                withoutSafetyCar);
+            Toast.Show($"Started {RaceFormat.SessionTypeLabel(selectedSessionType)} session in Assetto Corsa" +
+                       (withoutSafetyCar ? " without the safety car." : "."));
+        }
+        catch (SafetyCarPitCapacityException ex)
+        {
+            safetyCarProblem = ex.Message;
         }
         catch (Exception ex)
         {
@@ -353,6 +366,12 @@ public partial class RaceSessionsModal : IDisposable
         finally
         {
             isStarting = false;
+        }
+
+        // Asked once the first attempt is over, so "Yes" can start the session again.
+        if (safetyCarProblem is not null)
+        {
+            await safetyCarWarning.ShowAsync(safetyCarProblem);
         }
     }
 

@@ -11,9 +11,12 @@ public class SeasonRepository : GenericRepository<Season>, ISeasonRepository
     {
     }
 
+    // Read-only list; untracked for the same reason as RaceRepository.GetRacesBySeasonAsync, since the
+    // finished-race count and finished flag come from rows another scope may have just written.
     public async Task<IEnumerable<Season>> GetSeasonsByChampionshipAsync(Guid championshipId)
     {
         return await _context.Seasons
+            .AsNoTracking()
             .Include(s => s.Races)
             .Include(s => s.ClassSetting)
             .Where(s => s.Championship.ChampionshipId == championshipId)

@@ -26,12 +26,13 @@
                 @foreach (var driver in Drivers)
                 {
                     <div class="wec-drivers__row">
+                        <DriverCarImage Driver="driver" />
                         <div class="wec-drivers__info">
                             <span class="wec-drivers__name">@driver.DriverName</span>
                             <span class="wec-drivers__car"><DriverNationality Nationality="@driver.Nationality" /></span>
                         </div>
                         <button type="button" class="wec-drivers__remove" title="Remove @driver.DriverName"
-                                @onclick="() => Drivers.Remove(driver)">
+                                @onclick="() => Remove(driver)">
                             <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
@@ -56,9 +57,12 @@
                     {
                         @foreach (var result in results)
                         {
-                            <button type="button" class="wec-drivers__result" @onclick="() => Add(result)">
-                                <span class="wec-drivers__result-name">@result.DriverName</span>
-                                <span class="wec-drivers__result-meta"><DriverNationality Nationality="@result.Nationality" /></span>
+                            <button type="button" class="wec-drivers__result wec-drivers__result--with-car" @onclick="() => Add(result)">
+                                <DriverCarImage Driver="result" />
+                                <span class="wec-drivers__result-text">
+                                    <span class="wec-drivers__result-name">@result.DriverName</span>
+                                    <span class="wec-drivers__result-meta"><DriverNationality Nationality="@result.Nationality" /></span>
+                                </span>
                             </button>
                         }
                     }
@@ -73,6 +77,10 @@
     private string? searchTerm;
     private List<DriverModel> results = new();
     private int searchSequence;
+
+    // Drivers taken off the team in this dialog. They still belong to it until the team is saved, so the
+    // unassigned-driver search cannot find them; they are offered from here instead.
+    private readonly List<DriverModel> removed = new();
 
     /// <summary>The team's drivers, edited in place; null while they are still loading.</summary>
     [Parameter] public List<DriverModel>? Drivers { get; set; }
@@ -103,12 +111,31 @@
         }
 
         var currentIds = Drivers.Select(d => d.DriverId).ToHashSet();
-        results = found.Where(r => !currentIds.Contains(r.DriverId)).ToList();
+        var trimmed = term?.Trim();
+        var removedMatches = removed.Where(d =>
+            string.IsNullOrEmpty(trimmed) || d.DriverName.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
+
+        results = found
+            .Concat(removedMatches)
+            .Where(r => !currentIds.Contains(r.DriverId))
+            .DistinctBy(r => r.DriverId)
+            .OrderBy(r => r.DriverName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
         await InvokeAsync(StateHasChanged);
+    }
+
+    private void Remove(DriverModel driver)
+    {
+        if (Drivers is not null && Drivers.Remove(driver) && removed.All(d => d.DriverId != driver.DriverId))
+        {
+            removed.Add(driver);
+        }
     }
 
     private void Add(DriverModel driver)
     {
+        removed.RemoveAll(d => d.DriverId == driver.DriverId);
+
         if (Drivers is not null && Drivers.All(d => d.DriverId != driver.DriverId))
         {
             Drivers.Add(driver);

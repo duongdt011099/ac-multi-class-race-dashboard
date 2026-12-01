@@ -160,6 +160,31 @@ public class RaceServiceCrudTests : IDisposable
     }
 
     [Fact]
+    public async Task GetRacesBySeason_SeesStatusWrittenByAnotherScope()
+    {
+        // The page's context already tracks the race (as it does after its first load) while the
+        // Lua import worker finishes it through its own scope and context.
+        var season = _fx.AddSeason();
+        var race = _fx.AddRace(season, status: RaceStatus.InProgress);
+        await _fx.Race.GetRacesBySeasonAsync(season.SeasonId);
+
+        using (var worker = _fx.Db.CreateContext())
+        {
+            var finished = await worker.Races.SingleAsync(r => r.RaceId == race.RaceId);
+            finished.Status = RaceStatus.Finished;
+            await worker.SaveChangesAsync();
+        }
+
+        var races = (await _fx.Race.GetRacesBySeasonAsync(season.SeasonId)).ToList();
+        var seasons = (await new MulticlassRace.Repositories.SeasonRepository(_fx.Context)
+            .GetSeasonsByChampionshipAsync(season.Championship.ChampionshipId)).ToList();
+
+        Assert.Equal(RaceStatus.Finished, races.Single().Status);
+        Assert.Equal(RaceStatus.Finished, seasons.Single().Races.Single().Status);
+        Assert.Equal(RaceStatus.Finished, (await _fx.Race.GetRaceByIdAsync(race.RaceId))!.Status);
+    }
+
+    [Fact]
     public async Task GetRaceById_ReturnsNullWhenMissing()
     {
         Assert.Null(await _fx.Race.GetRaceByIdAsync(Guid.NewGuid()));
@@ -377,6 +402,55 @@ public class RaceServiceLaunchTests : IDisposable
         var ini = _fx.Launcher.Launches[0].RaceIni;
         Assert.Contains("RACE_LAPS=11", ini);
         Assert.Contains("__MCR_ROLLING_START_LAP_OFFSET=1", ini);
+    }
+
+    private (Models.Race Race, int Cars) SetupFullGridWithSafetyCar()
+    {
+        var (race, team) = Setup();
+        var drivers = team.Drivers.ToList();
+        _fx.AddSession(race, SessionType.Qualifying, (drivers[0], team, 1), (drivers[1], team, 2));
+        _fx.AddAiSpline("monza");
+        Directory.CreateDirectory(Path.Combine(_fx.GameDir, "content", "cars", "safety_car"));
+        _fx.Tracks.PitCount = drivers.Count;
+        return (race, drivers.Count);
+    }
+
+    [Fact]
+    public async Task Launch_RefusesWhenOnlyTheSafetyCarDoesNotFitThePits()
+    {
+        var (race, cars) = SetupFullGridWithSafetyCar();
+
+        var ex = await Assert.ThrowsAsync<MulticlassRace.Services.Races.SafetyCarPitCapacityException>(() => Launch(race, SessionType.Race));
+
+        Assert.Equal(cars, ex.CarCount);
+        Assert.Equal(cars, ex.PitCount);
+        Assert.Empty(_fx.Launcher.Launches);
+    }
+
+    [Fact]
+    public async Task Launch_WithoutSafetyCar_StartsAFullGridWithoutIt()
+    {
+        var (race, cars) = SetupFullGridWithSafetyCar();
+
+        await _fx.SessionLauncher.LaunchSessionAsync(race.RaceId, SessionType.Race, "1_heavy_fog", 48, withoutSafetyCar: true);
+
+        var ini = _fx.Launcher.Launches[0].RaceIni;
+        Assert.Contains($"CARS={cars}", ini);
+        Assert.DoesNotContain("DRIVER_NAME=Safety Car", ini);
+        Assert.DoesNotContain("__MCR_SAFETY_CAR_INDEX", ini);
+    }
+
+    [Fact]
+    public async Task Launch_SafetyCarThatFitsIsAddedWithoutAsking()
+    {
+        var (race, cars) = SetupFullGridWithSafetyCar();
+        _fx.Tracks.PitCount = cars + 1;
+
+        await Launch(race, SessionType.Race);
+
+        var ini = _fx.Launcher.Launches[0].RaceIni;
+        Assert.Contains($"CARS={cars + 1}", ini);
+        Assert.Contains("DRIVER_NAME=Safety Car", ini);
     }
 }
 

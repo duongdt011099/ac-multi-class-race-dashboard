@@ -89,25 +89,52 @@
             }
         </div>
 
-        <NavItem Href="achievements" TourKey="achievements"Icon="bi-medal-nav-menu" Text="Achievements" Enabled="isConfigured" />
-        <NavItem Href="quick-race" TourKey="quick-race" Icon="bi-bolt-nav-menu" Text="Quick Race" Enabled="isConfigured" />
-        <NavItem Href="" TourKey="championship" Icon="bi-trophy-nav-menu" Text="Championship" Match="NavLinkMatch.All" Enabled="isConfigured" />
-        <NavItem Href="teams" TourKey="teams"Icon="bi-car-nav-menu" Text="Teams" Enabled="isConfigured" />
-        <NavItem Href="drivers" TourKey="drivers"Icon="bi-helmet-nav-menu" Text="Drivers" Enabled="isConfigured" />
-        <NavItem Href="races" TourKey="races"Icon="bi-checkered-flag-nav-menu" Text="Races" Enabled="isConfigured" />
-        <NavItem Href="database" Icon="bi-database-nav-menu" Text="Database" />
-        <NavItem Href="class-settings" TourKey="class-settings"Icon="bi-diagram-3-fill-nav-menu" Text="Class Settings" Enabled="isConfigured" />
-        <NavItem Href="pointsettings" TourKey="pointsettings"Icon="bi-scoreboard-nav-menu" Text="Point Settings" Enabled="isConfigured" />
-        <div class="nav-item px-3" data-tour="nav-tour">
-            <button type="button" class="nav-link wec-nav-guide" @onclick="StartTour">
-                <span class="bi bi-book-nav-menu" aria-hidden="true"></span> Guided Tour
-            </button>
-        </div>
-        <div class="nav-item px-3" data-tour="nav-guide">
-            <button type="button" class="nav-link wec-nav-guide" @onclick="OpenGuide">
-                <span class="bi bi-book-nav-menu" aria-hidden="true"></span> User Guide
-            </button>
-        </div>
+        <details class="wec-nav-group" style="animation-delay: 0.05s" open="@IsGroupOpen(NavGroups.Racing)">
+            <summary class="wec-nav-group__title" onclick="event.stopPropagation()">
+                <span>Racing</span>
+                <span class="wec-nav-group__chevron" aria-hidden="true"></span>
+            </summary>
+            <NavItem Href="" TourKey="championship" Icon="bi-trophy-nav-menu" Text="Championship" Match="NavLinkMatch.All" Enabled="isConfigured" />
+            <NavItem Href="races" TourKey="races" Icon="bi-checkered-flag-nav-menu" Text="Races" Enabled="isConfigured" />
+            <NavItem Href="quick-race" TourKey="quick-race" Icon="bi-bolt-nav-menu" Text="Quick Race" Enabled="isConfigured" />
+        </details>
+
+        <details class="wec-nav-group" style="animation-delay: 0.12s" open="@IsGroupOpen(NavGroups.Roster)">
+            <summary class="wec-nav-group__title" onclick="event.stopPropagation()">
+                <span>Roster</span>
+                <span class="wec-nav-group__chevron" aria-hidden="true"></span>
+            </summary>
+            <NavItem Href="teams" TourKey="teams" Icon="bi-car-nav-menu" Text="Teams" Enabled="isConfigured" />
+            <NavItem Href="drivers" TourKey="drivers" Icon="bi-helmet-nav-menu" Text="Drivers" Enabled="isConfigured" />
+            <NavItem Href="achievements" TourKey="achievements" Icon="bi-medal-nav-menu" Text="Achievements" Enabled="isConfigured" />
+        </details>
+
+        <details class="wec-nav-group" style="animation-delay: 0.19s" open="@IsGroupOpen(NavGroups.Settings)">
+            <summary class="wec-nav-group__title" onclick="event.stopPropagation()">
+                <span>Settings</span>
+                <span class="wec-nav-group__chevron" aria-hidden="true"></span>
+            </summary>
+            <NavItem Href="class-settings" TourKey="class-settings" Icon="bi-diagram-3-fill-nav-menu" Text="Class Settings" Enabled="isConfigured" />
+            <NavItem Href="pointsettings" TourKey="pointsettings" Icon="bi-scoreboard-nav-menu" Text="Point Settings" Enabled="isConfigured" />
+            <NavItem Href="database" Icon="bi-database-nav-menu" Text="Database" />
+        </details>
+
+        <details class="wec-nav-group" style="animation-delay: 0.26s" open="@IsGroupOpen(NavGroups.Help)">
+            <summary class="wec-nav-group__title" onclick="event.stopPropagation()">
+                <span>Help</span>
+                <span class="wec-nav-group__chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="nav-item px-3" data-tour="nav-tour">
+                <button type="button" class="nav-link wec-nav-guide" @onclick="StartTour">
+                    <span class="bi bi-book-nav-menu" aria-hidden="true"></span> Guided Tour
+                </button>
+            </div>
+            <div class="nav-item px-3" data-tour="nav-guide">
+                <button type="button" class="nav-link wec-nav-guide" @onclick="OpenGuide">
+                    <span class="bi bi-book-nav-menu" aria-hidden="true"></span> User Guide
+                </button>
+            </div>
+        </details>
     </nav>
 
     <div class="wec-nav-copyright">Copyrights @DateTime.Now.Year @@duongdt011099</div>

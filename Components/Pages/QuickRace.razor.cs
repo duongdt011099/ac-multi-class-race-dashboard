@@ -7,6 +7,7 @@ using MulticlassRace.Services.Races;
 using MulticlassRace.Services.Results;
 using MulticlassRace.Services.Settings;
 using MulticlassRace.ViewModels;
+using multi_class_race_dashboard.Components.Shared;
 
 namespace multi_class_race_dashboard.Components.Pages;
 
@@ -248,7 +249,13 @@ public partial class QuickRace : IDisposable
         qualifyingKey = key;
     }
 
-    private async Task StartAsync()
+    private SafetyCarPitWarning safetyCarWarning = default!;
+
+    private Task StartAsync() => LaunchAsync(withoutSafetyCar: false);
+
+    private Task StartWithoutSafetyCarAsync() => LaunchAsync(withoutSafetyCar: true);
+
+    private async Task LaunchAsync(bool withoutSafetyCar)
     {
         if (!CanStart || isStarting)
         {
@@ -256,12 +263,19 @@ public partial class QuickRace : IDisposable
         }
 
         isStarting = true;
+        string? safetyCarProblem = null;
 
         try
         {
-            await Launcher.LaunchAsync(NextSession);
+            await Launcher.LaunchAsync(NextSession, withoutSafetyCar);
             awaitingResult = true;
-            Toast.Show(NextSession == SessionType.Qualifying ? "Started qualifying in Assetto Corsa." : "Started the quick race in Assetto Corsa.");
+            Toast.Show(NextSession == SessionType.Qualifying
+                ? "Started qualifying in Assetto Corsa."
+                : "Started the quick race in Assetto Corsa" + (withoutSafetyCar ? " without the safety car." : "."));
+        }
+        catch (SafetyCarPitCapacityException ex)
+        {
+            safetyCarProblem = ex.Message;
         }
         catch (Exception ex)
         {
@@ -270,6 +284,12 @@ public partial class QuickRace : IDisposable
         finally
         {
             isStarting = false;
+        }
+
+        // Asked once the first attempt is over, so "Yes" can start the race again.
+        if (safetyCarProblem is not null)
+        {
+            await safetyCarWarning.ShowAsync(safetyCarProblem);
         }
     }
 

@@ -18,10 +18,21 @@ public class QuickRacePageTests : PageTestContext
 
         public SessionType? LastSession { get; private set; }
 
-        public Task LaunchAsync(SessionType sessionType = SessionType.Race)
+        /// <summary>When set, a launch with the safety car fails because the safety car does not fit the pits.</summary>
+        public bool SafetyCarDoesNotFit { get; set; }
+
+        public List<bool> WithoutSafetyCar { get; } = new();
+
+        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false)
         {
+            if (SafetyCarDoesNotFit && !withoutSafetyCar)
+            {
+                throw new MulticlassRace.Services.Races.SafetyCarPitCapacityException(24, 24);
+            }
+
             Launches++;
             LastSession = sessionType;
+            WithoutSafetyCar.Add(withoutSafetyCar);
             return Task.CompletedTask;
         }
     }
@@ -128,6 +139,63 @@ public class QuickRacePageTests : PageTestContext
 
         cut.WaitForAssertion(() => Assert.Equal(1, launcher.Launches));
         Assert.Contains("The race is running", cut.Markup);
+    }
+
+    private IRenderedComponent<QuickRacePage> ClickStartWithAFullGrid()
+    {
+        launcher.SafetyCarDoesNotFit = true;
+        var cut = RenderPage();
+
+        cut.Find("#qr-track").Change("monza");
+        OpenTab(cut, "Drivers");
+        cut.Find(".wec-qr-col__add").Click();
+        cut.FindAll(".wec-qr-picker .wec-tab").First(t => t.TextContent.Contains("Custom Driver")).Click();
+        cut.Find("#qr-custom-car").Change("porsche_963");
+        cut.FindAll(".wec-qr-picker .wec-modal__btn--primary").Single().Click();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".wec-qr-col .wec-qr-row").Count));
+
+        cut.FindAll(".wec-qr-next .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
+        return cut;
+    }
+
+    [Fact]
+    public void SafetyCarWithoutAPit_AsksFirst_AndYesStartsWithoutTheSafetyCar()
+    {
+        var cut = ClickStartWithAFullGrid();
+
+        cut.WaitForAssertion(() => Assert.Contains("takes a pit slot", cut.Find(".wec-sc-warning__message").TextContent));
+        Assert.Equal(0, launcher.Launches);
+
+        cut.Find(".wec-sc-warning__yes").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(new[] { true }, launcher.WithoutSafetyCar));
+        Assert.Empty(cut.FindAll(".wec-sc-warning__yes"));
+    }
+
+    [Fact]
+    public void SafetyCarWithoutAPit_NoStartsNothing()
+    {
+        var cut = ClickStartWithAFullGrid();
+
+        cut.WaitForAssertion(() => cut.Find(".wec-sc-warning__no").Click());
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-sc-warning__no")));
+        Assert.Equal(0, launcher.Launches);
+    }
+
+    [Fact]
+    public void SafetyCarWithoutAPit_WarnsEveryTime()
+    {
+        var cut = ClickStartWithAFullGrid();
+
+        cut.WaitForAssertion(() => cut.Find(".wec-sc-warning__no").Click());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-sc-warning__no")));
+
+        cut.FindAll(".wec-qr-next .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wec-sc-warning__yes")));
+        Assert.Empty(cut.FindAll(".wec-sc-warning__never"));
+        Assert.Equal(0, launcher.Launches);
     }
 
     [Fact]
@@ -252,7 +320,7 @@ public class QuickRaceQualifyingPageTests : PageTestContext
     {
         public List<SessionType> Sessions { get; } = new();
 
-        public Task LaunchAsync(SessionType sessionType = SessionType.Race)
+        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false)
         {
             Sessions.Add(sessionType);
             return Task.CompletedTask;
@@ -321,7 +389,7 @@ public class QuickRaceRunningNoteTests : PageTestContext
 
     private sealed class NoopLauncher : IQuickRaceLauncher
     {
-        public Task LaunchAsync(SessionType sessionType = SessionType.Race) => Task.CompletedTask;
+        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false) => Task.CompletedTask;
     }
 
     [Fact]

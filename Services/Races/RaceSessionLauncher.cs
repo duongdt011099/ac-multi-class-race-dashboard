@@ -40,7 +40,8 @@ public class RaceSessionLauncher : IRaceSessionLauncher
         SessionType sessionType,
         string weather,
         double sunAngle,
-        bool penalties = true)
+        bool penalties = true,
+        bool withoutSafetyCar = false)
     {
         var race = await _raceRepository.GetRaceWithClassSettingAsync(raceId);
 
@@ -84,10 +85,12 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             HasTrackAiSpline(gamePath, race.TrackName, race.TrackLayout);
 
         // The safety car leads the formation lap, so it needs the AI spline the rolling start runs on, and a
-        // pit of its own to retire to.
-        var safetyCar = rollingStartLapCompensation && race.UseSafetyCar ? await ResolveSafetyCarAsync(gamePath) : null;
+        // pit of its own: Assetto Corsa loads no more cars than the track has pits and drops the rest.
+        var safetyCar = rollingStartLapCompensation && race.UseSafetyCar && !withoutSafetyCar
+            ? await ResolveSafetyCarAsync(gamePath)
+            : null;
 
-        var activeDriverCount = teams.Sum(t => t.Drivers.Count(d => d.IsActive)) + (safetyCar is null ? 0 : 1);
+        var activeDriverCount = teams.Sum(t => t.Drivers.Count(d => d.IsActive));
         var pitCount = await _trackService.GetPitCountAsync(
             race.TrackName,
             string.IsNullOrWhiteSpace(race.TrackLayout) ? null : race.TrackLayout);
@@ -98,6 +101,8 @@ public class RaceSessionLauncher : IRaceSessionLauncher
                 $"The number of cars ({activeDriverCount}) is more than the number of pits ({pitCount}). " +
                 "Please change the race track or layout.");
         }
+
+        SafetyCarPitCapacityException.ThrowIfSafetyCarDoesNotFit(activeDriverCount, pitCount, safetyCar is not null);
 
         var classOrderByItemId = RaceClassOrdering.OrderById(race);
 

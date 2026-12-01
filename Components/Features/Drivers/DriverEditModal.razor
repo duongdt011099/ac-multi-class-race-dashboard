@@ -57,17 +57,32 @@
                            EmptyLabel="Select nationality..." OrphanLabel="@Driver.Nationality" />
             </FormField>
 
-            <FormField For="driver-team" Label="Team">
-                <ImageSelect ShowImages="false" Id="driver-team" Value="@(Driver.TeamId?.ToString())" ValueChanged="HandleTeamChanged"
-                           Options="TeamSelectOptions" EmptyLabel="No team" OrphanLabel="@Driver.TeamName" />
-            </FormField>
-        </div>
-
-        <div class="wec-form-row">
             <FormField For="driver-age" Label="Age" CssClass="wec-form-field--number wec-form-field--number--wide">
                 <input id="driver-age" type="number" min="0" @bind="Driver.Age" />
             </FormField>
         </div>
+
+        @* Class only narrows the team list, so the two sit together in one panel, read left to right. *@
+        <fieldset class="wec-team-pick">
+            <legend>Team</legend>
+            <div class="wec-team-pick__grid">
+            <FormField For="driver-class" Label="Class">
+                <ImageSelect ShowImages="false" Id="driver-class" Value="@selectedClassId" ValueChanged="HandleClassChanged"
+                           Options="ClassSelectOptions" EmptyLabel="All classes">
+                    <OptionExtra Context="option">
+                        <span class="wec-class-dot" style="background-color: @ClassColor(option.Value)" aria-hidden="true"></span>
+                    </OptionExtra>
+                </ImageSelect>
+            </FormField>
+
+            <i class="bi bi-arrow-right wec-team-pick__arrow" aria-hidden="true"></i>
+
+            <FormField For="driver-team" Label="Team">
+                <ImageSelect ShowImages="false" Id="driver-team" Value="@(Driver.TeamId?.ToString())" ValueChanged="HandleTeamChanged"
+                           Options="TeamSelectOptions" EmptyLabel="No team" OrphanLabel="@Driver.TeamName" />
+            </FormField>
+            </div>
+        </fieldset>
 
         <div class="wec-form-row">
             <FormField For="driver-strength" Label="AI Strength" Hint="Drag the handles apart for a range: each session gives the driver a random value inside it.">
@@ -103,6 +118,7 @@
     private List<string> skinOptions = new();
     private bool isLoadingSkins;
     private bool useRandomName;
+    private string selectedClassId = string.Empty;
 
     [Parameter] public IReadOnlySet<string> UsedNames { get; set; } = new HashSet<string>();
 
@@ -135,7 +151,35 @@
 
     private IEnumerable<SelectOption> SkinSelectOptions => skinOptions.Select(s => new SelectOption(s, s, CarContentService.BuildSkinPreviewUrl(Driver.Car, s)));
 
-    private IEnumerable<SelectOption> TeamSelectOptions => TeamOptions.Select(t => new SelectOption(t.TeamId.ToString(), t.TeamName));
+    // Every class any team is in, once each. The setting name is added when there is more than one setting.
+    private IReadOnlyList<ClassTagModel> AllClasses => TeamOptions
+        .SelectMany(t => t.ClassTags)
+        .DistinctBy(c => c.ClassSettingItemId)
+        .OrderBy(c => c.SettingName, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(c => c.Order)
+        .ToList();
+
+    private IEnumerable<SelectOption> ClassSelectOptions
+    {
+        get
+        {
+            var classes = AllClasses;
+            var manySettings = classes.Select(c => c.ClassSettingId).Distinct().Count() > 1;
+
+            return classes.Select(c => new SelectOption(
+                c.ClassSettingItemId.ToString(),
+                manySettings ? $"{c.ItemName} · {c.SettingName}" : c.ItemName));
+        }
+    }
+
+    private string ClassColor(string classId) =>
+        AllClasses.FirstOrDefault(c => c.ClassSettingItemId.ToString() == classId)?.Color ?? "transparent";
+
+    // Only the teams in the chosen class, or all of them when no class is chosen.
+    private IEnumerable<SelectOption> TeamSelectOptions => TeamOptions
+        .Where(t => string.IsNullOrEmpty(selectedClassId) ||
+                    t.ClassTags.Any(c => c.ClassSettingItemId.ToString() == selectedClassId))
+        .Select(t => new SelectOption(t.TeamId.ToString(), t.TeamName));
 
     private string? SkinPreviewUrl => CarContentService.BuildSkinPreviewUrl(Driver.Car, Driver.Skin);
 
@@ -170,6 +214,10 @@
     {
         ConfigNotifier.Changed += OnConfigChanged;
 
+        // Start on the class of the driver's current team, so its team list is the one shown.
+        var currentTeam = TeamOptions.FirstOrDefault(t => t.TeamId == Driver.TeamId);
+        selectedClassId = currentTeam?.ClassTags.FirstOrDefault()?.ClassSettingItemId.ToString() ?? string.Empty;
+
         if (!IsCreating)
         {
             await LoadSkinsAsync(Driver.Car);
@@ -191,6 +239,18 @@
         Driver.Car = car;
         Driver.Skin = string.Empty;
         await LoadSkinsAsync(car);
+    }
+
+    private void HandleClassChanged(string value)
+    {
+        selectedClassId = value;
+
+        // A team outside the new class is no longer offered, so it is cleared.
+        if (Driver.TeamId is { } teamId && !TeamSelectOptions.Any(o => o.Value == teamId.ToString()))
+        {
+            Driver.TeamId = null;
+            Driver.TeamName = null;
+        }
     }
 
     private void HandleTeamChanged(string value)
