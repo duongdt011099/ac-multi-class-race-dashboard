@@ -6,7 +6,9 @@
 -- Also: stuck cars. A car that crawls under STUCK_KMH for STUCK_SECONDS with nothing slow ahead of
 -- it to explain it is sent to the pits (the crash guard repairs it there) and held for
 -- STUCK_FREEZE_SECONDS. It only goes back out when CSP's AI rejoin setting is on (or in developer
--- mode); otherwise it stays retired in the pits.
+-- mode); otherwise it stays retired in the pits. In practice / qualifying the stuck check runs too
+-- (with or without the enhanced AI) and the car always goes back out; once the session clock has run
+-- out session_time_up.lua takes over and keeps the cars in the pits instead.
 -- Enhanced AI (S.enhancedAIEnabled, on by default): every car also gets a personality
 -- (ai/persona.lua), human behaviour (ai/human.lua: pace drift, lapses, mistakes, fatigue, out-lap),
 -- racecraft (ai/racecraft.lua: avoidance, defending, slipstream, dirty air, final laps, front radar,
@@ -28,6 +30,7 @@ local Persona = require("src/ai/persona")
 local Human = require("src/ai/human")
 local Racecraft = require("src/ai/racecraft")
 local Strategy = require("src/ai/strategy")
+local SessionTimeUp = require("src/session_time_up")
 
 local sFormat = string.format
 local getCar = ac.getCar
@@ -142,7 +145,11 @@ local function updateStuck(dt)
           pcall(physics.setAIStopCounter, i, C.ROLLING_START_STOP_COUNTER_HELD)
           if clock - froze >= C.AI_STUCK_FREEZE_SECONDS then
             frozen[i] = nil
-            if CspSettings.AIRejoinAllowed() then
+            if not raceMode then
+              -- Practice / qualifying: no race to retire from; the car simply goes back out.
+              RCtl.RestoreAIControl(i, false)
+              U.Log(sFormat("AI: car %d released from the pits after a stuck teleport (practice/qualifying)", i))
+            elseif CspSettings.AIRejoinAllowed() then
               RCtl.RestoreAIControl(i, false)
               U.Log(sFormat("AI: car %d released from the pits after a stuck teleport", i))
             else
@@ -419,12 +426,29 @@ function M.OnEnhancedToggled()
   Strategy.Reset()
 end
 
+-- Practice / qualifying with the clock still running: the stuck-car check applies.
+local function qualiPracticeStuckCheck(sim)
+  return sim.isSessionStarted == true and Sess.IsQualiPracticeMode(sim)
+      and not SessionTimeUp.IsTimeUp() and not Sess.IsSessionFinished(sim)
+end
+
 function M.Update(sim, dt)
   local key = Sess.GetCurrentSessionKey(sim)
   if key ~= sessionKey then
     sessionKey = key
     Human.Reset()
     Strategy.Reset()
+  end
+  if not shouldRun(sim) and qualiPracticeStuckCheck(sim) then
+    -- Enhanced AI off in practice / qualifying: only the stuck-car check runs, nothing is tuned.
+    raceMode = false
+    clock = clock + dt
+    Field.Update(dt)
+    if clock < nextApplyAt then return end
+    local applyDt = max(dt, C.AI_APPLY_SECONDS)
+    nextApplyAt = clock + C.AI_APPLY_SECONDS
+    updateStuck(applyDt)
+    return
   end
   if not shouldRun(sim) then
     if next(base) ~= nil or next(frozen) ~= nil then M.Reset() end
@@ -479,6 +503,8 @@ function M.Update(sim, dt)
     logStart(reasons)
     updateStuck(applyDt)
     if hai then Strategy.Update(applyDt) end
+  elseif qualiPracticeStuckCheck(sim) then
+    updateStuck(applyDt)
   end
 end
 
