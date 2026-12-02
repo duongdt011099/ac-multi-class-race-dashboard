@@ -1746,7 +1746,8 @@ a.wec-modal__btn {
     text-overflow: ellipsis;
 }
 
-.wec-drivers__remove {
+.wec-drivers__remove,
+.wec-drivers__view {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1764,6 +1765,11 @@ a.wec-modal__btn {
     background: #e10600;
     border-color: #e10600;
     color: #fff;
+}
+
+.wec-drivers__view:hover {
+    border-color: #e10600;
+    color: #e10600;
 }
 
 .wec-drivers__empty {

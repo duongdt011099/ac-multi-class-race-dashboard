@@ -91,9 +91,12 @@ public class ClassSettingService : IClassSettingService
             }
             else
             {
+                // Leave the key unset: a new item found through the tracked setting's
+                // collection with a preset Guid is treated as an existing row and
+                // EF issues an UPDATE (0 rows -> DbUpdateConcurrencyException).
+                // With an empty key EF generates one and tracks it as Added.
                 setting.Items.Add(new ClassSettingItem
                 {
-                    ClassSettingItemId = Guid.NewGuid(),
                     Name = item.Name.Trim(),
                     Order = item.Order,
                     Color = NormalizeColor(item.Color)

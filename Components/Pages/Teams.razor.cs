@@ -19,6 +19,14 @@ public partial class Teams
 
     [Inject] private DriverDataChangeNotifier DriverNotifier { get; set; } = default!;
 
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    /// <summary>Set by a driver row's "View team" button: open this team's editor straight away.</summary>
+    [SupplyParameterFromQuery(Name = "edit")] public Guid? EditTeamId { get; set; }
+
+    // The Drivers page picks the id up from the query string and opens that driver's editor.
+    private void ViewDriver(DriverModel driver) => Nav.NavigateTo($"drivers?edit={driver.DriverId}");
+
     private readonly SortState<TeamSortColumn> sort = new(TeamSortColumn.Team);
 
     private List<TeamModel>? teams;
@@ -55,6 +63,26 @@ public partial class Teams
         classItems = ClassItemOption.FromSettings(await ClassSettingService.GetAllAsync());
         activeDrivers = (await DriverService.GetActiveDriversAsync()).ToList();
         currentPage = 1;
+    }
+
+    // Runs after OnInitializedAsync has loaded the teams, and again when the query changes on this page.
+    // It does not navigate to clear the query: that reloads the page and throws away the dialog just opened.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (EditTeamId is not { } id || teams is null || editingTeam?.TeamId == id)
+        {
+            return;
+        }
+
+        var team = teams.FirstOrDefault(t => t.TeamId == id);
+
+        if (team is null)
+        {
+            Toast.Show("Team could not be found.", isError: true);
+            return;
+        }
+
+        await OpenEdit(team);
     }
 
     private void HandleClassFilterChanged(string value)

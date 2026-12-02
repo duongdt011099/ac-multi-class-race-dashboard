@@ -66,7 +66,27 @@ public partial class NavMenu : IDisposable
         }
     }
 
-    private bool IsGroupOpen(string group) => NavGroups.ForPath(Nav.ToBaseRelativePath(Nav.Uri)) == group;
+    // Sections the user has open. Moving to a page opens its section but never closes another one,
+    // so only the user's own click on a section header closes it.
+    private readonly HashSet<string> openGroups = new();
+
+    private bool IsGroupOpen(string group) => openGroups.Contains(group);
+
+    private void ToggleGroup(string group)
+    {
+        if (!openGroups.Remove(group))
+        {
+            openGroups.Add(group);
+        }
+    }
+
+    private void OpenCurrentGroup()
+    {
+        if (NavGroups.ForPath(Nav.ToBaseRelativePath(Nav.Uri)) is { } group)
+        {
+            openGroups.Add(group);
+        }
+    }
 
     private string VersionTitle => hasUpdate
         ? "Update available - click to view"
@@ -79,6 +99,7 @@ public partial class NavMenu : IDisposable
         DriverNotifier.Changed += OnStateChanged;
         UpdateState.AvailabilityChanged += OnUpdateStateChanged;
         hasUpdate = UpdateState.Current is { IsUpdateAvailable: true };
+        OpenCurrentGroup();
     }
 
     protected override async Task OnInitializedAsync()
@@ -86,7 +107,11 @@ public partial class NavMenu : IDisposable
         await LoadStateAsync();
     }
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => OnStateChanged();
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(OpenCurrentGroup);
+        OnStateChanged();
+    }
 
     private async void OnStateChanged()
     {

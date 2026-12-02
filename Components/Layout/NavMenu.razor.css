@@ -489,10 +489,10 @@
     padding: 1px;
 }
 
+/* Sits under the logo in the top row; the full-width basis puts it on its own line. */
 .wec-nav-copyright {
-    margin-top: auto;
-    flex-shrink: 0;
-    padding: 1rem 1rem 3rem;
+    flex-basis: 100%;
+    padding: 0 0 0.5rem;
     font-size: 0.72rem;
     color: #9a9a9a;
     text-align: center;
