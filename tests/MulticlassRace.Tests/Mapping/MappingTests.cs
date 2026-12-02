@@ -140,14 +140,15 @@ public class MappingTests
     }
 
     [Fact]
-    public void DriverSummary_WithGamePath_HasCarImageOnly()
+    public void DriverSummary_WithGamePath_HasCarAndLiveryImages()
     {
         var team = new Team { TeamId = Guid.NewGuid(), TeamName = "T" };
         var summary = Driver("Alonso", team).ToSummaryModel(@"C:\AC");
 
         Assert.NotNull(summary.CarImageUrl);
         Assert.Contains("type=car", summary.CarImageUrl);
-        Assert.Null(summary.LiveryImageUrl);
+        Assert.NotNull(summary.LiveryImageUrl);
+        Assert.Contains("type=livery", summary.LiveryImageUrl);
     }
 
     [Fact]

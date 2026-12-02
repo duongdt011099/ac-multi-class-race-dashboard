@@ -16,4 +16,10 @@ public interface IRaceService
     Task<IEnumerable<TeamModel>> GetRaceTeamsAsync(Guid raceId);
     Task<int> GetEnteredCarCountAsync(Guid raceId);
     Task SaveRaceTeamsAsync(Guid raceId, IReadOnlyCollection<Guid> teamIds);
+
+    /// <summary>The drivers of entered teams that sit this race out.</summary>
+    Task<IReadOnlySet<Guid>> GetExcludedDriverIdsAsync(Guid raceId);
+
+    /// <summary>Saves the entered teams together with the drivers of those teams that sit the race out.</summary>
+    Task SaveRaceEntryAsync(Guid raceId, IReadOnlyCollection<Guid> teamIds, IReadOnlyCollection<Guid> excludedDriverIds);
 }

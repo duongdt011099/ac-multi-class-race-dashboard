@@ -111,10 +111,22 @@ public class RaceRepository : GenericRepository<Race>, IRaceRepository
             .ToListAsync();
     }
 
-    public async Task UpdateRaceTeamsAsync(Guid raceId, IReadOnlyCollection<Guid> teamIds)
+    public async Task<IReadOnlySet<Guid>> GetExcludedDriverIdsAsync(Guid raceId)
+    {
+        var ids = await _context.Races
+            .Where(r => r.RaceId == raceId)
+            .SelectMany(r => r.ExcludedDrivers)
+            .Select(d => d.DriverId)
+            .ToListAsync();
+
+        return ids.ToHashSet();
+    }
+
+    public async Task UpdateRaceTeamsAsync(Guid raceId, IReadOnlyCollection<Guid> teamIds, IReadOnlyCollection<Guid>? excludedDriverIds = null)
     {
         var race = await _context.Races
             .Include(r => r.EnteredTeams)
+            .Include(r => r.ExcludedDrivers)
             .FirstOrDefaultAsync(r => r.RaceId == raceId);
 
         if (race is null)
@@ -141,6 +153,35 @@ public class RaceRepository : GenericRepository<Race>, IRaceRepository
             foreach (var team in teams)
             {
                 race.EnteredTeams.Add(team);
+            }
+        }
+
+        // Only drivers of a team still entered can be left out; the rest of the list is dropped.
+        var wantedExcluded = excludedDriverIds?.ToHashSet()
+            ?? race.ExcludedDrivers.Select(d => d.DriverId).ToHashSet();
+
+        var keptExcluded = await _context.Driver
+            .Where(d => wantedExcluded.Contains(d.DriverId) && d.Team != null && requestedIds.Contains(d.Team.TeamId))
+            .Select(d => d.DriverId)
+            .ToListAsync();
+
+        foreach (var driver in race.ExcludedDrivers.Where(d => !keptExcluded.Contains(d.DriverId)).ToList())
+        {
+            race.ExcludedDrivers.Remove(driver);
+        }
+
+        var currentExcluded = race.ExcludedDrivers.Select(d => d.DriverId).ToHashSet();
+        var excludedToAdd = keptExcluded.Where(id => !currentExcluded.Contains(id)).ToList();
+
+        if (excludedToAdd.Count > 0)
+        {
+            var drivers = await _context.Driver
+                .Where(d => excludedToAdd.Contains(d.DriverId))
+                .ToListAsync();
+
+            foreach (var driver in drivers)
+            {
+                race.ExcludedDrivers.Add(driver);
             }
         }
 

@@ -205,10 +205,11 @@ public class RaceService : IRaceService
     public async Task<int> GetEnteredCarCountAsync(Guid raceId)
     {
         var teams = await _raceRepository.GetEnteredTeamsWithDriversAsync(raceId);
+        var excluded = await _raceRepository.GetExcludedDriverIdsAsync(raceId);
 
         return teams
             .SelectMany(t => t.Drivers)
-            .Count(d => d.IsActive);
+            .Count(d => d.IsActive && !excluded.Contains(d.DriverId));
     }
 
     public async Task<IEnumerable<TeamModel>> GetRaceTeamsAsync(Guid raceId)
@@ -228,6 +229,21 @@ public class RaceService : IRaceService
         }
 
         await _raceRepository.UpdateRaceTeamsAsync(raceId, teamIds);
+    }
+
+    public Task<IReadOnlySet<Guid>> GetExcludedDriverIdsAsync(Guid raceId)
+        => _raceRepository.GetExcludedDriverIdsAsync(raceId);
+
+    public async Task SaveRaceEntryAsync(Guid raceId, IReadOnlyCollection<Guid> teamIds, IReadOnlyCollection<Guid> excludedDriverIds)
+    {
+        var race = await _raceRepository.GetRaceWithClassSettingAsync(raceId);
+
+        if (race is not null)
+        {
+            SeasonRules.EnsureOpen(race.Season);
+        }
+
+        await _raceRepository.UpdateRaceTeamsAsync(raceId, teamIds, excludedDriverIds);
     }
 
     private async Task ValidateRaceTrackAsync(string? trackName, string? trackLayout)

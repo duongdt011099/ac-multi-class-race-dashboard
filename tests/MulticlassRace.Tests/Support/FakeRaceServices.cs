@@ -13,6 +13,8 @@ public sealed class FakeRaceService : IRaceService, IRaceSessionLauncher, IRaceR
 
     public Dictionary<Guid, HashSet<Guid>> TeamsByRace { get; } = new();
 
+    public Dictionary<Guid, HashSet<Guid>> ExcludedDriversByRace { get; } = new();
+
     public Dictionary<Guid, List<SessionModel>> SessionsByRace { get; } = new();
 
     public List<RaceFormModel> Created { get; } = new();
@@ -117,6 +119,16 @@ public sealed class FakeRaceService : IRaceService, IRaceSessionLauncher, IRaceR
     public Task SaveRaceTeamsAsync(Guid raceId, IReadOnlyCollection<Guid> teamIds)
     {
         TeamsByRace[raceId] = teamIds.ToHashSet();
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlySet<Guid>> GetExcludedDriverIdsAsync(Guid raceId)
+        => Task.FromResult<IReadOnlySet<Guid>>(ExcludedDriversByRace.TryGetValue(raceId, out var set) ? set.ToHashSet() : new HashSet<Guid>());
+
+    public Task SaveRaceEntryAsync(Guid raceId, IReadOnlyCollection<Guid> teamIds, IReadOnlyCollection<Guid> excludedDriverIds)
+    {
+        TeamsByRace[raceId] = teamIds.ToHashSet();
+        ExcludedDriversByRace[raceId] = excludedDriverIds.ToHashSet();
         return Task.CompletedTask;
     }
 

@@ -78,103 +78,157 @@ else
 {
     <Modal Title="@($"{selectedChampionship.ChampionshipName} — Seasons")" Size="ModalSize.Wide"
            ModalClass="wec-modal--championship" OnClose="CloseSeasons">
-        @if (detailsForm is not null)
-        {
-            <div class="wec-championship-details">
-                <FormField For="championship-detail-name" Label="Championship Name">
-                    <input id="championship-detail-name" type="text" @bind="detailsForm.ChampionshipName" />
-                </FormField>
-                <CheckboxField Id="championship-detail-active" Label="Is Active" @bind-Value="detailsForm.IsActive" />
-                <ToolbarButton Icon="bi-check-lg" OnClick="SaveDetailsAsync" Disabled="isSavingDetails">
-                    @(isSavingDetails ? "Saving..." : "Save")
-                </ToolbarButton>
-            </div>
-        }
-
-        <div class="wec-seasons__add">
-            <input type="text" placeholder="Season name..." @bind="newSeasonName" @bind:event="oninput"
-                   @onkeydown="HandleNewSeasonEnter" />
-            <select class="wec-seasons__class" title="Class system for every race of this season"
-                    @bind="newSeasonClassSettingId">
-                <option value="@Guid.Empty">Select class system...</option>
-                @foreach (var classSetting in OrderedClassSettings)
+        <div class="wec-seasons__toolbar">
+            <div class="wec-seasons__overview">
+                <StatusBadge IsActive="selectedChampionship.IsActive" />
+                @if (seasons is { Count: > 0 })
                 {
-                    <option value="@classSetting.ClassSettingId">@classSetting.ClassSettingName</option>
+                    <span class="wec-seasons__summary">@SeasonList.Summary(seasons)</span>
                 }
-            </select>
-            <input type="number" class="wec-seasons__rounds" min="@MulticlassRace.Models.Season.MinRounds" max="@MulticlassRace.Models.Season.MaxRounds"
-                   title="Number of rounds (races) in this season" aria-label="Number of rounds"
-                   @bind="newSeasonRounds" />
-            <ToolbarButton OnClick="AddSeasonAsync" Disabled="isAddingSeason">
-                @(isAddingSeason ? "Adding..." : "Add Season")
-            </ToolbarButton>
+            </div>
+            <div class="wec-seasons__toolbar-actions">
+                <ToolbarButton Icon="bi-pencil" class="wec-toolbar__btn wec-toolbar__btn--ghost" OnClick="OpenDetailsEdit">Edit championship</ToolbarButton>
+                <ToolbarButton Icon="bi-plus-lg" OnClick="OpenAddSeason">Add season</ToolbarButton>
+            </div>
         </div>
 
         @if (seasons is null)
         {
             <div class="wec-seasons__empty">Loading seasons...</div>
         }
-        else if (!seasons.Any())
-        {
-            <div class="wec-seasons__empty">No seasons yet</div>
-        }
         else
         {
-            @foreach (var season in seasons)
-            {
-                var current = season;
-                <div class="wec-seasons__row wec-row-clickable" title="@($"View races for {season.SeasonName}")"
-                     @onclick="() => NavigateToRaces(current)">
-                    <span class="wec-seasons__name">@season.SeasonName</span>
-                    @if (season.ClassSettingId is not null)
+            <DataTable IsEmpty="@(!seasons.Any())" ColumnCount="5" EmptyText="No seasons yet. Use Add season to create the first one.">
+                <Header>
+                    <th>Season</th>
+                    <th>Class</th>
+                    <th>Progress</th>
+                    <th>Status</th>
+                    <th class="wec-table__actions">Actions</th>
+                </Header>
+                <Body>
+                    @foreach (var season in SeasonList.Order(seasons))
                     {
-                        <span class="wec-seasons__races" title="The class system is fixed once a season is added">@season.ClassSettingName</span>
+                        var current = season;
+                        var stateClass = season.State.ToString().ToLowerInvariant();
+                        <tr class="wec-row-clickable wec-season-row wec-season-row--@stateClass"
+                            title="@($"View races for {season.SeasonName}")" @onclick="() => NavigateToRaces(current)">
+                            <td class="wec-seasons__name">@season.SeasonName</td>
+                            <td class="wec-seasons__class-name">@(season.ClassSettingName ?? "Mixed")</td>
+                            <td>
+                                <div class="wec-season-progress" title="Rounds finished">
+                                    <div class="wec-season-progress__bar" role="progressbar" aria-label="@($"{season.SeasonName} rounds finished")"
+                                         aria-valuemin="0" aria-valuemax="100" aria-valuenow="@season.ProgressPercent">
+                                        <span style="width: @(season.ProgressPercent)%"></span>
+                                    </div>
+                                    <span class="wec-season-progress__text">@season.ProgressText</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="wec-season-state wec-season-state--@stateClass" title="@season.StateDescription">
+                                    <i class="bi @StateIcon(season.State)"></i> @season.StateLabel
+                                </span>
+                            </td>
+                            <td class="wec-table__actions">
+                                <div class="wec-row-actions">
+                                    @if (season.CanEdit)
+                                    {
+                                        <IconButton Icon="bi-pencil-fill" Variant="edit" Title="@($"Edit {season.SeasonName}")" StopPropagation="true"
+                                                    OnClick="() => OpenSeasonEdit(current)" />
+                                    }
+                                    else
+                                    {
+                                        <span class="wec-seasons__lock" title="Completed seasons are read-only and cannot be deleted">
+                                            <i class="bi bi-lock-fill"></i>
+                                        </span>
+                                    }
+                                    <IconButton Icon="bi-files" Title="@($"Clone {season.SeasonName}")" StopPropagation="true"
+                                                OnClick="() => OpenCloneDialog(current)" />
+                                </div>
+                            </td>
+                        </tr>
                     }
-                    else
-                    {
-                    @* Seasons from before classes belonged to the season: the class system can be set once. *@
-                    <select class="wec-seasons__class" title="Set the class system for this season's races (cannot be changed afterwards)"
-                            value="@Guid.Empty" @onclick:stopPropagation="true"
-                            @onchange="e => SeasonClassSettingChanged(current, e)">
-                        <option value="@Guid.Empty">Mixed / not set</option>
-                        @foreach (var classSetting in OrderedClassSettings)
-                        {
-                            <option value="@classSetting.ClassSettingId">@classSetting.ClassSettingName</option>
-                        }
-                    </select>
-                    }
-                    @if (season.IsFinished)
-                    {
-                        <span class="wec-seasons__finished" title="All rounds are finished, so the season is read-only">
-                            <i class="bi bi-flag-fill"></i> Finished
-                        </span>
-                        <span class="wec-seasons__races">@season.FinishedRaceCount / @season.NumberOfRounds rounds</span>
-                    }
-                    else
-                    {
-                        @if (!season.HasRounds)
-                        {
-                            <span class="wec-seasons__unset" title="This season was created before rounds existed. Set the number of rounds to add races or let it finish.">
-                                <i class="bi bi-exclamation-triangle-fill"></i> Rounds not set
-                            </span>
-                        }
-                        <span class="wec-seasons__races">@season.RaceCount race@(season.RaceCount == 1 ? "" : "s"), @season.FinishedRaceCount finished, of</span>
-                        <input type="number" class="wec-seasons__rounds" min="@Math.Max(MulticlassRace.Models.Season.MinRounds, season.RaceCount)" max="@MulticlassRace.Models.Season.MaxRounds"
-                               title="Number of rounds. The season finishes when this many races are finished."
-                               aria-label="Number of rounds" placeholder="set" value="@season.NumberOfRounds"
-                               @onclick:stopPropagation="true" @onchange="e => SeasonRoundsChanged(current, e)" />
-                        <span class="wec-seasons__races">rounds</span>
-                    }
-                    <IconButton Icon="bi-files" Title="@($"Clone {season.SeasonName}")" StopPropagation="true"
-                                OnClick="() => OpenCloneDialog(current)" />
-                    @if (!season.IsFinished)
-                    {
-                        <IconButton Icon="bi-trash" Title="@($"Delete {season.SeasonName}")" StopPropagation="true"
-                                    OnClick="() => confirmDeleteSeason = current" />
-                    }
-                </div>
-            }
+                </Body>
+            </DataTable>
         }
+    </Modal>
+}
+
+@if (detailsForm is not null)
+{
+    <Modal Title="Edit Championship" Size="ModalSize.Small" OnClose="CloseDetailsEdit">
+        <ChildContent>
+            <FormField For="championship-detail-name" Label="Championship Name">
+                <input id="championship-detail-name" type="text" @bind="detailsForm.ChampionshipName" />
+            </FormField>
+            <CheckboxField Id="championship-detail-active" Label="Is Active" @bind-Value="detailsForm.IsActive" />
+        </ChildContent>
+        <Footer>
+            <ModalActions ConfirmText="Save" BusyText="Saving..." IsBusy="isSavingDetails"
+                          OnCancel="CloseDetailsEdit" OnConfirm="SaveDetailsAsync" />
+        </Footer>
+    </Modal>
+}
+
+@if (isAddingSeasonOpen)
+{
+    <Modal Title="Add Season" OnClose="CloseAddSeason">
+        <ChildContent>
+            <FormField For="new-season-name" Label="Season Name">
+                <input id="new-season-name" type="text" placeholder="e.g. 2026" @bind="newSeasonName" @bind:event="oninput"
+                       @onkeydown="HandleNewSeasonEnter" />
+            </FormField>
+            <FormField For="new-season-class" Label="Class System" Hint="Every race of the season uses it. It cannot be changed later.">
+                <AppSelect Id="new-season-class" Value="@newSeasonClassSettingId.ToString()"
+                           ValueChanged="NewSeasonClassSettingChanged" Options="ClassSettingOptions"
+                           EmptyLabel="Select class system..." EmptyValue="@Guid.Empty.ToString()" />
+            </FormField>
+            <FormField For="new-season-rounds" Label="Rounds" Hint="The season finishes when this many races are finished.">
+                <input id="new-season-rounds" type="number" min="@MulticlassRace.Models.Season.MinRounds"
+                       max="@MulticlassRace.Models.Season.MaxRounds" @bind="newSeasonRounds" />
+            </FormField>
+        </ChildContent>
+        <Footer>
+            <ModalActions ConfirmText="Add" BusyText="Adding..." IsBusy="isAddingSeason"
+                          OnCancel="CloseAddSeason" OnConfirm="AddSeasonAsync" />
+        </Footer>
+    </Modal>
+}
+
+@if (editingSeason is not null)
+{
+    <Modal Title="@($"Edit {editingSeason.SeasonName}")" OnClose="CloseSeasonEdit">
+        <ChildContent>
+            <FormField For="edit-season-rounds" Label="Rounds"
+                       Hint="@editingSeason.RoundsHint">
+                <input id="edit-season-rounds" type="number" min="@editingSeason.MinRounds" max="@editingSeason.MaxRounds"
+                       placeholder="Not set" @bind="editingSeason.NumberOfRounds" />
+            </FormField>
+            <FormField For="edit-season-class" Label="Class System"
+                       Hint="@(editingSeason.ClassSettingLocked ? "Fixed once set." : "Can be set once; new races of the season will use it.")">
+                @if (editingSeason.ClassSettingLocked)
+                {
+                    <div id="edit-season-class" class="wec-form-field__static">@editingSeason.ClassSettingName</div>
+                }
+                else
+                {
+                    <AppSelect Id="edit-season-class" Value="@editingSeason.ClassSettingId.ToString()"
+                               ValueChanged="EditSeasonClassSettingChanged" Options="ClassSettingOptions"
+                               EmptyLabel="Mixed / not set" EmptyValue="@Guid.Empty.ToString()" />
+                }
+            </FormField>
+        </ChildContent>
+        <Footer>
+            @if (editingSeason.CanDelete)
+            {
+                <button type="button" class="wec-modal__btn wec-modal__btn--danger-ghost" disabled="@isSavingSeason"
+                        @onclick="RequestDeleteEditingSeason">
+                    <i class="bi bi-trash"></i> Delete season
+                </button>
+            }
+            <ModalActions ConfirmText="Save" BusyText="Saving..." IsBusy="isSavingSeason"
+                          OnCancel="CloseSeasonEdit" OnConfirm="SaveSeasonEditAsync" />
+        </Footer>
     </Modal>
 }
 

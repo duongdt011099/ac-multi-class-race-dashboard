@@ -17,6 +17,9 @@ local CrashGuard = require("src/crashguard/crashguard")
 local AITuning = require("src/ai/tuning")
 local SafetyCar = require("src/safetycar/safetycar")
 local Pos = require("src/leaderboard/positions")
+local LapValidity = require("src/lap_validity")
+local RaceOrder = require("src/race_order")
+local SessionTimeUp = require("src/session_time_up")
 local TimedRace = require("src/timed_race")
 local DevConfig = require("src/dev/config")
 local DevRecovery = require("src/dev/recovery")
@@ -470,12 +473,20 @@ function Frame.Update(dt)
   end
 
   logUpdateEntry(sim)
+  pcall(LapValidity.Update, sim)
+  pcall(RaceOrder.Update, sim, Sess.IsRaceMode(sim) and sim.isSessionStarted == true
+      and S.rollingStartState ~= "staged" and S.rollingStartState ~= "rolling")
   detectSessionEnded(sim)
   handleSessionChange(runExportFrame(sim))
   pcall(Exporter.UpdateAutoExit)
   local valid, validationError = Sess.CheckSessionValidity()
   handleFirstFrame(sim)
   reloadClassesIfMissing(sim)
+  -- Before the validity check: once a practice / qualifying result is up AC clears the session
+  -- name, the session stops counting as valid, and the cars still on track must be brought in.
+  -- Before the rolling start too, so releasing the held AI on a new session never undoes its hold.
+  local tuOk, tuErr = pcall(SessionTimeUp.Update, sim, dt)
+  if not tuOk then U.Log("SESSION: time-up update failed: " .. tostring(tuErr)) end
   prepareRollingIfNeeded(sim, valid)
 
   if sim.isInMainMenu == true then
@@ -507,6 +518,9 @@ function Frame.OnSessionStart(sessionIndex, restarted)
   resetAttemptState()
   S.firstFrame = true
   S.rollingRestartPending = restarted == true
+  pcall(LapValidity.Reset)
+  pcall(RaceOrder.Reset)
+  pcall(SessionTimeUp.Reset)
 
   if restarted == true then
     -- Keep the grid capture and the class ordering that was built from it: the cars are

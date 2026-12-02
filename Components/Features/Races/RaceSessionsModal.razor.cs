@@ -64,7 +64,7 @@ public partial class RaceSessionsModal : IDisposable
     private SessionType selectedSessionType = SessionType.Race;
     private List<SessionModel>? sessionsCache;
     private List<TeamModel> availableTeams = new();
-    private HashSet<Guid> selectedTeamIds = new();
+    private RaceDriverSelection entrySelection = new();
     private bool isSavingTeams;
     private string teamClassFilter = "";
     private string standingClassFilter = "";
@@ -93,7 +93,7 @@ public partial class RaceSessionsModal : IDisposable
     private void CloseCelebration() => celebration = null;
 
     private RaceSessionContext Context => new(
-        selectedTeamIds.Count > 0,
+        entrySelection.HasTeams,
         sessionsCache,
         Race.PracticeSessionMinutes,
         Race.TrackName,
@@ -146,8 +146,8 @@ public partial class RaceSessionsModal : IDisposable
 
         try
         {
-            selectedTeamIds = (await RaceService.GetRaceTeamsAsync(Race.RaceId)).Select(t => t.TeamId).ToHashSet();
-            availableTeams = (await TeamService.GetActiveTeamsAsync()).ToList();
+            entrySelection = await LoadEntrySelectionAsync();
+            availableTeams = (await TeamService.GetActiveTeamsWithDriversAsync()).ToList();
             sessionsCache = (await RaceService.GetRaceSessionsAsync(Race.RaceId)).ToList();
 
             await RefreshPitCapacityAsync();
@@ -264,44 +264,50 @@ public partial class RaceSessionsModal : IDisposable
         standingClassFilter = "";
     }
 
+    private async Task<RaceDriverSelection> LoadEntrySelectionAsync()
+    {
+        var teamIds = (await RaceService.GetRaceTeamsAsync(Race.RaceId)).Select(t => t.TeamId);
+        var excludedDriverIds = await RaceService.GetExcludedDriverIdsAsync(Race.RaceId);
+
+        return new RaceDriverSelection(teamIds, excludedDriverIds);
+    }
+
+    private TeamModel? FindTeam(Guid teamId) => availableTeams.FirstOrDefault(t => t.TeamId == teamId);
+
     private async Task ToggleTeamAsync(Guid teamId)
     {
-        if (isSavingTeams)
+        if (isSavingTeams || FindTeam(teamId) is not { } team)
         {
             return;
         }
 
-        if (!selectedTeamIds.Add(teamId))
+        entrySelection.ToggleTeam(team);
+        await SaveTeamsAsync();
+    }
+
+    private async Task ToggleDriverAsync((Guid TeamId, Guid DriverId) pick)
+    {
+        if (isSavingTeams || FindTeam(pick.TeamId) is not { } team)
         {
-            selectedTeamIds.Remove(teamId);
+            return;
         }
 
+        entrySelection.ToggleDriver(team, pick.DriverId);
         await SaveTeamsAsync();
     }
 
     private async Task ToggleAllVisibleAsync()
     {
-        var visible = TeamFilter.Filter(TeamFilter.Eligible(availableTeams, selectedTeamIds), teamClassFilter);
+        var visible = TeamFilter.Filter(TeamFilter.Eligible(availableTeams, entrySelection.SelectedTeamIds), teamClassFilter);
 
         if (isSavingTeams || visible.Count == 0)
         {
             return;
         }
 
-        var checkAll = !visible.All(t => selectedTeamIds.Contains(t.TeamId));
+        var checkAll = !visible.All(t => entrySelection.IsTeamSelected(t.TeamId));
 
-        foreach (var team in visible)
-        {
-            if (checkAll)
-            {
-                selectedTeamIds.Add(team.TeamId);
-            }
-            else
-            {
-                selectedTeamIds.Remove(team.TeamId);
-            }
-        }
-
+        entrySelection.SetTeams(visible, checkAll);
         await SaveTeamsAsync();
     }
 
@@ -311,12 +317,16 @@ public partial class RaceSessionsModal : IDisposable
 
         try
         {
-            await RaceService.SaveRaceTeamsAsync(Race.RaceId, selectedTeamIds);
+            await RaceService.SaveRaceEntryAsync(
+                Race.RaceId,
+                entrySelection.SelectedTeamIds.ToList(),
+                entrySelection.ExcludedDriverIds(availableTeams));
+            enteredCarCount = await RaceService.GetEnteredCarCountAsync(Race.RaceId);
         }
         catch
         {
             Toast.Show("Failed to update race teams.", isError: true);
-            selectedTeamIds = (await RaceService.GetRaceTeamsAsync(Race.RaceId)).Select(t => t.TeamId).ToHashSet();
+            entrySelection = await LoadEntrySelectionAsync();
             await RefreshPitCapacityAsync();
         }
         finally

@@ -11,6 +11,10 @@ public sealed class RaceConfiguration : IEntityTypeConfiguration<Race>
         builder.HasMany(r => r.EnteredTeams)
             .WithMany();
 
+        builder.HasMany(r => r.ExcludedDrivers)
+            .WithMany()
+            .UsingEntity(j => j.ToTable("RaceExcludedDrivers"));
+
         // A setting that races use cannot be deleted from under them.
         builder.HasOne(r => r.PointSetting)
             .WithMany()

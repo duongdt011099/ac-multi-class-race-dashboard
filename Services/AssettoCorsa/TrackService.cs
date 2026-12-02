@@ -190,26 +190,71 @@ public class TrackService : ITrackService
 
             try
             {
-                await using var stream = File.OpenRead(path);
-                using var document = await JsonDocument.ParseAsync(stream);
+                var text = await File.ReadAllTextAsync(path);
+                var name = ParseName(text) ?? ScrapeName(text);
 
-                if (document.RootElement.TryGetProperty("name", out var displayName))
+                if (!string.IsNullOrWhiteSpace(name))
                 {
-                    var name = displayName.GetString();
-
-                    if (!string.IsNullOrWhiteSpace(name))
-                    {
-                        return name.Trim();
-                    }
+                    return name.Trim();
                 }
             }
             catch
             {
-                // An invalid optional UI metadata file should not hide the track.
+                // An unreadable optional UI metadata file should not hide the track.
             }
         }
 
         return null;
+    }
+
+    private static readonly JsonDocumentOptions LenientJson = new()
+    {
+        AllowTrailingCommas = true,
+        CommentHandling = JsonCommentHandling.Skip
+    };
+
+    private static string? ParseName(string text)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(text, LenientJson);
+
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                   && document.RootElement.TryGetProperty("name", out var name)
+                   && name.ValueKind == JsonValueKind.String
+                ? name.GetString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// AC itself reads ui_track.json loosely, so mods ship files strict JSON rejects (algarve_portimao_2023
+    /// has raw line breaks inside its description). The name is still needed to match the track a result
+    /// file reports to the track's folder, so it is pulled out of the text directly.
+    /// </summary>
+    private static string? ScrapeName(string text)
+    {
+        var match = Regex.Match(text, @"""name""\s*:\s*""((?:[^""\\]|\\.)*)""");
+
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var raw = match.Groups[1].Value;
+
+        try
+        {
+            return JsonSerializer.Deserialize<string>($"\"{raw}\"") ?? raw;
+        }
+        catch (JsonException)
+        {
+            return raw;
+        }
     }
 
     public async Task<string?> ResolveTrackNameAsync(string? trackName)

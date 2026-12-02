@@ -235,6 +235,41 @@ public class RaceServiceCrudTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveRaceEntry_StoresUntickedDriversAndCountsOnlyTheOthers()
+    {
+        var race = _fx.AddRace(_fx.AddSeason());
+        var team = _fx.AddTeam("A", "Hypercar", ("One", "c", "s", false), ("Two", "c", "s", false), ("Three", "c", "s", false));
+        var two = team.Drivers.Single(d => d.DriverName == "Two");
+
+        await _fx.Race.SaveRaceEntryAsync(race.RaceId, new[] { team.TeamId }, new[] { two.DriverId });
+
+        Assert.Equal(new[] { two.DriverId }, await _fx.Race.GetExcludedDriverIdsAsync(race.RaceId));
+        Assert.Equal(2, await _fx.Race.GetEnteredCarCountAsync(race.RaceId));
+
+        // Saving only the teams keeps the choice for teams still entered.
+        await _fx.Race.SaveRaceTeamsAsync(race.RaceId, new[] { team.TeamId });
+        Assert.Equal(new[] { two.DriverId }, await _fx.Race.GetExcludedDriverIdsAsync(race.RaceId));
+    }
+
+    [Fact]
+    public async Task SaveRaceEntry_DropsUntickedDriversOfTeamsNoLongerEntered()
+    {
+        var race = _fx.AddRace(_fx.AddSeason());
+        var a = _fx.AddTeam("A", "Hypercar", ("One", "c", "s", false), ("Two", "c", "s", false));
+        var b = _fx.AddTeam("B", "Hypercar", ("Bee", "c", "s", false));
+        var one = a.Drivers.First();
+
+        await _fx.Race.SaveRaceEntryAsync(race.RaceId, new[] { a.TeamId }, new[] { one.DriverId });
+        await _fx.Race.SaveRaceTeamsAsync(race.RaceId, new[] { b.TeamId });
+
+        Assert.Empty(await _fx.Race.GetExcludedDriverIdsAsync(race.RaceId));
+
+        // A driver of a team that is not entered cannot be left out either.
+        await _fx.Race.SaveRaceEntryAsync(race.RaceId, new[] { b.TeamId }, new[] { one.DriverId });
+        Assert.Empty(await _fx.Race.GetExcludedDriverIdsAsync(race.RaceId));
+    }
+
+    [Fact]
     public async Task GetRaceTeams_IncludesClassTags()
     {
         var race = _fx.AddRace(_fx.AddSeason());
@@ -363,6 +398,26 @@ public class RaceServiceLaunchTests : IDisposable
         Assert.True(ini.IndexOf("DRIVER_NAME=Zed") < ini.IndexOf("DRIVER_NAME=Gt"));
         Assert.Contains("[CAR_0]", ini);
         Assert.Contains("DRIVER_NAME=Me", ini.Substring(ini.IndexOf("[CAR_0]"), 200));
+    }
+
+    [Fact]
+    public async Task Launch_LeavesUntickedDriversOutOfIniAndSessionFile()
+    {
+        var race = _fx.AddRace(_fx.AddSeason());
+        var team = _fx.AddTeam("Acme", "Hypercar", ("Me", "mine", "s", true), ("Amy", "hyper", "s", false), ("Zed", "hyper", "s", false));
+        _fx.EnterTeams(race, team);
+        var zed = team.Drivers.Single(d => d.DriverName == "Zed");
+        await _fx.Race.SaveRaceEntryAsync(race.RaceId, new[] { team.TeamId }, new[] { zed.DriverId });
+
+        await Launch(race);
+
+        var ini = _fx.Launcher.Launches[0].RaceIni;
+        Assert.Contains("CARS=2", ini);
+        Assert.Contains("DRIVER_NAME=Amy", ini);
+        Assert.DoesNotContain("DRIVER_NAME=Zed", ini);
+        var manifest = _fx.Launcher.SessionManifests[0]!;
+        Assert.Contains("Amy", manifest);
+        Assert.DoesNotContain("Zed", manifest);
     }
 
     [Fact]

@@ -1,10 +1,13 @@
 -- Extended leaderboard: the player's class only, at most 6 rows. The class leader is always on top
 -- and the rows below it are the ones around the human car. Each row shows
 -- position - driver name - time gap - fuel level blocks (fuel percentage, coloured by how much is left).
+-- The gap is the best-lap difference to the class leader in practice / qualifying, and the interval to
+-- the car directly ahead in the class in a race.
 local S = require("src/state")
 local U = require("src/util")
 local Positions = require("src/leaderboard/positions")
 local Roster = require("src/map/roster")
+local RaceOrder = require("src/race_order")
 
 local Extended = {}
 
@@ -50,11 +53,11 @@ local function collect(qualiMode)
       if name and name ~= "" then
         local key
         if qualiMode then
-          local best = car.bestLapTimeMs
+          local best = Positions.GetCarBestLapMs(i)
           key = (type(best) == "number" and best > 0) and best or (1e12 + i)
         else
           -- Once the race is finished the engine rewrites racePosition: keep the frozen one.
-          local p = S.finishedRacePositions[i] or car.racePosition
+          local p = S.finishedRacePositions[i] or RaceOrder.Position(i, car)
           key = (type(p) == "number" and p > 0) and p or (1e6 + i)
         end
         list[#list + 1] = { idx = i, car = car, name = name, key = key }
@@ -86,7 +89,13 @@ local function pickRows(list, maxRows)
   return out
 end
 
-local function gapText(h, sim, qualiMode, c, playerRank, playerBest, leaderKey)
+local function inPits(car)
+  return car.isInPitlane == true or car.isInPit == true
+end
+
+-- list: the whole class in race order (not only the rows on screen), so the interval is always to
+-- the car really ahead.
+local function gapText(h, sim, qualiMode, c, list, playerBest, leaderKey)
   if qualiMode then
     if c.key >= 1e12 then return "--" end
     if c.rank == 1 then return U.FormatLapMs(c.key) end
@@ -94,22 +103,27 @@ local function gapText(h, sim, qualiMode, c, playerRank, playerBest, leaderKey)
     if d >= 60 then return "+" .. U.FormatLapMs(c.key - leaderKey) end
     return sFormat("+%.3f", d)
   end
-  if c.idx == 0 then return "YOU" end
   if not sim.isSessionStarted then return "--" end
   -- No gap during the formation lap / double file: only after every class has gone green.
   if S.rollingStartState == "staged" or S.rollingStartState == "rolling" then return "--" end
-  -- Gaps are only shown to cars that are racing on track. A car that has already taken the flag keeps
-  -- its gap; otherwise a car parked in the pits for good is retired ("RET") and one making a stop is "PIT".
-  if not S.finishedRacePositions[c.idx] then
+  local finished = S.finishedRacePositions[c.idx] ~= nil
+  -- A car parked in the pits for good is retired ("RET") and one making a stop is "PIT".
+  if not finished then
     if Positions.IsRetiredInPit(c.idx) then return "RET" end
-    if c.car.isInPitlane == true or c.car.isInPit == true then return "PIT" end
+    if inPits(c.car) then return "PIT" end
   end
-  -- With the player in the pits (e.g. back in the pit after the finish) the engine gap is garbage.
-  local pcar = ac.getCar(0)
-  if pcar and (pcar.isInPitlane == true or pcar.isInPit == true) then return "--" end
-  local ok, g = pcall(ac.getGapBetweenCars, 0, c.idx)
+  if c.rank == 1 then return "LEADER" end
+  -- Interval to the nearest car ahead that is racing on track: one in the pits has no on-track gap.
+  local ahead = nil
+  for k = c.rank - 1, 1, -1 do
+    local a = list[k]
+    if a and not inPits(a.car) and not Positions.IsRetiredInPit(a.idx) then ahead = a break end
+  end
+  -- After the flag the cars are sent to the pits and the on-track gap means nothing any more.
+  if not ahead or (finished and inPits(c.car)) then return "--" end
+  local ok, g = pcall(ac.getGapBetweenCars, ahead.idx, c.idx)
   if not ok or not U.IsFinite(g) or math.abs(g) > 36000 then return "--" end
-  return (c.rank < playerRank and "-" or "+") .. h.FormatGap(math.abs(g), playerBest)
+  return "+" .. h.FormatGap(math.abs(g), Positions.GetCarBestLapMs(ahead.idx) or playerBest)
 end
 
 local function fuelPercent(car)
@@ -202,8 +216,6 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
 
   local list = collect(qualiMode)
   if #list == 0 then return end
-  local playerRank = 1
-  for _, c in ipairs(list) do if c.idx == 0 then playerRank = c.rank end end
   local playerBest = Positions.GetCarBestLapMs(0)
   local leaderKey = list[1].key
 
@@ -277,7 +289,7 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
     local pmm = ui.measureDWriteText(posText, fs)
     shadowText(posText, fs, vec2(posCx - pmm.x / 2, cy - pmm.y / 2), WHITE)
 
-    local gapStr = gapText(h, sim, qualiMode, c, playerRank, playerBest, leaderKey)
+    local gapStr = gapText(h, sim, qualiMode, c, list, playerBest, leaderKey)
     local gs = math.max(11, fs * 0.92)
     local gm = textAt(gapStr, gs, gapRight, cy, isMe and WHITE or DIM, true)
 

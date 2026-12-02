@@ -1,6 +1,9 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using multi_class_race_dashboard.Components.Pages;
 using MulticlassRace.Tests.Support;
+using Season = MulticlassRace.Models.Season;
 using MulticlassRace.Services.Notifications;
 
 namespace MulticlassRace.Tests.Pages;
@@ -81,10 +84,112 @@ public class ChampionshipPageTests : PageTestContext
         cut.WaitForAssertion(() => Assert.Contains("No seasons yet", cut.Markup));
         Assert.Contains("WEC — Seasons", cut.Find(".wec-modal__header span").TextContent);
 
-        cut.Find(".wec-seasons__add input").Input("2026");
-        cut.Find(".wec-seasons__add .wec-toolbar__btn").Click();
+        cut.FindAll(".wec-seasons__toolbar-actions .wec-toolbar__btn").Single(b => b.TextContent.Contains("Add season")).Click();
+        cut.Find("#new-season-name").Input("2026");
+        cut.FindAll(".wec-modal__btn--primary").Last().Click();
 
-        cut.WaitForAssertion(() => Assert.Equal("2026", cut.Find(".wec-seasons__name").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("2026", cut.Find("td.wec-seasons__name").TextContent));
+        Assert.Empty(cut.FindAll("#new-season-name"));
+        Assert.Contains("Not started", cut.Find(".wec-season-state").TextContent);
+        Assert.Equal("1 season · 1 open", cut.Find(".wec-seasons__summary").TextContent);
+    }
+
+    private async Task<IRenderedComponent<Championship>> OpenSeasonsModalAsync(params Season[] seasons)
+    {
+        await using (var context = Db.CreateContext())
+        {
+            var championship = new MulticlassRace.Models.Championship { ChampionshipId = Guid.NewGuid(), ChampionshipName = "WEC" };
+            foreach (var season in seasons)
+            {
+                season.Championship = championship;
+            }
+
+            context.Seasons.AddRange(seasons);
+            await context.SaveChangesAsync();
+        }
+
+        var cut = RenderComponent<Championship>();
+        cut.WaitForElement("tbody tr.wec-row-clickable").Click();
+        cut.WaitForElement(".wec-season-row");
+        return cut;
+    }
+
+    private static Season NewSeason(string name, int? rounds = 8, bool finished = false) => new()
+    {
+        SeasonId = Guid.NewGuid(),
+        SeasonName = name,
+        Championship = null!,
+        NumberOfRounds = rounds,
+        IsFinished = finished,
+        FinishedAt = finished ? new DateTime(2025, 11, 1) : null
+    };
+
+    [Fact]
+    public async Task SeasonsModal_ListsOpenSeasonsFirstAndLocksCompletedOnes()
+    {
+        var cut = await OpenSeasonsModalAsync(NewSeason("2025", rounds: 1, finished: true), NewSeason("2026"));
+
+        Assert.Equal(new[] { "2026", "2025" }, cut.FindAll("td.wec-seasons__name").Select(n => n.TextContent));
+
+        var completed = cut.Find(".wec-season-row--completed");
+        Assert.Contains("Completed", completed.TextContent);
+        Assert.Null(completed.QuerySelector("button[title='Edit 2025']"));
+        Assert.NotNull(completed.QuerySelector(".wec-seasons__lock"));
+
+        Assert.NotNull(cut.Find(".wec-season-row--notstarted").QuerySelector("button[title='Edit 2026']"));
+        Assert.Equal("2 seasons · 1 open · 1 completed", cut.Find(".wec-seasons__summary").TextContent);
+    }
+
+    [Fact]
+    public async Task EditSeason_SavesRoundsWithoutLeavingThePage()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var cut = await OpenSeasonsModalAsync(NewSeason("2026"));
+        var startUri = nav.Uri;
+
+        cut.Find("button[title='Edit 2026']").Click();
+        cut.Find("#edit-season-rounds").Change("10");
+        cut.FindAll(".wec-modal__btn--primary").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("#edit-season-rounds")));
+        Assert.Equal("0 / 10", cut.Find(".wec-season-progress__text").TextContent);
+        Assert.Equal(startUri, nav.Uri);
+    }
+
+    [Fact]
+    public async Task EditSeason_DeleteAsksForConfirmationAndRemovesTheSeason()
+    {
+        var cut = await OpenSeasonsModalAsync(NewSeason("2026"), NewSeason("2027"));
+
+        cut.Find("button[title='Edit 2026']").Click();
+        cut.Find(".wec-modal__btn--danger-ghost").Click();
+        cut.Find(".wec-modal__btn--danger").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(new[] { "2027" }, cut.FindAll("td.wec-seasons__name").Select(n => n.TextContent)));
+    }
+
+    [Fact]
+    public async Task ClickingSeasonRow_OpensItsRaces()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var cut = await OpenSeasonsModalAsync(NewSeason("2026"));
+
+        cut.Find(".wec-season-row").Click();
+
+        Assert.Contains("/races?championshipId=", nav.Uri);
+    }
+
+    [Fact]
+    public async Task EditChampionship_RenamesFromTheSeasonsModal()
+    {
+        var cut = await OpenSeasonsModalAsync(NewSeason("2026"));
+
+        cut.FindAll(".wec-seasons__toolbar-actions .wec-toolbar__btn").Single(b => b.TextContent.Contains("Edit championship")).Click();
+        cut.Find("#championship-detail-name").Change("WEC Endurance");
+        cut.FindAll(".wec-modal__btn--primary").Last().Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("WEC Endurance — Seasons", cut.Find(".wec-modal__header span").TextContent));
+        Assert.Empty(cut.FindAll("#championship-detail-name"));
     }
 
     [Fact]

@@ -41,6 +41,11 @@ public class Race
     public required ICollection<Session> Sessions { get; set; } = new List<Session>();
 
     public required ICollection<Team> EnteredTeams { get; set; } = new List<Team>();
+
+    /// <summary>
+    /// Drivers of entered teams that sit this race out. An entered team races with all its other active drivers.
+    /// </summary>
+    public ICollection<Driver> ExcludedDrivers { get; set; } = new List<Driver>();
 }
 
 public enum RaceStatus

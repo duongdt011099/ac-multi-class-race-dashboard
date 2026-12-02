@@ -1,5 +1,21 @@
 namespace MulticlassRace.ViewModels;
 
+/// <summary>Where a season stands, as shown in the championship's season list.</summary>
+public enum SeasonState
+{
+    /// <summary>At least one race is finished, but not all rounds.</summary>
+    InProgress,
+
+    /// <summary>Rounds are set and no race is finished yet.</summary>
+    NotStarted,
+
+    /// <summary>The season predates rounds and has to be configured before it can be raced or finish.</summary>
+    RoundsNotSet,
+
+    /// <summary>All rounds are finished: the season is read-only and cannot be deleted.</summary>
+    Completed
+}
+
 public class SeasonModel
 {
     public Guid SeasonId { get; set; }
@@ -18,10 +34,47 @@ public class SeasonModel
 
     public bool IsFinished { get; set; }
 
+    public DateTime? FinishedAt { get; set; }
+
     /// <summary>No more races can be added once the season holds all of its rounds.</summary>
     public bool IsFull => NumberOfRounds is { } rounds && RaceCount >= rounds;
 
     public Guid? ClassSettingId { get; set; }
 
     public string? ClassSettingName { get; set; }
+
+    public SeasonState State => IsFinished ? SeasonState.Completed
+        : !HasRounds ? SeasonState.RoundsNotSet
+        : FinishedRaceCount > 0 ? SeasonState.InProgress
+        : SeasonState.NotStarted;
+
+    /// <summary>Completed seasons are read-only, so only unfinished ones can be deleted.</summary>
+    public bool CanDelete => !IsFinished;
+
+    public string StateLabel => State switch
+    {
+        SeasonState.Completed => "Completed",
+        SeasonState.InProgress => "In progress",
+        SeasonState.NotStarted => "Not started",
+        _ => "Rounds not set"
+    };
+
+    public string StateDescription => State switch
+    {
+        SeasonState.Completed => "All rounds are finished, so the season is read-only",
+        SeasonState.RoundsNotSet => "This season was created before rounds existed. Set the number of rounds to add races or let it finish.",
+        SeasonState.InProgress => "Some rounds are finished",
+        _ => "No round is finished yet"
+    };
+
+    /// <summary>Share of rounds finished, 0-100; 0 when rounds are not set.</summary>
+    public int ProgressPercent => IsFinished ? 100
+        : NumberOfRounds is > 0 and var rounds ? Math.Clamp(FinishedRaceCount * 100 / rounds, 0, 100)
+        : 0;
+
+    /// <summary>"5 / 8" rounds finished, or "—" while rounds are not set.</summary>
+    public string ProgressText => NumberOfRounds is { } rounds ? $"{FinishedRaceCount} / {rounds}" : "—";
+
+    /// <summary>Completed seasons are read-only, so they cannot be edited.</summary>
+    public bool CanEdit => !IsFinished;
 }

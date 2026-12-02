@@ -43,6 +43,25 @@ public class RacesPageTests : PageTestContext
         return team.TeamId;
     }
 
+    private async Task<(Guid TeamId, Guid[] DriverIds)> SeedTeamWithDriversAsync(string name, params string[] drivers)
+    {
+        await using var context = Db.CreateContext();
+        var hypercar = await context.ClassSettingItems.SingleAsync(i => i.ClassSettingItemId == Hypercar);
+        var team = new Team { TeamId = Guid.NewGuid(), TeamName = name, ClassSettingItems = { hypercar } };
+
+        foreach (var driver in drivers)
+        {
+            team.Drivers.Add(new Driver
+            {
+                DriverId = Guid.NewGuid(), DriverName = driver, CarDisplayName = "499P", Car = "ferrari_499p", Skin = "red"
+            });
+        }
+
+        context.Teams.Add(team);
+        await context.SaveChangesAsync();
+        return (team.TeamId, team.Drivers.OrderBy(d => d.DriverName).Select(d => d.DriverId).ToArray());
+    }
+
     private IRenderedComponent<Races> RenderSelected()
     {
         Services.GetRequiredService<FakeNavigationManager>()
@@ -253,6 +272,146 @@ public class RacesPageTests : PageTestContext
             Assert.False(cut.FindAll(".wec-tab")[2].HasAttribute("disabled"));
         });
         Assert.True(cut.FindAll(".wec-tab")[3].HasAttribute("disabled"));
+    }
+
+    private IRenderedComponent<Races> OpenTeamsTab()
+    {
+        var cut = RenderSelected();
+        cut.Find("tbody tr").Click();
+        cut.WaitForElement(".wec-race-teams__row");
+        return cut;
+    }
+
+    [Fact]
+    public async Task TeamRows_ShowTheDriverButtonWithListsClosed()
+    {
+        await SeedSeasonAsync();
+        var (teamId, _) = await SeedTeamWithDriversAsync("Ferrari", "Alice", "Bob", "Cara");
+        RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        var cut = OpenTeamsTab();
+
+        var toggle = cut.Find(".wec-race-teams__row button");
+        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+        Assert.Equal("Show Ferrari drivers", toggle.GetAttribute("title"));
+        Assert.Equal($"race-team-drivers-{teamId:N}", toggle.GetAttribute("aria-controls"));
+        Assert.Equal("0 / 3 drivers", cut.Find(".wec-race-teams__count").TextContent);
+        Assert.Empty(cut.FindAll(".wec-race-teams__drivers"));
+
+        // Ticking the team enters every driver but leaves the list closed.
+        cut.Find(".wec-race-teams__row input").Change(true);
+
+        cut.WaitForAssertion(() => Assert.Equal("3 / 3 drivers", cut.Find(".wec-race-teams__count").TextContent));
+        Assert.Empty(cut.FindAll(".wec-race-teams__drivers"));
+    }
+
+    [Fact]
+    public async Task OpeningTheList_ShowsEachDriverWithCarAndSkin()
+    {
+        await SeedSeasonAsync();
+        await SeedTeamWithDriversAsync("Ferrari", "Alice", "Bob", "Cara");
+        RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        var cut = OpenTeamsTab();
+
+        cut.Find(".wec-race-teams__row button").Click();
+
+        Assert.Equal("true", cut.Find(".wec-race-teams__row button").GetAttribute("aria-expanded"));
+        Assert.Equal("Hide Ferrari drivers", cut.Find(".wec-race-teams__row button").GetAttribute("title"));
+        Assert.Equal(new[] { "Alice", "Bob", "Cara" },
+            cut.FindAll(".wec-race-teams__driver-name").Select(l => l.TextContent));
+        Assert.All(cut.FindAll(".wec-race-teams__driver-car"), c => Assert.Equal("499P · red", c.TextContent));
+        Assert.Equal(3, cut.FindAll(".wec-race-teams__driver .wec-drivers__car-img").Count);
+        Assert.All(cut.FindAll(".wec-race-teams__drivers input"), input => Assert.False(input.HasAttribute("checked")));
+
+        cut.Find(".wec-race-teams__row button").Click();
+        Assert.Empty(cut.FindAll(".wec-race-teams__drivers"));
+    }
+
+    [Fact]
+    public async Task TickingDriverOfUnselectedTeam_EntersTeamWithOnlyThatDriver()
+    {
+        await SeedSeasonAsync();
+        var (teamId, drivers) = await SeedTeamWithDriversAsync("Ferrari", "Alice", "Bob", "Cara");
+        var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        var cut = OpenTeamsTab();
+        cut.Find(".wec-race-teams__row button").Click();
+
+        cut.Find($"#race-driver-{drivers[1]:N}").Change(true);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(new[] { teamId }, RaceService.TeamsByRace[race.RaceId]);
+            Assert.Equal(new HashSet<Guid> { drivers[0], drivers[2] }, RaceService.ExcludedDriversByRace[race.RaceId]);
+            Assert.Equal("1 / 3 drivers", cut.Find(".wec-race-teams__count").TextContent);
+        });
+        Assert.True(cut.Find($"#race-driver-{drivers[1]:N}").HasAttribute("checked"));
+        Assert.NotEmpty(cut.FindAll(".wec-race-teams__row--selected"));
+    }
+
+    [Fact]
+    public async Task UntickingDriver_SavesOnlyThatDriverAsLeftOut()
+    {
+        await SeedSeasonAsync();
+        var (teamId, drivers) = await SeedTeamWithDriversAsync("Ferrari", "Alice", "Bob", "Cara");
+        var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        var cut = OpenTeamsTab();
+        cut.Find(".wec-race-teams__row input").Change(true);
+        cut.WaitForAssertion(() => Assert.Equal("3 / 3 drivers", cut.Find(".wec-race-teams__count").TextContent));
+        cut.Find(".wec-race-teams__row button").Click();
+
+        cut.Find($"#race-driver-{drivers[1]:N}").Change(false);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(new[] { drivers[1] }, RaceService.ExcludedDriversByRace[race.RaceId]);
+            Assert.Equal("2 / 3 drivers", cut.Find(".wec-race-teams__count").TextContent);
+        });
+        Assert.False(cut.Find($"#race-driver-{drivers[1]:N}").HasAttribute("checked"));
+        Assert.Equal(new[] { teamId }, RaceService.TeamsByRace[race.RaceId]);
+    }
+
+    [Fact]
+    public async Task UntickingEveryDriver_TakesTheTeamOutAndKeepsTheListOpen()
+    {
+        await SeedSeasonAsync();
+        var (_, drivers) = await SeedTeamWithDriversAsync("Ferrari", "Alice", "Bob");
+        var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        var cut = OpenTeamsTab();
+        cut.Find(".wec-race-teams__row input").Change(true);
+        cut.WaitForAssertion(() => Assert.Equal("2 / 2 drivers", cut.Find(".wec-race-teams__count").TextContent));
+        cut.Find(".wec-race-teams__row button").Click();
+
+        cut.Find($"#race-driver-{drivers[0]:N}").Change(false);
+        cut.WaitForAssertion(() => Assert.Equal("1 / 2 drivers", cut.Find(".wec-race-teams__count").TextContent));
+        cut.Find($"#race-driver-{drivers[1]:N}").Change(false);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(RaceService.TeamsByRace[race.RaceId]);
+            Assert.Empty(RaceService.ExcludedDriversByRace[race.RaceId]);
+            Assert.Empty(cut.FindAll(".wec-race-teams__row--selected"));
+        });
+        Assert.NotEmpty(cut.FindAll(".wec-race-teams__drivers"));
+    }
+
+    [Fact]
+    public async Task SavedEntry_ShowsItsCountAndTicksTheSavedDrivers()
+    {
+        await SeedSeasonAsync();
+        var (teamId, drivers) = await SeedTeamWithDriversAsync("Ferrari", "Alice", "Bob");
+        var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { teamId };
+        RaceService.ExcludedDriversByRace[race.RaceId] = new HashSet<Guid> { drivers[0] };
+        var cut = RenderSelected();
+        cut.Find("tbody tr").Click();
+        cut.WaitForElement(".wec-tab").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("1 / 2 drivers", cut.Find(".wec-race-teams__count").TextContent));
+        Assert.Empty(cut.FindAll(".wec-race-teams__drivers"));
+
+        cut.Find(".wec-race-teams__row button").Click();
+
+        Assert.False(cut.Find($"#race-driver-{drivers[0]:N}").HasAttribute("checked"));
+        Assert.True(cut.Find($"#race-driver-{drivers[1]:N}").HasAttribute("checked"));
     }
 
     [Fact]
