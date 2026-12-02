@@ -31,6 +31,13 @@
                             <span class="wec-drivers__name">@driver.DriverName</span>
                             <span class="wec-drivers__car"><DriverNationality Nationality="@driver.Nationality" /></span>
                         </div>
+                        @if (OnViewDriver.HasDelegate)
+                        {
+                            <button type="button" class="wec-drivers__view" title="View @driver.DriverName"
+                                    @onclick="() => OnViewDriver.InvokeAsync(driver)">
+                                <i class="bi bi-eye-fill"></i>
+                            </button>
+                        }
                         <button type="button" class="wec-drivers__remove" title="Remove @driver.DriverName"
                                 @onclick="() => Remove(driver)">
                             <i class="bi bi-x-lg"></i>
@@ -84,6 +91,9 @@
 
     /// <summary>The team's drivers, edited in place; null while they are still loading.</summary>
     [Parameter] public List<DriverModel>? Drivers { get; set; }
+
+    /// <summary>Opens that driver's editor; the button is hidden when nothing is wired up.</summary>
+    [Parameter] public EventCallback<DriverModel> OnViewDriver { get; set; }
 
     private void OpenSearch()
     {

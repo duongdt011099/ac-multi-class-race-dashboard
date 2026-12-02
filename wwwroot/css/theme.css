@@ -312,6 +312,8 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 .wec-drivers__remove { background: var(--wec-surface-2); border-color: var(--wec-border); color: var(--wec-muted); transition: all 0.2s ease; }
 .wec-drivers__remove:hover { background: var(--wec-red); border-color: var(--wec-red-hot); color: #fff; transform: rotate(90deg); }
+.wec-drivers__view { background: var(--wec-surface-2); border-color: var(--wec-border); color: var(--wec-muted); transition: all 0.2s ease; }
+.wec-drivers__view:hover { border-color: var(--wec-red); color: var(--wec-text); background: var(--wec-red-soft); }
 
 .wec-pagination { background: var(--wec-surface); border-top-color: var(--wec-border); }
 .wec-pagination__btn { background: var(--wec-surface-2); border-color: var(--wec-border); color: var(--wec-text); transition: all 0.2s ease; }

@@ -3,6 +3,7 @@
         <a class="navbar-brand" href="">
             <img src="logo.png" alt="multi-class-race-dashboard" class="wec-navbar-brand__logo" />
         </a>
+        <div class="wec-nav-copyright">Copyrights @DateTime.Now.Year @@duongdt011099</div>
     </div>
 </div>
 
@@ -11,7 +12,7 @@
 
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+<div class="nav-scrollable" onclick="if (!event.target.closest('summary')) document.querySelector('.navbar-toggler').click()">
     @if (!isConfigured)
     {
         <div class="wec-nav-warning" role="alert">
@@ -90,7 +91,7 @@
         </div>
 
         <details class="wec-nav-group" style="animation-delay: 0.05s" open="@IsGroupOpen(NavGroups.Racing)">
-            <summary class="wec-nav-group__title" onclick="event.stopPropagation()">
+            <summary class="wec-nav-group__title" @onclick="() => ToggleGroup(NavGroups.Racing)" @onclick:preventDefault="true">
                 <span>Racing</span>
                 <span class="wec-nav-group__chevron" aria-hidden="true"></span>
             </summary>
@@ -100,7 +101,7 @@
         </details>
 
         <details class="wec-nav-group" style="animation-delay: 0.12s" open="@IsGroupOpen(NavGroups.Roster)">
-            <summary class="wec-nav-group__title" onclick="event.stopPropagation()">
+            <summary class="wec-nav-group__title" @onclick="() => ToggleGroup(NavGroups.Roster)" @onclick:preventDefault="true">
                 <span>Roster</span>
                 <span class="wec-nav-group__chevron" aria-hidden="true"></span>
             </summary>
@@ -110,7 +111,7 @@
         </details>
 
         <details class="wec-nav-group" style="animation-delay: 0.19s" open="@IsGroupOpen(NavGroups.Settings)">
-            <summary class="wec-nav-group__title" onclick="event.stopPropagation()">
+            <summary class="wec-nav-group__title" @onclick="() => ToggleGroup(NavGroups.Settings)" @onclick:preventDefault="true">
                 <span>Settings</span>
                 <span class="wec-nav-group__chevron" aria-hidden="true"></span>
             </summary>
@@ -120,7 +121,7 @@
         </details>
 
         <details class="wec-nav-group" style="animation-delay: 0.26s" open="@IsGroupOpen(NavGroups.Help)">
-            <summary class="wec-nav-group__title" onclick="event.stopPropagation()">
+            <summary class="wec-nav-group__title" @onclick="() => ToggleGroup(NavGroups.Help)" @onclick:preventDefault="true">
                 <span>Help</span>
                 <span class="wec-nav-group__chevron" aria-hidden="true"></span>
             </summary>
@@ -136,6 +137,4 @@
             </div>
         </details>
     </nav>
-
-    <div class="wec-nav-copyright">Copyrights @DateTime.Now.Year @@duongdt011099</div>
 </div>

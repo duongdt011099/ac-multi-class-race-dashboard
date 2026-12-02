@@ -109,9 +109,13 @@ public partial class Drivers : IDisposable
 
     protected override void OnParametersSet() => OpenRequestedDriver();
 
+    // The Teams page picks the id up from the query string and opens that team's editor.
+    private static string TeamsLink(Guid teamId) => $"teams?edit={teamId}";
+
+    // It does not navigate to clear the query: that reloads the page and throws away the dialog just opened.
     private void OpenRequestedDriver()
     {
-        if (EditDriverId is not { } id || drivers is null)
+        if (EditDriverId is not { } id || drivers is null || editingDriver?.DriverId == id)
         {
             return;
         }
@@ -122,9 +126,10 @@ public partial class Drivers : IDisposable
         {
             OpenEdit(driver);
         }
-
-        // Drop the query so a refresh or a later visit does not reopen the editor.
-        Nav.NavigateTo("drivers", replace: true);
+        else
+        {
+            Toast.Show("Driver could not be found.", isError: true);
+        }
     }
 
     private async Task LoadCarsInBackgroundAsync()

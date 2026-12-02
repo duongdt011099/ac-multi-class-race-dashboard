@@ -76,7 +76,7 @@
 
         <CheckboxField Id="team-active" Label="Is Active" @bind-Value="Team.IsActive" />
 
-        <TeamDriverList Drivers="Drivers" />
+        <TeamDriverList Drivers="Drivers" OnViewDriver="OnViewDriver" />
       </div>
     </ChildContent>
     <Footer>
@@ -99,6 +99,8 @@
     [Parameter] public EventCallback OnSave { get; set; }
 
     [Parameter] public EventCallback OnCancel { get; set; }
+
+    [Parameter] public EventCallback<DriverModel> OnViewDriver { get; set; }
 
     // The uploaded logos are shown straight away; the button only hides them.
     private bool showLibrary = true;
