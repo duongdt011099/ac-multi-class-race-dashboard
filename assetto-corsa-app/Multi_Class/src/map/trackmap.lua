@@ -112,6 +112,14 @@ local function collectCars(race)
   return cars
 end
 
+-- Class position of every car (car index -> position), ranked like the map dots: race order in a
+-- race, best lap otherwise. Used by the driver name tags.
+function M.ClassPositions()
+  local out = {}
+  for _, c in ipairs(collectCars(isRace())) do out[c.index] = c.classPos end
+  return out
+end
+
 function M.Draw(dt)
   clock = clock + (dt or 0)
   if not S.showMap then return end

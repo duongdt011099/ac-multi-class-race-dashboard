@@ -205,8 +205,8 @@ C.ROLLING_START_CLASS_GUARD_GAIN_KMH = 2.5
 -- after the first keeps DF_CLASS_GAP_M behind the last car of the class ahead until that class goes
 -- green. Inside GAP + BAND it is capped to that car's speed plus GAIN km/h per metre of gap error
 -- (never below MIN_KMH), so each class takes its own green with the same clear gap ahead of it.
-C.ROLLING_START_DF_CLASS_GAP_M        = 100.0
-C.ROLLING_START_DF_CLASS_GAP_BAND_M   = 40.0
+C.ROLLING_START_DF_CLASS_GAP_M        = 50.0
+C.ROLLING_START_DF_CLASS_GAP_BAND_M   = 20.0
 C.ROLLING_START_DF_CLASS_GAP_GAIN_KMH = 1.0
 C.ROLLING_START_DF_CLASS_GAP_MIN_KMH  = 30.0
 -- Beyond GAP + BAND the front row closes up instead: its speed is raised up to DF_CLASS_GAP_CATCHUP

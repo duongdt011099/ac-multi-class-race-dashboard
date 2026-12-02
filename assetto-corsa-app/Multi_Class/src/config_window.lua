@@ -22,9 +22,11 @@ local CARD_MARGIN = 24      -- gap between the window edge and the cards (the pa
 local CARD_PAD_TOP = 34     -- room for the section title inside a card
 -- Dashboard palette: near-black surfaces, hairline borders and a single red accent.
 local ACCENT_BLUE = rgbm(1.0, 0.18, 0.14, 1)   -- the dashboard red (name kept; it is the main accent)
-local SURFACE = rgbm(0.067, 0.067, 0.082, 1)
+local SURFACE = rgbm(0.067, 0.067, 0.082, 0.8)
 local SURFACE_BORDER = rgbm(0.165, 0.165, 0.196, 1)
 local TITLE_TEXT = rgbm(0.78, 0.78, 0.81, 1)
+-- The panel and the cards are 80% opaque so the game shows through.
+local PANEL_BG = rgbm(0.027, 0.027, 0.031, 0.8)
 
 -- Card heights measured on the previous frame (a card is drawn before its content, so it needs
 -- last frame's height; the one-frame lag is not visible).
@@ -32,7 +34,7 @@ local sectionHeights = {}
 
 local function drawBackgroundAndTitle(w, h)
   -- Main panel: square, inset from the window edge, with a hairline border.
-  ui.drawRectFilled(vec2(6, 6), vec2(w - 6, h - 6), rgbm(0.027, 0.027, 0.031, 0.97), 0)
+  ui.drawRectFilled(vec2(6, 6), vec2(w - 6, h - 6), PANEL_BG, 0)
   ui.drawRect(vec2(6, 6), vec2(w - 6, h - 6), SURFACE_BORDER, 0, nil, 1)
 
   ui.pushFont(ui.Font.Title)
@@ -56,16 +58,15 @@ local function drawBackgroundAndTitle(w, h)
   return barY + 20
 end
 
--- Grid layout for the current frame: the cards are laid out in rows of `cols` cards, and every
--- card of a row is as tall as the tallest card in that row.
-local layout = { cols = 1, cardW = 0, baseX = 0 }
-local MIN_CARD_W = 300
+-- Column layout for the current frame: every card has a column (sec.col) and the cards of a column
+-- stack top to bottom, each as tall as its own content. The window is COLS cards wide.
+local COLS = 2
+local layout = { cols = COLS, cardW = 0, baseX = 0 }
 local COL_GAP = 14
 local ROW_GAP = 14
 
 local function beginColumns(w)
-  local cols = 1
-  layout.cols = cols
+  layout.cols = COLS
   layout.cardW = (w - 2 * CARD_MARGIN - (layout.cols - 1) * COL_GAP) / layout.cols
 end
 
@@ -101,26 +102,21 @@ local function drawSection(sec, x1, y0, height)
   return used
 end
 
--- Lays the sections out in rows. A card is drawn before its content, so the shared row height comes
--- from the heights measured on the previous frame. Returns the y below the last row.
+-- Lays the sections out in columns. A card is drawn before its content, so its height comes from
+-- the height measured on the previous frame. Returns the y below the tallest column.
 local function drawSections(sections, top)
-  local y = top
-  local i = 1
-  while i <= #sections do
-    local last = math.min(#sections, i + layout.cols - 1)
-    local rowHeight = 80
-    for j = i, last do
-      rowHeight = math.max(rowHeight, sectionHeights[sections[j].key] or 0)
-    end
-    local measured = 0
-    for j = i, last do
-      local x1 = CARD_MARGIN + (j - i) * (layout.cardW + COL_GAP)
-      measured = math.max(measured, drawSection(sections[j], x1, y, rowHeight))
-    end
-    y = y + math.max(rowHeight, measured) + ROW_GAP
-    i = last + 1
+  local colY = {}
+  for c = 1, layout.cols do colY[c] = top end
+  for _, sec in ipairs(sections) do
+    local c = math.max(1, math.min(layout.cols, sec.col or 1))
+    local x1 = CARD_MARGIN + (c - 1) * (layout.cardW + COL_GAP)
+    local height = math.max(80, sectionHeights[sec.key] or 0)
+    local measured = drawSection(sec, x1, colY[c], height)
+    colY[c] = colY[c] + math.max(height, measured) + ROW_GAP
   end
-  return y
+  local bottom = top
+  for c = 1, layout.cols do bottom = math.max(bottom, colY[c]) end
+  return bottom
 end
 
 -- Splits text into lines no wider than maxW, breaking at spaces and, for a word that is too long on
@@ -353,6 +349,13 @@ local function drawGeneralSection(w)
     end
     ui.unindent(18)
   end
+  if checkRow("Show driver name indicator", S.showDriverNameTags) then
+    S.showDriverNameTags = not S.showDriverNameTags
+    S.storedSettings.showDriverNameTags = S.showDriverNameTags
+  end
+  if ui.itemHovered() then
+    ui.setTooltip("Shows a tag above cars within 50 m of yours with their class position, class (in the class color) and the driver's name.")
+  end
   ui.dummy(vec2(0, 8))
 end
 
@@ -449,7 +452,7 @@ end
 
 -- Outside the dashboard the app has nothing to configure: no controls, only a large centered notice.
 local function drawNotFromDashboard(w, h)
-  ui.drawRectFilled(vec2(6, 6), vec2(w - 6, h - 6), rgbm(0.027, 0.027, 0.031, 0.97), 0)
+  ui.drawRectFilled(vec2(6, 6), vec2(w - 6, h - 6), PANEL_BG, 0)
   ui.drawRect(vec2(6, 6), vec2(w - 6, h - 6), SURFACE_BORDER, 0, nil, 1)
 
   ui.pushFont(ui.Font.Title)
@@ -486,15 +489,16 @@ function Config.Draw()
   local top = drawBackgroundAndTitle(w, h)
   beginColumns(w)
 
-  local sections = { { key = "race", title = "Classes and cars", fn = drawEnduranceSection } }
+  -- Left column: classes and the general (display) options; right column: everything else.
+  local sections = { { key = "race", title = "Classes and cars", fn = drawEnduranceSection, col = 1 } }
   if S.enduranceEnabled then
-    sections[#sections + 1] = { key = "general", title = "General", fn = drawGeneralSection }
-    sections[#sections + 1] = { key = "music", title = "Music", fn = drawMusicSection }
-    sections[#sections + 1] = { key = "autopilot", title = "Autopilot", fn = drawAutopilotSection }
-    sections[#sections + 1] = { key = "flags", title = "Flags", fn = drawYellowFlagSection }
-    sections[#sections + 1] = { key = "ai", title = "AI drivers", fn = drawAISection }
+    sections[#sections + 1] = { key = "general", title = "General", fn = drawGeneralSection, col = 1 }
+    sections[#sections + 1] = { key = "music", title = "Music", fn = drawMusicSection, col = 2 }
+    sections[#sections + 1] = { key = "autopilot", title = "Autopilot", fn = drawAutopilotSection, col = 2 }
+    sections[#sections + 1] = { key = "flags", title = "Flags", fn = drawYellowFlagSection, col = 2 }
+    sections[#sections + 1] = { key = "ai", title = "AI drivers", fn = drawAISection, col = 2 }
     if not valid then
-      sections[#sections + 1] = { key = "notice", title = "Notice",
+      sections[#sections + 1] = { key = "notice", title = "Notice", col = 2,
         fn = function(width) drawUnsupportedMessage(width, err) end }
     end
   end

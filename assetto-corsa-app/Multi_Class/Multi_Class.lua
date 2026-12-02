@@ -8,6 +8,9 @@ local GreenLights = require("src/green_lights")
 local RCtl = require("src/rolling/control")
 local Exporter = require("src/export/exporter")
 local TrackMap = require("src/map/trackmap")
+local Nametags = require("src/nametags")
+
+Nametags.Init()
 
 function script.update(dt)
   Frame.Update(dt)
