@@ -26,6 +26,7 @@ S.storedSettings = ac.storage({
   leaderboardExtended = true,
   leaderboardOpacity = 0.55,
   enhancedAIEnabled = true,
+  showDriverNameTags = false,
 })
 
 -- Grid / session tracking
@@ -74,6 +75,8 @@ S.showMap             = S.storedSettings.showMap ~= false
 -- Track map view: false = whole track, true = zoomed in on the player, heading up.
 S.mapFollowMode       = S.storedSettings.mapFollowMode == true
 S.showLeaderboard     = S.storedSettings.showLeaderboard ~= false
+-- Driver name tags above the cars (src/nametags.lua). Off by default.
+S.showDriverNameTags  = S.storedSettings.showDriverNameTags == true
 -- Colour of the human car on the track map (hex); nil = use the class colour.
 S.humanCarColor = nil
 do
