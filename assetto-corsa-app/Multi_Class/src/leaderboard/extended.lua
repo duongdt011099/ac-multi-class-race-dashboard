@@ -201,7 +201,7 @@ local function classTitle()
   local key = S.displayClass[0]
   if key then
     for _, name in ipairs(S.releaseClasses) do
-      if "class" .. string.lower(name) == key then return string.upper(name) end
+      if "class" .. string.lower(name) == key then return T.Upper(name) end
     end
   end
   return T.t("lb.class")

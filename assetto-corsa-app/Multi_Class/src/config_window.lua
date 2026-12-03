@@ -84,7 +84,7 @@ local function drawSection(sec, x1, y0, height)
 
   colX = x1 + 12
   UT.PushFont("small")
-  local secTitle = string.upper(sec.title)
+  local secTitle = T.Upper(sec.title)
   if T.IsRightToLeft() then
     ui.setCursor(vec2(x2 - 14 - UT.Measure(secTitle).x, y0 + 12))
   else

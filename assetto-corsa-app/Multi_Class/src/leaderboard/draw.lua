@@ -296,7 +296,7 @@ local function playerClassTitle()
   local key = S.displayClass[0]
   if not key then return T.t("lb.class") end
   for _, name in ipairs(S.releaseClasses) do
-    if "class" .. string.lower(name) == key then return string.upper(name) end
+    if "class" .. string.lower(name) == key then return T.Upper(name) end
   end
   return T.t("lb.class")
 end

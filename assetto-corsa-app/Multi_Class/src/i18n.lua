@@ -108,6 +108,47 @@ function I18n.English(m)
   return tostring(resolve(m, english))
 end
 
+-- Upper case for UTF-8 text. string.upper only knows A-Z, so it leaves accented letters lower case
+-- ("Âm nhạc" -> "ÂM NHạC", "Général" -> "GéNéRAL"). This also maps Latin-1, Latin Extended-A, the
+-- Vietnamese letters (ơ ư and the U+1EA0 block); scripts without case (CJK, Arabic) pass through.
+local function upperCode(c)
+  if c >= 0x61 and c <= 0x7A then return c - 0x20 end
+  if c < 0xE0 then return c end
+  if c <= 0xFE then return (c == 0xF7) and c or c - 0x20 end
+  if c == 0xFF then return 0x178 end
+  if c <= 0x137 then return (c >= 0x100 and c % 2 == 1) and c - 1 or c end
+  if c >= 0x139 and c <= 0x148 then return (c % 2 == 0) and c - 1 or c end
+  if c >= 0x14A and c <= 0x177 then return (c % 2 == 1) and c - 1 or c end
+  if c >= 0x179 and c <= 0x17E then return (c % 2 == 0) and c - 1 or c end
+  if c == 0x1A1 then return 0x1A0 end   -- ơ
+  if c == 0x1B0 then return 0x1AF end   -- ư
+  if c >= 0x1EA0 and c <= 0x1EF9 then return (c % 2 == 1) and c - 1 or c end
+  return c
+end
+
+local function encode(c)
+  if c < 0x80 then return string.char(c) end
+  if c < 0x800 then return string.char(0xC0 + math.floor(c / 0x40), 0x80 + c % 0x40) end
+  return string.char(0xE0 + math.floor(c / 0x1000), 0x80 + math.floor(c / 0x40) % 0x40, 0x80 + c % 0x40)
+end
+
+function I18n.Upper(text)
+  text = tostring(text or "")
+  if not text:find("[\128-\255]") then return string.upper(text) end
+  local out = {}
+  for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+    local b1, b2, b3 = ch:byte(1, 3)
+    local c
+    if #ch == 1 then c = b1
+    elseif #ch == 2 then c = (b1 - 0xC0) * 0x40 + (b2 - 0x80)
+    elseif #ch == 3 then c = (b1 - 0xE0) * 0x1000 + (b2 - 0x80) * 0x40 + (b3 - 0x80)
+    end
+    local u = c and upperCode(c)
+    out[#out + 1] = (u and u ~= c) and encode(u) or ch
+  end
+  return table.concat(out)
+end
+
 -- Path of a banner picture in the current language (made by banner-source/make-banners.ps1).
 function I18n.Banner(name)
   if not current then I18n.Reload() end
