@@ -1,0 +1,42 @@
+{
+  "auto_pilot": [
+    "PILOTE AUTOMATIQUE",
+    ""
+  ],
+  "manual_control": [
+    "CONTRÔLE MANUEL",
+    "Tiens ton volant"
+  ],
+  "you_have_control": [
+    "À TOI DE CONDUIRE",
+    "Pilote automatique coupé : mène la formation"
+  ],
+  "last_lap": [
+    "DERNIER TOUR",
+    "Dernier tour de la course"
+  ],
+  "lane_left": [
+    "TA FILE : GAUCHE",
+    "Formation sur deux files"
+  ],
+  "lane_right": [
+    "TA FILE : DROITE",
+    "Formation sur deux files"
+  ],
+  "race_finished": [
+    "COURSE TERMINÉE",
+    "Tu as vu le drapeau à damier"
+  ],
+  "result_saved": [
+    "RÉSULTAT ENREGISTRÉ",
+    ""
+  ],
+  "wait_for_others": [
+    "ATTENDS LES AUTRES",
+    "Reste au stand jusqu'à l'arrivée de tous"
+  ],
+  "yellow_in": [
+    "NEUTRALISATION DANS {0}",
+    "Prépare-toi à ralentir"
+  ]
+}

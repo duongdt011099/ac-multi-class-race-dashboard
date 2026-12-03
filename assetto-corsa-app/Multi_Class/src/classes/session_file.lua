@@ -1,8 +1,9 @@
 -- Reads the session file the dashboard writes next to race.ini when it starts a session.
 -- Contract with Builders/SessionManifestBuilder.cs:
---   { "version": 1, "classes": [ { "name": "GT3", "order": 0, "color": "#f00" } ],
+--   { "version": 1, "language": "en", "classes": [ { "name": "GT3", "order": 0, "color": "#f00" } ],
 --     "cars": [ { "index": 0, "carId": "ks_...", "driverName": "...", "team": "...", "class": "GT3" } ] }
 -- "index" is the car's grid index in the game (CAR_n of race.ini); the safety car is not listed.
+-- "language" is the dashboard's language code; src/i18n.lua reads it for the app's texts and banners.
 local S = require("src/state")
 local U = require("src/util")
 
@@ -72,6 +73,7 @@ function SessionFile.Read()
   end
 
   U.Log(sFormat("SessionFile: read %d car(s) from %s", #data.cars, path))
+  pcall(function() require("src/i18n").Reload() end)
   return data
 end
 

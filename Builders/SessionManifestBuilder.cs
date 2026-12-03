@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.Json;
 using MulticlassRace.Models;
+using MulticlassRace.Services.Preferences;
 using MulticlassRace.Services.Races;
 
 namespace MulticlassRace.Builders;
@@ -16,6 +18,12 @@ public static class SessionManifestBuilder
     public const int Version = 1;
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    /// <summary>
+    /// The language the in-game app shows its texts and banners in: the dashboard's own, which is the UI
+    /// culture of the page that starts the session. The app falls back to English for a code it lacks.
+    /// </summary>
+    private static string Language => SupportedLanguages.Resolve(CultureInfo.CurrentUICulture).Code;
 
     /// <param name="human">Grid index 0; null when the race has no human driver.</param>
     /// <param name="opponents">Grid indexes 1..n, in the order they are written to race.ini.</param>
@@ -43,6 +51,7 @@ public static class SessionManifestBuilder
             version = Version,
             raceId = race.RaceId,
             sessionType = sessionType.ToString().ToLowerInvariant(),
+            language = Language,
             createdUtc = DateTimeOffset.UtcNow,
             classes,
             cars
@@ -65,6 +74,7 @@ public static class SessionManifestBuilder
             version = Version,
             quickRace = true,
             sessionType = sessionType.ToString().ToLowerInvariant(),
+            language = Language,
             createdUtc = DateTimeOffset.UtcNow,
             classes = classes.Select((c, index) => new { name = c.Name.Trim(), order = index, color = c.Color }).ToList(),
             cars = cars.Select(c => new

@@ -40,6 +40,30 @@ public class SessionManifestTests
         Assert.Equal("GT3", cars[1].GetProperty("class").GetString());
     }
 
+    [Theory]
+    [InlineData("de-DE", "de")]
+    [InlineData("zh-CN", "zh-Hans")]
+    [InlineData("it-IT", "en")]
+    public void SessionFiles_CarryTheDashboardLanguageForTheInGameApp(string uiCulture, string expected)
+    {
+        var original = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(uiCulture);
+            var race = new Race { RaceId = Guid.NewGuid(), RaceName = "R", Status = RaceStatus.NotStarted, Season = null!, PointSetting = null!, Sessions = new List<Session>(), EnteredTeams = new List<Team>() };
+
+            using var championship = JsonDocument.Parse(SessionManifestBuilder.Build(race, SessionType.Race, null, Array.Empty<Driver>()));
+            using var quick = JsonDocument.Parse(SessionManifestBuilder.BuildQuickRace(Array.Empty<(string, string)>(), Array.Empty<QuickRaceLaunchCar>()));
+
+            Assert.Equal(expected, championship.RootElement.GetProperty("language").GetString());
+            Assert.Equal(expected, quick.RootElement.GetProperty("language").GetString());
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = original;
+        }
+    }
+
     [Fact]
     public void SessionCannotStartWithoutSteam()
     {

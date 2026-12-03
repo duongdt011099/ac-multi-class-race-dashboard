@@ -7,17 +7,20 @@ local Snap = require("src/export/snapshot")
 local Json = require("src/export/json")
 local Writer = require("src/export/writer")
 local TimedRace = require("src/timed_race")
+local T = require("src/i18n")
 
 local Exporter = {}
 
 local sFormat = string.format
 
 -- Sets the status once per distinct message; optionally logs it, and toasts unless silent.
+-- msg: a T.Msg. The log gets it in English, the toast in the player's language.
 local function reportStatus(msg, silent, logIt)
-  if S.resultExportStatus == msg then return end
-  S.resultExportStatus = msg
-  if logIt then U.Log("EXPORT: " .. msg) end
-  if not silent then ui.toast(ui.Icons.Warning, msg) end
+  local english = T.English(msg)
+  if S.resultExportStatus == english then return end
+  S.resultExportStatus = english
+  if logIt then U.Log("EXPORT: " .. english) end
+  if not silent then ui.toast(ui.Icons.Warning, T.Text(msg)) end
 end
 
 -- A failed export is retried rather than abandoned, but the results screen can sit for
@@ -36,19 +39,19 @@ end
 local function resolveTargetDir(sessionType, silent)
   local root = Writer.ResultEffectiveFolder()
   if root == "" then
-    reportStatus("No result folder available - choose one with 'Choose result folder...'", silent, true)
+    reportStatus(T.Msg("msg.noResultFolder"), silent, true)
     return nil
   end
 
   local targetDir = root .. "/" .. sessionType
   local writable, why = Writer.ResultFolderWritable(targetDir)
   if not writable then
-    reportStatus("Cannot save session result: " .. tostring(why) .. " (" .. targetDir .. ")", silent, true)
+    reportStatus(T.Msg("msg.cannotSave", tostring(why), targetDir), silent, true)
     return nil
   end
 
   if type(os.date) ~= "function" then
-    reportStatus("os.date is unavailable on this CSP version - cannot name the result file.", silent, true)
+    reportStatus(T.Msg("msg.noDate"), silent, true)
     return nil
   end
   return targetDir
@@ -75,7 +78,9 @@ local function onWriteSucceeded(sessionType, sessionKey, fileName, targetPath, s
     -- Every finished session (race, qualifying, practice) gets the banner, which stays up until the
     -- next session and counts down to closing the game.
     S.raceFinishedBanner = true
-    S.finishedBannerTitle = string.upper(sessionType) .. " FINISHED"
+    local titleKey = "finished." .. tostring(sessionType)
+    S.finishedBannerTitle = T.t(titleKey)
+    if S.finishedBannerTitle == titleKey then S.finishedBannerTitle = T.t("finished.session") end
     if S.autoExitAfterRace then S.raceExitAt = os.clock() + C.AUTO_EXIT_DELAY_SECONDS end
   end
   U.Log("EXPORT: wrote " .. targetPath)
@@ -84,7 +89,7 @@ end
 -- exportedSessionKey is left unset so the next frame retries rather than
 -- silently losing the session result.
 local function onWriteFailed(err, silent)
-  reportStatus("Failed to save session result: " .. tostring(err), silent, false)
+  reportStatus(T.Msg("msg.saveFailed", tostring(err)), silent, false)
   U.Log("EXPORT: FAILED err=" .. tostring(err))
 end
 

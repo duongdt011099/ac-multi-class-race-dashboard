@@ -1,0 +1,42 @@
+{
+  "auto_pilot": [
+    "AUTOPILOT AKTIV",
+    ""
+  ],
+  "manual_control": [
+    "MANUELLE STEUERUNG",
+    "Halte dein Lenkrad fest"
+  ],
+  "you_have_control": [
+    "DU HAST DIE KONTROLLE",
+    "Autopilot aus – fahre die Formation"
+  ],
+  "last_lap": [
+    "LETZTE RUNDE",
+    "Letzte Runde des Rennens"
+  ],
+  "lane_left": [
+    "DEINE SPUR: LINKS",
+    "Formation in Doppelreihe"
+  ],
+  "lane_right": [
+    "DEINE SPUR: RECHTS",
+    "Formation in Doppelreihe"
+  ],
+  "race_finished": [
+    "RENNEN BEENDET",
+    "Du hast die Zielflagge gesehen"
+  ],
+  "result_saved": [
+    "ERGEBNIS GESPEICHERT",
+    ""
+  ],
+  "wait_for_others": [
+    "WARTE AUF DIE ANDEREN",
+    "Bleib in der Box, bis alle im Ziel sind"
+  ],
+  "yellow_in": [
+    "FULL COURSE YELLOW IN {0}",
+    "Bereite dich aufs Verlangsamen vor"
+  ]
+}

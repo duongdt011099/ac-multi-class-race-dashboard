@@ -4,6 +4,8 @@ local Track = require("src/map/track")
 local S = require("src/state")
 local LapValidity = require("src/lap_validity")
 local RaceOrder = require("src/race_order")
+local T = require("src/i18n")
+local UT = require("src/ui_text")
 
 local M = {}
 
@@ -41,7 +43,7 @@ local function drawModeButton(size)
   local flags = ui.HoveredFlags and ui.HoveredFlags.AllowWhenBlockedByActiveItem
   if not ui.windowHovered(flags) then return false end
 
-  local label = S.mapFollowMode and "FULL MAP" or "FOLLOW CAR"
+  local label = S.mapFollowMode and T.t("map.fullMap") or T.t("map.followCar")
   local fs, h = 13, 32
   ui.pushDWriteFont("Bahnschrift;Weight=Bold")
   local tw = ui.measureDWriteText(label, fs)
@@ -145,7 +147,7 @@ function M.Draw(dt)
     roadW = view and math.clamp(view.scale * 14, 6, 26)
   end
   if not view then
-    ui.dwriteDrawText("Track data unavailable", 18, vec2(20, 20), WHITE)
+    ui.dwriteDrawText(T.t("map.noTrack"), 18, vec2(20, 20), WHITE)
     drawModeButton(size)
     return
   end
@@ -219,10 +221,10 @@ function M.Draw(dt)
   if hovered and not overButton then
     local info = hovered.info
     ui.beginTooltip()
-    ui.text(info and info.driver or ac.getDriverName(hovered.index))
-    if info and info.team and info.team ~= "" then ui.text(info.team) end
-    ui.text(string.format("%s  |  P%d overall%s", info and info.class or "No class", hovered.overall,
-      info and string.format("  |  P%d in class", hovered.classPos) or ""))
+    UT.Text(info and info.driver or ac.getDriverName(hovered.index))
+    if info and info.team and info.team ~= "" then UT.Text(info.team) end
+    UT.Text((info and info.class or T.t("map.noClass")) .. "  |  " .. T.t("map.overall", hovered.overall)
+      .. (info and ("  |  " .. T.t("map.inClass", hovered.classPos)) or ""))
     ui.endTooltip()
   end
 

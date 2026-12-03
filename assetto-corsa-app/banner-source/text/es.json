@@ -1,0 +1,42 @@
+{
+  "auto_pilot": [
+    "PILOTO AUTOMÁTICO",
+    ""
+  ],
+  "manual_control": [
+    "CONTROL MANUAL",
+    "Sujeta el volante"
+  ],
+  "you_have_control": [
+    "TIENES EL CONTROL",
+    "Piloto automático desactivado: conduce la formación"
+  ],
+  "last_lap": [
+    "ÚLTIMA VUELTA",
+    "Última vuelta de la carrera"
+  ],
+  "lane_left": [
+    "TU CARRIL: IZQUIERDA",
+    "Formación en doble fila"
+  ],
+  "lane_right": [
+    "TU CARRIL: DERECHA",
+    "Formación en doble fila"
+  ],
+  "race_finished": [
+    "CARRERA TERMINADA",
+    "Has visto la bandera a cuadros"
+  ],
+  "result_saved": [
+    "RESULTADO GUARDADO",
+    ""
+  ],
+  "wait_for_others": [
+    "ESPERA AL RESTO",
+    "Quédate en boxes hasta que todos terminen"
+  ],
+  "yellow_in": [
+    "AMARILLA EN TODO EL CIRCUITO EN {0}",
+    "Prepárate para reducir"
+  ]
+}

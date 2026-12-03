@@ -1,0 +1,42 @@
+{
+  "auto_pilot": [
+    "CHẾ ĐỘ TỰ LÁI",
+    ""
+  ],
+  "manual_control": [
+    "ĐIỀU KHIỂN THỦ CÔNG",
+    "Hãy giữ vô lăng"
+  ],
+  "you_have_control": [
+    "BẠN ĐANG CẦM LÁI",
+    "Đã tắt tự lái - hãy lái vòng đội hình"
+  ],
+  "last_lap": [
+    "VÒNG CUỐI",
+    "Vòng cuối cùng của cuộc đua"
+  ],
+  "lane_left": [
+    "LÀN CỦA BẠN: TRÁI",
+    "Đội hình hai hàng"
+  ],
+  "lane_right": [
+    "LÀN CỦA BẠN: PHẢI",
+    "Đội hình hai hàng"
+  ],
+  "race_finished": [
+    "KẾT THÚC CUỘC ĐUA",
+    "Bạn đã nhận cờ caro"
+  ],
+  "result_saved": [
+    "ĐÃ LƯU KẾT QUẢ",
+    ""
+  ],
+  "wait_for_others": [
+    "CHỜ CÁC XE KHÁC",
+    "Ở lại pit cho đến khi mọi người về đích"
+  ],
+  "yellow_in": [
+    "CỜ VÀNG TOÀN ĐƯỜNG ĐUA SAU {0}",
+    "Chuẩn bị giảm tốc"
+  ]
+}

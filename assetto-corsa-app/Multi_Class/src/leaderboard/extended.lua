@@ -9,6 +9,7 @@ local Positions = require("src/leaderboard/positions")
 local Roster = require("src/map/roster")
 local RaceOrder = require("src/race_order")
 local TimedRace = require("src/timed_race")
+local T = require("src/i18n")
 
 local Extended = {}
 
@@ -110,10 +111,10 @@ local function gapText(h, sim, qualiMode, c, list, playerBest, leaderKey)
   local finished = S.finishedRacePositions[c.idx] ~= nil
   -- A car parked in the pits for good is retired ("RET") and one making a stop is "PIT".
   if not finished then
-    if Positions.IsRetiredInPit(c.idx) then return "RET" end
-    if inPits(c.car) then return "PIT" end
+    if Positions.IsRetiredInPit(c.idx) then return T.t("lb.retired") end
+    if inPits(c.car) then return T.t("lb.pit") end
   end
-  if c.rank == 1 then return "LEADER" end
+  if c.rank == 1 then return T.t("lb.leader") end
   -- Interval to the nearest car ahead that is racing on track: one in the pits has no on-track gap.
   local ahead = nil
   for k = c.rank - 1, 1, -1 do
@@ -203,15 +204,15 @@ local function classTitle()
       if "class" .. string.lower(name) == key then return string.upper(name) end
     end
   end
-  return "CLASS"
+  return T.t("lb.class")
 end
 
 local function lapText()
   local ok, cur, total, _, formation = pcall(Positions.GetCurrentLapInfo)
   if not ok then return nil end
   local c = formation and "-" or sFormat("%d", math.max(1, cur or 1))
-  if (total or 0) > 0 then return sFormat("LAP %s / %d", c, total) end
-  return "LAP " .. c
+  if (total or 0) > 0 then return T.t("lb.lapOf", c, total) end
+  return T.t("lb.lapNumber", c)
 end
 
 -- Text with a soft drop shadow, so it stays readable over the see-through background.
@@ -276,12 +277,13 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
   ui.drawRectFilled(vec2(x1, labelY), vec2(x2, labelY + labelH), HEADER_FILL)
   local labelCy = labelY + labelH / 2
   local lfs = 10
-  local pm = ui.measureDWriteText("POS", lfs)
-  shadowText("POS", lfs, vec2(posCx - pm.x / 2, labelCy - pm.y / 2), DIM)
-  textAt("DRIVER", lfs, nameX, labelCy, DIM, false)
-  textAt(qualiMode and "BEST" or "GAP", lfs, gapRight, labelCy, DIM, true)
-  local fm = ui.measureDWriteText("FUEL", lfs)
-  shadowText("FUEL", lfs, vec2(fuelRight - fuelW / 2 - fm.x / 2, labelCy - fm.y / 2), DIM)
+  local posLabel, fuelLabel = T.t("lb.pos"), T.t("lb.fuel")
+  local pm = ui.measureDWriteText(posLabel, lfs)
+  shadowText(posLabel, lfs, vec2(posCx - pm.x / 2, labelCy - pm.y / 2), DIM)
+  textAt(T.t("lb.driver"), lfs, nameX, labelCy, DIM, false)
+  textAt(qualiMode and T.t("lb.best") or T.t("lb.gap"), lfs, gapRight, labelCy, DIM, true)
+  local fm = ui.measureDWriteText(fuelLabel, lfs)
+  shadowText(fuelLabel, lfs, vec2(fuelRight - fuelW / 2 - fm.x / 2, labelCy - fm.y / 2), DIM)
 
   for i, c in ipairs(rows) do
     local ry1 = labelY + labelH + (i - 1) * rowH

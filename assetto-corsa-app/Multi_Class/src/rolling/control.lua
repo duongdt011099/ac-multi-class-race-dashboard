@@ -100,12 +100,15 @@ function M.RestoreRollingStartControls()
   S.rollingStartSessionKey = nil
 end
 
+-- message: a T.Msg (or a plain string). The log gets it in English, the toast in the player's language.
 function M.MarkRollingStartUnavailable(message)
+  local T = require("src/i18n")
+  message = message or T.Msg("msg.rollingUnavailable")
   M.RestoreRollingStartControls()
   S.rollingStartState = "unavailable"
-  S.rollingStartStatus = message or "Rolling start unavailable"
+  S.rollingStartStatus = T.English(message)
   U.Log("ROLLING: unavailable: " .. S.rollingStartStatus)
-  pcall(function() ui.toast(ui.Icons.Warning, S.rollingStartStatus) end)
+  pcall(function() ui.toast(ui.Icons.Warning, T.Text(message)) end)
 end
 
 function M.HoldRollingCar(carIndex)

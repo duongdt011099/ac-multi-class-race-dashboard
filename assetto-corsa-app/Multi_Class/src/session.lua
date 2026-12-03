@@ -120,16 +120,16 @@ function Sess.CheckSessionValidity()
   local sim = ac.getSim()
 
   if ac.getPatchVersionCode() < 3334 then
-    return false, "Please update your Custom Shaders Patch (CSP) to version 0.2.7 or higher!"
+    return false, require("src/i18n").Msg("session.updateCsp")
   end
 
   local sn = Sess.GetSessionNameLower()
   if not (sn:find("race") or sn:find("practice") or sn:find("qualifying") or sn:find("hotlap")) then
-    return false, "This app works in Race, Practice, or Qualifying sessions!"
+    return false, require("src/i18n").Msg("session.wrongType")
   end
 
   if sim.isOnlineRace then
-    return false, "This app only works for Offline/Single-player sessions!"
+    return false, require("src/i18n").Msg("session.offlineOnly")
   end
 
   return true, nil
@@ -141,7 +141,6 @@ end
 -- a later run that finds the id already used was started some other way.
 Sess.DASHBOARD_HEADER = "__MCR_DASHBOARD"
 Sess.LAUNCH_ID_HEADER = "__MCR_LAUNCH_ID"
-Sess.NOT_FROM_DASHBOARD_MESSAGE = "The multi class app can only be used from the dashboard app."
 
 function Sess.IsDashboardLaunch()
   local S = require("src/state")

@@ -29,16 +29,16 @@ end
 local function CheckStagingPossible(sim)
   if S.driverCount <= 0 or
       not ac.hasTrackSpline or not ac.hasTrackSpline() then
-    return "Track spline or car data is unavailable."
+    return require("src/i18n").Msg("msg.noTrackSpline")
   end
 
   local trackLength = sim.trackLengthM
   if not U.IsFinite(trackLength) or trackLength <= 500 then
-    return "Track length is unavailable or too short."
+    return require("src/i18n").Msg("msg.trackTooShort")
   end
 
   if not IsPreStart(sim) then
-    return "The race was already moving when the Lua app loaded.", true
+    return require("src/i18n").Msg("msg.alreadyMoving"), true
   end
   return nil
 end
@@ -165,7 +165,7 @@ function M.PrepareRollingStart(sim)
 
   local groups = RGroups.BuildRollingStartGroups()
   if #groups == 0 then
-    RCtl.MarkRollingStartUnavailable("No cars were available to stage.")
+    RCtl.MarkRollingStartUnavailable(require("src/i18n").Msg("msg.noCarsToStage"))
     return "unavailable"
   end
 

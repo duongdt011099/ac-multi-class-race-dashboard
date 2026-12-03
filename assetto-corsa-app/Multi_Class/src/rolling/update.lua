@@ -41,7 +41,7 @@ local function HandleStagedOrEnded(sim, now)
 
     local startTrackLength = sim.trackLengthM
     if not U.IsFinite(startTrackLength) or startTrackLength <= C.ROLLING_START_MIN_TRACK_LENGTH_M then
-      RCtl.MarkRollingStartUnavailable("Track length became unavailable at race start.")
+      RCtl.MarkRollingStartUnavailable(require("src/i18n").Msg("msg.trackLengthAtStart"))
       return true
     end
 
@@ -282,7 +282,7 @@ function M.UpdateRollingStart(sim)
 
   local trackLength = sim.trackLengthM
   if not U.IsFinite(trackLength) or trackLength <= C.ROLLING_START_MIN_TRACK_LENGTH_M then
-    RCtl.MarkRollingStartUnavailable("Track length became unavailable during formation.")
+    RCtl.MarkRollingStartUnavailable(require("src/i18n").Msg("msg.trackLengthInFormation"))
     return
   end
 

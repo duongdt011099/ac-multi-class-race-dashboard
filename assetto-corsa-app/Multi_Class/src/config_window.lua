@@ -9,6 +9,8 @@ local Exporter = require("src/export/exporter")
 local Audio = require("src/audio")
 local RCtl = require("src/rolling/control")
 local AITuning = require("src/ai/tuning")
+local T = require("src/i18n")
+local UT = require("src/ui_text")
 
 local Config = {}
 
@@ -37,6 +39,7 @@ local function drawBackgroundAndTitle(w, h)
   ui.drawRectFilled(vec2(6, 6), vec2(w - 6, h - 6), PANEL_BG, 0)
   ui.drawRect(vec2(6, 6), vec2(w - 6, h - 6), SURFACE_BORDER, 0, nil, 1)
 
+  -- The app's name stays as it is in every language.
   ui.pushFont(ui.Font.Title)
   local titleText = "Multiple Class Race"
   local titleSize = ui.measureText(titleText)
@@ -46,12 +49,12 @@ local function drawBackgroundAndTitle(w, h)
   ui.popFont()
 
   local subY = ui.getCursor().y + 2
-  ui.pushFont(ui.Font.Small)
-  local subText = "CONFIGURATION"
-  local subSize = ui.measureText(subText)
+  UT.PushFont("small")
+  local subText = T.t("cfg.subtitle")
+  local subSize = UT.Measure(subText)
   ui.setCursor(vec2((w - subSize.x) / 2, subY))
-  ui.textColored(subText, Draw.WithAlpha(ACCENT_BLUE, 0.9))
-  ui.popFont()
+  UT.Text(subText, Draw.WithAlpha(ACCENT_BLUE, 0.9))
+  UT.PopFont()
 
   local barY = ui.getCursor().y + 8
   ui.drawRectFilled(vec2(w / 2 - 24, barY), vec2(w / 2 + 24, barY + 3), ACCENT_BLUE, 2)
@@ -80,10 +83,15 @@ local function drawSection(sec, x1, y0, height)
   ui.drawRectFilled(vec2(x1, y0), vec2(x2, y0 + 3), ACCENT_BLUE, 6, ui.CornerFlags and ui.CornerFlags.Top)
 
   colX = x1 + 12
-  ui.pushFont(ui.Font.Small)
-  ui.setCursor(vec2(colX + 2, y0 + 12))
-  ui.textColored(string.upper(sec.title), TITLE_TEXT)
-  ui.popFont()
+  UT.PushFont("small")
+  local secTitle = string.upper(sec.title)
+  if T.IsRightToLeft() then
+    ui.setCursor(vec2(x2 - 14 - UT.Measure(secTitle).x, y0 + 12))
+  else
+    ui.setCursor(vec2(colX + 2, y0 + 12))
+  end
+  UT.Text(secTitle, TITLE_TEXT)
+  UT.PopFont()
   ui.drawLine(vec2(x1 + 12, y0 + 31), vec2(x2 - 12, y0 + 31), SURFACE_BORDER, 1)
 
   -- Line breaks inside the card return to the indent, so move it to this column.
@@ -119,45 +127,74 @@ local function drawSections(sections, top)
   return bottom
 end
 
--- Splits text into lines no wider than maxW, breaking at spaces and, for a word that is too long on
--- its own (such as a path), inside the word. Measured with the current font.
-local function wrapLines(text, maxW)
-  local lines, line = {}, ""
-  local function flush() if line ~= "" then lines[#lines + 1] = line; line = "" end end
-  for word in tostring(text):gmatch("%S+") do
-    local candidate = (line == "") and word or (line .. " " .. word)
-    if ui.measureText(candidate).x <= maxW then
-      line = candidate
-    else
-      flush()
-      while ui.measureText(word).x > maxW and #word > 1 do
-        local cut = #word - 1
-        while cut > 1 and ui.measureText(word:sub(1, cut)).x > maxW do cut = cut - 1 end
-        lines[#lines + 1] = word:sub(1, cut)
-        word = word:sub(cut + 1)
-      end
-      line = word
-    end
-  end
-  flush()
-  if #lines == 0 then lines[1] = "" end
-  return lines
-end
+-- Splits text into lines no wider than maxW, measured with the current font (see ui_text.lua).
+local wrapLines = UT.WrapLines
 
 -- Checkbox whose label wraps inside the card instead of running past its edge. Returns true when
 -- the box (or its label) was clicked, like ui.checkbox. The label is wrapped by hand: the later
 -- lines line up under the first one, next to the box.
+-- Right-to-left (Arabic) layout: rows run from the card's right edge, so checkboxes and radio buttons
+-- sit on the right with their label right-aligned beside them, and an indent comes in from the right.
+local rtlIndent = 0
+local boxW = 25   -- width of a checkbox / radio button; measured once one has been drawn
+
+local function rtl() return T.IsRightToLeft() end
+local function rightEdge() return colX + (layout.innerW or 240) - rtlIndent - 2 end
+
+local function indentIn(n)
+  if rtl() then rtlIndent = rtlIndent + n else ui.indent(n) end
+end
+
+local function indentOut(n)
+  if rtl() then rtlIndent = rtlIndent - n else ui.unindent(n) end
+end
+
+-- One line of text ending at the right edge (right-to-left), at the current line.
+local function textRight(line, color, rightX)
+  ui.setCursor(vec2((rightX or rightEdge()) - UT.Measure(line).x, ui.getCursor().y))
+  UT.Text(line, color)
+end
+
+-- A checkbox or radio button (drawn by widget(id)) on the right with its label wrapped to its left.
+local function rtlToggleRow(label, widget)
+  local y = ui.getCursor().y
+  local boxX = rightEdge() - boxW
+  ui.setCursor(vec2(boxX, y))
+  local clicked = widget("##" .. label)
+  if type(ui.itemRectMin) == "function" and type(ui.itemRectMax) == "function" then
+    local w = ui.itemRectMax().x - ui.itemRectMin().x
+    if w > 8 and w < 60 then boxW = w end
+  end
+  local textRightX = boxX - 6
+  local lines = wrapLines(label, math.max(60, textRightX - colX))
+  local nextY = ui.getCursor().y
+  ui.setCursor(vec2(textRightX - UT.Measure(lines[1]).x, y + 4))
+  UT.Text(lines[1])
+  if type(ui.itemClicked) == "function" and ui.itemClicked() then clicked = true end
+  for i = 2, #lines do textRight(lines[i], nil, textRightX) end
+  ui.setCursor(vec2(colX, math.max(nextY, ui.getCursor().y)))
+  return clicked
+end
+
+local function radioRow(label, active, id)
+  if not rtl() then return UT.Radio(label, active, id) end
+  return rtlToggleRow(label, function(wid) return ui.radioButton(wid .. id, active) end)
+end
+
 local function checkRow(label, value)
+  if rtl() then
+    return rtlToggleRow(label, function(wid) return ui.checkbox(wid, value) end)
+  end
   local clicked = ui.checkbox("##" .. label, value)
   ui.sameLine()
   local textX = ui.getCursor().x
   local maxW = math.max(60, (layout.innerW or 240) - (textX - colX))
   local lines = wrapLines(label, maxW)
-  ui.text(lines[1])
+  UT.Text(lines[1])
   if type(ui.itemClicked) == "function" and ui.itemClicked() then clicked = true end
   for i = 2, #lines do
     ui.setCursor(vec2(textX, ui.getCursor().y))
-    ui.text(lines[i])
+    UT.Text(lines[i])
   end
   return clicked
 end
@@ -187,8 +224,8 @@ end
 -- Draws text wrapped to the card's inner width. Breaks at spaces, and inside a word that is too
 -- long on its own (such as a folder path), so nothing runs into the next column.
 local function drawWrapped(text, color)
-  for _, l in ipairs(wrapLines(text, layout.innerW or 240)) do
-    if color then ui.textColored(l, color) else ui.text(l) end
+  for _, l in ipairs(wrapLines(text, (layout.innerW or 240) - rtlIndent)) do
+    if rtl() then textRight(l, color) else UT.Text(l, color) end
   end
 end
 
@@ -222,7 +259,7 @@ local function drawPathField(path, color, tooltip)
 end
 
 local function drawMusicSection(w)
-  if checkRow("Play music when you enter double file (rolling start)", S.rollingMusicEnabled) then
+  if checkRow(T.t("cfg.music"), S.rollingMusicEnabled) then
     S.rollingMusicEnabled = not S.rollingMusicEnabled
     S.storedSettings.rollingMusicEnabled = S.rollingMusicEnabled
     if not S.rollingMusicEnabled then Audio.Reset() end
@@ -233,13 +270,13 @@ local function drawMusicSection(w)
 end
 
 local function drawAutopilotSection(w)
-  if checkRow("Autopilot for my car during the formation lap", S.autopilotEnabled) then
+  if checkRow(T.t("cfg.autopilot"), S.autopilotEnabled) then
     S.autopilotEnabled = not S.autopilotEnabled
     S.storedSettings.autopilotEnabled = S.autopilotEnabled
     if not S.autopilotEnabled then RCtl.SetPlayerAutopilot(false) end
   end
   if ui.itemHovered() then
-    ui.setTooltip("Autopilot drives your car through the formation lap until 300 m before the start line. You take over manually from there.")
+    UT.Tooltip(T.t("cfg.autopilot.tip"))
   end
   ui.dummy(vec2(0, 8))
 end
@@ -247,72 +284,91 @@ end
 local mapPickerColor = rgbm(1, 1, 1, 1)
 
 local function drawGeneralSection(w)
-  if checkRow("Close the game 5 seconds after a session result is saved", S.autoExitAfterRace) then
+  if checkRow(T.t("cfg.autoExit"), S.autoExitAfterRace) then
     S.autoExitAfterRace = not S.autoExitAfterRace
     S.storedSettings.autoExitAfterRace = S.autoExitAfterRace
     if not S.autoExitAfterRace then S.raceExitAt = nil end
   end
   if ui.itemHovered() then
-    ui.setTooltip("After a race, qualifying or practice session finishes and its result is saved, a banner counts down and Assetto Corsa closes.")
+    UT.Tooltip(T.t("cfg.autoExit.tip"))
   end
-  if checkRow("Show leaderboard", S.showLeaderboard) then
+  if checkRow(T.t("cfg.leaderboard"), S.showLeaderboard) then
     S.showLeaderboard = not S.showLeaderboard
     S.storedSettings.showLeaderboard = S.showLeaderboard
     ac.setWindowOpen("cl_leaderboard", S.showLeaderboard and not ac.getSim().isInMainMenu)
   end
   if S.showLeaderboard then
-    ui.indent(18)
-    if ui.radioButton("Extended mode", S.leaderboardExtended) then
+    indentIn(18)
+    if radioRow(T.t("cfg.extended"), S.leaderboardExtended, "lbExtended") then
       S.leaderboardExtended = true
       S.storedSettings.leaderboardExtended = true
     end
     if ui.itemHovered() then
-      ui.setTooltip("Your class only: the leader and the cars around you, with time gap and fuel.")
+      UT.Tooltip(T.t("cfg.extended.tip"))
     end
-    if ui.radioButton("Simple mode", not S.leaderboardExtended) then
+    if radioRow(T.t("cfg.simple"), not S.leaderboardExtended, "lbSimple") then
       S.leaderboardExtended = false
       S.storedSettings.leaderboardExtended = false
     end
     if ui.itemHovered() then
-      ui.setTooltip("Lap, overall and class position panels with the gap to the cars next to you.")
+      UT.Tooltip(T.t("cfg.simple.tip"))
     end
+    -- The slider draws its text with the game's font, so in a language that font cannot show the
+    -- label goes above the slider and the slider shows the number only.
+    local opacityFormat = T.t("cfg.opacity"):gsub("%%", "%%%%") .. ": %.0f%%"
+    if T.NeedsDWrite() then
+      if rtl() then textRight(T.t("cfg.opacity")) else UT.Text(T.t("cfg.opacity")) end
+      opacityFormat = "%.0f%%"
+    end
+    -- The slider spans the card less the indent, which in right-to-left is on the right.
+    if rtl() then ui.setCursor(vec2(colX, ui.getCursor().y)) end
     if ui.setNextItemWidth then ui.setNextItemWidth(math.max(160, w - 48 - 18)) end
-    local opacity, opacityChanged = ui.slider("##lbOpacity", S.leaderboardOpacity * 100, 0, 100, "Background opacity: %.0f%%")
+    local opacity, opacityChanged = ui.slider("##lbOpacity", S.leaderboardOpacity * 100, 0, 100, opacityFormat)
     if opacityChanged then
       S.leaderboardOpacity = math.max(0, math.min(1, opacity / 100))
       S.storedSettings.leaderboardOpacity = S.leaderboardOpacity
     end
     if ui.itemHovered() then
-      ui.setTooltip("How solid the leaderboard background is. Lower values let more of the track show through.")
+      UT.Tooltip(T.t("cfg.opacity.tip"))
     end
     if not S.leaderboardExtended then
-      if checkRow("Show position / lap on the leaderboard", S.showPositionLap) then
+      if checkRow(T.t("cfg.positionLap"), S.showPositionLap) then
         S.showPositionLap = not S.showPositionLap
         S.storedSettings.showPositionLap = S.showPositionLap
       end
-      if checkRow("Show time gap on the leaderboard", S.showTimeGap) then
+      if checkRow(T.t("cfg.timeGap"), S.showTimeGap) then
         S.showTimeGap = not S.showTimeGap
         S.storedSettings.showTimeGap = S.showTimeGap
       end
       if ui.itemHovered() then
-        ui.setTooltip("When both are unchecked the leaderboard only shows the race time.")
+        UT.Tooltip(T.t("cfg.timeGap.tip"))
       end
     end
-    ui.unindent(18)
+    indentOut(18)
   end
-  if checkRow("Display track map", S.showMap) then
+  if checkRow(T.t("cfg.map"), S.showMap) then
     S.showMap = not S.showMap
     S.storedSettings.showMap = S.showMap
     ac.setWindowOpen("cl_trackmap", S.showMap and not ac.getSim().isInMainMenu)
   end
   if ui.itemHovered() then
-    ui.setTooltip("Shows a real-time track map with every car in its class color and class position.")
+    UT.Tooltip(T.t("cfg.map.tip"))
   end
   if S.showMap then
-    ui.indent(18)
+    indentIn(18)
     ui.dummy(vec2(0, 10))
-    ui.text("My car color")
-    ui.sameLine()
+    if rtl() then
+      -- Label on the right, the colour swatch to its left.
+      local y = ui.getCursor().y
+      local label = T.t("cfg.myCarColor")
+      local lw = UT.Measure(label).x
+      ui.setCursor(vec2(rightEdge() - lw, y + 4))
+      UT.Text(label)
+      ui.setCursor(vec2(rightEdge() - lw - 8 - boxW, y))
+    else
+      UT.Text(T.t("cfg.myCarColor"))
+      ui.sameLine()
+    end
     local shown = S.humanCarColor
     if not shown then
       shown = require("src/map/roster").PlayerColor(os.clock()) or rgbm(1, 1, 1, 1)
@@ -332,43 +388,48 @@ local function drawGeneralSection(w)
             math.floor(mapPickerColor.b * 255 + 0.5))
         end
         -- Also here: a click outside the popup only closes it, so the button below it needs two clicks.
-        if S.humanCarColor and ui.button("Use class color") then
+        if S.humanCarColor and UT.Button(T.t("cfg.useClassColor"), "useClassColorPopup") then
           S.humanCarColor = nil
           S.storedSettings.humanCarColor = ""
           ui.closePopup()
         end
       end, { padding = vec2(10, 10) })
     end
-    if ui.itemHovered() then ui.setTooltip("Click to choose the color of your own car on the track map.") end
+    if ui.itemHovered() then UT.Tooltip(T.t("cfg.myCarColor.tip")) end
     if S.humanCarColor then
-      ui.sameLine()
-      if ui.button("Use class color") then
+      if rtl() then
+        -- Its own line, ending at the right edge.
+        ui.setCursor(vec2(rightEdge() - UT.Measure(T.t("cfg.useClassColor")).x - 20, ui.getCursor().y + 4))
+      else
+        ui.sameLine()
+      end
+      if UT.Button(T.t("cfg.useClassColor"), "useClassColor") then
         S.humanCarColor = nil
         S.storedSettings.humanCarColor = ""
       end
     end
-    ui.unindent(18)
+    indentOut(18)
   end
-  if checkRow("Show driver name indicator", S.showDriverNameTags) then
+  if checkRow(T.t("cfg.nameTags"), S.showDriverNameTags) then
     S.showDriverNameTags = not S.showDriverNameTags
     S.storedSettings.showDriverNameTags = S.showDriverNameTags
   end
   if ui.itemHovered() then
-    ui.setTooltip("Shows a tag above cars within 50 m of yours with their class position, class (in the class color) and the driver's name.")
+    UT.Tooltip(T.t("cfg.nameTags.tip"))
   end
   ui.dummy(vec2(0, 8))
 end
 
 local function drawYellowFlagSection(w)
-  if checkRow("Full course yellow when a car stops on track", S.yellowFlagEnabled) then
+  if checkRow(T.t("cfg.fcy"), S.yellowFlagEnabled) then
     S.yellowFlagEnabled = not S.yellowFlagEnabled
     S.storedSettings.yellowFlagEnabled = S.yellowFlagEnabled
   end
-  if checkRow("Blue flag lights when a car is being lapped", S.blueFlagEnabled) then
+  if checkRow(T.t("cfg.blueFlag"), S.blueFlagEnabled) then
     S.blueFlagEnabled = not S.blueFlagEnabled
     S.storedSettings.blueFlagEnabled = S.blueFlagEnabled
   end
-  if checkRow("Play yellow / green flag sounds", S.flagSoundEnabled) then
+  if checkRow(T.t("cfg.flagSounds"), S.flagSoundEnabled) then
     S.flagSoundEnabled = not S.flagSoundEnabled
     S.storedSettings.flagSoundEnabled = S.flagSoundEnabled
     if not S.flagSoundEnabled then Audio.ResetFlags() end
@@ -379,17 +440,14 @@ local function drawYellowFlagSection(w)
 end
 
 local function drawAISection(w)
-  if checkRow("Enhanced AI drivers", S.enhancedAIEnabled) then
+  if checkRow(T.t("cfg.enhancedAI"), S.enhancedAIEnabled) then
     S.enhancedAIEnabled = not S.enhancedAIEnabled
     S.storedSettings.enhancedAIEnabled = S.enhancedAIEnabled
     pcall(AITuning.OnEnhancedToggled)
     U.Log("HAI: enhanced AI " .. (S.enhancedAIEnabled and "on" or "off"))
   end
   if ui.itemHovered() then
-    ui.setTooltip("Makes the AI drive more like people: a personality per driver, lapses and mistakes, fatigue, "
-        .. "same-class overtakes, defending, slipstream, dirty air, final-lap battles, lifting before contact, "
-        .. "going round stopped cars, yielding in practice / qualifying, and their own pit strategy. "
-        .. "Off: the game's AI with this app's class passing only.")
+    UT.Tooltip(T.t("cfg.enhancedAI.tip"))
   end
   ui.dummy(vec2(0, 8))
 end
@@ -400,13 +458,13 @@ local function drawClassRow(ci)
   local cars = {}
   for i = 0, S.driverCount - 1 do
     if S.manualDriverClass[i] == clsName then
-      local car = ac.getCarName and ac.getCarName(i) or sFormat("Car %d", i + 1)
+      local car = ac.getCarName and ac.getCarName(i) or T.t("cfg.carNumber", i + 1)
       local okDriver, driver = pcall(function() return ac.getDriverName and ac.getDriverName(i) end)
       cars[#cars + 1] = (okDriver and type(driver) == "string" and driver ~= "") and (driver .. " - " .. car) or car
     end
   end
   ui.setCursor(vec2(colX, ui.getCursor().y + 6))
-  drawWrapped(sFormat("%s (%d car%s)", clsName, #cars, #cars == 1 and "" or "s"))
+  drawWrapped(clsName .. " (" .. T.tn("cfg.cars", #cars) .. ")")
   if #cars > 0 and ui.itemHovered() then
     ui.setTooltip(table.concat(cars, "\n"))
   end
@@ -421,9 +479,9 @@ local function drawClassList()
     end
   else
     ui.setCursor(vec2(colX, ui.getCursor().y))
-    ui.pushFont(ui.Font.Small)
-    drawWrapped("No classes loaded. Start the session from the dashboard so it can send the cars and classes.", rgbm(0.9, 0.7, 0.3, 1))
-    ui.popFont()
+    UT.PushFont("small")
+    drawWrapped(T.t("cfg.noClasses"), rgbm(0.9, 0.7, 0.3, 1))
+    UT.PopFont()
   end
 end
 
@@ -433,9 +491,9 @@ local function drawEnduranceSection(w)
       drawClassList()
     else
       ui.setCursor(vec2(colX, ui.getCursor().y))
-      ui.pushFont(ui.Font.Small)
-      ui.textColored("Waiting for car data to load...", rgbm(0.6, 0.7, 0.9, 1))
-      ui.popFont()
+      UT.PushFont("small")
+      UT.Text(T.t("cfg.waitingForCars"), rgbm(0.6, 0.7, 0.9, 1))
+      UT.PopFont()
     end
 
     ui.dummy(vec2(0, 8))
@@ -445,7 +503,7 @@ end
 local function drawUnsupportedMessage(w, err)
   ui.setCursor(vec2(colX, ui.getCursor().y))
   ui.pushItemWidth(w - 48)
-  drawWrapped(err or "Class-based mode cannot be enabled under current conditions!")
+  drawWrapped(err and T.Text(err) or T.t("cfg.unsupported"))
   ui.popItemWidth()
   ui.dummy(vec2(0, 8))
 end
@@ -455,16 +513,16 @@ local function drawNotFromDashboard(w, h)
   ui.drawRectFilled(vec2(6, 6), vec2(w - 6, h - 6), PANEL_BG, 0)
   ui.drawRect(vec2(6, 6), vec2(w - 6, h - 6), SURFACE_BORDER, 0, nil, 1)
 
-  ui.pushFont(ui.Font.Title)
-  local lines = wrapLines(Sess.NOT_FROM_DASHBOARD_MESSAGE, w - 64)
-  local lineH = ui.measureText("Ag").y + 4
+  UT.PushFont("title")
+  local lines = wrapLines(T.t("session.notFromDashboard"), w - 64)
+  local lineH = UT.Measure("Ag").y + 4
   local y = math.max(24, (h - #lines * lineH) / 2)
   for _, line in ipairs(lines) do
-    ui.setCursor(vec2((w - ui.measureText(line).x) / 2, y))
-    ui.textColored(line, rgbm(0.95, 0.55, 0.3, 1))
+    ui.setCursor(vec2((w - UT.Measure(line).x) / 2, y))
+    UT.Text(line, rgbm(0.95, 0.55, 0.3, 1))
     y = y + lineH
   end
-  ui.popFont()
+  UT.PopFont()
 
   ui.setCursor(vec2(layout.baseX, y))
   ui.dummy(vec2(1, math.max(0, 200 - y)))
@@ -477,6 +535,7 @@ function Config.Draw()
   local h = ui.windowHeight()
 
   layout.baseX = ui.getCursor().x   -- the window's default line-start x
+  rtlIndent = 0
 
   if not Sess.IsDashboardLaunch() then
     drawNotFromDashboard(w, h)
@@ -490,15 +549,15 @@ function Config.Draw()
   beginColumns(w)
 
   -- Left column: classes and the general (display) options; right column: everything else.
-  local sections = { { key = "race", title = "Classes and cars", fn = drawEnduranceSection, col = 1 } }
+  local sections = { { key = "race", title = T.t("cfg.section.classes"), fn = drawEnduranceSection, col = 1 } }
   if S.enduranceEnabled then
-    sections[#sections + 1] = { key = "general", title = "General", fn = drawGeneralSection, col = 1 }
-    sections[#sections + 1] = { key = "music", title = "Music", fn = drawMusicSection, col = 2 }
-    sections[#sections + 1] = { key = "autopilot", title = "Autopilot", fn = drawAutopilotSection, col = 2 }
-    sections[#sections + 1] = { key = "flags", title = "Flags", fn = drawYellowFlagSection, col = 2 }
-    sections[#sections + 1] = { key = "ai", title = "AI drivers", fn = drawAISection, col = 2 }
+    sections[#sections + 1] = { key = "general", title = T.t("cfg.section.general"), fn = drawGeneralSection, col = 1 }
+    sections[#sections + 1] = { key = "music", title = T.t("cfg.section.music"), fn = drawMusicSection, col = 2 }
+    sections[#sections + 1] = { key = "autopilot", title = T.t("cfg.section.autopilot"), fn = drawAutopilotSection, col = 2 }
+    sections[#sections + 1] = { key = "flags", title = T.t("cfg.section.flags"), fn = drawYellowFlagSection, col = 2 }
+    sections[#sections + 1] = { key = "ai", title = T.t("cfg.section.ai"), fn = drawAISection, col = 2 }
     if not valid then
-      sections[#sections + 1] = { key = "notice", title = "Notice", col = 2,
+      sections[#sections + 1] = { key = "notice", title = T.t("cfg.section.notice"), col = 2,
         fn = function(width) drawUnsupportedMessage(width, err) end }
     end
   end

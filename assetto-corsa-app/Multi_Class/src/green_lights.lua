@@ -6,26 +6,30 @@ local Draw = require("src/leaderboard/draw")
 local Audio = require("src/audio")
 local Exporter = require("src/export/exporter")
 local U = require("src/util")
+local T = require("src/i18n")
 
 local M = {}
 
-local IMAGE = "green_lights.png"   -- relative to the app folder
+-- Banner pictures live in banners/: the lights, which have no text, at the top, and the rest in one
+-- folder per language (made by assetto-corsa-app/banner-source/make-banners.ps1). Paths are relative
+-- to the app folder; T.Banner picks the folder of the dashboard's language.
+local IMAGE = "banners/green_lights.png"
 local IMAGE_ASPECT = 120 / 500     -- height / width of the PNG
 local FADE_SECONDS = 0.4
 
-local AUTOPILOT_IMAGE = "auto_pilot.png"       -- "Auto Pilot Mode"
-local MANUAL_IMAGE = "manual_control.png"     -- "Manual Control, Hold your steering wheel"
-local CONTROL_IMAGES = { "you_have_control_1.png", "you_have_control_2.png" }   -- "You have control", blinking
+local AUTOPILOT_IMAGE = T.Banner("auto_pilot")       -- "Auto Pilot Mode"
+local MANUAL_IMAGE = T.Banner("manual_control")     -- "Manual Control, Hold your steering wheel"
+local CONTROL_IMAGES = { T.Banner("you_have_control_1"), T.Banner("you_have_control_2") }   -- "You have control", blinking
 
-local SAVED_IMAGE = "result_saved.png"         -- "Session Result Saved" (practice / qualifying / race)
+local SAVED_IMAGE = T.Banner("result_saved")         -- "Session Result Saved" (practice / qualifying / race)
 
-local WAIT_IMAGE = "wait_for_others.png"       -- "Wait for other cars" (finished, back in the pits)
+local WAIT_IMAGE = T.Banner("wait_for_others")       -- "Wait for other cars" (finished, back in the pits)
 
-local LANE_LEFT_IMAGE = "lane_left.png"        -- "Your Lane: LEFT" (autopilot off, double file)
-local LANE_RIGHT_IMAGE = "lane_right.png"      -- "Your Lane: RIGHT"
+local LANE_LEFT_IMAGE = T.Banner("lane_left")        -- "Your Lane: LEFT" (autopilot off, double file)
+local LANE_RIGHT_IMAGE = T.Banner("lane_right")      -- "Your Lane: RIGHT"
 
 
-local LAST_LAP_IMAGES = { "last_lap_1.png", "last_lap_2.png" }   -- "Last Lap" (final lap of a race), blinking black / white
+local LAST_LAP_IMAGES = { T.Banner("last_lap_1"), T.Banner("last_lap_2") }   -- "Last Lap" (final lap of a race), blinking black / white
 
 local alpha = 0.0
 local lastLapAlpha = 0.0
@@ -48,7 +52,7 @@ local controlAlpha = 0.0
 local yellowAlpha = 0.0
 local yellowLeft = 5
 
-local RACE_FINISHED_IMAGE = "race_finished.png"   -- "Race Finished" (human car took the flag)
+local RACE_FINISHED_IMAGE = T.Banner("race_finished")   -- "Race Finished" (human car took the flag)
 local FINISH_BANNER_SECONDS = 8.0
 local finishBannerUntil = 0
 local playerWasFinished = false
@@ -62,10 +66,10 @@ end
 
 function M.Draw(dt)
   local sim = ac.getSim()
-  local text = Draw.GetRollingStartDisplay(sim)
+  local _, _, key = Draw.GetRollingStartDisplay(sim)
   -- Race-start green only: the green shown after a yellow flag is excluded.
   local yellowGreen = (S.yellowGreenUntil or 0) > (S.yellowClock or 0)
-  local showing = type(text) == "string" and text:sub(1, 5) == "GREEN" and not yellowGreen
+  local showing = (key == "greenGo" or key == "green") and not yellowGreen
 
   -- Manual-control notice: while the "autopilot off" clip plays, and briefly after the hand-over.
   local manual = Audio.IsAutopilotOffPlaying() or (S.manualBannerUntil or 0) > os.clock()
@@ -224,12 +228,11 @@ function M.Draw(dt)
       end
     end
     local mid = (x1 + x2) / 2
-    Draw.DrawBoldText(S.finishedBannerTitle or "SESSION FINISHED", mid, y1 + (y2 - y1) * 0.48, math.floor((y2 - y1) * 0.34),
+    Draw.DrawBoldText(S.finishedBannerTitle or T.t("finished.session"), mid, y1 + (y2 - y1) * 0.48, math.floor((y2 - y1) * 0.34),
       rgbm(0.45, 1.0, 0.55, finishedAlpha))
-    local hint = "Result saved  -  you can exit the game"
+    local hint = T.t("finished.canExit")
     if S.raceExitAt then
-      hint = string.format("Result saved  -  exiting the game in %d seconds",
-        math.max(0, math.ceil(S.raceExitAt - os.clock())))
+      hint = T.tn("finished.exitingIn", math.max(0, math.ceil(S.raceExitAt - os.clock())))
     end
     Draw.DrawBoldText(hint, mid, y1 + (y2 - y1) * 0.80,
       math.floor((y2 - y1) * 0.16), rgbm(0.85, 0.88, 0.95, finishedAlpha), "label")
@@ -241,7 +244,7 @@ function M.Draw(dt)
     if yellowSoon then
       yellowLeft = math.max(1, math.ceil(C.YELLOW_NO_AUDIO_COUNTDOWN_SECONDS - ((S.yellowClock or 0) - (S.fcyAt or 0))))
     end
-    ui.drawImage(string.format("yellow_in_%d.png", math.max(1, math.min(5, yellowLeft))),
+    ui.drawImage(T.Banner(string.format("yellow_in_%d", math.max(1, math.min(5, yellowLeft)))),
       vec2(0, 0), vec2(width, height), rgbm(1, 1, 1, yellowAlpha))
   end
   if savedAlpha > 0.0 then

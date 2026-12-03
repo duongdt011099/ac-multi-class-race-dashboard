@@ -7,6 +7,7 @@ local Positions = require("src/leaderboard/positions")
 local TimedRace = require("src/timed_race")
 local SessionTimeUp = require("src/session_time_up")
 local Extended = require("src/leaderboard/extended")
+local T = require("src/i18n")
 
 local M = {}
 
@@ -131,41 +132,43 @@ local function greenRecently(player, sim)
   return player.greenAt and type(sim.time) == "number" and sim.time / 1000 - player.greenAt <= 4
 end
 
+-- Each display returns its text, its colour and a key that names it in any language ("greenGo",
+-- "green", "yellow", "single", "double", "ready", "unavailable"): code decides on the key, never the text.
 local function rollingFormationDisplay(sim)
   local player = S.rollingStartCars[0]
   if player and player.green then
     if greenRecently(player, sim) then
-      return "GREEN — GO", rgbm(0.25, 1.0, 0.35, 1)
+      return T.t("lb.greenGo"), rgbm(0.25, 1.0, 0.35, 1), "greenGo"
     end
-    return nil, nil
+    return nil, nil, nil
   end
-  local phaseText = player.enteredPhase2 and "DOUBLE FILE" or "SINGLE FILE"
-  return phaseText, rgbm(1.0, 0.75, 0.25, 1)
+  if player.enteredPhase2 then return T.t("lb.doubleFile"), rgbm(1.0, 0.75, 0.25, 1), "double" end
+  return T.t("lb.singleFile"), rgbm(1.0, 0.75, 0.25, 1), "single"
 end
 
 function M.GetRollingStartDisplay(sim)
   local state = S.rollingStartState
   if state ~= "staged" and state ~= "rolling" then
     if S.yellowPlayerActive then
-      return "YELLOW", rgbm(1.0, 0.9, 0.1, 1)
+      return T.t("lb.yellow"), rgbm(1.0, 0.9, 0.1, 1), "yellow"
     elseif (S.yellowGreenUntil or 0) > (S.yellowClock or 0) then
-      return "GREEN", rgbm(1, 1, 1, 1)
+      return T.t("lb.green"), rgbm(1, 1, 1, 1), "green"
     end
   end
   if state == "staged" then
-    return "ROLLING START READY", rgbm(1.0, 0.75, 0.25, 1)
+    return T.t("lb.rollingReady"), rgbm(1.0, 0.75, 0.25, 1), "ready"
   end
 
   if state == "complete" then
     local player = S.rollingStartCars[0]
     if player and greenRecently(player, sim) then
-      return "GREEN — GO", rgbm(0.25, 1.0, 0.35, 1)
+      return T.t("lb.greenGo"), rgbm(0.25, 1.0, 0.35, 1), "greenGo"
     end
-    return nil, nil
+    return nil, nil, nil
   end
 
   if state == "unavailable" then
-    return "ROLLING START UNAVAILABLE", rgbm(1.0, 0.55, 0.25, 1)
+    return T.t("lb.rollingUnavailable"), rgbm(1.0, 0.55, 0.25, 1), "unavailable"
   end
 
   if state == "rolling" then
@@ -291,11 +294,11 @@ end
 -- Title of the CLASS panel: the player's class as named in the dashboard (uppercase to match the other titles).
 local function playerClassTitle()
   local key = S.displayClass[0]
-  if not key then return "CLASS" end
+  if not key then return T.t("lb.class") end
   for _, name in ipairs(S.releaseClasses) do
     if "class" .. string.lower(name) == key then return string.upper(name) end
   end
-  return "CLASS"
+  return T.t("lb.class")
 end
 
 local function drawTopPanels(layout, data)
@@ -313,15 +316,15 @@ local function drawTopPanels(layout, data)
     panelW = (layout.w - 2 * padX - gap) / 2
     layout = setmetatable({ panelW = panelW }, { __index = layout })
   end
-  drawPanel(layout, padX, "LAP", lapText, lapTotalText, rgbm(0.95, 0.96, 1, 1), rgbm(0.40, 0.68, 1.0, 1))
-  drawPanel(layout, padX + panelW + gap, singleClass and "POSITION" or "OVERALL", overallText,
+  drawPanel(layout, padX, T.t("lb.lap"), lapText, lapTotalText, rgbm(0.95, 0.96, 1, 1), rgbm(0.40, 0.68, 1.0, 1))
+  drawPanel(layout, padX + panelW + gap, singleClass and T.t("lb.position") or T.t("lb.overall"), overallText,
       sFormat("%d", data.totalCars), rgbm(0.95, 0.96, 1, 1), rgbm(1.0, 0.72, 0.28, 1))
   if singleClass then return end
   if data.classTotal > 0 then
     drawPanel(layout, padX + 2 * (panelW + gap), playerClassTitle(), classText, sFormat("%d", data.classTotal),
         rgbm(0.45, 1.0, 0.55, 1), rgbm(0.30, 0.90, 0.45, 1))
   else
-    drawPanel(layout, padX + 2 * (panelW + gap), "CLASS", "-", "no class",
+    drawPanel(layout, padX + 2 * (panelW + gap), T.t("lb.class"), "-", T.t("lb.noClass"),
         rgbm(0.55, 0.55, 0.6, 1), rgbm(0.45, 0.47, 0.55, 1))
   end
 end
@@ -384,8 +387,8 @@ local function drawQualiBest(layout, data)
 
   local maxW = w - 2 * padX - 24
   local gFs = 15
-  local fastRow = "FASTEST  " .. fastLap
-  local myRow = "YOU      " .. myLap
+  local fastRow = T.t("lb.fastest") .. "  " .. fastLap
+  local myRow = T.t("lb.you") .. "      " .. myLap
   local need = math.max(MeasureBoldText(fastRow, gFs).x, MeasureBoldText(myRow, gFs).x)
   if need > maxW then
     gFs = math.max(12, math.floor(gFs * maxW / need))
@@ -404,11 +407,7 @@ local function formatGapSeconds(seconds, bestLapMs)
     local bestLapSec = bestLapMs / 1000.0
     if bestLapSec > 0 and seconds >= bestLapSec then
       local laps = math.max(1, math.floor(seconds / bestLapSec))
-      if laps == 1 then
-        return "1 LAP"
-      else
-        return sFormat("%d LAPS", laps)
-      end
+      return T.tn("lb.laps", laps)
     end
   end
   if seconds >= 60 then
@@ -435,7 +434,7 @@ local function buildGapText(sim, data)
   -- the pits are skipped when the gaps are computed, so a pitted car never shows up here.
   local gapFront, gapBehind = data.gapFront, data.gapBehind
   if data.stopped then
-    gapStr = "Car Stopped"
+    gapStr = T.t("lb.carStopped")
     gapColor = rgbm(1.0, 0.7, 0.35, 1)
   else
     local playerBest = Positions.GetCarBestLapMs(0)
@@ -493,8 +492,8 @@ local function drawTimePanel(layout, sim)
 end
 
 -- Which flag colours the message panel: "green", "yellow" or nil.
-local function flagFor(rollingText, rollingActive)
-  if rollingText == "GREEN — GO" then return "green" end
+local function flagFor(rollingKey, rollingActive)
+  if rollingKey == "greenGo" then return "green" end
   if not rollingActive then
     if S.yellowPlayerActive == true then return "yellow" end
     if (S.yellowGreenUntil or 0) > (S.yellowClock or 0) then return "green" end
@@ -503,8 +502,8 @@ local function flagFor(rollingText, rollingActive)
 end
 
 -- Flag / rolling-start message in the bottom panel (yellow and green flags colour the whole panel).
-local function drawBottomMessage(layout, rollingText, rollingColor, rollingActive)
-  drawRollingText(layout, rollingText, rollingColor, flagFor(rollingText, rollingActive))
+local function drawBottomMessage(layout, rollingText, rollingColor, rollingActive, rollingKey)
+  drawRollingText(layout, rollingText, rollingColor, flagFor(rollingKey, rollingActive))
 end
 
 -- Same message as a band inside the extended leaderboard's single panel.
@@ -548,7 +547,7 @@ function M.Leaderboard(dt)
   local layout = computeLayout()
 
   local qualiMode = Sess.IsQualiPracticeMode()
-  local rollingText, rollingColor = M.GetRollingStartDisplay(sim)
+  local rollingText, rollingColor, rollingKey = M.GetRollingStartDisplay(sim)
   local data = collectData(qualiMode)
 
   -- During the rolling formation the engine classification is not meaningful yet, so hold the
@@ -564,7 +563,7 @@ function M.Leaderboard(dt)
   if S.leaderboardExtended then
     -- One panel: race clock, the class table and the flag / rolling-start message.
     local clockText, clockColor = timePanelText(sim)
-    local msg = rollingText and { text = rollingText, color = rollingColor, flag = flagFor(rollingText, rollingActive) } or nil
+    local msg = rollingText and { text = rollingText, color = rollingColor, flag = flagFor(rollingKey, rollingActive) } or nil
     shadowOn = true
     Extended.Draw({ DrawCard = drawCard, FormatGap = formatGapSeconds, DrawClock = M.DrawClock, DrawMessage = drawMessageBand,
         DrawAccentTop = drawAccentTop, DrawVGradient = drawVGradient }, sim,
@@ -574,11 +573,11 @@ function M.Leaderboard(dt)
   end
 
   shadowOn = true
-  M.DrawSimple(layout, sim, data, qualiMode, rollingText, rollingColor, rollingActive)
+  M.DrawSimple(layout, sim, data, qualiMode, rollingText, rollingColor, rollingActive, rollingKey)
   shadowOn = false
 end
 
-function M.DrawSimple(layout, sim, data, qualiMode, rollingText, rollingColor, rollingActive)
+function M.DrawSimple(layout, sim, data, qualiMode, rollingText, rollingColor, rollingActive, rollingKey)
   drawTimePanel(layout, sim)
 
   if S.showPositionLap then
@@ -591,7 +590,7 @@ function M.DrawSimple(layout, sim, data, qualiMode, rollingText, rollingColor, r
   end
 
   if rollingText then
-    drawBottomMessage(layout, rollingText, rollingColor, rollingActive)
+    drawBottomMessage(layout, rollingText, rollingColor, rollingActive, rollingKey)
   elseif qualiMode then
     drawQualiBest(layout, data)
   elseif data.classTotal > 1 then

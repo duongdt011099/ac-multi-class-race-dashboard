@@ -1,0 +1,42 @@
+{
+  "auto_pilot": [
+    "AUTO PILOT MODE",
+    ""
+  ],
+  "manual_control": [
+    "MANUAL CONTROL",
+    "Hold your steering wheel"
+  ],
+  "you_have_control": [
+    "YOU HAVE CONTROL",
+    "Autopilot off - drive the formation"
+  ],
+  "last_lap": [
+    "LAST LAP",
+    "Final lap of the race"
+  ],
+  "lane_left": [
+    "YOUR LANE: LEFT",
+    "Double file formation"
+  ],
+  "lane_right": [
+    "YOUR LANE: RIGHT",
+    "Double file formation"
+  ],
+  "race_finished": [
+    "RACE FINISHED",
+    "You took the chequered flag"
+  ],
+  "result_saved": [
+    "SESSION RESULT SAVED",
+    ""
+  ],
+  "wait_for_others": [
+    "WAIT FOR OTHER CARS",
+    "Stay in the pits until everyone finishes"
+  ],
+  "yellow_in": [
+    "FULL COURSE YELLOW IN {0}",
+    "Prepare to slow down"
+  ]
+}

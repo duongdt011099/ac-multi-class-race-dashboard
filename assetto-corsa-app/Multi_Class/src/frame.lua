@@ -20,6 +20,7 @@ local Pos = require("src/leaderboard/positions")
 local LapValidity = require("src/lap_validity")
 local RaceOrder = require("src/race_order")
 local SessionTimeUp = require("src/session_time_up")
+local T = require("src/i18n")
 local TimedRace = require("src/timed_race")
 local DevConfig = require("src/dev/config")
 local DevRecovery = require("src/dev/recovery")
@@ -292,7 +293,7 @@ local function prepareRollingIfNeeded(sim, valid)
     end
     local okRolling, rollingResult = pcall(Prepare.PrepareRollingStart, sim)
     if not okRolling then
-      RCtl.MarkRollingStartUnavailable("Could not prepare the field: " .. tostring(rollingResult), true)
+      RCtl.MarkRollingStartUnavailable(T.Msg("msg.prepareFailed", tostring(rollingResult)), true)
     elseif rollingResult == "wait" then
       -- The restart signal arrived while the sim still reports the aborted attempt as
       -- running. Keep retrying: once the field is back on the grid this will stage.
@@ -304,7 +305,7 @@ end
 local function stopForInvalidSession(validationError)
   if S.rollingStartState == "staged" or S.rollingStartState == "rolling" then
     RCtl.MarkRollingStartUnavailable(
-      "Rolling start stopped: " .. tostring(validationError or "this session is not supported."),
+      T.Msg("msg.rollingStopped", validationError or T.Msg("msg.sessionNotSupported")),
       false)
   end
 end
@@ -313,7 +314,7 @@ local function updateRolling(sim, dt)
   pcall(Audio.Update, dt)
   local rollingOk, rollingErr = pcall(RUpdate.UpdateRollingStart, sim)
   if not rollingOk then
-    RCtl.MarkRollingStartUnavailable("Rolling start stopped safely: " .. tostring(rollingErr), false)
+    RCtl.MarkRollingStartUnavailable(T.Msg("msg.rollingStoppedSafely", tostring(rollingErr)), false)
   end
   local yellowOk, yellowErr = pcall(Yellow.Update, sim, dt)
   if not yellowOk then

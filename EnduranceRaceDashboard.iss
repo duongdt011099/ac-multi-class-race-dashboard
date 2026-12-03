@@ -73,6 +73,10 @@ Source: "{#MyLuaAppDir}\icon.png"; DestDir: "{code:LuaAppDestDir}"; Flags: ignor
 Source: "{#MyLuaAppDir}\config.json"; DestDir: "{code:LuaAppDestDir}"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "{#MyLuaAppDir}\src\*.lua"; DestDir: "{code:LuaAppDestDir}\src"; Flags: ignoreversion recursesubdirs uninsneveruninstall
 Source: "{#MyLuaAppDir}\fonts\*.ttf"; DestDir: "{code:LuaAppDestDir}\fonts"; Flags: ignoreversion uninsneveruninstall
+; Banner pictures: the lights at the top, the rest one folder per language (banners\<language>\*.png,
+; made by assetto-corsa-app\banner-source\make-banners.ps1). The clips audio.lua plays.
+Source: "{#MyLuaAppDir}\banners\*.png"; DestDir: "{code:LuaAppDestDir}\banners"; Flags: ignoreversion recursesubdirs uninsneveruninstall
+Source: "{#MyLuaAppDir}\sounds\*.mp3"; DestDir: "{code:LuaAppDestDir}\sounds"; Flags: ignoreversion uninsneveruninstall
 
 ; The splash an update shows while it installs (see BuildUpdateSplash): its background with the logo,
 ; and the two halves of its progress bar. Never installed; made by installer-assets\make-wizard-images.ps1.
