@@ -5,6 +5,7 @@
 local S = require("src/state")
 local U = require("src/util")
 local Roster = require("src/map/roster")
+local Sess = require("src/session")
 local TrackMap = require("src/map/trackmap")
 
 local Nametags = {}
@@ -112,6 +113,9 @@ local positions, positionsAt = {}, -100
 
 local function draw()
   if not S.showDriverNameTags then return end
+  -- Only for sessions launched from the dashboard: otherwise a leftover mcr_session.json from an
+  -- earlier dashboard race would still feed the tags.
+  if not Sess.IsDashboardLaunch() then return end
   local sim = ac.getSim()
   if not sim or sim.isInMainMenu then return end
   Roster.Update(os.clock())
