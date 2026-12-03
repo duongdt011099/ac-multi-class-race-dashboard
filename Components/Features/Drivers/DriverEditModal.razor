@@ -8,38 +8,38 @@
 @inject ToastService Toast
 @inject MulticlassRace.Services.QuickRace.IRandomNameService RandomNames
 
-<Modal Title="@(IsCreating ? "New Driver" : "Edit Driver")" Size="ModalSize.Wide" OnClose="OnCancel">
+<Modal Title="@(IsCreating ? L["drivers.new"] : L["drivers.edit"])" Size="ModalSize.Wide" OnClose="OnCancel">
     <ChildContent>
         <div class="wec-form-row">
             <div>
-                <FormField For="driver-name" Label="Driver Name">
+                <FormField For="driver-name" Label="@L["drivers.name"]">
                     <input id="driver-name" type="text" @bind="Driver.DriverName" disabled="@useRandomName" />
                 </FormField>
 
                 @if (IsCreating)
                 {
-                    <CheckboxField Id="driver-random-name" Label="Use Random Name" Value="useRandomName" ValueChanged="HandleRandomNameChanged" CssClass="mt-2" />
-                    <p class="wec-form-hint">Recheck to roll a new name.</p>
+                    <CheckboxField Id="driver-random-name" Label="@L["drivers.useRandomName"]" Value="useRandomName" ValueChanged="HandleRandomNameChanged" CssClass="mt-2" />
+                    <p class="wec-form-hint">@L["drivers.rerollHint"]</p>
                 }
             </div>
 
-            <FormField For="driver-car-display" Label="Car Display Name">
+            <FormField For="driver-car-display" Label="@L["drivers.carDisplayName"]">
                 <input id="driver-car-display" type="text" @bind="Driver.CarDisplayName" />
             </FormField>
         </div>
 
         <div class="wec-form-row">
-            <FormField For="driver-car" Label="Car">
+            <FormField For="driver-car" Label="@L["common.car"]">
                 <ImageSelect Id="driver-car" Value="@Driver.Car" ValueChanged="HandleCarChanged"
                            Disabled="IsLoadingCars" Options="CarSelectOptions"
-                           EmptyLabel="@(IsLoadingCars ? "Loading cars..." : "Select car...")"
-                           OrphanLabel="@(IsCarMissingOnDisk ? $"{CarFallbackName} (not found on disk)" : null)" />
+                           EmptyLabel="@(IsLoadingCars ? L["drivers.loadingCars"] : L["drivers.selectCar"])"
+                           OrphanLabel="@(IsCarMissingOnDisk ? L["drivers.carMissing", CarFallbackName ?? ""].Value : null)" />
             </FormField>
 
-            <FormField For="driver-skin" Label="Skin" Hint="@(NoSkinsFound ? "No skins found for this car." : null)">
+            <FormField For="driver-skin" Label="@L["drivers.skin"]" Hint="@(NoSkinsFound ? L["drivers.noSkinsForCar"].Value : null)">
                 <ImageSelect Id="driver-skin" @bind-Value="Driver.Skin" Options="SkinSelectOptions"
                            EmptyLabel="@SkinPlaceholder" EmptyIcon="bi-question-lg"
-                           OrphanLabel="@($"{Driver.Skin} (not found on disk)")"
+                           OrphanLabel="@L["drivers.carMissing", Driver.Skin ?? ""]"
                            Disabled="@(string.IsNullOrWhiteSpace(Driver.Car) || isLoadingSkins || skinOptions.Count == 0)" />
             </FormField>
         </div>
@@ -47,28 +47,28 @@
         @if (!string.IsNullOrWhiteSpace(SkinPreviewUrl))
         {
             <div class="wec-skin-preview">
-                <img src="@SkinPreviewUrl" class="wec-skin-preview__img" alt="@(Driver.Skin) preview" />
+                <img src="@SkinPreviewUrl" class="wec-skin-preview__img" alt="@L["drivers.skinPreview", Driver.Skin ?? ""]" />
             </div>
         }
 
         <div class="wec-form-row">
-            <FormField For="driver-nationality" Label="Nationality">
+            <FormField For="driver-nationality" Label="@L["common.nationality"]">
                 <ImageSelect ShowImages="false" Id="driver-nationality" @bind-Value="Driver.Nationality" Options="CountryOptions"
-                           EmptyLabel="Select nationality..." OrphanLabel="@Driver.Nationality" />
+                           EmptyLabel="@L["drivers.selectNationality"]" OrphanLabel="@Driver.Nationality" />
             </FormField>
 
-            <FormField For="driver-age" Label="Age" CssClass="wec-form-field--number wec-form-field--number--wide">
+            <FormField For="driver-age" Label="@L["drivers.age"]" CssClass="wec-form-field--number wec-form-field--number--wide">
                 <input id="driver-age" type="number" min="0" @bind="Driver.Age" />
             </FormField>
         </div>
 
         @* Class only narrows the team list, so the two sit together in one panel, read left to right. *@
         <fieldset class="wec-team-pick">
-            <legend>Team</legend>
+            <legend>@L["common.team"]</legend>
             <div class="wec-team-pick__grid">
-            <FormField For="driver-class" Label="Class">
+            <FormField For="driver-class" Label="@L["common.class"]">
                 <ImageSelect ShowImages="false" Id="driver-class" Value="@selectedClassId" ValueChanged="HandleClassChanged"
-                           Options="ClassSelectOptions" EmptyLabel="All classes">
+                           Options="ClassSelectOptions" EmptyLabel="@L["common.allClasses"]">
                     <OptionExtra Context="option">
                         <span class="wec-class-dot" style="background-color: @ClassColor(option.Value)" aria-hidden="true"></span>
                     </OptionExtra>
@@ -77,39 +77,39 @@
 
             <i class="bi bi-arrow-right wec-team-pick__arrow" aria-hidden="true"></i>
 
-            <FormField For="driver-team" Label="Team">
+            <FormField For="driver-team" Label="@L["common.team"]">
                 <ImageSelect ShowImages="false" Id="driver-team" Value="@(Driver.TeamId?.ToString())" ValueChanged="HandleTeamChanged"
-                           Options="TeamSelectOptions" EmptyLabel="No team" OrphanLabel="@Driver.TeamName" />
+                           Options="TeamSelectOptions" EmptyLabel="@L["common.noTeam"]" OrphanLabel="@Driver.TeamName" />
             </FormField>
             </div>
         </fieldset>
 
         <div class="wec-form-row">
-            <FormField For="driver-strength" Label="AI Strength" Hint="Drag the handles apart for a range: each session gives the driver a random value inside it.">
-                <AiRangeSlider Id="driver-strength" AriaLabel="AI strength" @bind-Value="Driver.StrengthRange" AllowEmpty="true"
+            <FormField For="driver-strength" Label="@L["drivers.aiStrength"]" Hint="@L["drivers.aiRangeHint"]">
+                <AiRangeSlider Id="driver-strength" AriaLabel="@L["drivers.aiStrength"]" @bind-Value="Driver.StrengthRange" AllowEmpty="true"
                                Lower="@AiLevels.StrengthSliderMin" EmptyPosition="100" />
             </FormField>
 
-            <FormField For="driver-agression" Label="AI Aggression">
-                <AiRangeSlider Id="driver-agression" AriaLabel="AI aggression" @bind-Value="Driver.AggressionRange" AllowEmpty="true"
+            <FormField For="driver-agression" Label="@L["drivers.aiAggression"]">
+                <AiRangeSlider Id="driver-agression" AriaLabel="@L["drivers.aiAggression"]" @bind-Value="Driver.AggressionRange" AllowEmpty="true"
                                EmptyPosition="50" />
             </FormField>
         </div>
 
         <div class="wec-form-row">
-            <CheckboxField Id="driver-human" Label="Is Human" @bind-Value="Driver.IsHuman" Disabled="!CanToggleHuman"
+            <CheckboxField Id="driver-human" Label="@L["drivers.isHuman"]" @bind-Value="Driver.IsHuman" Disabled="!CanToggleHuman"
                            CssClass="@("wec-form-field--checkbox-human " + (CanToggleHuman ? null : "wec-form-field--disabled"))"
-                           Title="@(CanToggleHuman ? null : $"A human driver is already selected: {HumanDriverName}")" />
+                           Title="@(CanToggleHuman ? null : L["drivers.humanTaken", HumanDriverName ?? ""].Value)" />
         </div>
     </ChildContent>
     <Footer>
         @if (!IsCreating)
         {
             <button type="button" class="wec-modal__btn wec-modal__btn--danger" @onclick="OnDelete" disabled="@IsSaving">
-                <i class="bi bi-trash"></i> Delete
+                <i class="bi bi-trash"></i> @L["common.delete"]
             </button>
         }
-        <ModalActions ConfirmText="@(IsCreating ? "Create" : "Save")" BusyText="Saving..." IsBusy="IsSaving"
+        <ModalActions ConfirmText="@(IsCreating ? L["common.create"] : L["common.save"])" BusyText="@L["common.saving"]" IsBusy="IsSaving"
                       OnCancel="OnCancel" OnConfirm="OnSave" />
     </Footer>
 </Modal>
@@ -198,15 +198,15 @@
         {
             if (string.IsNullOrWhiteSpace(Driver.Car))
             {
-                return "Select a car first...";
+                return L["drivers.selectCarFirst"];
             }
 
             if (isLoadingSkins)
             {
-                return "Loading skins...";
+                return L["drivers.loadingSkins"];
             }
 
-            return skinOptions.Count == 0 ? "No skins" : "Random skin";
+            return skinOptions.Count == 0 ? L["drivers.noSkins"] : L["drivers.randomSkin"];
         }
     }
 
@@ -275,7 +275,7 @@
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not read skins: {ex.Message}", isError: true);
+            Toast.Show(L["drivers.skinsFailed", ex.Message], isError: true);
         }
         finally
         {

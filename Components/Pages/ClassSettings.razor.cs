@@ -83,11 +83,11 @@ public partial class ClassSettings
                 }
 
                 await LoadAsync();
-            }, "Could not save class setting");
+            }, L["classSettings.saveFailed"]);
 
             if (saved)
             {
-                Toast.Show(isCreating ? "Class setting created." : "Class setting updated.");
+                Toast.Show(isCreating ? L["classSettings.created"] : L["classSettings.updated"]);
             }
         }
         finally
@@ -112,10 +112,10 @@ public partial class ClassSettings
             await TryAsync(async () =>
             {
                 await ClassSettingService.DeleteAsync(confirmDelete.ClassSettingId);
-                Toast.Show($"Class setting '{name}' deleted.");
+                Toast.Show(L["classSettings.deleted", name]);
                 confirmDelete = null;
                 await LoadAsync();
-            }, "Could not delete class setting");
+            }, L["classSettings.deleteFailed"]);
         }
         finally
         {

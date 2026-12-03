@@ -1,0 +1,74 @@
+@rendermode Interactive
+@inject IPreferencesStore Preferences
+@inject NavigationManager Navigation
+
+@* Language and theme, beside the window buttons. A theme change is applied in place; a language
+   change reloads the window so every component is drawn again in the new language and direction. *@
+<div class="wec-prefs">
+    <button type="button" class="wec-window-btn wec-prefs__toggle" title="@L["preferences.language"]"
+            aria-label="@L["preferences.language"]" aria-haspopup="menu" aria-expanded="@(isOpen ? "true" : "false")"
+            @onclick="Toggle">
+        <i class="bi bi-translate" aria-hidden="true"></i>
+    </button>
+
+    @if (isOpen)
+    {
+        <div class="wec-prefs__scrim" @onclick="Close"></div>
+        <div class="wec-prefs__panel" role="menu">
+            <div class="wec-prefs__heading">@L["preferences.language"]</div>
+            <ul class="wec-prefs__languages">
+                <li>
+                    <button type="button" role="menuitemradio" aria-checked="@(Preferences.FollowsSystem ? "true" : "false")"
+                            class="wec-prefs__language @(Preferences.FollowsSystem ? "is-active" : "")"
+                            @onclick="() => SetLanguage(SupportedLanguages.SystemCode)">
+                        <span>@L["preferences.languageSystem"] <span class="wec-prefs__language-hint">(@Preferences.SystemLanguage.NativeName)</span></span>
+                        @if (Preferences.FollowsSystem)
+                        {
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>
+                        }
+                    </button>
+                </li>
+                @foreach (var language in SupportedLanguages.All)
+                {
+                    var active = !Preferences.FollowsSystem && language.Code == Preferences.Language.Code;
+                    <li>
+                        <button type="button" role="menuitemradio" aria-checked="@(active ? "true" : "false")"
+                                class="wec-prefs__language @(active ? "is-active" : "")"
+                                lang="@language.Code" dir="@(language.IsRightToLeft ? "rtl" : "ltr")"
+                                @onclick="() => SetLanguage(language.Code)">
+                            <span>@language.NativeName</span>
+                            @if (active)
+                            {
+                                <i class="bi bi-check-lg" aria-hidden="true"></i>
+                            }
+                        </button>
+                    </li>
+                }
+            </ul>
+            <div class="wec-prefs__note">@L["preferences.languageReloadNote"]</div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isOpen;
+
+    private void Toggle() => isOpen = !isOpen;
+
+    private void Close() => isOpen = false;
+
+    private void SetLanguage(string code)
+    {
+        var shown = Preferences.Language.Code;
+        Preferences.Save(Preferences.Current with { Language = code });
+
+        // Switching between "Windows language" and the language it already resolves to changes nothing on screen.
+        if (Preferences.Language.Code == shown)
+        {
+            isOpen = false;
+            return;
+        }
+
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+}

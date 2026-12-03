@@ -1,11 +1,11 @@
-<FilterItem For="@Id" Label="@Label">
+<FilterItem For="@Id" Label="@(Label ?? L["common.search"])">
     <input id="@Id" type="text" placeholder="@Placeholder" value="@Value" @oninput="HandleInput" />
 </FilterItem>
 
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
 
-    [Parameter] public string Label { get; set; } = "Search";
+    [Parameter] public string? Label { get; set; }
 
     [Parameter] public string? Placeholder { get; set; }
 

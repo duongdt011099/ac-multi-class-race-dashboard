@@ -13,25 +13,25 @@
     {
         <div class="wec-season-banner" role="status">
             <i class="bi bi-lock-fill"></i>
-            <span>This season is finished, so its races are read-only.</span>
+            <span>@L["sessions.readOnly"]</span>
         </div>
     }
 
     <div class="wec-tabs">
         <button type="button"
                 class="wec-tab @(selectedTab == RacePopupTab.Teams ? "wec-tab--active" : "") @(context.HasSessionData ? "wec-tab--disabled" : "")"
-                disabled="@context.HasSessionData" @onclick="SetTeamsTab">Teams</button>
+                disabled="@context.HasSessionData" @onclick="SetTeamsTab">@L["nav.teams"]</button>
         <button type="button"
                 class="wec-tab @(selectedTab == RacePopupTab.Practice ? "wec-tab--active" : "") @(context.CanOpenPractice ? "" : "wec-tab--disabled")"
                 disabled="@(!context.CanOpenPractice)"
-                @onclick="() => SetSessionTab(SessionType.Practice)">Practice</button>
+                @onclick="() => SetSessionTab(SessionType.Practice)">@L["session.practice"]</button>
         <button type="button"
                 class="wec-tab @(selectedTab == RacePopupTab.Qualifying ? "wec-tab--active" : "") @(context.CanOpenQualifying ? "" : "wec-tab--disabled")"
                 disabled="@(!context.CanOpenQualifying)"
-                @onclick="() => SetSessionTab(SessionType.Qualifying)">Qualifying</button>
+                @onclick="() => SetSessionTab(SessionType.Qualifying)">@L["session.qualifying"]</button>
         <button type="button"
                 class="wec-tab @(selectedTab == RacePopupTab.Race ? "wec-tab--active" : "") @(context.CanOpenRace ? "" : "wec-tab--disabled")"
-                disabled="@(!context.CanOpenRace)" @onclick="() => SetSessionTab(SessionType.Race)">Race</button>
+                disabled="@(!context.CanOpenRace)" @onclick="() => SetSessionTab(SessionType.Race)">@L["session.race"]</button>
     </div>
 
     @if (selectedTab is not RacePopupTab.Teams)
@@ -48,13 +48,13 @@
                 @if (availability.CanImportResults && !IsReadOnly)
                 {
                     <div class="wec-preset-export wec-preset-export--nowrap">
-                        <span class="wec-preset-export__label">Import Result</span>
+                        <span class="wec-preset-export__label">@L["sessions.importResult"]</span>
                         <AppSelect CssClass="wec-result-file-select" @bind-Value="selectedRaceResultFile"
                                    Disabled="@(isImportingRaceResult || raceResultFiles is null)"
-                                   EmptyLabel="@(raceResultFiles is null ? "Loading files..." : raceResultFiles.Count == 0 ? "No result files found" : null)"
+                                   EmptyLabel="@(raceResultFiles is null ? L["sessions.loadingFiles"].Value : raceResultFiles.Count == 0 ? L["sessions.noFiles"].Value : null)"
                                    Options="@((raceResultFiles ?? new()).Select(f => new SelectOption(f.FullPath, $"{f.FileName} — {f.Track}{(f.IsLuaResult ? " (Lua)" : "")}")))" />
                         <ToolbarButton Disabled="!CanImportRaceResult" OnClick="ImportRaceResultAsync">
-                            @(isImportingRaceResult ? "Importing..." : "Import")
+                            @(isImportingRaceResult ? L["drivers.importing"] : L["sessions.import"])
                         </ToolbarButton>
                     </div>
                 }
@@ -65,7 +65,7 @@
                 {
                 <div class="wec-preset-export">
                     <ToolbarButton Icon="bi-upload" Disabled="isImportingSessionResult" OnClick="OpenSessionResultPicker">
-                        @(isImportingSessionResult ? "Importing..." : "Import Result")
+                        @(isImportingSessionResult ? L["drivers.importing"] : L["sessions.importResult"])
                     </ToolbarButton>
                 </div>
                 }
@@ -76,7 +76,7 @@
     @if (selectedTab is not RacePopupTab.Teams && RaceClassSetting is not null && StandingClassNames.Any())
     {
         <div class="wec-session-toolbar">
-            <label for="standing-class-filter" class="wec-session-toolbar__label">Class</label>
+            <label for="standing-class-filter" class="wec-session-toolbar__label">@L["common.class"]</label>
             <AppSelect Id="standing-class-filter" CssClass="wec-result-file-select wec-session-toolbar__select"
                        @bind-Value="StandingClassFilter"
                        Options="@(StandingClassNames.Select(c => new SelectOption(c, c)))" />
@@ -101,14 +101,14 @@
         <div class="wec-loading-overlay" role="status" aria-live="polite">
             <div class="wec-loading-overlay__content">
                 <div class="wec-spinner"></div>
-                <span class="wec-spinner__label">Loading race data...</span>
+                <span class="wec-spinner__label">@L["common.loading"]</span>
             </div>
         </div>
     }
 </Modal>
 
 @* Opens in the folder the Lua app saves the selected session's results in. Outside the modal so it stacks above it. *@
-<FolderPicker @ref="sessionResultPicker" FieldLabel="Result file" Title="@($"Select the {RaceFormat.SessionTypeLabel(selectedSessionType).ToLowerInvariant()} result file")" InputId="session-result-file"
+<FolderPicker @ref="sessionResultPicker" FieldLabel="@L["sessions.resultFile"]" Title="@L["sessions.selectResultFile", RaceFormat.SessionTypeLabel(selectedSessionType)]" InputId="session-result-file"
               Value="@null" IncludeFiles="true" FilePattern="*.json" ShowBrowseButton="false"
               ValueChanged="HandleSessionResultPickedAsync" />
 

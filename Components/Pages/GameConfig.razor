@@ -3,24 +3,23 @@
 @rendermode Interactive
 @inherits PageBase
 
-<PageHeader Title="Game Config" />
+<PageHeader Title="@L["gameConfig.title"]" />
 
 <div class="wec-config">
     <div class="wec-config__intro">
-        Where the dashboard finds Assetto Corsa and Content Manager. The game folder is asked for
-        during installation, so there is normally nothing to do on this page.
+        @L["gameConfig.intro"]
     </div>
 
     <div class="wec-config__actions">
-        <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="ReadLocationAsync">Refresh</button>
+        <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="ReadLocationAsync">@L["gameConfig.refresh"]</button>
     </div>
 
     <div class="wec-race-teams">
         <div class="wec-config__hint">
-            <InfoRow Label="Assetto Corsa folder" Value="@(gameFolder ?? "Not found")" />
-            <InfoRow Label="Found by" Value="@GameFolderSourceText" />
-            <InfoRow Label="Content Manager"
-                     Value="@(ContentManagerPaths.IsInstalled ? ContentManagerPaths.DataRoot : "Not installed")" />
+            <InfoRow Label="@L["gameConfig.acFolder"]" Value="@(gameFolder ?? L["gameConfig.notFound"])" />
+            <InfoRow Label="@L["gameConfig.foundBy"]" Value="@GameFolderSourceText" />
+            <InfoRow Label="@L["gameConfig.contentManager"]"
+                     Value="@(ContentManagerPaths.IsInstalled ? ContentManagerPaths.DataRoot : L["gameConfig.notInstalled"])" />
         </div>
     </div>
 </div>

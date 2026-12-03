@@ -3,6 +3,7 @@ using MulticlassRace.Services.AssettoCorsa;
 using MulticlassRace.Services.Championships;
 using MulticlassRace.Services.Database;
 using MulticlassRace.Services.Drivers;
+using MulticlassRace.Services.Localization;
 using MulticlassRace.Services.Notifications;
 using MulticlassRace.Services.QuickRace;
 using MulticlassRace.Services.Races;
@@ -20,6 +21,7 @@ public static class ServiceRegistration
     public static IServiceCollection RegisterServices(this IServiceCollection services, IConfiguration configuration)
     {
         return services
+            .AddLocalizationServices()
             .AddChampionshipServices()
             .AddRaceServices()
             .AddQuickRaceServices()

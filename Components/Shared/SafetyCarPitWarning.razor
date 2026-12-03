@@ -3,16 +3,16 @@
    Asked every time. *@
 @if (message is not null)
 {
-    <Modal Title="Safety car" OnClose="Cancel">
+    <Modal Title="@L["common.safetyCar"]" OnClose="Cancel">
         <ChildContent>
             <p class="wec-sc-warning__message">@message</p>
-            <p>Continue without the safety car?</p>
+            <p>@L["safetyCar.continueWithout"]</p>
         </ChildContent>
         <Footer>
             <button type="button" class="wec-modal__btn wec-modal__btn--secondary wec-sc-warning__no"
-                    @onclick="Cancel">No</button>
+                    @onclick="Cancel">@L["common.no"]</button>
             <button type="button" class="wec-modal__btn wec-modal__btn--primary wec-sc-warning__yes"
-                    @onclick="ContinueAsync">Yes</button>
+                    @onclick="ContinueAsync">@L["common.yes"]</button>
         </Footer>
     </Modal>
 }

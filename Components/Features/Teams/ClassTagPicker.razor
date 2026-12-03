@@ -1,14 +1,14 @@
 @using MulticlassRace.ViewModels
 
 <div class="wec-class-search" @ref="wrapper">
-    <input id="@Id" type="text" placeholder="Search classes..." value="@searchText"
+    <input id="@Id" type="text" placeholder="@L["teams.searchClasses"]" value="@searchText"
            autocomplete="off" @oninput="HandleInput" @onfocus="Open" />
     @if (isOpen)
     {
         <div class="wec-class-search__menu">
             @if (Available.Count == 0)
             {
-                <div class="wec-class-search__empty">No matching classes</div>
+                <div class="wec-class-search__empty">@L["teams.noMatchingClasses"]</div>
             }
             else
             {
@@ -32,7 +32,7 @@
             <span class="wec-class-tags__chip">
                 <span class="wec-class-search__swatch" style="background-color: @tag.Color"></span>
                 <span class="wec-class-tags__chip-text">@tag.SettingName - @tag.Name</span>
-                <button type="button" class="wec-class-tags__chip-remove" title="Remove" @onclick="() => Remove(tag)">
+                <button type="button" class="wec-class-tags__chip-remove" title="@L["common.remove"]" @onclick="() => Remove(tag)">
                     <i class="bi bi-x-lg"></i>
                 </button>
             </span>

@@ -10,25 +10,24 @@
 @rendermode Interactive
 @implements IDisposable
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<input type="checkbox" title="@L["nav.menu"]" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="if (!event.target.closest('summary')) document.querySelector('.navbar-toggler').click()">
     @if (!isConfigured)
     {
         <div class="wec-nav-warning" role="alert">
             <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-            <span>The Assetto Corsa folder has not been found, so everything else stays switched off.
-            Run the dashboard setup again and point it at the game.</span>
+            <span>@L["nav.gameFolderMissing"]</span>
         </div>
     }
 
     <nav class="nav flex-column">
         <button type="button" class="wec-nav-version" @onclick="OpenUpdateDialog" title="@VersionTitle">
-            <span class="wec-nav-version__label">Version</span>
+            <span class="wec-nav-version__label">@L["nav.version"]</span>
             <span class="wec-nav-version__number">v@(VersionProvider.CurrentVersion)</span>
             @if (hasUpdate)
             {
-                <span class="wec-nav-version__dot" aria-label="Update available"></span>
+                <span class="wec-nav-version__dot" aria-label="@L["nav.updateAvailable"]"></span>
             }
         </button>
 
@@ -36,9 +35,9 @@
             @if (humanDriver is not null)
             {
                 <div class="wec-nav-human__title">
-                    <span class="bi bi-person-nav" aria-hidden="true"></span> Current Human Driver
+                    <span class="bi bi-person-nav" aria-hidden="true"></span> @L["nav.humanDriver"]
                 </div>
-                <button type="button" class="wec-nav-human__card wec-nav-human__card--link" title="Open driver details" @onclick="OpenHumanDriver">
+                <button type="button" class="wec-nav-human__card wec-nav-human__card--link" title="@L["nav.openDriverDetails"]" @onclick="OpenHumanDriver">
                     <div class="wec-nav-human__row">
                         @if (!string.IsNullOrWhiteSpace(humanDriver.CarImageUrl))
                         {
@@ -54,7 +53,7 @@
                         {
                             <img src="@humanDriver.TeamLogo" alt="@humanDriver.TeamName" class="wec-nav-human__logo" />
                         }
-                        <span>@(humanDriver.TeamName ?? "No team")</span>
+                        <span>@(humanDriver.TeamName ?? L["common.noTeam"])</span>
                     </div>
                 </button>
             }
@@ -62,28 +61,28 @@
             {
                 <div class="wec-nav-warning" role="alert">
                     <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                    <span>No human driver selected.</span>
+                    <span>@L["nav.noHumanDriver"]</span>
                 </div>
             }
         </div>
 
         <div class="wec-nav-human wec-nav-safety" @onclick:stopPropagation="true">
             <div class="wec-nav-human__title">
-                <span class="bi bi-flag-fill" aria-hidden="true"></span> Safety Car
+                <span class="bi bi-flag-fill" aria-hidden="true"></span> @L["common.safetyCar"]
             </div>
             @if (carOptions.Count == 0)
             {
-                <div class="wec-nav-human__car">No cars found</div>
+                <div class="wec-nav-human__car">@L["common.noCarsFound"]</div>
             }
             else
             {
-                <button type="button" class="wec-nav-human__card wec-nav-human__card--link" title="Change the safety car"
+                <button type="button" class="wec-nav-human__card wec-nav-human__card--link" title="@L["nav.changeSafetyCar"]"
                         @onclick="PanelRequest.Request">
                     <div class="wec-nav-human__row">
                         <img src="/car-thumb?car=@Uri.EscapeDataString(safetyCar ?? "")" alt="" class="wec-nav-human__car-img" />
                         <div class="wec-nav-human__info">
                             <span class="wec-nav-human__name">@SafetyCarName</span>
-                            <span class="wec-nav-human__car">Click to change</span>
+                            <span class="wec-nav-human__car">@L["nav.clickToChange"]</span>
                         </div>
                     </div>
                 </button>
@@ -92,47 +91,47 @@
 
         <details class="wec-nav-group" style="animation-delay: 0.05s" open="@IsGroupOpen(NavGroups.Racing)">
             <summary class="wec-nav-group__title" @onclick="() => ToggleGroup(NavGroups.Racing)" @onclick:preventDefault="true">
-                <span>Racing</span>
+                <span>@L["nav.groupRacing"]</span>
                 <span class="wec-nav-group__chevron" aria-hidden="true"></span>
             </summary>
-            <NavItem Href="" TourKey="championship" Icon="bi-trophy-nav-menu" Text="Championship" Match="NavLinkMatch.All" Enabled="isConfigured" />
-            <NavItem Href="races" TourKey="races" Icon="bi-checkered-flag-nav-menu" Text="Races" Enabled="isConfigured" />
-            <NavItem Href="quick-race" TourKey="quick-race" Icon="bi-bolt-nav-menu" Text="Quick Race" Enabled="isConfigured" />
+            <NavItem Href="" TourKey="championship" Icon="bi-trophy-nav-menu" Text="@L["nav.championship"]" Match="NavLinkMatch.All" Enabled="isConfigured" />
+            <NavItem Href="races" TourKey="races" Icon="bi-checkered-flag-nav-menu" Text="@L["nav.races"]" Enabled="isConfigured" />
+            <NavItem Href="quick-race" TourKey="quick-race" Icon="bi-bolt-nav-menu" Text="@L["nav.quickRace"]" Enabled="isConfigured" />
         </details>
 
         <details class="wec-nav-group" style="animation-delay: 0.12s" open="@IsGroupOpen(NavGroups.Roster)">
             <summary class="wec-nav-group__title" @onclick="() => ToggleGroup(NavGroups.Roster)" @onclick:preventDefault="true">
-                <span>Roster</span>
+                <span>@L["nav.groupRoster"]</span>
                 <span class="wec-nav-group__chevron" aria-hidden="true"></span>
             </summary>
-            <NavItem Href="teams" TourKey="teams" Icon="bi-car-nav-menu" Text="Teams" Enabled="isConfigured" />
-            <NavItem Href="drivers" TourKey="drivers" Icon="bi-helmet-nav-menu" Text="Drivers" Enabled="isConfigured" />
-            <NavItem Href="achievements" TourKey="achievements" Icon="bi-medal-nav-menu" Text="Achievements" Enabled="isConfigured" />
+            <NavItem Href="teams" TourKey="teams" Icon="bi-car-nav-menu" Text="@L["nav.teams"]" Enabled="isConfigured" />
+            <NavItem Href="drivers" TourKey="drivers" Icon="bi-helmet-nav-menu" Text="@L["nav.drivers"]" Enabled="isConfigured" />
+            <NavItem Href="achievements" TourKey="achievements" Icon="bi-medal-nav-menu" Text="@L["nav.achievements"]" Enabled="isConfigured" />
         </details>
 
         <details class="wec-nav-group" style="animation-delay: 0.19s" open="@IsGroupOpen(NavGroups.Settings)">
             <summary class="wec-nav-group__title" @onclick="() => ToggleGroup(NavGroups.Settings)" @onclick:preventDefault="true">
-                <span>Settings</span>
+                <span>@L["nav.groupSettings"]</span>
                 <span class="wec-nav-group__chevron" aria-hidden="true"></span>
             </summary>
-            <NavItem Href="class-settings" TourKey="class-settings" Icon="bi-diagram-3-fill-nav-menu" Text="Class Settings" Enabled="isConfigured" />
-            <NavItem Href="pointsettings" TourKey="pointsettings" Icon="bi-scoreboard-nav-menu" Text="Point Settings" Enabled="isConfigured" />
-            <NavItem Href="database" Icon="bi-database-nav-menu" Text="Database" />
+            <NavItem Href="class-settings" TourKey="class-settings" Icon="bi-diagram-3-fill-nav-menu" Text="@L["nav.classSettingsMenu"]" Enabled="isConfigured" />
+            <NavItem Href="pointsettings" TourKey="pointsettings" Icon="bi-scoreboard-nav-menu" Text="@L["nav.pointSettingsMenu"]" Enabled="isConfigured" />
+            <NavItem Href="database" Icon="bi-database-nav-menu" Text="@L["nav.database"]" />
         </details>
 
         <details class="wec-nav-group" style="animation-delay: 0.26s" open="@IsGroupOpen(NavGroups.Help)">
             <summary class="wec-nav-group__title" @onclick="() => ToggleGroup(NavGroups.Help)" @onclick:preventDefault="true">
-                <span>Help</span>
+                <span>@L["nav.groupHelp"]</span>
                 <span class="wec-nav-group__chevron" aria-hidden="true"></span>
             </summary>
             <div class="nav-item px-3" data-tour="nav-tour">
                 <button type="button" class="nav-link wec-nav-guide" @onclick="StartTour">
-                    <span class="bi bi-book-nav-menu" aria-hidden="true"></span> Guided Tour
+                    <span class="bi bi-book-nav-menu" aria-hidden="true"></span> <span class="wec-nav-text" title="@L["nav.guidedTour"]">@L["nav.guidedTour"]</span>
                 </button>
             </div>
             <div class="nav-item px-3" data-tour="nav-guide">
                 <button type="button" class="nav-link wec-nav-guide" @onclick="OpenGuide">
-                    <span class="bi bi-book-nav-menu" aria-hidden="true"></span> User Guide
+                    <span class="bi bi-book-nav-menu" aria-hidden="true"></span> <span class="wec-nav-text" title="@L["nav.userGuide"]">@L["nav.userGuide"]</span>
                 </button>
             </div>
         </details>

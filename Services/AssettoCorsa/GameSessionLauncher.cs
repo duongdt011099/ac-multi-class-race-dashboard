@@ -32,19 +32,19 @@ public sealed class GameSessionLauncher : IGameSessionLauncher
 
         if (allowedExecutables.Contains(executable, StringComparer.OrdinalIgnoreCase) is false)
         {
-            throw new InvalidOperationException("The requested game executable is outside the configured Assetto Corsa folder.");
+            throw new InvalidOperationException(AppText.Get("err.exeOutside"));
         }
 
         if (File.Exists(executable) is false)
         {
-            throw new InvalidOperationException($"Assetto Corsa executable not found: {executable}");
+            throw new InvalidOperationException(AppText.Get("err.exeMissing", executable));
         }
 
         var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 
         if (string.IsNullOrWhiteSpace(documents))
         {
-            throw new InvalidOperationException("Could not locate the Documents folder.");
+            throw new InvalidOperationException(AppText.Get("err.noDocuments"));
         }
 
         var configDirectory = Path.Combine(documents, "Assetto Corsa", "cfg");
@@ -65,7 +65,7 @@ public sealed class GameSessionLauncher : IGameSessionLauncher
 
         if (process is null)
         {
-            throw new InvalidOperationException("Windows did not start Assetto Corsa.");
+            throw new InvalidOperationException(AppText.Get("err.gameNotStarted"));
         }
 
         _logger.LogInformation("Started Assetto Corsa (pid {ProcessId}) for {RaceIni}.", process.Id, Path.Combine(configDirectory, "race.ini"));

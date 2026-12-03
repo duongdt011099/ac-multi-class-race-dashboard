@@ -101,7 +101,7 @@
 
 .wec-tour__title {
     margin: 0 0 6px;
-    font-family: "Racing Sans One", "Inter", sans-serif;
+    font-family: var(--wec-font-racing);
     font-size: 1.15rem;
     letter-spacing: 0.02em;
     color: var(--wec-red, #e10600);

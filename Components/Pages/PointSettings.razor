@@ -3,30 +3,30 @@
 @using MulticlassRace.ViewModels
 @inherits PageBase
 
-<PageHeader Title="Point Settings" />
+<PageHeader Title="@L["nav.pointSettings"]" />
 
 <div class="wec-toolbar">
-    <ToolbarButton data-tour="new-point-setting" Icon="bi-plus-lg" OnClick="OpenCreate">Add Point Setting</ToolbarButton>
+    <ToolbarButton data-tour="new-point-setting" Icon="bi-plus-lg" OnClick="OpenCreate">@L["pointSettings.add"]</ToolbarButton>
 </div>
 
 <DataTable IsEmpty="@(settings is null || !settings.Any())" ColumnCount="4"
-           EmptyText="@(settings is null ? "Loading point settings..." : "No point settings yet. Click Add Point Setting to create one.")">
+           EmptyText="@(settings is null ? L["common.loading"] : L["pointSettings.none"])">
     <Header>
-        <th>Name</th>
-        <th>Default</th>
-        <th>Points</th>
-        <th class="wec-table__actions">Actions</th>
+        <th>@L["common.name"]</th>
+        <th>@L["common.default"]</th>
+        <th>@L["pointSettings.points"]</th>
+        <th class="wec-table__actions">@L["common.actions"]</th>
     </Header>
     <Body>
         @foreach (var setting in settings!)
         {
             var current = setting;
-            <tr class="wec-row-clickable" title="@($"Edit {setting.SettingName}")" @onclick="() => OpenEdit(current)">
+            <tr class="wec-row-clickable" title="@L["common.editNamed", setting.SettingName]" @onclick="() => OpenEdit(current)">
                 <td>@setting.SettingName</td>
                 <td>
                     @if (setting.IsDefault)
                     {
-                        <span class="wec-badge wec-badge--default">Default</span>
+                        <span class="wec-badge wec-badge--default">@L["common.default"]</span>
                     }
                     else
                     {
@@ -37,7 +37,7 @@
                     <span class="wec-points-preview">@PointSettingForms.FormatPreview(setting.Config)</span>
                 </td>
                 <td class="wec-table__actions">
-                    <IconButton Icon="bi-trash" Title="@($"Delete {setting.SettingName}")" StopPropagation="true" OnClick="() => confirmDelete = setting" />
+                    <IconButton Icon="bi-trash" Title="@L["common.deleteNamed", setting.SettingName]" StopPropagation="true" OnClick="() => confirmDelete = setting" />
                 </td>
             </tr>
         }
@@ -46,33 +46,33 @@
 
 @if (editingSetting is not null)
 {
-    <Modal Title="@(isCreating ? "New Point Setting" : "Edit Point Setting")" Size="ModalSize.Wide" OnClose="CancelEdit">
+    <Modal Title="@(isCreating ? L["pointSettings.new"] : L["pointSettings.edit"])" Size="ModalSize.Wide" OnClose="CancelEdit">
         <ChildContent>
             <div class="wec-form-row">
-                <FormField For="setting-name" Label="Name" CssClass="wec-form-field--wide">
-                    <input id="setting-name" type="text" placeholder="e.g. WEC Season" @bind="editingSetting.SettingName" />
+                <FormField For="setting-name" Label="@L["common.name"]" CssClass="wec-form-field--wide">
+                    <input id="setting-name" type="text" placeholder="@L["pointSettings.namePlaceholder"]" @bind="editingSetting.SettingName" />
                 </FormField>
-                <CheckboxField Id="setting-default" Label="Is Default" @bind-Value="editingSetting.IsDefault"
+                <CheckboxField Id="setting-default" Label="@L["pointSettings.isDefault"]" @bind-Value="editingSetting.IsDefault"
                                Disabled="!CanToggleDefault"
                                CssClass="@(CanToggleDefault ? null : "wec-form-field--disabled")"
-                               Title="@(CanToggleDefault ? null : $"Another point setting is already the default: {DefaultSettingName}")" />
+                               Title="@(CanToggleDefault ? null : L["pointSettings.otherDefault", DefaultSettingName ?? ""].Value)" />
             </div>
 
             @if (!CanToggleDefault)
             {
                 <p class="wec-form-hint">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span><strong>@DefaultSettingName</strong> is currently the default. Uncheck it first to make this the default.</span>
+                    <span>@((MarkupString)L["pointSettings.currentDefaultHint", System.Net.WebUtility.HtmlEncode(DefaultSettingName ?? "")].Value)</span>
                 </p>
             }
 
             <div class="wec-setting-entries">
-                <div class="wec-setting-entries__header">Points Table</div>
+                <div class="wec-setting-entries__header">@L["pointSettings.table"]</div>
                 <table class="wec-table">
                     <thead>
                         <tr>
-                            <th>Position</th>
-                            <th>Points</th>
+                            <th>@L["pointSettings.position"]</th>
+                            <th>@L["pointSettings.points"]</th>
                             <th class="wec-table__actions"></th>
                         </tr>
                     </thead>
@@ -86,17 +86,17 @@
                                     <input class="wec-setting-entry-input" type="number" min="0" step="1" placeholder="25" @bind="editingSetting.Entries[index].Points" />
                                 </td>
                                 <td class="wec-table__actions">
-                                    <IconButton Icon="bi-x-lg" Title="Remove row" OnClick="() => RemoveEntry(index)" />
+                                    <IconButton Icon="bi-x-lg" Title="@L["pointSettings.removeRow"]" OnClick="() => RemoveEntry(index)" />
                                 </td>
                             </tr>
                         }
                     </tbody>
                 </table>
-                <ToolbarButton Icon="bi-plus-lg" OnClick="AddEntry">Add Entry</ToolbarButton>
+                <ToolbarButton Icon="bi-plus-lg" OnClick="AddEntry">@L["pointSettings.addEntry"]</ToolbarButton>
             </div>
         </ChildContent>
         <Footer>
-            <ModalActions ConfirmText="@(isCreating ? "Create" : "Save")" BusyText="Saving..." IsBusy="isSaving"
+            <ModalActions ConfirmText="@(isCreating ? L["common.create"] : L["common.save"])" BusyText="@L["common.saving"]" IsBusy="isSaving"
                           OnCancel="CancelEdit" OnConfirm="SaveSettingAsync" />
         </Footer>
     </Modal>
@@ -104,8 +104,8 @@
 
 @if (confirmDelete is not null)
 {
-    <ConfirmDialog Title="Delete Point Setting" IsBusy="isDeleting"
+    <ConfirmDialog Title="@L["pointSettings.deleteTitle"]" IsBusy="isDeleting"
                    OnCancel="() => confirmDelete = null" OnConfirm="DeleteSettingAsync">
-        Delete @confirmDelete.SettingName?
+        @L["common.deleteQuestion", confirmDelete.SettingName]
     </ConfirmDialog>
 }

@@ -3,32 +3,32 @@
 @using MulticlassRace.ViewModels
 @inherits PageBase
 
-<PageHeader Title="Class Settings" />
+<PageHeader Title="@L["nav.classSettings"]" />
 
 @if (settings is null)
 {
-    <p>Loading...</p>
+    <p>@L["common.loading"]</p>
 }
 else
 {
     <div class="wec-toolbar">
-        <ToolbarButton data-tour="new-class-setting" Icon="bi-plus-lg" OnClick="OpenCreate">New Class Setting</ToolbarButton>
+        <ToolbarButton data-tour="new-class-setting" Icon="bi-plus-lg" OnClick="OpenCreate">@L["classSettings.new"]</ToolbarButton>
     </div>
 
-    <DataTable IsEmpty="@(!settings.Any())" ColumnCount="4" EmptyText="No class settings configured.">
+    <DataTable IsEmpty="@(!settings.Any())" ColumnCount="4" EmptyText="@L["classSettings.none"]">
         <Header>
-            <th>Name</th>
-            <th>Default</th>
-            <th>Classes</th>
-            <th class="wec-table__actions">Actions</th>
+            <th>@L["common.name"]</th>
+            <th>@L["common.default"]</th>
+            <th>@L["classSettings.classes"]</th>
+            <th class="wec-table__actions">@L["common.actions"]</th>
         </Header>
         <Body>
             @foreach (var setting in settings)
             {
                 var current = setting;
-                <tr class="wec-row-clickable" title="@($"Edit {setting.ClassSettingName}")" @onclick="() => OpenEdit(current)">
+                <tr class="wec-row-clickable" title="@L["common.editNamed", setting.ClassSettingName]" @onclick="() => OpenEdit(current)">
                     <td>@setting.ClassSettingName</td>
-                    <td>@(setting.IsDefault ? "Yes" : "No")</td>
+                    <td>@(setting.IsDefault ? L["common.yes"] : L["common.no"])</td>
                     <td>
                         <div class="wec-table__classes">
                             @foreach (var item in setting.Items.OrderBy(i => i.Order))
@@ -40,7 +40,7 @@ else
                     <td class="wec-table__actions">
                         @if (!setting.IsDefault)
                         {
-                            <IconButton Icon="bi-trash" Title="@($"Delete {setting.ClassSettingName}")" StopPropagation="true" OnClick="() => confirmDelete = setting" />
+                            <IconButton Icon="bi-trash" Title="@L["common.deleteNamed", setting.ClassSettingName]" StopPropagation="true" OnClick="() => confirmDelete = setting" />
                         }
                     </td>
                 </tr>
@@ -51,14 +51,14 @@ else
 
 @if (editing is not null)
 {
-    <Modal Title="@(isCreating ? "New Class Setting" : "Edit Class Setting")" Size="ModalSize.Wide" OnClose="CancelEdit">
+    <Modal Title="@(isCreating ? L["classSettings.new"] : L["classSettings.edit"])" Size="ModalSize.Wide" OnClose="CancelEdit">
         <ChildContent>
-            <FormField For="cs-name" Label="Setting Name">
+            <FormField For="cs-name" Label="@L["classSettings.settingName"]">
                 <input id="cs-name" type="text" @bind="editing.Name" />
             </FormField>
 
             <div class="wec-form-field">
-                <label>Classes</label>
+                <label>@L["classSettings.classes"]</label>
                 <div class="wec-class-list">
                     @for (var i = 0; i < editing.Items.Count; i++)
                     {
@@ -66,23 +66,23 @@ else
                         var item = editing.Items[index];
                         <div class="wec-class-list__row">
                             <div class="wec-class-list__field">
-                                <label>Name</label>
+                                <label>@L["common.name"]</label>
                                 <input type="text" @bind="item.Name" />
                             </div>
                             <div class="wec-class-list__field wec-class-list__field--color">
-                                <label>Color</label>
+                                <label>@L["classSettings.color"]</label>
                                 <input type="color" @bind="item.Color" />
                             </div>
                             <div class="wec-class-list__actions">
-                                <button type="button" class="wec-btn wec-btn--icon" title="Move up" disabled="@(index == 0)"
+                                <button type="button" class="wec-btn wec-btn--icon" title="@L["classSettings.moveUp"]" disabled="@(index == 0)"
                                         @onclick="() => editing!.MoveUp(index)">
                                     <i class="bi bi-caret-up-fill"></i>
                                 </button>
-                                <button type="button" class="wec-btn wec-btn--icon" title="Move down"
+                                <button type="button" class="wec-btn wec-btn--icon" title="@L["classSettings.moveDown"]"
                                         disabled="@(index == editing.Items.Count - 1)" @onclick="() => editing!.MoveDown(index)">
                                     <i class="bi bi-caret-down-fill"></i>
                                 </button>
-                                <button type="button" class="wec-btn wec-btn--icon" title="Remove"
+                                <button type="button" class="wec-btn wec-btn--icon" title="@L["common.remove"]"
                                         @onclick="() => editing!.RemoveItem(item)">
                                     <i class="bi bi-x-lg"></i>
                                 </button>
@@ -90,20 +90,20 @@ else
                         </div>
                     }
                     <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="editing.AddItem">
-                        <i class="bi bi-plus-lg"></i> Add Class
+                        <i class="bi bi-plus-lg"></i> @L["classSettings.addClass"]
                     </button>
                 </div>
             </div>
 
-            <CheckboxField Id="cs-default" Label="Set as default" @bind-Value="editing.IsDefault"
+            <CheckboxField Id="cs-default" Label="@L["classSettings.setDefault"]" @bind-Value="editing.IsDefault"
                            Disabled="editingIsCurrentDefault" />
             @if (editingIsCurrentDefault)
             {
-                <p class="wec-form-hint">This is the default class setting. Set another class setting as default to change this.</p>
+                <p class="wec-form-hint">@L["classSettings.isDefaultHint"]</p>
             }
         </ChildContent>
         <Footer>
-            <ModalActions ConfirmText="@(isCreating ? "Create" : "Save")" BusyText="Saving..." IsBusy="isSaving"
+            <ModalActions ConfirmText="@(isCreating ? L["common.create"] : L["common.save"])" BusyText="@L["common.saving"]" IsBusy="isSaving"
                           OnCancel="CancelEdit" OnConfirm="SaveAsync" />
         </Footer>
     </Modal>
@@ -111,8 +111,8 @@ else
 
 @if (confirmDelete is not null)
 {
-    <ConfirmDialog Title="Delete Class Setting" CancelText="No" ConfirmText="Yes" IsBusy="isDeleting"
+    <ConfirmDialog Title="@L["classSettings.deleteTitle"]" CancelText="@L["common.no"]" ConfirmText="@L["common.yes"]" IsBusy="isDeleting"
                    OnCancel="() => confirmDelete = null" OnConfirm="DeleteAsync">
-        Delete @confirmDelete.ClassSettingName? This action cannot be undone.
+        @L["classSettings.deleteConfirm", confirmDelete.ClassSettingName]
     </ConfirmDialog>
 }

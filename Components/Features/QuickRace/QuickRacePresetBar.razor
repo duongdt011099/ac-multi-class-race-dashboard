@@ -7,29 +7,29 @@
 <div class="wec-qr-presets">
     <div class="wec-dropdown">
         <button type="button" class="wec-qr-presets__select" id="qr-preset-select" disabled="@(presets.Count == 0)"
-                title="@(presets.Count == 0 ? "No presets saved yet" : "Load a saved driver list")"
+                title="@(presets.Count == 0 ? L["presets.none"] : L["presets.load"])"
                 aria-haspopup="listbox" aria-expanded="@(loadMenuOpen ? "true" : "false")"
                 @onclick="() => { loadMenuOpen = !loadMenuOpen; saveMenuOpen = false; }">
             <i class="bi bi-collection" aria-hidden="true"></i>
-            <span class="wec-qr-presets__label">@(CurrentPreset?.Name ?? "Presets")</span>
+            <span class="wec-qr-presets__label">@(CurrentPreset?.Name ?? L["presets.title"])</span>
             <i class="bi bi-chevron-down wec-qr-presets__chevron" aria-hidden="true"></i>
         </button>
 
         @if (loadMenuOpen && presets.Count > 0)
         {
             <div class="wec-dropdown__backdrop" @onclick="CloseMenus"></div>
-            <ul class="wec-dropdown__menu wec-qr-presets__menu" role="listbox" aria-label="Presets">
+            <ul class="wec-dropdown__menu wec-qr-presets__menu" role="listbox" aria-label="@L["presets.title"]">
                 @foreach (var preset in presets)
                 {
                     var current = preset;
 
                     <li class="wec-qr-presets__item @(current.PresetId == Setup.PresetId ? "wec-qr-presets__item--active" : "")"
                         role="option" aria-selected="@(current.PresetId == Setup.PresetId ? "true" : "false")">
-                        <button type="button" class="wec-qr-presets__load" title="@($"Load {current.Name}")" @onclick="() => LoadAsync(current)">
+                        <button type="button" class="wec-qr-presets__load" title="@L["presets.loadNamed", current.Name]" @onclick="() => LoadAsync(current)">
                             @current.Name
                         </button>
-                        <button type="button" class="wec-qr-icon wec-qr-icon--danger" title="@($"Delete {current.Name}")"
-                                aria-label="@($"Delete {current.Name}")" @onclick="() => AskDelete(current)">
+                        <button type="button" class="wec-qr-icon wec-qr-icon--danger" title="@L["common.deleteNamed", current.Name]"
+                                aria-label="@L["common.deleteNamed", current.Name]" @onclick="() => AskDelete(current)">
                             <i class="bi bi-trash3-fill"></i>
                         </button>
                     </li>
@@ -40,11 +40,11 @@
 
     <div class="wec-dropdown wec-qr-presets__split">
         <button type="button" class="wec-toolbar__btn wec-qr-presets__save" id="qr-preset-save"
-                title="@(CurrentPreset is null ? "Save the drivers and classes as a preset" : $"Save over {CurrentPreset.Name}")"
+                title="@(CurrentPreset is null ? L["presets.saveHint"] : L["presets.saveOver", CurrentPreset.Name])"
                 @onclick="Save">
-            <i class="bi bi-floppy"></i> Save
+            <i class="bi bi-floppy"></i> @L["common.save"]
         </button>
-        <button type="button" class="wec-toolbar__btn wec-qr-presets__arrow" id="qr-preset-save-menu" aria-label="More save options"
+        <button type="button" class="wec-toolbar__btn wec-qr-presets__arrow" id="qr-preset-save-menu" aria-label="@L["presets.moreSave"]"
                 aria-haspopup="menu" aria-expanded="@(saveMenuOpen ? "true" : "false")"
                 @onclick="() => { saveMenuOpen = !saveMenuOpen; loadMenuOpen = false; }">
             <i class="bi bi-chevron-down"></i>
@@ -55,7 +55,7 @@
             <div class="wec-dropdown__backdrop" @onclick="CloseMenus"></div>
             <div class="wec-dropdown__menu wec-qr-presets__menu wec-qr-presets__menu--right" role="menu">
                 <button type="button" class="wec-qr-presets__load" role="menuitem" id="qr-preset-save-as" @onclick="SaveAs">
-                    <i class="bi bi-floppy2"></i> Save As...
+                    <i class="bi bi-floppy2"></i> @L["presets.saveAs"]
                 </button>
             </div>
         }
@@ -64,16 +64,16 @@
 
 @if (dialog == PresetDialog.Name)
 {
-    <Modal Title="Save Preset" Size="ModalSize.Small" OnClose="CloseDialog">
+    <Modal Title="@L["presets.saveTitle"]" Size="ModalSize.Small" OnClose="CloseDialog">
         <ChildContent>
-            <FormField For="qr-preset-name" Label="Preset Name">
-                <input id="qr-preset-name" type="text" maxlength="@NameMaxLength" placeholder="Type a name for this preset"
+            <FormField For="qr-preset-name" Label="@L["presets.name"]">
+                <input id="qr-preset-name" type="text" maxlength="@NameMaxLength" placeholder="@L["presets.namePlaceholder"]"
                        value="@nameInput" @oninput="e => nameInput = e.Value?.ToString() ?? string.Empty"
                        @onkeydown="HandleNameKeyAsync" autofocus />
             </FormField>
         </ChildContent>
         <Footer>
-            <ModalActions ConfirmText="Save" BusyText="Saving..." IsBusy="isBusy" Disabled="@string.IsNullOrWhiteSpace(nameInput)"
+            <ModalActions ConfirmText="@L["common.save"]" BusyText="@L["common.saving"]" IsBusy="isBusy" Disabled="@string.IsNullOrWhiteSpace(nameInput)"
                           OnCancel="CloseDialog" OnConfirm="ConfirmNameAsync" />
         </Footer>
     </Modal>
@@ -81,16 +81,16 @@
 
 @if (dialog == PresetDialog.Overwrite && overwriteTarget is not null)
 {
-    <ConfirmDialog Title="Overwrite Preset" ConfirmText="Overwrite" BusyText="Saving..." IsBusy="isBusy"
+    <ConfirmDialog Title="@L["presets.overwriteTitle"]" ConfirmText="@L["presets.overwrite"]" BusyText="@L["common.saving"]" IsBusy="isBusy"
                    OnCancel="CloseDialog" OnConfirm="ConfirmOverwriteAsync">
-        Overwrite the preset "@overwriteTarget.Name" with the current drivers and classes?
+        @L["presets.overwriteConfirm", overwriteTarget.Name]
     </ConfirmDialog>
 }
 
 @if (dialog == PresetDialog.Delete && deleteTarget is not null)
 {
-    <ConfirmDialog Title="Delete Preset" IsBusy="isBusy" OnCancel="CloseDialog" OnConfirm="ConfirmDeleteAsync">
-        Delete the preset "@deleteTarget.Name"? The drivers on the grid now are kept.
+    <ConfirmDialog Title="@L["presets.deleteTitle"]" IsBusy="isBusy" OnCancel="CloseDialog" OnConfirm="ConfirmDeleteAsync">
+        @L["presets.deleteConfirm", deleteTarget.Name]
     </ConfirmDialog>
 }
 
@@ -134,7 +134,7 @@
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not load the presets: {ex.Message}", isError: true);
+            Toast.Show(L["presets.listFailed", ex.Message], isError: true);
         }
     }
 
@@ -224,7 +224,7 @@
             Setup.PresetId = saved.PresetId;
             await ReloadAsync();
             CloseDialog();
-            Toast.Show(overwriteId is null ? $"Saved the preset \"{saved.Name}\"." : $"Overwrote the preset \"{saved.Name}\".");
+            Toast.Show(overwriteId is null ? L["presets.saved", saved.Name] : L["presets.overwrote", saved.Name]);
             await OnChanged.InvokeAsync();
         }
         catch (Exception ex)
@@ -244,7 +244,7 @@
 
             if (grid is null)
             {
-                Toast.Show($"The preset \"{preset.Name}\" no longer exists.", isError: true);
+                Toast.Show(L["presets.gone", preset.Name], isError: true);
                 await ReloadAsync();
                 return;
             }
@@ -254,14 +254,14 @@
             Setup.PresetId = preset.PresetId;
 
             Toast.Show(classSystemKept
-                ? $"Loaded the preset \"{preset.Name}\"."
-                : $"Loaded the preset \"{preset.Name}\" as custom classes: its class setting no longer exists.");
+                ? L["presets.loaded", preset.Name]
+                : L["presets.loadedCustom", preset.Name]);
 
             await OnChanged.InvokeAsync();
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not load the preset: {ex.Message}", isError: true);
+            Toast.Show(L["presets.loadFailed", ex.Message], isError: true);
         }
     }
 
@@ -287,7 +287,7 @@
             await QuickRaceService.DeletePresetAsync(target.PresetId);
             await ReloadAsync();
             CloseDialog();
-            Toast.Show($"Deleted the preset \"{target.Name}\".");
+            Toast.Show(L["presets.deleted", target.Name]);
 
             if (Setup.PresetId == target.PresetId)
             {
@@ -298,7 +298,7 @@
         catch (Exception ex)
         {
             isBusy = false;
-            Toast.Show($"Could not delete the preset: {ex.Message}", isError: true);
+            Toast.Show(L["presets.deleteFailed", ex.Message], isError: true);
         }
     }
 }

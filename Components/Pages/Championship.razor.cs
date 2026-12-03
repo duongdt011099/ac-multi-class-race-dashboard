@@ -102,7 +102,7 @@ public partial class Championship
     private async Task SaveChampionshipAsync()
     {
         if (editingChampionship is null
-            || !RequireText(editingChampionship.ChampionshipName, "Championship name is required."))
+            || !RequireText(editingChampionship.ChampionshipName, L["champ.nameRequired"]))
         {
             return;
         }
@@ -125,12 +125,12 @@ public partial class Championship
                 }
 
                 await LoadChampionshipsAsync();
-            }, "Could not save championship");
+            }, L["champ.saveFailed"]);
 
             if (saved)
             {
                 isSaving = false;
-                Toast.Show(creating ? "Championship created." : "Championship updated.");
+                Toast.Show(creating ? L["champ.created"] : L["champ.updated"]);
                 CancelEdit();
             }
         }
@@ -157,8 +157,8 @@ public partial class Championship
                 await ChampionshipService.DeleteChampionshipAsync(target.ChampionshipId);
                 confirmDeleteChampionship = null;
                 await LoadChampionshipsAsync();
-                Toast.Show($"Championship '{target.ChampionshipName}' deleted.");
-            }, "Could not delete championship");
+                Toast.Show(L["champ.deleted", target.ChampionshipName]);
+            }, L["champ.deleteFailed"]);
         }
         finally
         {
@@ -235,7 +235,7 @@ public partial class Championship
     private async Task SaveDetailsAsync()
     {
         if (detailsForm is null || selectedChampionship is null
-            || !RequireText(detailsForm.ChampionshipName, "Championship name is required."))
+            || !RequireText(detailsForm.ChampionshipName, L["champ.nameRequired"]))
         {
             return;
         }
@@ -249,13 +249,13 @@ public partial class Championship
             {
                 await ChampionshipService.UpdateChampionshipAsync(form);
                 await LoadChampionshipsAsync();
-            }, "Could not save championship");
+            }, L["champ.saveFailed"]);
 
             if (saved)
             {
                 selectedChampionship = championships?.FirstOrDefault(c => c.ChampionshipId == form.ChampionshipId)
                     ?? selectedChampionship;
-                Toast.Show("Championship updated.");
+                Toast.Show(L["champ.updated"]);
                 isSavingDetails = false;
                 CloseDetailsEdit();
             }
@@ -315,14 +315,14 @@ public partial class Championship
 
     private async Task AddSeasonAsync()
     {
-        if (selectedChampionship is null || !RequireText(newSeasonName, "Season name is required."))
+        if (selectedChampionship is null || !RequireText(newSeasonName, L["champ.seasonNameRequired"]))
         {
             return;
         }
 
         if (newSeasonClassSettingId == Guid.Empty)
         {
-            Toast.Show("Select a class system for the season.", isError: true);
+            Toast.Show(L["champ.selectClassSystemError"], isError: true);
             return;
         }
 
@@ -339,8 +339,8 @@ public partial class Championship
                 isAddingSeasonOpen = false;
                 await LoadSeasonsAsync();
                 await LoadChampionshipsAsync();
-                Toast.Show($"Season added to '{championship.ChampionshipName}'.");
-            }, "Could not add season");
+                Toast.Show(L["champ.seasonAdded", championship.ChampionshipName]);
+            }, L["champ.addSeasonFailed"]);
         }
         finally
         {
@@ -399,14 +399,14 @@ public partial class Championship
                 {
                     await SeasonService.SetSeasonRoundsAsync(form.SeasonId, form.NumberOfRounds!.Value);
                 }
-            }, "Could not save the season");
+            }, L["champ.saveSeasonFailed"]);
 
             // Reload either way: part of the change may have been saved, and the season may have just finished.
             await LoadSeasonsAsync();
 
             if (saved)
             {
-                Toast.Show($"Season '{form.SeasonName}' updated.");
+                Toast.Show(L["champ.seasonUpdated", form.SeasonName]);
                 isSavingSeason = false;
                 CloseSeasonEdit();
             }
@@ -447,8 +447,8 @@ public partial class Championship
                 confirmDeleteSeason = null;
                 await LoadSeasonsAsync();
                 await LoadChampionshipsAsync();
-                Toast.Show($"Season '{target.SeasonName}' deleted.");
-            }, "Could not delete season");
+                Toast.Show(L["champ.seasonDeleted", target.SeasonName]);
+            }, L["champ.deleteSeasonFailed"]);
         }
         finally
         {
@@ -459,7 +459,7 @@ public partial class Championship
     private void OpenCloneDialog(SeasonModel season)
     {
         cloningSeason = season;
-        cloneSeasonName = $"{season.SeasonName} (copy)";
+        cloneSeasonName = L["champ.copyName", season.SeasonName];
     }
 
     private void CloseCloneDialog()
@@ -481,7 +481,7 @@ public partial class Championship
 
     private async Task CloneSeasonAsync()
     {
-        if (cloningSeason is null || !RequireText(cloneSeasonName, "Season name is required."))
+        if (cloningSeason is null || !RequireText(cloneSeasonName, L["champ.seasonNameRequired"]))
         {
             return;
         }
@@ -499,8 +499,8 @@ public partial class Championship
                 cloneSeasonName = null;
                 await LoadSeasonsAsync();
                 await LoadChampionshipsAsync();
-                Toast.Show($"Season '{name}' cloned.");
-            }, "Could not clone season");
+                Toast.Show(L["champ.seasonCloned", name]);
+            }, L["champ.cloneFailed"]);
         }
         finally
         {

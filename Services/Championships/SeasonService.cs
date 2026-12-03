@@ -35,19 +35,19 @@ public class SeasonService : ISeasonService
     {
         if (classSettingId == Guid.Empty)
         {
-            throw new InvalidOperationException("A class system is required.");
+            throw new InvalidOperationException(AppText.Get("err.classSystemRequired"));
         }
 
         var season = await _seasonRepository.GetByIdAsync(seasonId);
 
         if (season is null)
         {
-            throw new InvalidOperationException("Season not found.");
+            throw new InvalidOperationException(AppText.Get("err.seasonNotFound"));
         }
 
         if (season.ClassSettingId is not null)
         {
-            throw new InvalidOperationException("The class system of a season cannot be changed.");
+            throw new InvalidOperationException(AppText.Get("err.classSystemFixed"));
         }
 
         // Races already created keep the class setting they were made with; only new races follow.
@@ -64,14 +64,14 @@ public class SeasonService : ISeasonService
     {
         if (classSettingId == Guid.Empty)
         {
-            throw new InvalidOperationException("A class system is required.");
+            throw new InvalidOperationException(AppText.Get("err.classSystemRequired"));
         }
 
         var championship = await _championshipRepository.GetByIdAsync(championshipId);
 
         if (championship is null)
         {
-            throw new InvalidOperationException("Championship not found.");
+            throw new InvalidOperationException(AppText.Get("err.championshipNotFound"));
         }
 
         var season = new Season
@@ -90,14 +90,14 @@ public class SeasonService : ISeasonService
     {
         if (string.IsNullOrWhiteSpace(newSeasonName))
         {
-            throw new InvalidOperationException("Season name is required.");
+            throw new InvalidOperationException(AppText.Get("err.seasonNameRequired"));
         }
 
         var source = await _seasonRepository.GetSeasonWithRacesAsync(sourceSeasonId);
 
         if (source is null)
         {
-            throw new InvalidOperationException("Season not found.");
+            throw new InvalidOperationException(AppText.Get("err.seasonNotFound"));
         }
 
         var clone = new Season
@@ -148,7 +148,7 @@ public class SeasonService : ISeasonService
 
         if (season is null)
         {
-            throw new InvalidOperationException("Season not found.");
+            throw new InvalidOperationException(AppText.Get("err.seasonNotFound"));
         }
 
         if (season.IsFinished)
@@ -198,7 +198,7 @@ public class SeasonService : ISeasonService
 
         if (races is null)
         {
-            throw new InvalidOperationException("Season not found.");
+            throw new InvalidOperationException(AppText.Get("err.seasonNotFound"));
         }
 
         var raceSessions = (await Task.WhenAll(
@@ -208,7 +208,7 @@ public class SeasonService : ISeasonService
 
                 if (sessions is null)
                 {
-                    throw new InvalidOperationException("Sessions not found for race.");
+                    throw new InvalidOperationException(AppText.Get("err.sessionsNotFound"));
                 }
 
                 return sessions.FirstOrDefault(s => s.SessionType == SessionType.Race);

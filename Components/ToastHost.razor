@@ -6,7 +6,7 @@
 {
     <div class="wec-toast @(toast.IsError ? "wec-toast--error" : "")">
         <span>@toast.Message</span>
-        <button type="button" class="wec-toast__close" aria-label="Dismiss" @onclick="Dismiss">
+        <button type="button" class="wec-toast__close" aria-label="@L["common.dismiss"]" @onclick="Dismiss">
             <i class="bi bi-x-lg"></i>
         </button>
     </div>

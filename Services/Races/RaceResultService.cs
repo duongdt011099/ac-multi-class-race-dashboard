@@ -77,7 +77,7 @@ public class RaceResultService : IRaceResultService
 
         if (Directory.Exists(path) is false)
         {
-            throw new InvalidOperationException($"There are no race results to import in {path}");
+            throw new InvalidOperationException(AppText.Get("err.result.noneIn", path));
         }
 
         var filePath = Path.Combine(path, fileName);
@@ -91,21 +91,21 @@ public class RaceResultService : IRaceResultService
 
         if (!File.Exists(fullPath))
         {
-            throw new InvalidOperationException($"Result file not found: {resolvedName}");
+            throw new InvalidOperationException(AppText.Get("err.result.notFound", resolvedName));
         }
 
         var sessionFile = await ReadSessionFileAsync(fullPath, resolvedName);
 
         if (sessionFile is null || sessionFile.Sessions.Length == 0)
         {
-            throw new InvalidOperationException("The selected file contains no sessions.");
+            throw new InvalidOperationException(AppText.Get("err.result.noSessions"));
         }
 
         var raceSession = sessionFile.Sessions.FirstOrDefault(s => s is { Type: 3 });
 
         if (raceSession is null)
         {
-            throw new InvalidOperationException("The selected file contains no race session to import.");
+            throw new InvalidOperationException(AppText.Get("err.result.noRace"));
         }
 
         var race = await LoadRaceAsync(raceId);
@@ -193,7 +193,7 @@ public class RaceResultService : IRaceResultService
     {
         if (sessionType is not (SessionType.Practice or SessionType.Qualifying))
         {
-            throw new InvalidOperationException("Only practice and qualifying results can be imported this way.");
+            throw new InvalidOperationException(AppText.Get("err.result.onlyPQ"));
         }
 
         List<SessionResultEntry>? entries;
@@ -204,12 +204,12 @@ public class RaceResultService : IRaceResultService
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException("The selected file is not a valid session result file.", ex);
+            throw new InvalidOperationException(AppText.Get("err.result.invalidSession"), ex);
         }
 
         if (entries is null || entries.Count == 0)
         {
-            throw new InvalidOperationException("The selected file contains no result entries.");
+            throw new InvalidOperationException(AppText.Get("err.result.noEntries"));
         }
 
         var race = await LoadRaceAsync(raceId);
@@ -291,7 +291,7 @@ public class RaceResultService : IRaceResultService
     private async Task<Race> LoadRaceAsync(Guid raceId)
     {
         var race = await _raceRepository.GetRaceWithClassSettingAsync(raceId)
-               ?? throw new InvalidOperationException("Race not found.");
+               ?? throw new InvalidOperationException(AppText.Get("err.raceNotFound"));
 
         SeasonRules.EnsureOpen(race.Season);
 

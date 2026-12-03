@@ -4,34 +4,34 @@
 @inject IAssettoCorsaContentService ContentService
 @inject IRandomNameService RandomNames
 
-<Modal Title="@($"Edit {Entry.DriverName}")" Size="ModalSize.Wide" OnClose="OnClose" ModalClass="wec-qr-picker">
+<Modal Title="@L["common.editNamed", Entry.DriverName]" Size="ModalSize.Wide" OnClose="OnClose" ModalClass="wec-qr-picker">
     <ChildContent>
         <div class="wec-qr-custom">
             <div class="wec-form-row">
-                <FormField For="qr-edit-car" Label="Car">
+                <FormField For="qr-edit-car" Label="@L["common.car"]">
                     <ImageSelect Id="qr-edit-car" Value="@car" ValueChanged="HandleCarChangedAsync" Options="CarSelectOptions"
-                                 EmptyLabel="Select car..." OrphanLabel="@($"{car} (not found on disk)")" />
+                                 EmptyLabel="@L["drivers.selectCar"]" OrphanLabel="@L["drivers.carMissing", car ?? ""]" />
                 </FormField>
 
-                <FormField For="qr-edit-skin" Label="Skin">
+                <FormField For="qr-edit-skin" Label="@L["drivers.skin"]">
                     <ImageSelect Id="qr-edit-skin" @bind-Value="skin" Options="SkinSelectOptions"
-                                 EmptyLabel="Random skin" EmptyIcon="bi-question-lg"
+                                 EmptyLabel="@L["drivers.randomSkin"]" EmptyIcon="bi-question-lg"
                                  Disabled="@(string.IsNullOrWhiteSpace(car) || skins.Count == 0)" />
                 </FormField>
             </div>
 
-            <CheckboxField Id="qr-edit-random" Label="Use Random Name" Value="useRandomName" ValueChanged="HandleRandomNameChanged" />
+            <CheckboxField Id="qr-edit-random" Label="@L["drivers.useRandomName"]" Value="useRandomName" ValueChanged="HandleRandomNameChanged" />
 
-            <FormField For="qr-edit-name" Label="Driver Name">
-                <input id="qr-edit-name" type="text" maxlength="60" disabled="@useRandomName" placeholder="Type the driver's name"
+            <FormField For="qr-edit-name" Label="@L["drivers.name"]">
+                <input id="qr-edit-name" type="text" maxlength="60" disabled="@useRandomName" placeholder="@L["quickRace.typeName"]"
                        value="@name" @oninput="e => name = e.Value?.ToString() ?? string.Empty" />
             </FormField>
         </div>
     </ChildContent>
     <Footer>
-        <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="() => OnClose.InvokeAsync()">Cancel</button>
+        <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="() => OnClose.InvokeAsync()">@L["common.cancel"]</button>
         <button type="button" class="wec-modal__btn wec-modal__btn--primary" disabled="@(string.IsNullOrWhiteSpace(car) || string.IsNullOrWhiteSpace(name))"
-                @onclick="SaveAsync">Save</button>
+                @onclick="SaveAsync">@L["common.save"]</button>
     </Footer>
 </Modal>
 

@@ -62,7 +62,7 @@ public partial class PointSettings
 
     private async Task SaveSettingAsync()
     {
-        if (editingSetting is null || !RequireText(editingSetting.SettingName, "Setting name is required."))
+        if (editingSetting is null || !RequireText(editingSetting.SettingName, L["pointSettings.nameRequired"]))
         {
             return;
         }
@@ -88,7 +88,7 @@ public partial class PointSettings
 
             if (saved)
             {
-                Toast.Show(isCreating ? "Point setting created." : "Point setting updated.");
+                Toast.Show(isCreating ? L["pointSettings.created"] : L["pointSettings.updated"]);
             }
         }
         finally
@@ -115,7 +115,7 @@ public partial class PointSettings
                 await PointSettingService.DeleteAsync(target.SettingId);
                 confirmDelete = null;
                 await LoadSettingsAsync();
-                Toast.Show($"Point setting '{target.SettingName}' deleted.");
+                Toast.Show(L["pointSettings.deleted", target.SettingName]);
             });
         }
         finally

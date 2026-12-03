@@ -1,0 +1,83 @@
+// Translation of tour-steps.json: only the text, matched by step id. Routes and highlights come from tour-steps.json.
+{
+  "welcome": {
+    "title": "¡Hola, soy Rex, tu ingeniero de carrera!",
+    "message": "Parece que es tu primera visita y todavía no hay datos. ¿Quieres que te ayude a crear tu primer campeonato, tus equipos, tus pilotos y tus carreras?",
+    "startLabel": "Sí, enséñamelo",
+    "declineLabel": "No, gracias, no volver a mostrar"
+  },
+  "steps": {
+    "hello": {
+      "title": "¡Hola, piloto!",
+      "message": "¡Hola y bienvenido al muro de boxes! Soy Rex, tu ingeniero de carrera. Estaré contigo por radio unos minutos para poner en marcha tu primer campeonato."
+    },
+    "requirements": {
+      "title": "Antes de empezar: un requisito",
+      "message": "Quita cualquier otra app Lua de Assetto Corsa que mejore la IA. Pueden alterar a la IA durante la salida lanzada. Este panel ya gestiona la IA por sí mismo y funciona mejor solo."
+    },
+    "intro": {
+      "title": "El plan",
+      "message": "Lo prepararemos todo en este orden: clases, puntuación, un campeonato, los equipos, los pilotos y por último las carreras. Puedes saltarte un paso, o toda la visita, cuando quieras."
+    },
+    "class-settings": {
+      "title": "1. Define tus clases",
+      "message": "Las clases agrupan los coches que corren juntos, como Hypercar o GT3. Abre Ajustes de clases para crearlas."
+    },
+    "new-class-setting": {
+      "title": "Crea un ajuste de clases",
+      "message": "Pulsa Nuevo ajuste de clases (adelante, pruébalo), pon nombre a tus clases, dale un color a cada una y marca un ajuste como predeterminado."
+    },
+    "point-settings": {
+      "title": "2. Elige el sistema de puntos",
+      "message": "Cada carrera necesita un sistema de puntos. Ve a Ajustes de puntos."
+    },
+    "new-point-setting": {
+      "title": "Añade un sistema de puntos",
+      "message": "Usa Añadir ajuste de puntos para definir cuántos puntos da cada posición."
+    },
+    "championship": {
+      "title": "3. Crea tu campeonato",
+      "message": "Llega el evento principal. Abre la página Campeonato."
+    },
+    "new-championship": {
+      "title": "Nuevo campeonato",
+      "message": "Pulsa Nuevo campeonato y ponle nombre. Luego haz clic en su fila para añadir una temporada con un sistema de clases y un número de rondas."
+    },
+    "teams": {
+      "title": "4. Forma los equipos",
+      "message": "Los equipos son tus rivales. Abre la página Equipos."
+    },
+    "new-team": {
+      "title": "Añade un equipo",
+      "message": "Pulsa Nuevo equipo y dale un nombre, un logotipo y sus clases."
+    },
+    "drivers": {
+      "title": "5. Ficha a los pilotos",
+      "message": "Cada equipo necesita pilotos. Abre la página Pilotos."
+    },
+    "new-driver": {
+      "title": "Añade un piloto",
+      "message": "Pulsa Nuevo piloto para elegir el coche, la decoración y la fuerza y agresividad de la IA. Marca la opción de piloto humano para ti. También puedes importar un grupo entero desde un archivo de preajuste."
+    },
+    "races": {
+      "title": "6. Programa las carreras",
+      "message": "Último paso: el calendario. Abre la página Carreras."
+    },
+    "add-race": {
+      "title": "Añade una carrera",
+      "message": "Elige tu campeonato y tu temporada arriba y pulsa Añadir carrera. Selecciona el circuito, el sistema de puntos y los equipos participantes."
+    },
+    "quick-race": {
+      "title": "¿Solo te apetece una carrera rápida?",
+      "message": "No necesitas un campeonato para una carrera suelta. La carrera rápida no tiene puntos, clases ni pilotos configurados: elige un circuito, monta una parrilla y a correr."
+    },
+    "quick-race-tabs": {
+      "title": "Tres pestañas, una carrera",
+      "message": "Ajustes de carrera contiene el circuito, la duración, la meteorología y tu coche. Pilotos monta la parrilla con clases personalizadas o un ajuste existente: añade pilotos de tus equipos o pilotos con nombres aleatorios y arrástralos al orden de salida. Resultado inicia la sesión y guarda el historial de tus llegadas."
+    },
+    "guide": {
+      "title": "¡Eso es todo en esta parada en boxes!",
+      "message": "Ya estás listo para correr. La Guía de uso tiene el manual completo. Si quieres volver a verme, pulsa el botón ? arriba a la derecha, o Visita guiada aquí. ¡Suerte en la pista!"
+    }
+  }
+}

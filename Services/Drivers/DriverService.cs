@@ -137,7 +137,7 @@ public class DriverService : IDriverService
 
         if (preset is null || preset.CarIds.Count == 0 || preset.SkinIds.Count == 0)
         {
-            throw new InvalidOperationException("The preset contains no cars or skins to import.");
+            throw new InvalidOperationException(AppText.Get("err.preset.empty"));
         }
 
         var count = Math.Min(preset.CarIds.Count, preset.SkinIds.Count);
@@ -181,14 +181,14 @@ public class DriverService : IDriverService
     {
         if (string.IsNullOrWhiteSpace(presetFilePath) || !File.Exists(presetFilePath))
         {
-            throw new InvalidOperationException("The selected preset file no longer exists.");
+            throw new InvalidOperationException(AppText.Get("err.preset.missing"));
         }
 
         var file = new FileInfo(presetFilePath);
 
         if (file.Length > MaxPresetSizeBytes)
         {
-            throw new InvalidOperationException("Preset file must be 2MB or smaller.");
+            throw new InvalidOperationException(AppText.Get("err.preset.tooLarge"));
         }
 
         await using var stream = file.OpenRead();

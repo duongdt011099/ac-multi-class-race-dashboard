@@ -4,58 +4,58 @@
 @using multi_class_race_dashboard.Components.Features.Drivers
 @inherits PageBase
 
-<PageHeader Title="Drivers" />
+<PageHeader Title="@L["nav.drivers"]" />
 
 @if (drivers is null)
 {
-    <p>Loading...</p>
+    <p>@L["common.loading"]</p>
 }
 else
 {
     var paged = PagedDrivers;
 
     <div class="wec-toolbar">
-        <ToolbarButton data-tour="new-driver" Icon="bi-plus-lg" OnClick="OpenCreate">New Driver</ToolbarButton>
+        <ToolbarButton data-tour="new-driver" Icon="bi-plus-lg" OnClick="OpenCreate">@L["drivers.new"]</ToolbarButton>
         <ToolbarButton Icon="bi-upload" Disabled="isImporting" OnClick="OpenPresetPicker">
-            @(isImporting ? "Importing..." : "Import Assetto Corsa Preset")
+            @(isImporting ? L["drivers.importing"] : L["drivers.importPreset"])
         </ToolbarButton>
         <ToolbarButton Icon="@(isBatchMode ? (selectedIds.Count == 0 ? "bi-x-lg" : "bi-check-lg") : "bi-pencil-square")"
                        OnClick="HandleBatchButton">
-            @(!isBatchMode ? "Batch Edit" : selectedIds.Count == 0 ? "Cancel Edit" : "Open Editor")
+            @(!isBatchMode ? L["batch.edit"] : selectedIds.Count == 0 ? L["batch.cancel"] : L["batch.open"])
         </ToolbarButton>
     </div>
 
     <FilterBar>
-        <SearchFilter Id="filter-driver-search" Placeholder="Search driver or team name..." Value="@searchTerm"
+        <SearchFilter Id="filter-driver-search" Placeholder="@L["drivers.searchPlaceholder"]" Value="@searchTerm"
                       ValueChanged="HandleSearchChanged" />
-        <FilterItem For="filter-driver-class" Label="Class">
+        <FilterItem For="filter-driver-class" Label="@L["common.class"]">
             <AppSelect Id="filter-driver-class" Value="@selectedClassFilter" ValueChanged="HandleClassFilterChanged"
-                       EmptyLabel="All classes" Options="ClassFilterOptions" />
+                       EmptyLabel="@L["common.allClasses"]" Options="ClassFilterOptions" />
         </FilterItem>
     </FilterBar>
 
-    <DataTable IsEmpty="@(paged.TotalCount == 0)" ColumnCount="@(isBatchMode ? 12 : 11)" EmptyText="No drivers found">
+    <DataTable IsEmpty="@(paged.TotalCount == 0)" ColumnCount="@(isBatchMode ? 12 : 11)" EmptyText="@L["drivers.none"]">
         <Header>
             @if (isBatchMode)
             {
                 <th class="wec-table__check">
-                    <input type="checkbox" title="Select all on page" checked="@AllPageSelected(paged)"
+                    <input type="checkbox" title="@L["batch.selectAllOnPage"]" checked="@AllPageSelected(paged)"
                            @onchange="e => ToggleAll(paged, (bool)e.Value!)" />
                 </th>
             }
             <th>#</th>
-            <th>No.</th>
-            <th>Car</th>
+            <th>@L["drivers.number"]</th>
+            <th>@L["common.car"]</th>
             <SortableHeader TColumn="DriverSortColumn" Column="DriverSortColumn.Driver" Current="sort.Column"
-                            Descending="sort.Descending" OnSort="sort.Toggle">Driver</SortableHeader>
-            <th>Nationality</th>
-            <th>Team</th>
-            <th>Class</th>
-            <th>AI Strength</th>
-            <th>AI Aggression</th>
+                            Descending="sort.Descending" OnSort="sort.Toggle">@L["common.driver"]</SortableHeader>
+            <th>@L["common.nationality"]</th>
+            <th>@L["common.team"]</th>
+            <th>@L["common.class"]</th>
+            <th>@L["drivers.aiStrength"]</th>
+            <th>@L["drivers.aiAggression"]</th>
             <SortableHeader TColumn="DriverSortColumn" Column="DriverSortColumn.Status" Current="sort.Column"
-                            Descending="sort.Descending" OnSort="sort.Toggle">Status</SortableHeader>
-            <th class="wec-table__actions">Actions</th>
+                            Descending="sort.Descending" OnSort="sort.Toggle">@L["common.status"]</SortableHeader>
+            <th class="wec-table__actions">@L["common.actions"]</th>
         </Header>
         <Body>
             @{
@@ -65,11 +65,11 @@ else
             {
                 index++;
                 var current = driver;
-                <tr class="wec-row-clickable" title="@($"Edit {driver.DriverName}")" @onclick="() => HandleRowClick(current)">
+                <tr class="wec-row-clickable" title="@L["common.editNamed", driver.DriverName]" @onclick="() => HandleRowClick(current)">
                     @if (isBatchMode)
                     {
                         <td class="wec-table__check" @onclick:stopPropagation="true">
-                            <input type="checkbox" title="@($"Select {driver.DriverName}")"
+                            <input type="checkbox" title="@L["batch.selectNamed", driver.DriverName]"
                                    checked="@selectedIds.Contains(driver.DriverId)"
                                    @onchange="e => ToggleSelected(current.DriverId, (bool)e.Value!)" />
                         </td>
@@ -78,24 +78,24 @@ else
                     <td>
                         @if (!string.IsNullOrEmpty(driver.LiveryImageUrl))
                         {
-                            <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@driver.Car livery" />
+                            <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@L["drivers.liveryAlt", driver.Car]" />
                         }
                         else if (IsRandomSkin(driver))
                         {
-                            <span class="wec-drivers__random wec-drivers__random--livery" title="Random skin"><i class="bi bi-question-lg"></i></span>
+                            <span class="wec-drivers__random wec-drivers__random--livery" title="@L["drivers.randomSkin"]"><i class="bi bi-question-lg"></i></span>
                         }
                     </td>
                     <td>
                         @if (!string.IsNullOrEmpty(driver.CarImageUrl))
                         {
-                            <button type="button" class="wec-drivers__car-btn" title="View bigger"
+                            <button type="button" class="wec-drivers__car-btn" title="@L["drivers.viewBigger"]"
                                     @onclick="() => OpenCarImageAsync(driver)" @onclick:stopPropagation="true">
                                 <img src="@driver.CarImageUrl" class="wec-drivers__car-img" alt="@driver.Car" />
                             </button>
                         }
                         else if (IsRandomSkin(driver))
                         {
-                            <span class="wec-drivers__random" title="Random skin"><i class="bi bi-question-lg"></i></span>
+                            <span class="wec-drivers__random" title="@L["drivers.randomSkin"]"><i class="bi bi-question-lg"></i></span>
                         }
                     </td>
                     <td>@driver.DriverName</td>
@@ -114,12 +114,12 @@ else
                         <div class="wec-row-actions">
                             @if (driver.TeamId is { } teamId)
                             {
-                                <IconButton Icon="bi-eye-fill" Title="@($"View team {driver.TeamName}")" StopPropagation="true"
+                                <IconButton Icon="bi-eye-fill" Title="@L["drivers.viewTeam", driver.TeamName ?? ""]" StopPropagation="true"
                                             OnClick="() => Nav.NavigateTo(TeamsLink(teamId))" />
                             }
-                            <IconButton Icon="bi-pencil-fill" Variant="edit" Title="@($"Edit {driver.DriverName}")" StopPropagation="true"
+                            <IconButton Icon="bi-pencil-fill" Variant="edit" Title="@L["common.editNamed", driver.DriverName]" StopPropagation="true"
                                         OnClick="() => HandleRowClick(current)" />
-                            <IconButton Icon="bi-trash3-fill" Variant="danger" Title="@($"Delete {driver.DriverName}")" StopPropagation="true"
+                            <IconButton Icon="bi-trash3-fill" Variant="danger" Title="@L["common.deleteNamed", driver.DriverName]" StopPropagation="true"
                                     OnClick="() => confirmDeleteDriver = driver" />
                         </div>
                     </td>
@@ -148,9 +148,9 @@ else
 
 @if (confirmDeleteDriver is not null)
 {
-    <ConfirmDialog Title="Delete Driver" CancelText="No" ConfirmText="Yes" IsBusy="isDeleting"
+    <ConfirmDialog Title="@L["drivers.deleteTitle"]" CancelText="@L["common.no"]" ConfirmText="@L["common.yes"]" IsBusy="isDeleting"
                    OnCancel="() => confirmDeleteDriver = null" OnConfirm="DeleteDriverAsync">
-        Do you want to delete this driver? This action could not be undone.
+        @L["drivers.deleteConfirm"]
     </ConfirmDialog>
 }
 
@@ -161,11 +161,11 @@ else
             <img src="@viewingCar.CarImageUrl" class="wec-image-viewer__img" alt="@viewingCarDisplayName" />
         </ChildContent>
         <Footer>
-            <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="CloseCarImage">Close</button>
+            <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="CloseCarImage">@L["common.close"]</button>
         </Footer>
     </Modal>
 }
 
-<FolderPicker FieldLabel="Preset" Title="Select Assetto Corsa Preset" InputId="driver-preset-path" Value="presetPath"
+<FolderPicker FieldLabel="@L["drivers.preset"]" Title="@L["drivers.selectPreset"]" InputId="driver-preset-path" Value="presetPath"
               RootPath="presetPath" ValueChanged="ImportPresetFromPath" @ref="presetPicker" ShowBrowseButton="false"
               IncludeFiles="true" />

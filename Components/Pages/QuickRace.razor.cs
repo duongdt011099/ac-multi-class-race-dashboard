@@ -87,8 +87,8 @@ public partial class QuickRace : IDisposable
     private SessionType NextSession => setup.Settings.QualifyingEnabled && !setup.QualifyingCompleted ? SessionType.Qualifying : SessionType.Race;
 
     private string StartLabel => NextSession == SessionType.Qualifying
-        ? "Start Qualifying"
-        : setup.Settings.QualifyingEnabled ? "Start Race" : "Start Session";
+        ? L["quickRace.startQualifying"]
+        : setup.Settings.QualifyingEnabled ? L["quickRace.startRace"] : L["quickRace.startSession"];
 
     private async Task RedoQualifyingAsync()
     {
@@ -101,8 +101,8 @@ public partial class QuickRace : IDisposable
     private string StartHint => !CanOpenResult
         ? StartBlocker!
         : !steamRunning
-            ? "Steam is not running. Start Steam in the background to start a session."
-            : "Start the quick race in Assetto Corsa";
+            ? L["quickRace.steamNotRunning"]
+            : L["quickRace.startHint"];
 
     protected override async Task OnInitializedAsync()
     {
@@ -148,7 +148,7 @@ public partial class QuickRace : IDisposable
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not load the quick race: {ex.Message}", isError: true);
+            Toast.Show(L["quickRace.loadFailed", ex.Message], isError: true);
         }
         finally
         {
@@ -176,7 +176,7 @@ public partial class QuickRace : IDisposable
     private async Task SaveAsync()
     {
         RefreshHuman();
-        await TryAsync(() => QuickRaceService.SaveSetupAsync(setup), "Could not save the quick race");
+        await TryAsync(() => QuickRaceService.SaveSetupAsync(setup), L["quickRace.saveFailed"]);
 
         if (tab == QuickRaceTab.Result && !HasResults)
         {
@@ -270,8 +270,8 @@ public partial class QuickRace : IDisposable
             await Launcher.LaunchAsync(NextSession, withoutSafetyCar);
             awaitingResult = true;
             Toast.Show(NextSession == SessionType.Qualifying
-                ? "Started qualifying in Assetto Corsa."
-                : "Started the quick race in Assetto Corsa" + (withoutSafetyCar ? " without the safety car." : "."));
+                ? L["quickRace.startedQualifying"]
+                : withoutSafetyCar ? L["quickRace.startedNoSafetyCar"] : L["quickRace.started"]);
         }
         catch (SafetyCarPitCapacityException ex)
         {
@@ -362,7 +362,7 @@ public partial class QuickRace : IDisposable
             }
             catch (Exception ex)
             {
-                Toast.Show($"Could not show the imported result: {ex.Message}", isError: true);
+                Toast.Show(L["quickRace.showResultFailed", ex.Message], isError: true);
             }
         });
     }
@@ -389,7 +389,7 @@ public partial class QuickRace : IDisposable
             }
             catch (Exception ex)
             {
-                Toast.Show($"Could not show the qualifying result: {ex.Message}", isError: true);
+                Toast.Show(L["quickRace.showQualifyingFailed", ex.Message], isError: true);
             }
         });
     }

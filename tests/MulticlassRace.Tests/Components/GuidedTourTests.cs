@@ -166,7 +166,7 @@ public class GuidedTourTests : PageTestContext
     }
 }
 
-public class TourLauncherTests : TestContext
+public class TourLauncherTests : LocalizedTestContext
 {
     [Fact]
     public void WindowButton_RequestsTheTour()

@@ -1,14 +1,14 @@
 @using MulticlassRace.ViewModels
 
-<Modal Title="@($"Batch Edit ({Count} selected)")" Size="ModalSize.Wide" OnClose="OnCancel">
+<Modal Title="@L["batch.title", Count]" Size="ModalSize.Wide" OnClose="OnCancel">
     <ChildContent>
-        <p>Chosen classes replace each selected team's current classes.</p>
+        <p>@L["teams.batchHint"]</p>
 
         <div class="wec-form-field">
-            <label for="batch-team-class">Team Classes</label>
+            <label for="batch-team-class">@L["teams.classes"]</label>
             @if (ClassOptions.Count == 0)
             {
-                <p class="wec-form-hint">No class settings configured. Add one under Class Settings.</p>
+                <p class="wec-form-hint">@L["teams.noClassSettings"]</p>
             }
             else
             {
@@ -17,7 +17,7 @@
         </div>
     </ChildContent>
     <Footer>
-        <ModalActions ConfirmText="Save" BusyText="Saving..." IsBusy="IsSaving"
+        <ModalActions ConfirmText="@L["common.save"]" BusyText="@L["common.saving"]" IsBusy="IsSaving"
                       OnCancel="OnCancel" OnConfirm="Confirm" />
     </Footer>
 </Modal>

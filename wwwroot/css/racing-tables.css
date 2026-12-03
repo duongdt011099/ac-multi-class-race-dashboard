@@ -141,7 +141,7 @@
 }
 
 .wec-race-flag-emoji {
-    margin-right: 0.4rem;
+    margin-inline-end: 0.4rem;
     font-size: 1.05rem;
 }
 
@@ -268,7 +268,7 @@
     gap: 0.5rem;
     overflow-y: auto;
     max-height: calc(10 * 2.5rem + 9 * 0.5rem);
-    padding-right: 0.4rem;
+    padding-inline-end: 0.4rem;
     scrollbar-width: thin;
     scrollbar-color: #d4d4d8 transparent;
 }
@@ -294,7 +294,7 @@
 }
 
 .wec-race-teams__row .wec-badge {
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 .wec-race-teams__row:hover {
@@ -649,7 +649,7 @@
 .wec-table__points {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    text-align: right;
+    text-align: end;
     white-space: nowrap;
 }
 
@@ -1096,7 +1096,7 @@
     background: transparent;
     font-size: 0.85rem;
     color: #15151e;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 }
 
@@ -1374,7 +1374,7 @@ a.wec-modal__btn {
     margin: 0 0 0.85rem;
     padding: 0.5rem 0.75rem;
     background: #f5f5f5;
-    border-left: 4px solid #e10600;
+    border-inline-start: 4px solid #e10600;
     font-size: 0.8rem;
     word-break: break-all;
 }
@@ -1384,7 +1384,7 @@ a.wec-modal__btn {
     overflow-y: auto;
     padding: 0.75rem;
     background: #f5f5f5;
-    border-left: 4px solid #d4d4d8;
+    border-inline-start: 4px solid #d4d4d8;
     font-size: 0.8rem;
     line-height: 1.45;
     word-break: break-word;
@@ -1403,10 +1403,10 @@ a.wec-modal__btn {
 .wec-update__notes h2 { font-size: 0.98rem; }
 .wec-update__notes h3, .wec-update__notes h4, .wec-update__notes h5, .wec-update__notes h6 { font-size: 0.88rem; }
 .wec-update__notes p { margin: 0 0 0.5rem; }
-.wec-update__notes ul, .wec-update__notes ol { margin: 0 0 0.5rem; padding-left: 1.3rem; }
+.wec-update__notes ul, .wec-update__notes ol { margin: 0 0 0.5rem; padding-inline-start: 1.3rem; }
 .wec-update__notes li { margin: 0.15rem 0; }
 .wec-update__notes li > ul, .wec-update__notes li > ol { margin-bottom: 0; }
-.wec-update__notes li.task-list-item { list-style: none; margin-left: -1.1rem; }
+.wec-update__notes li.task-list-item { list-style: none; margin-inline-start: -1.1rem; }
 .wec-update__notes code {
     padding: 0.05rem 0.3rem;
     border-radius: 3px;
@@ -1419,11 +1419,11 @@ a.wec-modal__btn {
     overflow-x: auto;
 }
 .wec-update__notes pre code { padding: 0; background: none; }
-.wec-update__notes blockquote { margin: 0 0 0.5rem; padding-left: 0.75rem; border-left: 3px solid; }
+.wec-update__notes blockquote { margin: 0 0 0.5rem; padding-inline-start: 0.75rem; border-inline-start: 3px solid; }
 .wec-update__notes hr { margin: 0.75rem 0; border: 0; border-top: 1px solid; }
 .wec-update__notes img { max-width: 100%; height: auto; }
 .wec-update__notes table { margin: 0 0 0.5rem; border-collapse: collapse; }
-.wec-update__notes th, .wec-update__notes td { padding: 0.25rem 0.5rem; border: 1px solid; text-align: left; }
+.wec-update__notes th, .wec-update__notes td { padding: 0.25rem 0.5rem; border: 1px solid; text-align: start; }
 
 .wec-modal--small {
     max-width: 22rem;
@@ -1501,7 +1501,7 @@ a.wec-modal__btn {
 }
 
 .wec-form-field input[type="file"]::file-selector-button {
-    margin-right: 0.75rem;
+    margin-inline-end: 0.75rem;
     padding: 0.4rem 0.75rem;
     border: 1px solid #d4d4d8;
     border-radius: 4px;
@@ -1542,7 +1542,7 @@ a.wec-modal__btn {
     padding: 0.85rem 1rem;
     background: #1a1a24;
     color: #fff;
-    border-left: 4px solid #22c55e;
+    border-inline-start: 4px solid #22c55e;
     border-radius: 6px;
     box-shadow: 0 0.5rem 1.5rem rgba(15, 15, 20, 0.45);
     font-size: 0.85rem;
@@ -1550,11 +1550,11 @@ a.wec-modal__btn {
 }
 
 .wec-toast--error {
-    border-left-color: #ef4444;
+    border-inline-start-color: #ef4444;
 }
 
 .wec-toast__close {
-    margin-left: auto;
+    margin-inline-start: auto;
     padding: 0;
     border: none;
     background: transparent;
@@ -1804,7 +1804,7 @@ a.wec-modal__btn {
 
 .wec-drivers__search-close {
     position: absolute;
-    right: 0.5rem;
+    inset-inline-end: 0.5rem;
     top: 0.4rem;
     border: none;
     background: none;
@@ -1836,7 +1836,7 @@ a.wec-modal__btn {
     border: none;
     border-bottom: 1px solid #f0f0f0;
     background: none;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 }
 
@@ -1979,7 +1979,7 @@ a.wec-modal__btn {
     border: none;
     border-bottom: 1px solid #f0f0f0;
     background: none;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
     color: #111111;
 }
@@ -2153,7 +2153,7 @@ a.wec-modal__btn {
     font-size: 0.75rem;
     font-weight: 600;
     color: #a1a1aa;
-    margin-left: 0.15rem;
+    margin-inline-start: 0.15rem;
 }
 
 .wec-podium__card .wec-badge {
@@ -2263,7 +2263,7 @@ a.wec-modal__btn {
 }
 
 .wec-dropdown__trigger i {
-    margin-right: 0.3rem;
+    margin-inline-end: 0.3rem;
     font-size: 0.85rem;
 }
 
@@ -2276,7 +2276,7 @@ a.wec-modal__btn {
 .wec-dropdown__menu {
     position: absolute;
     top: calc(100% + 0.35rem);
-    left: 0;
+    inset-inline-start: 0;
     z-index: 60;
     min-width: 260px;
     background: #fff;

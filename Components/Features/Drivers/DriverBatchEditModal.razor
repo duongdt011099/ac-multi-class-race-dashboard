@@ -1,23 +1,23 @@
 @using MulticlassRace.Models
 @using MulticlassRace.ViewModels
-<Modal Title="@($"Batch Edit ({Count} selected)")" Size="ModalSize.Wide" OnClose="OnCancel">
+<Modal Title="@L["batch.title", Count]" Size="ModalSize.Wide" OnClose="OnCancel">
     <ChildContent>
-        <p>Leave a field empty to keep each driver's current value.</p>
+        <p>@L["drivers.batchHint"]</p>
 
         <div class="wec-form-row wec-form-row--compact">
-            <FormField For="batch-strength" Label="AI Strength">
-                <AiRangeSlider Id="batch-strength" AriaLabel="AI strength" @bind-Value="Strength" AllowEmpty="true"
-                               EmptyText="Keep current" Lower="@AiLevels.StrengthSliderMin" EmptyPosition="100" />
+            <FormField For="batch-strength" Label="@L["drivers.aiStrength"]">
+                <AiRangeSlider Id="batch-strength" AriaLabel="@L["drivers.aiStrength"]" @bind-Value="Strength" AllowEmpty="true"
+                               EmptyText="@L["drivers.keepCurrent"]" Lower="@AiLevels.StrengthSliderMin" EmptyPosition="100" />
             </FormField>
 
-            <FormField For="batch-agression" Label="AI Aggression">
-                <AiRangeSlider Id="batch-agression" AriaLabel="AI aggression" @bind-Value="Aggression" AllowEmpty="true"
-                               EmptyText="Keep current" EmptyPosition="50" />
+            <FormField For="batch-agression" Label="@L["drivers.aiAggression"]">
+                <AiRangeSlider Id="batch-agression" AriaLabel="@L["drivers.aiAggression"]" @bind-Value="Aggression" AllowEmpty="true"
+                               EmptyText="@L["drivers.keepCurrent"]" EmptyPosition="50" />
             </FormField>
         </div>
     </ChildContent>
     <Footer>
-        <ModalActions ConfirmText="Save" BusyText="Saving..." IsBusy="IsSaving"
+        <ModalActions ConfirmText="@L["common.save"]" BusyText="@L["common.saving"]" IsBusy="IsSaving"
                       OnCancel="OnCancel" OnConfirm="Confirm" />
     </Footer>
 </Modal>

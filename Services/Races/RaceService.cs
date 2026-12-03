@@ -61,7 +61,7 @@ public class RaceService : IRaceService
 
         if (season is null)
         {
-            throw new InvalidOperationException("Season not found.");
+            throw new InvalidOperationException(AppText.Get("err.seasonNotFound"));
         }
 
         SeasonRules.EnsureOpen(season);
@@ -82,7 +82,7 @@ public class RaceService : IRaceService
 
         if (pointSetting is null)
         {
-            throw new InvalidOperationException("A point setting must be selected.");
+            throw new InvalidOperationException(AppText.Get("err.pointSettingMustSelect"));
         }
 
         // The season owns the class system: a new race always uses it. A season without one (created
@@ -92,7 +92,7 @@ public class RaceService : IRaceService
 
         if (classSetting is null || classSetting.Items.Count == 0)
         {
-            throw new InvalidOperationException("A class setting with at least one class must be selected.");
+            throw new InvalidOperationException(AppText.Get("err.classSettingWithClass"));
         }
 
         if (season.ClassSettingId is null)
@@ -250,7 +250,7 @@ public class RaceService : IRaceService
     {
         if (string.IsNullOrWhiteSpace(trackName))
         {
-            throw new InvalidOperationException("Select a track.");
+            throw new InvalidOperationException(AppText.Get("raceEdit.trackRequired"));
         }
 
         var layouts = (await _trackService.GetTrackLayoutsAsync(trackName.Trim())).ToList();
@@ -269,12 +269,12 @@ public class RaceService : IRaceService
                 return;
             }
 
-            throw new InvalidOperationException("Select a track layout.");
+            throw new InvalidOperationException(AppText.Get("raceEdit.layoutRequired"));
         }
 
         if (!layouts.Contains(trackLayout.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("Select a valid layout for the chosen track.");
+            throw new InvalidOperationException(AppText.Get("err.layoutInvalid"));
         }
     }
 

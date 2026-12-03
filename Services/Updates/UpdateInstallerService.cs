@@ -280,7 +280,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Downloading update {Tag} failed.", tag);
-                Fail(ex is InvalidDataException ? ex.Message : "The update could not be downloaded.");
+                Fail(ex is InvalidDataException ? ex.Message : AppText.Get("err.update.download"));
                 return;
             }
 
@@ -307,7 +307,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
         {
             if (_phase != UpdateInstallPhase.Ready || _installerPath is null || !File.Exists(_installerPath))
             {
-                error = "The update has not been downloaded yet.";
+                error = AppText.Get("err.update.notDownloaded");
                 return false;
             }
 
@@ -322,7 +322,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
 
         if (_environment.HasLegacyService())
         {
-            error = "An older Windows service is still installed. Use View Release and run the setup, choosing \"Install for all users\".";
+            error = AppText.Get("err.update.oldService");
             return false;
         }
 
@@ -333,7 +333,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Could not start the update installer.");
-            error = "The installer could not be started.";
+            error = AppText.Get("err.update.start");
             return false;
         }
 
@@ -348,13 +348,13 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
     {
         if (string.IsNullOrWhiteSpace(asset.Sha256))
         {
-            return "This release does not publish a checksum, so it cannot be verified. Use the manual download.";
+            return AppText.Get("err.update.noChecksum");
         }
 
         if (!asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(Path.GetFileName(asset.Name), asset.Name, StringComparison.Ordinal))
         {
-            return "The release installer has an unexpected file name.";
+            return AppText.Get("err.update.fileName");
         }
 
         if (!Uri.TryCreate(asset.DownloadUrl, UriKind.Absolute, out var uri)
@@ -364,7 +364,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
                 $"/{options.Owner.Trim()}/{options.Repository.Trim()}/releases/download/",
                 StringComparison.OrdinalIgnoreCase))
         {
-            return "The installer is not hosted in this project's GitHub releases.";
+            return AppText.Get("err.update.host");
         }
 
         return null;
@@ -418,7 +418,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
 
             if (response.RequestMessage?.RequestUri is { Scheme: not "https" })
             {
-                throw new InvalidDataException("The download was redirected to an insecure address.");
+                throw new InvalidDataException(AppText.Get("err.update.insecure"));
             }
 
             var total = response.Content.Headers.ContentLength ?? asset.SizeInBytes;
@@ -459,7 +459,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
 
             if (!string.Equals(actual, asset.Sha256, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidDataException("The downloaded installer does not match its published checksum, so it was discarded.");
+                throw new InvalidDataException(AppText.Get("err.update.checksum"));
             }
 
             File.Move(partialPath, finalPath, overwrite: true);

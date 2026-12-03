@@ -51,7 +51,7 @@
             {
                 <div class="wec-imgselect__search">
                     <i class="bi bi-search" aria-hidden="true"></i>
-                    <input type="text" placeholder="Search..." value="@filter" @oninput="e => filter = e.Value?.ToString() ?? string.Empty"
+                    <input type="text" placeholder="@L["common.searchEllipsis"]" value="@filter" @oninput="e => filter = e.Value?.ToString() ?? string.Empty"
                            @ref="searchBox" />
                 </div>
             }
@@ -97,7 +97,7 @@
                 }
                 @if (!Visible.Any())
                 {
-                    <div class="wec-imgselect__empty">No matches</div>
+                    <div class="wec-imgselect__empty">@L["common.noMatches"]</div>
                 }
             </div>
         </div>

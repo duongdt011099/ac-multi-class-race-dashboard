@@ -53,18 +53,18 @@ public class SeasonModel
 
     public string StateLabel => State switch
     {
-        SeasonState.Completed => "Completed",
-        SeasonState.InProgress => "In progress",
-        SeasonState.NotStarted => "Not started",
-        _ => "Rounds not set"
+        SeasonState.Completed => AppText.Get("season.state.completed"),
+        SeasonState.InProgress => AppText.Get("season.state.inProgress"),
+        SeasonState.NotStarted => AppText.Get("season.state.notStarted"),
+        _ => AppText.Get("season.state.roundsNotSet")
     };
 
     public string StateDescription => State switch
     {
-        SeasonState.Completed => "All rounds are finished, so the season is read-only",
-        SeasonState.RoundsNotSet => "This season was created before rounds existed. Set the number of rounds to add races or let it finish.",
-        SeasonState.InProgress => "Some rounds are finished",
-        _ => "No round is finished yet"
+        SeasonState.Completed => AppText.Get("season.stateDesc.completed"),
+        SeasonState.RoundsNotSet => AppText.Get("season.stateDesc.roundsNotSet"),
+        SeasonState.InProgress => AppText.Get("season.stateDesc.inProgress"),
+        _ => AppText.Get("season.stateDesc.notStarted")
     };
 
     /// <summary>Share of rounds finished, 0-100; 0 when rounds are not set.</summary>

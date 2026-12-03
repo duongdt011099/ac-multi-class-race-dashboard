@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
+using MulticlassRace.Services.Preferences;
 using MulticlassRace.Services.Tour;
 
 namespace MulticlassRace.Tests.Services;
@@ -74,5 +76,69 @@ public class TourDefinitionProviderTests : IDisposable
         Assert.Null(await ProviderFor("missing.json").LoadAsync());
         Assert.Null(await ProviderFor(Write("{ not json")).LoadAsync());
         Assert.Null(await ProviderFor(Write("""{ "steps": [] }""")).LoadAsync());
+    }
+
+    public static TheoryData<string> TranslatedLanguages()
+    {
+        var data = new TheoryData<string>();
+        foreach (var language in SupportedLanguages.All.Where(l => l != SupportedLanguages.English))
+        {
+            data.Add(language.Code);
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(TranslatedLanguages))]
+    public async Task ShippedTranslation_CoversEveryStep(string code)
+    {
+        var shipped = Path.Combine(AppContext.BaseDirectory, "Tour", "tour-steps.json");
+        var previous = CultureInfo.CurrentUICulture;
+
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+            var english = await new TourDefinitionProvider(shipped, NullLogger<TourDefinitionProvider>.Instance).LoadAsync();
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(code);
+            var translated = await new TourDefinitionProvider(shipped, NullLogger<TourDefinitionProvider>.Instance).LoadAsync();
+
+            Assert.NotEqual(english!.Welcome.Message, translated!.Welcome.Message);
+            Assert.Equal(english.Steps.Select(s => s.Id), translated.Steps.Select(s => s.Id));
+            Assert.All(english.Steps.Zip(translated.Steps), pair =>
+            {
+                Assert.NotEqual(pair.First.Message, pair.Second.Message);
+                Assert.Equal(pair.First.Target, pair.Second.Target);
+            });
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public async Task Translation_ReplacesOnlyTheText_AndKeepsEnglishForWhatItLacks()
+    {
+        var name = Write("""{ "steps": [ { "id": "a", "title": "Hello", "message": "First", "target": "#x" }, { "id": "b", "message": "Second" } ] }""");
+        File.WriteAllText(Path.Combine(_root, Path.GetFileNameWithoutExtension(name) + ".fr.json"),
+            """{ "welcome": { "title": "Bienvenue" }, "steps": { "a": { "message": "Premier" } } }""");
+        var previous = CultureInfo.CurrentUICulture;
+
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR");
+            var tour = await ProviderFor(name).LoadAsync();
+
+            Assert.Equal("Bienvenue", tour!.Welcome.Title);
+            Assert.Equal("Premier", tour.Steps[0].Message);
+            Assert.Equal("Hello", tour.Steps[0].Title);
+            Assert.Equal("#x", tour.Steps[0].Target);
+            Assert.Equal("Second", tour.Steps[1].Message);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 }

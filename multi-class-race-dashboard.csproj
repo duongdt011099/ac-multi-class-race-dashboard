@@ -36,12 +36,24 @@
     <EmbeddedResource Include="Assets\favicon.ico" LogicalName="EnduranceRace.favicon.ico" />
   </ItemGroup>
 
-  <!-- The guided tour script stays a loose file next to the executable so it can be edited by hand. -->
+  <!-- The guided tour script (and its per-language text) stays loose next to the executable so it can be edited by hand. -->
   <ItemGroup>
-    <None Update="Tour\tour-steps.json">
+    <None Update="Tour\tour-steps*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
+  </ItemGroup>
+
+  <!-- Translations are loose files too (i18n\<language>.json), editable without a rebuild. -->
+  <ItemGroup>
+    <None Update="i18n\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+    <Content Update="i18n\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>

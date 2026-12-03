@@ -6,43 +6,39 @@
 @inject IDatabaseTransferService Transfer
 @inject NavigationManager Nav
 
-<PageHeader Title="Database" />
+<PageHeader Title="@L["nav.database"]" />
 
 <div class="wec-config">
     <div class="wec-config__intro">
-        Export saves everything (teams, drivers, races, results and settings) to one file you can keep or
-        move to another computer. Import loads such a file back in.
+        @L["database.intro"]
     </div>
 
     <div class="wec-config__actions">
         <button type="button" class="wec-modal__btn wec-modal__btn--primary" disabled="@isBusy" @onclick="OpenExportPicker">
-            <i class="bi bi-download"></i> Export Database...
+            <i class="bi bi-download"></i> @L["database.export"]
         </button>
         <button type="button" class="wec-modal__btn wec-modal__btn--secondary" disabled="@isBusy" @onclick="OpenImportPicker">
-            <i class="bi bi-upload"></i> Import Database...
+            <i class="bi bi-upload"></i> @L["database.import"]
         </button>
     </div>
 
     <div class="wec-config__hint">
-        <strong>Importing replaces all current data</strong> with the contents of the file. Before it does,
-        a copy of the current data is saved in <code>@SafetyFolder</code>. Team logo pictures are not part
-        of the database file.
+        @((MarkupString)L["database.importHint", System.Net.WebUtility.HtmlEncode(SafetyFolder)].Value)
     </div>
 </div>
 
-<FolderPicker FieldLabel="Export folder" Title="Select the folder to export to" InputId="database-export-folder"
+<FolderPicker FieldLabel="@L["database.exportFolder"]" Title="@L["database.exportFolderTitle"]" InputId="database-export-folder"
               Value="" ValueChanged="ExportToFolderAsync" ShowBrowseButton="false" @ref="exportPicker" />
 
-<FolderPicker FieldLabel="Database file" Title="Select the database file to import" InputId="database-import-file"
+<FolderPicker FieldLabel="@L["database.file"]" Title="@L["database.fileTitle"]" InputId="database-import-file"
               Value="" ValueChanged="RequestImport" ShowBrowseButton="false" IncludeFiles="true"
               FilePattern="*.db" @ref="importPicker" />
 
 @if (pendingImportPath is not null)
 {
-    <ConfirmDialog Title="Replace all data?" CancelText="Cancel" ConfirmText="Replace data" BusyText="Importing..."
+    <ConfirmDialog Title="@L["database.replaceTitle"]" ConfirmText="@L["database.replace"]" BusyText="@L["drivers.importing"]"
                    IsBusy="isBusy" OnCancel="() => pendingImportPath = null" OnConfirm="ImportAsync">
-        All current data will be erased and replaced with the contents of @Path.GetFileName(pendingImportPath).
-        A copy of the current data is saved first.
+        @L["database.replaceConfirm", Path.GetFileName(pendingImportPath)]
     </ConfirmDialog>
 }
 
@@ -71,9 +67,9 @@
         {
             string? path = null;
 
-            if (await TryAsync(async () => path = await Transfer.ExportAsync(folder), "Could not export the database"))
+            if (await TryAsync(async () => path = await Transfer.ExportAsync(folder), L["database.exportFailed"]))
             {
-                Toast.Show($"Database exported to {path}.");
+                Toast.Show(L["database.exported", path ?? ""]);
             }
         }
         finally
@@ -104,9 +100,9 @@
             var path = pendingImportPath;
             string? safetyCopy = null;
 
-            if (await TryAsync(async () => safetyCopy = await Transfer.ImportAsync(path), "Could not import the database"))
+            if (await TryAsync(async () => safetyCopy = await Transfer.ImportAsync(path), L["database.importFailed"]))
             {
-                Toast.Show($"Database imported. Previous data saved to {safetyCopy}.");
+                Toast.Show(L["database.imported", safetyCopy ?? ""]);
                 pendingImportPath = null;
 
                 // Every page holds data read before the import, so start over from a clean load.

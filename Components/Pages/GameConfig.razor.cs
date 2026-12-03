@@ -16,10 +16,10 @@ public partial class GameConfig
 
     private string GameFolderSourceText => source switch
     {
-        AssettoCorsaPathSource.Installer => "The installer (install.json)",
-        AssettoCorsaPathSource.Saved => "A previously saved configuration",
-        AssettoCorsaPathSource.AutoDetected => "Automatic detection",
-        _ => "Not found. Reinstall the dashboard and point it at the game folder."
+        AssettoCorsaPathSource.Installer => L["gameConfig.source.installer"],
+        AssettoCorsaPathSource.Saved => L["gameConfig.source.saved"],
+        AssettoCorsaPathSource.AutoDetected => L["gameConfig.source.auto"],
+        _ => L["gameConfig.source.none"]
     };
 
     protected override async Task OnInitializedAsync()

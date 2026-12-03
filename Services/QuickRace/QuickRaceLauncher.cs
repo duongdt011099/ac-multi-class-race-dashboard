@@ -59,7 +59,7 @@ public class QuickRaceLauncher : IQuickRaceLauncher
 
         if (_steamStatus is { } steam && !steam.IsRunning())
         {
-            throw new InvalidOperationException("Steam is not running. Start Steam before starting a session.");
+            throw new InvalidOperationException(AppText.Get("err.steam"));
         }
 
         var layouts = string.IsNullOrWhiteSpace(settings.TrackName)
@@ -77,7 +77,7 @@ public class QuickRaceLauncher : IQuickRaceLauncher
 
         if (string.IsNullOrWhiteSpace(gamePath))
         {
-            throw new InvalidOperationException("The Assetto Corsa folder is not configured. Reinstall the dashboard and point it at the game.");
+            throw new InvalidOperationException(AppText.Get("err.gameFolder"));
         }
 
         var trackName = settings.TrackName!;

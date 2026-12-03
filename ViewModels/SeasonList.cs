@@ -28,18 +28,18 @@ public static class SeasonList
     public static string Summary(IReadOnlyCollection<SeasonModel> seasons)
     {
         var total = seasons.Count;
-        var parts = new List<string> { $"{total} season{(total == 1 ? "" : "s")}" };
+        var parts = new List<string> { AppText.Get("season.summary.total", total) };
         var completed = seasons.Count(s => s.IsFinished);
         var open = total - completed;
 
         if (open > 0)
         {
-            parts.Add($"{open} open");
+            parts.Add(AppText.Get("season.summary.open", open));
         }
 
         if (completed > 0)
         {
-            parts.Add($"{completed} completed");
+            parts.Add(AppText.Get("season.summary.completed", completed));
         }
 
         return string.Join(" · ", parts);

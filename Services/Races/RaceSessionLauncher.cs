@@ -47,36 +47,36 @@ public class RaceSessionLauncher : IRaceSessionLauncher
 
         if (race is null)
         {
-            throw new InvalidOperationException("Race not found.");
+            throw new InvalidOperationException(AppText.Get("err.raceNotFound"));
         }
 
         SeasonRules.EnsureOpen(race.Season);
 
         if (_steamStatus is { } steam && !steam.IsRunning())
         {
-            throw new InvalidOperationException("Steam is not running. Start Steam before starting a session.");
+            throw new InvalidOperationException(AppText.Get("err.steam"));
         }
 
         if (string.IsNullOrWhiteSpace(race.TrackName))
         {
-            throw new InvalidOperationException("Select a track for this race before starting a session.");
+            throw new InvalidOperationException(AppText.Get("sessions.needTrack"));
         }
 
         if (sessionType == SessionType.Race && race.TimedRaceMinutes is not > 0 && race.NumberOfLaps is not > 0)
         {
-            throw new InvalidOperationException("Set the number of laps for this race before starting the session.");
+            throw new InvalidOperationException(AppText.Get("err.lapsRequiredRace"));
         }
 
         if (sessionType == SessionType.Practice && race.PracticeSessionMinutes == 0)
         {
-            throw new InvalidOperationException("Practice is disabled for this race because its duration is set to 0 minutes.");
+            throw new InvalidOperationException(AppText.Get("sessions.practiceDisabled"));
         }
 
         var gamePath = (await _pathResolver.GetAsync()).Path;
 
         if (string.IsNullOrWhiteSpace(gamePath))
         {
-            throw new InvalidOperationException("The Assetto Corsa folder is not configured. Reinstall the dashboard and point it at the game.");
+            throw new InvalidOperationException(AppText.Get("err.gameFolder"));
         }
 
         var teams = (await _raceRepository.GetEnteredTeamsWithDriversAsync(raceId)).ToList();

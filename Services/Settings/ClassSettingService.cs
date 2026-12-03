@@ -64,7 +64,7 @@ public class ClassSettingService : IClassSettingService
 
         if (setting is null)
         {
-            throw new InvalidOperationException("Class setting not found.");
+            throw new InvalidOperationException(AppText.Get("err.classSettingNotFound"));
         }
 
         var wasDefault = setting.IsDefault;
@@ -115,7 +115,7 @@ public class ClassSettingService : IClassSettingService
                  !(await _classSettingRepository.GetAllOrderedAsync())
                      .Any(s => s.IsDefault && s.ClassSettingId != setting.ClassSettingId))
         {
-            throw new InvalidOperationException("At least one class setting must remain the default.");
+            throw new InvalidOperationException(AppText.Get("err.classSettingDefault"));
         }
 
         await _classSettingRepository.UpdateAsync(setting);
@@ -127,12 +127,12 @@ public class ClassSettingService : IClassSettingService
 
         if (setting is null)
         {
-            throw new InvalidOperationException("Class setting not found.");
+            throw new InvalidOperationException(AppText.Get("err.classSettingNotFound"));
         }
 
         if (setting.IsDefault)
         {
-            throw new InvalidOperationException("The default class setting cannot be deleted.");
+            throw new InvalidOperationException(AppText.Get("err.classSettingDeleteDefault"));
         }
 
         var raceCount = await _classSettingRepository.CountRacesUsingAsync(classSettingId);
@@ -140,7 +140,7 @@ public class ClassSettingService : IClassSettingService
 
         if (raceCount > 0 || teamCount > 0)
         {
-            throw new InvalidOperationException("This class setting is in use and cannot be deleted.");
+            throw new InvalidOperationException(AppText.Get("err.classSettingInUse"));
         }
 
         await _classSettingRepository.DeleteAsync(classSettingId);
@@ -166,7 +166,7 @@ public class ClassSettingService : IClassSettingService
 
         if (items.Count == 0)
         {
-            throw new InvalidOperationException("Add at least one class item.");
+            throw new InvalidOperationException(AppText.Get("classSettings.needItem"));
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -177,7 +177,7 @@ public class ClassSettingService : IClassSettingService
 
             if (!seen.Add(name))
             {
-                throw new InvalidOperationException($"Class item '{name}' is entered more than once.");
+                throw new InvalidOperationException(AppText.Get("err.classItemDuplicate", name));
             }
 
             items[i].Name = name;

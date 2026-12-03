@@ -8,7 +8,7 @@ namespace MulticlassRace.Services.Races;
 public sealed class SafetyCarPitCapacityException : InvalidOperationException
 {
     public SafetyCarPitCapacityException(int carCount, int pitCount)
-        : base($"The safety car takes a pit slot, but the {carCount} cars already fill all {pitCount} pits of this track.")
+        : base(AppText.Get("err.safetyCarPits", carCount, pitCount))
     {
         CarCount = carCount;
         PitCount = pitCount;

@@ -264,7 +264,7 @@ public partial class Races
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not read track list: {ex.Message}", isError: true);
+            Toast.Show(L["races.trackListFailed", ex.Message], isError: true);
         }
     }
 
@@ -372,12 +372,12 @@ public partial class Races
                 }
 
                 await LoadRacesAsync();
-            }, "Could not save race");
+            }, L["races.saveFailed"]);
 
             if (saved)
             {
                 isSavingRace = false;
-                Toast.Show(creating ? "Race created." : "Race updated.");
+                Toast.Show(creating ? L["races.created"] : L["races.updated"]);
                 CancelRaceEdit();
             }
         }
@@ -405,8 +405,8 @@ public partial class Races
                 await RaceService.DeleteRaceAsync(target.RaceId);
                 confirmDeleteRace = null;
                 await LoadRacesAsync();
-                Toast.Show($"Race '{target.RaceName}' deleted.");
-            }, "Could not delete race");
+                Toast.Show(L["races.deleted", target.RaceName]);
+            }, L["races.deleteFailed"]);
         }
         finally
         {

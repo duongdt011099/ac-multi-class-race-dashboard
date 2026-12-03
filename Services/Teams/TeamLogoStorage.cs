@@ -28,12 +28,12 @@ public class TeamLogoStorage : ITeamLogoStorage
     {
         if (length > MaxLogoSizeBytes)
         {
-            throw new InvalidLogoException("Logo image must be 2MB or smaller.");
+            throw new InvalidLogoException(AppText.Get("err.logo.tooLarge"));
         }
 
         if (!AllowedContentTypes.Contains(contentType))
         {
-            throw new InvalidLogoException("Logo must be a PNG, JPG, GIF, WEBP, or SVG image.");
+            throw new InvalidLogoException(AppText.Get("err.logo.type"));
         }
 
         var directory = Path.Combine(_uploadsRoot, FolderName);
@@ -109,7 +109,7 @@ public class TeamLogoStorage : ITeamLogoStorage
 
         if (name.Length == 0 || !AllowedExtensions.Contains(Path.GetExtension(name).ToLowerInvariant()) || !File.Exists(source))
         {
-            throw new InvalidLogoException("That logo is no longer available.");
+            throw new InvalidLogoException(AppText.Get("err.logo.gone"));
         }
 
         var target = $"{teamId}{Path.GetExtension(name).ToLowerInvariant()}";

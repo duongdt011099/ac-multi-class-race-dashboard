@@ -65,7 +65,7 @@ h1:focus {
 }
 
 .nav-title {
-    font-family: "Bruno Ace", sans-serif;
+    font-family: var(--wec-font-display);
     font-weight: 400;
     font-style: normal;
 }

@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using MulticlassRace.Services.Preferences;
 
 namespace MulticlassRace.Services.Tour;
 
@@ -45,8 +47,17 @@ public sealed class TourDefinitionProvider : ITourDefinitionProvider
                 return null;
             }
 
-            await using var stream = File.OpenRead(_path);
-            var definition = await JsonSerializer.DeserializeAsync<TourDefinition>(stream, Options);
+            TourDefinition? definition;
+
+            await using (var stream = File.OpenRead(_path))
+            {
+                definition = await JsonSerializer.DeserializeAsync<TourDefinition>(stream, Options);
+            }
+
+            if (definition is not null)
+            {
+                await ApplyTranslationAsync(definition);
+            }
 
             return Validate(definition);
         }
@@ -56,6 +67,62 @@ public sealed class TourDefinitionProvider : ITourDefinitionProvider
             _logger.LogWarning(ex, "Tour script {Path} could not be read; the guided tour is unavailable.", _path);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Lays the current language's text over the English script: <c>tour-steps.{code}.json</c> holds only the
+    /// welcome texts and each step's title and message, matched by id. Anything it lacks stays English, and a
+    /// broken translation leaves the whole tour English rather than taking it away.
+    /// </summary>
+    private async Task ApplyTranslationAsync(TourDefinition definition)
+    {
+        var language = SupportedLanguages.Resolve(CultureInfo.CurrentUICulture).Code;
+
+        if (language == SupportedLanguages.English.Code)
+        {
+            return;
+        }
+
+        var path = Path.Combine(Path.GetDirectoryName(_path)!, $"{Path.GetFileNameWithoutExtension(_path)}.{language}.json");
+
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            await using var stream = File.OpenRead(path);
+            var translation = await JsonSerializer.DeserializeAsync<TourTranslation>(stream, Options);
+
+            if (translation is null)
+            {
+                return;
+            }
+
+            if (translation.Welcome is { } welcome)
+            {
+                definition.Welcome.Title = Pick(welcome.Title, definition.Welcome.Title)!;
+                definition.Welcome.Message = Pick(welcome.Message, definition.Welcome.Message)!;
+                definition.Welcome.StartLabel = Pick(welcome.StartLabel, definition.Welcome.StartLabel)!;
+                definition.Welcome.DeclineLabel = Pick(welcome.DeclineLabel, definition.Welcome.DeclineLabel)!;
+            }
+
+            foreach (var step in definition.Steps)
+            {
+                if (translation.Steps.TryGetValue(step.Id, out var text))
+                {
+                    step.Title = Pick(text.Title, step.Title);
+                    step.Message = Pick(text.Message, step.Message)!;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Tour translation {Path} could not be read; the tour is shown in English.", path);
+        }
+
+        static string? Pick(string? translated, string? english) => string.IsNullOrWhiteSpace(translated) ? english : translated;
     }
 
     private TourDefinition? Validate(TourDefinition? definition)

@@ -10,7 +10,7 @@ main {
 
 .sidebar {
     background: linear-gradient(180deg, #0d0d10 0%, #08080a 100%);
-    border-right: 1px solid #23232a;
+    border-inline-end: 1px solid #23232a;
     box-shadow: 4px 0 30px rgba(0, 0, 0, 0.6);
     position: relative;
 }
@@ -20,7 +20,7 @@ main {
     content: "";
     position: absolute;
     top: 0;
-    right: -1px;
+    inset-inline-end: -1px;
     bottom: 0;
     width: 2px;
     background: linear-gradient(180deg, transparent, #ff2e24, transparent);
@@ -46,7 +46,7 @@ main {
 .top-row ::deep a,
 .top-row ::deep .btn-link {
     white-space: nowrap;
-    margin-left: 1.5rem;
+    margin-inline-start: 1.5rem;
     text-decoration: none;
 }
 
@@ -67,7 +67,7 @@ main {
 
     .top-row ::deep a,
     .top-row ::deep .btn-link {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 }
 
@@ -117,14 +117,14 @@ main {
 
     .top-row.auth ::deep a:first-child {
         flex: 1;
-        text-align: right;
+        text-align: end;
         width: 0;
     }
 
     .top-row,
     article {
-        padding-left: 2rem !important;
-        padding-right: 1.5rem !important;
+        padding-inline-start: 2rem !important;
+        padding-inline-end: 1.5rem !important;
     }
 }
 
@@ -147,7 +147,7 @@ main {
 #blazor-error-ui .dismiss {
     cursor: pointer;
     position: absolute;
-    right: 0.75rem;
+    inset-inline-end: 0.75rem;
     top: 0.5rem;
 }
 

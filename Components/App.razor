@@ -1,12 +1,15 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@inject IPreferencesStore Preferences
+<!DOCTYPE html>
+@* Drawn from the saved preferences on every page load, so the first paint is already in the right
+   language, direction and theme. Switching language reloads the window; switching theme does not. *@
+<html lang="@Language.Code" dir="@(Language.IsRightToLeft ? "rtl" : "ltr")">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
     <ResourcePreloader />
-    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
+    <link rel="stylesheet" href="@Assets[Language.IsRightToLeft ? "lib/bootstrap/dist/css/bootstrap.rtl.min.css" : "lib/bootstrap/dist/css/bootstrap.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["css/racing-tables.css"]" />
     <link rel="stylesheet" href="@Assets["multi-class-race-dashboard.styles.css"]" />
@@ -18,6 +21,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bruno+Ace&family=Inter:wght@400;500;600;700;800&family=Racing+Sans+One&display=swap"
           rel="stylesheet">
+    @if (ScriptFont is not null)
+    {
+        @* Inter and the display fonts have no glyphs for these scripts. *@
+        <link href="https://fonts.googleapis.com/css2?family=@(ScriptFont):wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    }
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
     <HeadOutlet />
@@ -37,3 +45,16 @@
 </body>
 
 </html>
+
+@code {
+    private AppLanguage Language => Preferences.Language;
+
+    private string? ScriptFont => Language.Code switch
+    {
+        "ar" => "Noto+Sans+Arabic",
+        "zh-Hans" => "Noto+Sans+SC",
+        "ja" => "Noto+Sans+JP",
+        "ko" => "Noto+Sans+KR",
+        _ => null
+    };
+}

@@ -13,7 +13,7 @@
         <span class="ai-range__summary" title="@SummaryTitle">
             @if (Value is null && dragging is null)
             {
-                @EmptyText
+                @(EmptyText ?? L["common.notSet"])
             }
             else if (Shown.IsFixed)
             {
@@ -27,7 +27,7 @@
         </span>
         @if (AllowEmpty && Value is not null && !Disabled)
         {
-            <button type="button" class="ai-range__clear" @onclick="ClearAsync" title="@($"Back to: {EmptyText}")" aria-label="Clear">
+            <button type="button" class="ai-range__clear" @onclick="ClearAsync" title="@L["aiRange.backTo", EmptyText ?? L["common.notSet"]]" aria-label="@L["common.clear"]">
                 <i class="bi bi-x-lg"></i>
             </button>
         }
@@ -38,14 +38,14 @@
         <div class="ai-range__rail"></div>
         <div class="ai-range__fill"></div>
         <div class="ai-range__handle ai-range__handle--minus" data-handle="minus" role="slider" tabindex="@(Disabled ? -1 : 0)"
-             aria-label="@($"{AriaLabel} minus")" aria-valuemin="@Lower" aria-valuemax="@Upper" aria-valuenow="@Shown.Min"
-             title="Drag left for a range" @onkeydown="e => OnKeyAsync(e, Handle.Minus)"></div>
+             aria-label="@L["aiRange.minus", AriaLabel ?? L["aiRange.value"]]" aria-valuemin="@Lower" aria-valuemax="@Upper" aria-valuenow="@Shown.Min"
+             title="@L["aiRange.dragLeft"]" @onkeydown="e => OnKeyAsync(e, Handle.Minus)"></div>
         <div id="@Id" class="ai-range__handle ai-range__handle--mid" data-handle="mid" role="slider" tabindex="@(Disabled ? -1 : 0)"
-             aria-label="@AriaLabel" aria-valuemin="@Lower" aria-valuemax="@Upper" aria-valuenow="@Format(Shown.Mid)"
+             aria-label="@(AriaLabel ?? L["aiRange.value"])" aria-valuemin="@Lower" aria-valuemax="@Upper" aria-valuenow="@Format(Shown.Mid)"
              @onkeydown="e => OnKeyAsync(e, Handle.Mid)"></div>
         <div class="ai-range__handle ai-range__handle--plus" data-handle="plus" role="slider" tabindex="@(Disabled ? -1 : 0)"
-             aria-label="@($"{AriaLabel} plus")" aria-valuemin="@Lower" aria-valuemax="@Upper" aria-valuenow="@Shown.Max"
-             title="Drag right for a range" @onkeydown="e => OnKeyAsync(e, Handle.Plus)"></div>
+             aria-label="@L["aiRange.plus", AriaLabel ?? L["aiRange.value"]]" aria-valuemin="@Lower" aria-valuemax="@Upper" aria-valuenow="@Shown.Max"
+             title="@L["aiRange.dragRight"]" @onkeydown="e => OnKeyAsync(e, Handle.Plus)"></div>
     </div>
 </div>
 
@@ -71,7 +71,7 @@
     [Parameter] public bool AllowEmpty { get; set; }
 
     /// <summary>Shown when there is no value, such as "Not set" or "Keep current".</summary>
-    [Parameter] public string EmptyText { get; set; } = "Not set";
+    [Parameter] public string? EmptyText { get; set; }
 
     /// <summary>Where the handles sit while there is no value; dragging starts from here.</summary>
     [Parameter] public int EmptyPosition { get; set; } = 100;
@@ -81,15 +81,15 @@
 
     [Parameter] public int Upper { get; set; } = AiRange.Highest;
 
-    [Parameter] public string AriaLabel { get; set; } = "AI value";
+    [Parameter] public string? AriaLabel { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
 
     private AiRange Shown => dragging ?? Value ?? AiRange.Fixed(EmptyPosition);
 
     private string? SummaryTitle => Shown.IsFixed
-        ? "Drag the outer handles away from the middle for a range."
-        : "Each car gets a random value inside this range every time a session starts.";
+        ? L["aiRange.fixedHint"]
+        : L["aiRange.rangeHint"];
 
     private static string Format(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 

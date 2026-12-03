@@ -5,48 +5,48 @@
 @using multi_class_race_dashboard.Components.Features.Achievements
 @inherits PageBase
 
-<PageHeader Title="Achievements" />
+<PageHeader Title="@L["nav.achievements"]" />
 
 @if (!isLoaded)
 {
-    <p>Loading...</p>
+    <p>@L["common.loading"]</p>
 }
 else if (humanDriver is null)
 {
-    <div class="wec-empty">No human driver selected. Mark a driver as the human driver to start collecting trophies.</div>
+    <div class="wec-empty">@L["achievements.noHuman"]</div>
 }
 else
 {
     <div class="wec-trophy-summary">
         <div class="wec-trophy-summary__driver">
-            <span class="wec-trophy-summary__label">Trophy cabinet of</span>
+            <span class="wec-trophy-summary__label">@L["achievements.cabinetOf"]</span>
             <span class="wec-trophy-summary__name">@humanDriver.DriverName</span>
         </div>
         <div class="wec-trophy-summary__stat wec-trophy-summary__stat--diamond">
-            <strong>@Count(AchievementType.SeasonChampion)</strong><span>World titles</span>
+            <strong>@Count(AchievementType.SeasonChampion)</strong><span>@L["achievements.worldTitles"]</span>
         </div>
         <div class="wec-trophy-summary__stat wec-trophy-summary__stat--silver">
-            <strong>@(Count(AchievementType.SeasonRunnerUp) + Count(AchievementType.SeasonThird))</strong><span>Season podiums</span>
+            <strong>@(Count(AchievementType.SeasonRunnerUp) + Count(AchievementType.SeasonThird))</strong><span>@L["achievements.seasonPodiums"]</span>
         </div>
         <div class="wec-trophy-summary__stat wec-trophy-summary__stat--gold">
-            <strong>@Count(AchievementType.RaceWin)</strong><span>Race wins</span>
+            <strong>@Count(AchievementType.RaceWin)</strong><span>@L["achievements.raceWins"]</span>
         </div>
         <div class="wec-trophy-summary__stat wec-trophy-summary__stat--silver">
-            <strong>@(Count(AchievementType.RaceSecond) + Count(AchievementType.RaceThird))</strong><span>Race podiums</span>
+            <strong>@(Count(AchievementType.RaceSecond) + Count(AchievementType.RaceThird))</strong><span>@L["achievements.racePodiums"]</span>
         </div>
     </div>
 
     @if (achievements.Count == 0)
     {
         <div class="wec-empty">
-            No trophies yet. Win a race, or finish a season on the podium, and the cup is added here.
+            @L["achievements.none"]
         </div>
     }
     else
     {
         @if (SeasonTrophies.Any())
         {
-            <h2 class="wec-trophy-heading">Season honours</h2>
+            <h2 class="wec-trophy-heading">@L["achievements.seasonHonours"]</h2>
             <div class="wec-trophy-grid">
                 @foreach (var trophy in SeasonTrophies)
                 {
@@ -55,7 +55,7 @@ else
                             title="@current.Description" @onclick="() => viewing = current">
                         <TrophyCup Achievement="current" />
                         <span class="wec-trophy-card__title">@current.ChampionshipName</span>
-                        <span class="wec-trophy-card__meta">@current.SeasonName · @current.ClassName · @current.Points pts</span>
+                        <span class="wec-trophy-card__meta">@current.SeasonName · @current.ClassName · @L["achievements.points", current.Points]</span>
                     </button>
                 }
             </div>
@@ -63,7 +63,7 @@ else
 
         @if (RaceWins.Any())
         {
-            <h2 class="wec-trophy-heading">Race wins &amp; podiums</h2>
+            <h2 class="wec-trophy-heading">@L["achievements.raceHeading"]</h2>
             <div class="wec-trophy-grid">
                 @foreach (var trophy in RaceWins)
                 {
@@ -72,7 +72,7 @@ else
                             @onclick="() => viewing = current">
                         <TrophyCup Achievement="current" />
                         <span class="wec-trophy-card__title">@(current.TrackName ?? current.ChampionshipName)</span>
-                        <span class="wec-trophy-card__meta">@current.SeasonName · @current.ClassName · @current.EarnedAt.ToString("d MMM yyyy")</span>
+                        <span class="wec-trophy-card__meta">@current.SeasonName · @current.ClassName · @current.EarnedAt.ToString(L["common.dateFormat"], System.Globalization.CultureInfo.CurrentUICulture)</span>
                     </button>
                 }
             </div>
@@ -114,7 +114,7 @@ else
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not load achievements: {ex.Message}", isError: true);
+            Toast.Show(L["achievements.loadFailed", ex.Message], isError: true);
         }
         finally
         {

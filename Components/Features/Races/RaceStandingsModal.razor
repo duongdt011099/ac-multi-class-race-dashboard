@@ -1,13 +1,13 @@
 @using MulticlassRace.ViewModels
 
-<Modal Title="Standings" Size="ModalSize.Wider" OverlayClass="wec-modal-overlay--top" OnClose="OnClose">
+<Modal Title="@L["races.standings"]" Size="ModalSize.Wider" OverlayClass="wec-modal-overlay--top" OnClose="OnClose">
     @if (Standings is null)
     {
-        <div class="wec-empty wec-empty--block">Loading standings...</div>
+        <div class="wec-empty wec-empty--block">@L["common.loading"]</div>
     }
     else if (!Standings.Any())
     {
-        <div class="wec-empty wec-empty--block">No driver standings recorded for this season.</div>
+        <div class="wec-empty wec-empty--block">@L["standings.noneSeason"]</div>
     }
     else
     {
@@ -15,7 +15,7 @@
         var filtered = StandingsFilter.ByClass(Standings, classFilter);
 
         <div class="wec-session-toolbar">
-            <label for="standing-class-filter" class="wec-session-toolbar__label">Class</label>
+            <label for="standing-class-filter" class="wec-session-toolbar__label">@L["common.class"]</label>
             <AppSelect Id="standing-class-filter" CssClass="wec-result-file-select wec-session-toolbar__select"
                        @bind-Value="classFilter"
                        Options="@(classNames.Select(c => new SelectOption(c, c)))" />
@@ -43,7 +43,7 @@
                                 }
                             </div>
                             <div class="wec-podium__name">@standing.DriverName</div>
-                            <div class="wec-podium__points">@standing.Points<span class="wec-podium__points-label"> pts</span></div>
+                            <div class="wec-podium__points">@standing.Points<span class="wec-podium__points-label"> @L["trophy.pts"]</span></div>
                             <div>
                                 <span class="wec-badge" style="background-color: @Colors.ColorFor(standing.DriverClass)">@standing.DriverClass</span>
                             </div>
@@ -60,11 +60,11 @@
                 <table class="wec-table">
                     <thead>
                         <tr>
-                            <th>Pos</th>
-                            <th>Driver</th>
-                            <th>Team</th>
-                            <th>Class</th>
-                            <th>Points</th>
+                            <th>@L["standings.pos"]</th>
+                            <th>@L["common.driver"]</th>
+                            <th>@L["common.team"]</th>
+                            <th>@L["common.class"]</th>
+                            <th>@L["pointSettings.points"]</th>
                         </tr>
                     </thead>
                     <tbody>

@@ -2,22 +2,22 @@
 {
     <div class="wec-season-banner" role="status">
         <i class="bi bi-flag-fill"></i>
-        <span>This season is finished: all @selectedSeason.NumberOfRounds rounds are done, so its races are read-only.</span>
+        <span>@L["races.seasonFinished", selectedSeason.NumberOfRounds ?? 0]</span>
     </div>
 }
 else if (selectedSeason is { HasRounds: false })
 {
     <div class="wec-season-banner wec-season-banner--warn" role="status">
         <i class="bi bi-exclamation-triangle-fill"></i>
-        <span>This season has no number of rounds configured, so races cannot be added and it will not finish on its own.
-            Set the rounds for this season on the <a href="">Championship</a> page.</span>
+        <span>@L["races.noRounds"]
+            @((MarkupString)L["races.setRoundsOn", $"<a href=\"\">{L["nav.championship"]}</a>"].Value)</span>
     </div>
 }
 else if (selectedSeason is not null)
 {
     <div class="wec-season-banner wec-season-banner--progress" role="status">
         <i class="bi bi-flag"></i>
-        <span>Round @selectedSeason.FinishedRaceCount of @selectedSeason.NumberOfRounds finished@(selectedSeason.IsFull ? ". All rounds are scheduled; the season ends when the last one finishes." : ".")</span>
+        <span>@L["races.roundProgress", selectedSeason.FinishedRaceCount, selectedSeason.NumberOfRounds ?? 0]@(selectedSeason.IsFull ? " " + L["races.allScheduled"] : "")</span>
     </div>
 }
 
@@ -28,19 +28,19 @@ else if (selectedSeason is not null)
 @using multi_class_race_dashboard.Components.Features.Races
 @inherits PageBase
 
-<PageHeader Title="Races" />
+<PageHeader Title="@L["nav.races"]" />
 
 <FilterBar>
-    <FilterItem For="filter-championship" Label="Championship">
+    <FilterItem For="filter-championship" Label="@L["nav.championship"]">
         <AppSelect Id="filter-championship" Value="@SelectedChampionshipId" ValueChanged="HandleChampionshipChanged"
-                   EmptyLabel="Select championship..." Options="ChampionshipOptions" />
+                   EmptyLabel="@L["races.selectChampionship"]" Options="ChampionshipOptions" />
     </FilterItem>
 
     @if (selectedChampionship is not null)
     {
-        <FilterItem For="filter-season" Label="Season">
+        <FilterItem For="filter-season" Label="@L["champ.season"]">
             <AppSelect Id="filter-season" Value="@SelectedSeasonId" ValueChanged="HandleSeasonChanged"
-                       EmptyLabel="Select season..." Options="SeasonOptions" />
+                       EmptyLabel="@L["races.selectSeason"]" Options="SeasonOptions" />
         </FilterItem>
 
         <div class="wec-breadcrumb">@selectedChampionship.ChampionshipName @(selectedSeason is not null ? $"›      {selectedSeason.SeasonName}" : "")</div>
@@ -50,29 +50,29 @@ else if (selectedSeason is not null)
 @if (races is not null)
 {
     <div class="wec-toolbar">
-        <ToolbarButton Icon="bi-trophy-fill" Disabled="!HasSeason" OnClick="OpenStandings">Standings</ToolbarButton>
-        <ToolbarButton data-tour="add-race" Icon="bi-plus-lg" Disabled="!CanAddRace" OnClick="OpenRaceCreate">Add Race</ToolbarButton>
+        <ToolbarButton Icon="bi-trophy-fill" Disabled="!HasSeason" OnClick="OpenStandings">@L["races.standings"]</ToolbarButton>
+        <ToolbarButton data-tour="add-race" Icon="bi-plus-lg" Disabled="!CanAddRace" OnClick="OpenRaceCreate">@L["races.add"]</ToolbarButton>
     </div>
 }
 
 <DataTable IsEmpty="@(!HasSeason || races is null || !DisplayRaces.Any())" ColumnCount="7"
-           EmptyText="@(!HasSeason ? "Select a championship and a season to view races." : races is null ? "Loading races..." : "No races found. Click Add Race to create one.")">
+           EmptyText="@(!HasSeason ? L["races.selectToView"] : races is null ? L["races.loading"] : L["races.none"])">
     <Header>
         <SortableHeader TColumn="SortColumn" Column="SortColumn.Race" Current="sort.Column"
-                        Descending="sort.Descending" OnSort="sort.Toggle">Race</SortableHeader>
-        <th>Country</th>
-        <th>Track</th>
-        <th>Point Setting</th>
-        <th>Class Setting</th>
+                        Descending="sort.Descending" OnSort="sort.Toggle">@L["races.race"]</SortableHeader>
+        <th>@L["common.country"]</th>
+        <th>@L["common.track"]</th>
+        <th>@L["races.pointSetting"]</th>
+        <th>@L["races.classSetting"]</th>
         <SortableHeader TColumn="SortColumn" Column="SortColumn.Status" Current="sort.Column"
-                        Descending="sort.Descending" OnSort="sort.Toggle">Status</SortableHeader>
-        <th class="wec-table__actions">Actions</th>
+                        Descending="sort.Descending" OnSort="sort.Toggle">@L["common.status"]</SortableHeader>
+        <th class="wec-table__actions">@L["common.actions"]</th>
     </Header>
     <Body>
         @foreach (var race in DisplayRaces)
         {
             var countryFlag = Countries.GetFlag(race.Country);
-            <tr class="wec-row-clickable" title="View sessions" @onclick="() => viewingSessionsFor = race">
+            <tr class="wec-row-clickable" title="@L["races.viewSessions"]" @onclick="() => viewingSessionsFor = race">
                 <td>@race.RaceName</td>
                 <td>
                     @if (!string.IsNullOrEmpty(countryFlag))
@@ -89,7 +89,7 @@ else if (selectedSeason is not null)
                     else
                     {
                         <div class="wec-race-track">
-                            <img class="wec-race-track__thumb" src="@RaceFormat.TrackImageUrl(race.TrackName, race.TrackLayout, "preview")" alt="Track preview" />
+                            <img class="wec-race-track__thumb" src="@RaceFormat.TrackImageUrl(race.TrackName, race.TrackLayout, "preview")" alt="@L["races.trackPreview"]" />
                             <div class="wec-race-track__meta">
                                 <span class="wec-race-track__name">@race.TrackName</span>
                                 @if (!string.IsNullOrWhiteSpace(race.TrackLayout))
@@ -102,7 +102,7 @@ else if (selectedSeason is not null)
                 </td>
                 <td>@(string.IsNullOrWhiteSpace(race.PointSettingName) ? "—" : race.PointSettingName)</td>
                 <td>
-                    <span class="wec-badge wec-badge--default">@(string.IsNullOrWhiteSpace(race.ClassSettingName) ? "Not set" : race.ClassSettingName)</span>
+                    <span class="wec-badge wec-badge--default">@(string.IsNullOrWhiteSpace(race.ClassSettingName) ? L["common.notSet"] : race.ClassSettingName)</span>
                 </td>
                 <td>
                     <span class="wec-status @RaceFormat.StatusClass(race.Status)">
@@ -113,12 +113,12 @@ else if (selectedSeason is not null)
                     <div class="wec-row-actions">
                     @if (race.Status != RaceStatus.Finished && !SeasonFinished)
                     {
-                        <IconButton Icon="bi-pencil-fill" Variant="edit" Title="@($"Edit {race.RaceName}")" StopPropagation="true"
+                        <IconButton Icon="bi-pencil-fill" Variant="edit" Title="@L["common.editNamed", race.RaceName]" StopPropagation="true"
                                     OnClick="() => OpenRaceEdit(race)" />
                     }
                     @if (!SeasonFinished)
                     {
-                        <IconButton Icon="bi-trash3-fill" Variant="danger" Title="@($"Delete {race.RaceName}")" StopPropagation="true"
+                        <IconButton Icon="bi-trash3-fill" Variant="danger" Title="@L["common.deleteNamed", race.RaceName]" StopPropagation="true"
                                 OnClick="() => confirmDeleteRace = race" />
                     }
                     </div>
@@ -144,9 +144,9 @@ else if (selectedSeason is not null)
 
 @if (confirmDeleteRace is not null)
 {
-    <ConfirmDialog Title="Delete Race" IsBusy="isDeletingRace"
+    <ConfirmDialog Title="@L["races.deleteTitle"]" IsBusy="isDeletingRace"
                    OnCancel="() => confirmDeleteRace = null" OnConfirm="DeleteRaceAsync">
-        Delete @confirmDeleteRace.RaceName? This also removes its sessions and driver standings.
+        @L["races.deleteConfirm", confirmDeleteRace.RaceName]
     </ConfirmDialog>
 }
 

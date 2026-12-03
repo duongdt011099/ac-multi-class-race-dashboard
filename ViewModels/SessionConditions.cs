@@ -13,16 +13,13 @@ public static class SessionConditionOptions
     public const double DefaultSunAngle = -16;
 
     /// <summary>Alphabetical by label; the values are what AC and the results need.</summary>
-    public static readonly IReadOnlyList<SelectOption> Weather = new[]
-    {
-        new SelectOption("3_clear", "Clear"),
-        new SelectOption("7_heavy_clouds", "Heavy Clouds"),
-        new SelectOption("1_heavy_fog", "Heavy Fog"),
-        new SelectOption("5_light_clouds", "Light Clouds"),
-        new SelectOption("2_light_fog", "Light Fog"),
-        new SelectOption("4_mid_clear", "Mid Clear"),
-        new SelectOption("6_mid_clouds", "Mid Clouds")
-    };
+    public static IReadOnlyList<SelectOption> Weather => WeatherValues
+        .Select(value => new SelectOption(value, AppText.Get("weather." + value)))
+        .OrderBy(option => option.Label, StringComparer.CurrentCulture)
+        .ToList();
+
+    private static readonly string[] WeatherValues =
+        { "3_clear", "7_heavy_clouds", "1_heavy_fog", "5_light_clouds", "2_light_fog", "4_mid_clear", "6_mid_clouds" };
 
     /// <summary>
     /// Time of day as AC takes it: a sun angle, not a clock. The mapping is
@@ -40,8 +37,12 @@ public static class SessionConditionOptions
         ("Sunset (18:00)", 80)
     };
 
-    public static IReadOnlyList<SelectOption> TimeOfDaySelectOptions { get; } =
-        TimeOfDay.Select(t => new SelectOption(t.Label, t.Label)).ToList();
+    /// <summary>The value stays the English label above (it is what the setters match); only the text is translated.</summary>
+    public static IReadOnlyList<SelectOption> TimeOfDaySelectOptions =>
+        TimeOfDay.Select((t, index) => new SelectOption(t.Label, AppText.Get("timeOfDay." + TimeOfDayKeys[index]))).ToList();
+
+    private static readonly string[] TimeOfDayKeys =
+        { "earlyDawn", "morning", "midDay", "earlyAfternoon", "lateAfternoon", "sunset" };
 
     /// <summary>The dropdown's value is the label, so an angle needs its label back.</summary>
     public static string LabelFor(double sunAngle)

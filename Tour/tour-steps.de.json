@@ -1,0 +1,83 @@
+// Translation of tour-steps.json: only the text, matched by step id. Routes and highlights come from tour-steps.json.
+{
+  "welcome": {
+    "title": "Hallo, ich bin Rex, dein Renningenieur!",
+    "message": "Sieht aus, als wärst du zum ersten Mal hier und es gibt noch keine Daten. Soll ich dich durch das Einrichten deiner ersten Meisterschaft, Teams, Fahrer und Rennen führen?",
+    "startLabel": "Ja, zeig mir alles",
+    "declineLabel": "Nein danke, nicht mehr anzeigen"
+  },
+  "steps": {
+    "hello": {
+      "title": "Hallo, Fahrer!",
+      "message": "Hallo und willkommen am Kommandostand! Ich bin Rex, dein Renningenieur. Ich bin die nächsten Minuten am Funk, um deine erste Meisterschaft startklar zu machen."
+    },
+    "requirements": {
+      "title": "Bevor wir starten: eine Voraussetzung",
+      "message": "Bitte entferne alle anderen Lua-Apps, die die KI von Assetto Corsa verbessern. Sie können die KI beim fliegenden Start stören. Dieses Dashboard bringt seine eigene KI-Steuerung mit und funktioniert allein am besten."
+    },
+    "intro": {
+      "title": "Der Plan",
+      "message": "Wir richten alles in dieser Reihenfolge ein: Klasseneinstellungen, Punktesysteme, eine Meisterschaft, Teams, Fahrer und zuletzt Rennen. Du kannst jeden Schritt oder die ganze Tour jederzeit überspringen."
+    },
+    "class-settings": {
+      "title": "1. Lege deine Klassen fest",
+      "message": "Klassen sind die Kategorien, in denen deine Autos fahren, etwa Hypercar oder GT3. Öffne die Klasseneinstellungen, um sie anzulegen."
+    },
+    "new-class-setting": {
+      "title": "Klasseneinstellung erstellen",
+      "message": "Drücke „Neue Klasseneinstellung“ (probier's aus), benenne deine Klassen, gib jeder eine Farbe und markiere eine Einstellung als Standard."
+    },
+    "point-settings": {
+      "title": "2. Lege die Punktevergabe fest",
+      "message": "Jedes Rennen braucht ein Punktesystem. Geh zu den Punkteeinstellungen."
+    },
+    "new-point-setting": {
+      "title": "Punktesystem hinzufügen",
+      "message": "Mit „Punktesystem hinzufügen“ legst du fest, wie viele Punkte jede Platzierung bringt."
+    },
+    "championship": {
+      "title": "3. Erstelle deine Meisterschaft",
+      "message": "Jetzt das Hauptereignis. Öffne die Seite „Meisterschaft“."
+    },
+    "new-championship": {
+      "title": "Neue Meisterschaft",
+      "message": "Drücke „Neue Meisterschaft“ und gib ihr einen Namen. Klicke danach auf ihre Zeile, um eine Saison mit Klassensystem und Rundenzahl hinzuzufügen."
+    },
+    "teams": {
+      "title": "4. Stelle die Teams auf",
+      "message": "Teams sind deine Gegner. Öffne die Seite „Teams“."
+    },
+    "new-team": {
+      "title": "Team hinzufügen",
+      "message": "Drücke „Neues Team“ und gib ihm einen Namen, ein Logo und seine Klassen."
+    },
+    "drivers": {
+      "title": "5. Verpflichte die Fahrer",
+      "message": "Jedes Team braucht Fahrer. Öffne die Seite „Fahrer“."
+    },
+    "new-driver": {
+      "title": "Fahrer hinzufügen",
+      "message": "Drücke „Neuer Fahrer“, um Auto, Lackierung, KI-Stärke und Aggressivität festzulegen. Setze für dich den Haken „Mensch“. Du kannst auch eine ganze Gruppe aus einer Vorlagendatei importieren."
+    },
+    "races": {
+      "title": "6. Plane die Rennen",
+      "message": "Letzte Station: der Rennkalender. Öffne die Seite „Rennen“."
+    },
+    "add-race": {
+      "title": "Rennen hinzufügen",
+      "message": "Wähle oben Meisterschaft und Saison und drücke dann „Rennen hinzufügen“. Wähle Strecke, Punktesystem und die teilnehmenden Teams."
+    },
+    "quick-race": {
+      "title": "Nur ein schnelles Rennen?",
+      "message": "Für ein einzelnes Rennen brauchst du keine Meisterschaft. Das schnelle Rennen hat keine Punkte, Klasseneinstellungen oder angelegten Fahrer: Strecke wählen, Starterfeld bauen, los."
+    },
+    "quick-race-tabs": {
+      "title": "Drei Tabs, ein Rennen",
+      "message": "„Renneinstellungen“ enthält Strecke, Renndauer, Wetter und dein Auto. „Fahrer“ baut das Starterfeld aus eigenen Klassen oder einer vorhandenen Klasseneinstellung: Füge Fahrer aus deinen Teams oder eigene mit Zufallsnamen hinzu und ziehe sie in die Startreihenfolge. „Ergebnis“ startet die Session und speichert deine Resultate."
+    },
+    "guide": {
+      "title": "Das war der Boxenstopp!",
+      "message": "Du bist startklar. Das Benutzerhandbuch enthält die vollständige Anleitung. Wenn du mich wieder brauchst, drücke oben rechts auf ? oder hier auf „Geführte Tour“. Viel Glück da draußen!"
+    }
+  }
+}

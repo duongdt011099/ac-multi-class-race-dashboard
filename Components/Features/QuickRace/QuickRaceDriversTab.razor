@@ -11,60 +11,58 @@
             <span>
                 @if (QualifyingCompleted)
                 {
-                    <text>Qualifying is done: the cars are in qualifying order. Start the race when you are ready.</text>
+                    @L["quickRace.qualifyingDone"]
                 }
                 else
                 {
-                    <text>Qualifying is on. You must qualify first: the start order of the cars below is decided by the qualifying session and is updated when it ends.</text>
+                    @L["quickRace.qualifyingOn"]
                 }
             </span>
         </div>
     }
 
     <div class="wec-qr-mode">
-        <div class="wec-qr-mode__switch" role="radiogroup" aria-label="Class system">
+        <div class="wec-qr-mode__switch" role="radiogroup" aria-label="@L["quickRace.classSystem"]">
             <button type="button" role="radio" aria-checked="@(Setup.Mode == QuickRaceGridMode.Custom)"
                     class="wec-qr-mode__btn @(Setup.Mode == QuickRaceGridMode.Custom ? "wec-qr-mode__btn--active" : "")"
                     @onclick="() => SetModeAsync(QuickRaceGridMode.Custom)">
-                <i class="bi bi-columns-gap"></i> Custom classes
+                <i class="bi bi-columns-gap"></i> @L["quickRace.customClasses"]
             </button>
             <button type="button" role="radio" aria-checked="@(Setup.Mode == QuickRaceGridMode.ExistingClasses)"
                     class="wec-qr-mode__btn @(Setup.Mode == QuickRaceGridMode.ExistingClasses ? "wec-qr-mode__btn--active" : "")"
                     @onclick="() => SetModeAsync(QuickRaceGridMode.ExistingClasses)">
-                <i class="bi bi-diagram-3"></i> Existing class system
+                <i class="bi bi-diagram-3"></i> @L["quickRace.existingClasses"]
             </button>
         </div>
 
         @if (Setup.Mode == QuickRaceGridMode.ExistingClasses)
         {
             <div class="wec-qr-mode__setting">
-                <ImageSelect ShowImages="false" Id="qr-class-setting" aria-label="Class setting" Value="@Setup.ClassSettingId?.ToString()"
-                             ValueChanged="HandleClassSettingChangedAsync" EmptyLabel="Select class setting..."
+                <ImageSelect ShowImages="false" Id="qr-class-setting" aria-label="@L["races.classSetting"]" Value="@Setup.ClassSettingId?.ToString()"
+                             ValueChanged="HandleClassSettingChangedAsync" EmptyLabel="@L["raceEdit.selectClassSetting"]"
                              Options="ClassSettingOptions" />
             </div>
         }
         else
         {
-            <ToolbarButton Icon="bi-plus-lg" OnClick="AddClassAsync">Add Class</ToolbarButton>
+            <ToolbarButton Icon="bi-plus-lg" OnClick="AddClassAsync">@L["classSettings.addClass"]</ToolbarButton>
         }
 
-        <span class="wec-qr-mode__summary">@CarCount cars in @Setup.ActiveClasses.Count class@(Setup.ActiveClasses.Count == 1 ? "" : "es")</span>
+        <span class="wec-qr-mode__summary">@L["quickRace.gridSummary", CarCount, Setup.ActiveClasses.Count]</span>
 
         <QuickRacePresetBar Setup="Setup" ClassSettings="ClassSettings" OnChanged="HandlePresetChangedAsync" />
     </div>
 
     <p class="wec-text-muted wec-qr-hint">
-        The top car of each column starts first, and the first column starts ahead of the others.
-        Drag a car to change its place@(Setup.Mode == QuickRaceGridMode.Custom ? " or move it to another class" : "")
-        and drag a column header to change the class order.
+        @(Setup.Mode == QuickRaceGridMode.Custom ? L["quickRace.gridHintCustom"] : L["quickRace.gridHint"])
     </p>
 
     @if (Setup.Mode == QuickRaceGridMode.ExistingClasses && Setup.ActiveClasses.Count == 0)
     {
         <div class="wec-empty wec-empty--block">
             @(ClassSettings.Count == 0
-                ? "There are no class settings yet. Create one on the Class Settings page, or use custom classes."
-                : "Select a class setting to get one column per class.")
+                ? L["quickRace.noClassSettings"]
+                : L["quickRace.selectClassSetting"])
         </div>
     }
     else
@@ -80,14 +78,14 @@
                          @ondragenter="() => overClassId = current.ClassId"
                          @ondrop="() => DropOnColumnAsync(current)">
                     <header class="wec-qr-col__head" draggable="@(editingClassId != current.ClassId ? "true" : "false")"
-                            title="Drag to change the class order"
+                            title="@L["quickRace.dragClass"]"
                             @ondragstart="() => StartClassDrag(current)" @ondragend="ClearDrag">
                         <i class="bi bi-grip-vertical wec-qr-col__grip" aria-hidden="true"></i>
                         <span class="wec-qr-col__dot" aria-hidden="true"></span>
 
                         @if (Setup.Mode == QuickRaceGridMode.Custom && editingClassId == current.ClassId)
                         {
-                            <input type="text" class="wec-qr-col__rename" maxlength="30" aria-label="Class name" value="@current.Name"
+                            <input type="text" class="wec-qr-col__rename" maxlength="30" aria-label="@L["quickRace.className"]" value="@current.Name"
                                    @onchange="e => RenameClassAsync(current, e.Value?.ToString())"
                                    @onblur="() => editingClassId = null"
                                    @onkeydown="e => HandleRenameKey(e)" />
@@ -101,15 +99,15 @@
 
                         @if (Setup.Mode == QuickRaceGridMode.Custom)
                         {
-                            <input type="color" class="wec-qr-col__color" aria-label="Class color" title="Class color" value="@current.Color"
+                            <input type="color" class="wec-qr-col__color" aria-label="@L["quickRace.classColor"]" title="@L["quickRace.classColor"]" value="@current.Color"
                                    @onchange="e => RecolorClassAsync(current, e.Value?.ToString())" />
-                            <button type="button" class="wec-qr-icon" title="Rename class" aria-label="Rename class"
+                            <button type="button" class="wec-qr-icon" title="@L["quickRace.renameClass"]" aria-label="@L["quickRace.renameClass"]"
                                     @onclick="() => editingClassId = current.ClassId">
                                 <i class="bi bi-pencil-fill"></i>
                             </button>
                             @if (Setup.CustomClasses.Count > 1)
                             {
-                                <button type="button" class="wec-qr-icon wec-qr-icon--danger" title="Remove class" aria-label="Remove class"
+                                <button type="button" class="wec-qr-icon wec-qr-icon--danger" title="@L["quickRace.removeClass"]" aria-label="@L["quickRace.removeClass"]"
                                         @onclick="() => RemoveClassAsync(current)">
                                     <i class="bi bi-trash3-fill"></i>
                                 </button>
@@ -125,7 +123,7 @@
                             var imageUrl = ImageFor(entry);
 
                             <li class="wec-qr-row @(entry.IsHuman ? "" : "wec-qr-row--clickable") @(entry.IsHuman ? "wec-qr-row--human" : "") @(overEntryId == entry.EntryId && dragEntryId != entry.EntryId ? "wec-qr-row--over" : "")"
-                                draggable="true" title="@(entry.IsHuman ? "Drag to change the start position" : "Click to edit, drag to change the start position")"
+                                draggable="true" title="@(entry.IsHuman ? L["quickRace.dragPosition"] : L["quickRace.clickOrDrag"])"
                                 @onclick="() => OpenEdit(entry)"
                                 @ondragstart="() => StartEntryDrag(entry)" @ondragend="ClearDrag"
                                 @ondragenter="() => overEntryId = entry.EntryId"
@@ -151,7 +149,7 @@
                                 </span>
                                 @if (entry.IsHuman)
                                 {
-                                    <span class="wec-qr-row__you" title="The human driver">YOU</span>
+                                    <span class="wec-qr-row__you" title="@L["quickRace.humanDriver"]">@L["quickRace.you"]</span>
                                 }
                                 else
                                 {
@@ -166,7 +164,7 @@
 
                     @if (current.Entries.Count == 0)
                     {
-                        <div class="wec-qr-col__empty">No drivers in this class yet.</div>
+                        <div class="wec-qr-col__empty">@L["quickRace.noDriversInClass"]</div>
                     }
 
                     <button type="button" class="wec-qr-col__add" @onclick="() => pickerColumn = current">

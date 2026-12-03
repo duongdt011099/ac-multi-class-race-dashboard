@@ -10,9 +10,9 @@
         @if (HasClassSetting)
         {
             <div class="wec-race-teams__filter">
-                <label for="race-teams-class">Class</label>
+                <label for="race-teams-class">@L["common.class"]</label>
                 <AppSelect Id="race-teams-class" Value="@ClassFilter" ValueChanged="ClassFilterChanged"
-                           EmptyLabel="All classes" Options="ClassFilterOptions" />
+                           EmptyLabel="@L["common.allClasses"]" Options="ClassFilterOptions" />
             </div>
         }
 
@@ -20,17 +20,17 @@
             <input type="checkbox" checked="@allVisibleSelected"
                    disabled="@(IsSaving || visibleTeams.Count == 0)"
                    @onchange="OnToggleAllVisible" />
-            <span>@(allVisibleSelected ? "Unselect all visible" : "Select all visible")</span>
+            <span>@(allVisibleSelected ? L["raceTeams.unselectVisible"] : L["raceTeams.selectVisible"])</span>
         </label>
     </div>
 
     @if (!eligibleTeams.Any())
     {
-        <div class="wec-empty">No active teams available.</div>
+        <div class="wec-empty">@L["raceTeams.noActive"]</div>
     }
     else if (!visibleTeams.Any())
     {
-        <div class="wec-empty">No teams in this class.</div>
+        <div class="wec-empty">@L["raceTeams.noneInClass"]</div>
     }
     else
     {
@@ -58,7 +58,7 @@
                         </label>
                         <span class="wec-race-teams__count">@Selection.DriverCountLabel(team)</span>
                         <IconButton Icon="@(expanded ? "bi-chevron-up" : "bi-chevron-down")"
-                                    Title="@(expanded ? $"Hide {team.TeamName} drivers" : $"Show {team.TeamName} drivers")"
+                                    Title="@(expanded ? L["raceTeams.hideDrivers", team.TeamName] : L["raceTeams.showDrivers", team.TeamName])"
                                     OnClick="() => Selection.ToggleExpanded(team.TeamId)"
                                     aria-expanded="@(expanded ? "true" : "false")" aria-controls="@panelId" />
                     </div>
@@ -70,7 +70,7 @@
                         <div id="@panelId" class="wec-race-teams__drivers" role="group" aria-label="@($"{team.TeamName} drivers")">
                             @if (drivers.Count == 0)
                             {
-                                <div class="wec-race-teams__drivers-empty">This team has no active drivers.</div>
+                                <div class="wec-race-teams__drivers-empty">@L["raceTeams.noDrivers"]</div>
                             }
                             else
                             {
@@ -83,7 +83,7 @@
                                         <DriverCarImage Driver="driver" />
                                         @if (!string.IsNullOrEmpty(driver.LiveryImageUrl))
                                         {
-                                            <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@($"{driver.Skin} livery")" title="@driver.Skin" loading="lazy" />
+                                            <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@L["drivers.liveryAlt", driver.Skin ?? ""]" title="@driver.Skin" loading="lazy" />
                                         }
                                         <span class="wec-race-teams__driver-text">
                                             <span class="wec-race-teams__driver-name">@driver.DriverName@(driver.IsHuman ? " (you)" : "")</span>

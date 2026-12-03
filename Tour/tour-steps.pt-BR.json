@@ -1,0 +1,83 @@
+// Translation of tour-steps.json: only the text, matched by step id. Routes and highlights come from tour-steps.json.
+{
+  "welcome": {
+    "title": "Oi, eu sou o Rex, seu engenheiro de corrida!",
+    "message": "Parece que é sua primeira vez aqui e ainda não há dados. Quer que eu te ajude a montar seu primeiro campeonato, equipes, pilotos e corridas?",
+    "startLabel": "Sim, me mostre tudo",
+    "declineLabel": "Não, obrigado, não mostrar de novo"
+  },
+  "steps": {
+    "hello": {
+      "title": "Olá, piloto!",
+      "message": "Olá e bem-vindo ao muro dos boxes! Eu sou o Rex, seu engenheiro de corrida. Vou ficar no rádio com você nos próximos minutos para colocar seu primeiro campeonato para rodar."
+    },
+    "requirements": {
+      "title": "Antes de começar: um requisito",
+      "message": "Remova todos os outros apps Lua de melhoria da IA do Assetto Corsa. Eles podem atrapalhar a IA durante a largada lançada. Este painel já tem seu próprio controle da IA e funciona melhor sozinho."
+    },
+    "intro": {
+      "title": "O plano",
+      "message": "Vamos configurar tudo nesta ordem: classes, pontuações, um campeonato, equipes, pilotos e, por fim, corridas. Você pode pular qualquer etapa, ou o tour inteiro, a qualquer momento."
+    },
+    "class-settings": {
+      "title": "1. Defina suas classes",
+      "message": "Classes são as categorias em que seus carros correm, como Hypercar ou GT3. Abra Configurações de classes para criá-las."
+    },
+    "new-class-setting": {
+      "title": "Crie uma configuração de classes",
+      "message": "Clique em Nova configuração de classes (vai, experimente), dê nome às classes, escolha uma cor para cada uma e marque uma configuração como padrão."
+    },
+    "point-settings": {
+      "title": "2. Defina a pontuação",
+      "message": "Toda corrida precisa de um sistema de pontos. Vá para Configurações de pontos."
+    },
+    "new-point-setting": {
+      "title": "Adicione uma pontuação",
+      "message": "Use Adicionar pontuação para definir quantos pontos vale cada posição."
+    },
+    "championship": {
+      "title": "3. Crie seu campeonato",
+      "message": "Agora o evento principal. Abra a página Campeonato."
+    },
+    "new-championship": {
+      "title": "Novo campeonato",
+      "message": "Clique em Novo campeonato e dê um nome. Depois clique na linha dele para adicionar uma temporada com um sistema de classes e um número de etapas."
+    },
+    "teams": {
+      "title": "4. Monte as equipes",
+      "message": "As equipes são seus adversários. Abra a página Equipes."
+    },
+    "new-team": {
+      "title": "Adicione uma equipe",
+      "message": "Clique em Nova equipe e dê a ela um nome, um logotipo e suas classes."
+    },
+    "drivers": {
+      "title": "5. Contrate os pilotos",
+      "message": "Toda equipe precisa de pilotos. Abra a página Pilotos."
+    },
+    "new-driver": {
+      "title": "Adicione um piloto",
+      "message": "Clique em Novo piloto para definir carro, pintura, força e agressividade da IA. Marque a opção de piloto humano para você. Também dá para importar um lote inteiro de um arquivo de predefinição."
+    },
+    "races": {
+      "title": "6. Agende as corridas",
+      "message": "Última parada: o calendário. Abra a página Corridas."
+    },
+    "add-race": {
+      "title": "Adicione uma corrida",
+      "message": "Escolha o campeonato e a temporada no topo e clique em Adicionar corrida. Escolha a pista, a pontuação e as equipes participantes."
+    },
+    "quick-race": {
+      "title": "Só quer uma corrida rápida?",
+      "message": "Você não precisa de campeonato para uma corrida avulsa. A corrida rápida não tem pontos, classes ou pilotos configurados: escolha a pista, monte o grid e vá."
+    },
+    "quick-race-tabs": {
+      "title": "Três abas, uma corrida",
+      "message": "Configurações da corrida tem a pista, a duração, o clima e seu carro. Pilotos monta o grid com classes personalizadas ou uma configuração existente: adicione pilotos das suas equipes ou personalizados com nomes aleatórios e arraste-os para a ordem de largada. Resultado inicia a sessão e guarda o histórico das suas chegadas."
+    },
+    "guide": {
+      "title": "Fim do pit stop!",
+      "message": "Você está pronto para correr. O Guia do usuário tem o manual completo. Se quiser me chamar de novo, clique no botão ? no canto superior direito, ou em Tour guiado aqui. Boa sorte na pista!"
+    }
+  }
+}

@@ -5,13 +5,13 @@
 @inject IRandomNameService RandomNames
 @inject MulticlassRace.Services.Notifications.ToastService Toast
 
-<Modal Title="@($"Add drivers to {TargetClass.Name}")" Size="ModalSize.Wide" OnClose="OnClose" ModalClass="wec-qr-picker">
+<Modal Title="@L["quickRace.addDriversTo", TargetClass.Name]" Size="ModalSize.Wide" OnClose="OnClose" ModalClass="wec-qr-picker">
     <ChildContent>
         @if (CanAddCustom)
         {
             <div class="wec-tabs">
-                <button type="button" class="wec-tab @(!showCustom ? "wec-tab--active" : "")" @onclick="() => showCustom = false">From Teams</button>
-                <button type="button" class="wec-tab @(showCustom ? "wec-tab--active" : "")" @onclick="() => showCustom = true">Custom Driver</button>
+                <button type="button" class="wec-tab @(!showCustom ? "wec-tab--active" : "")" @onclick="() => showCustom = false">@L["quickRace.fromTeams"]</button>
+                <button type="button" class="wec-tab @(showCustom ? "wec-tab--active" : "")" @onclick="() => showCustom = true">@L["quickRace.customDriver"]</button>
             </div>
         }
 
@@ -20,15 +20,15 @@
             <div class="wec-qr-picker__filters">
                 @if (Mode == QuickRaceGridMode.Custom)
                 {
-                    <ImageSelect ShowImages="false" Id="qr-picker-tag" CssClass="wec-qr-picker__tag" aria-label="Class tag" Value="@tagFilter"
-                                 ValueChanged="value => tagFilter = value" EmptyLabel="All Cars" Options="TagOptions" />
+                    <ImageSelect ShowImages="false" Id="qr-picker-tag" CssClass="wec-qr-picker__tag" aria-label="@L["quickRace.classTag"]" Value="@tagFilter"
+                                 ValueChanged="value => tagFilter = value" EmptyLabel="@L["quickRace.allCars"]" Options="TagOptions" />
                 }
                 else
                 {
                     <span class="wec-badge" style="background-color: @TargetClass.Color">@TargetClass.Name</span>
-                    <span class="wec-text-muted">Drivers of the teams in this class</span>
+                    <span class="wec-text-muted">@L["quickRace.teamDriversInClass"]</span>
                 }
-                <input type="text" class="wec-qr-picker__search" placeholder="Search driver or team..." aria-label="Search drivers"
+                <input type="text" class="wec-qr-picker__search" placeholder="@L["drivers.searchPlaceholder"]" aria-label="@L["quickRace.searchDrivers"]"
                        value="@search" @oninput="e => search = e.Value?.ToString() ?? string.Empty" />
             </div>
 
@@ -36,7 +36,7 @@
             {
                 <label class="wec-qr-picker__all">
                     <input type="checkbox" checked="@AllSelected" @onchange="ToggleAll" />
-                    <span>Select all (@SelectableDrivers.Count)</span>
+                    <span>@L["quickRace.selectAll", SelectableDrivers.Count]</span>
                 </label>
             }
 
@@ -44,7 +44,7 @@
                 @if (!VisibleDrivers.Any())
                 {
                     <div class="wec-empty">
-                        @(Drivers.Count == 0 ? "There are no drivers yet. Create teams and drivers first, or add a custom driver." : "No drivers match.")
+                        @(Drivers.Count == 0 ? L["quickRace.noDriversYet"] : L["quickRace.noDriversMatch"])
                     </div>
                 }
                 else
@@ -65,10 +65,10 @@
                             }
                             <span class="wec-qr-picker__name">@driver.DriverName</span>
                             <span class="wec-qr-picker__meta">@driver.CarDisplayName</span>
-                            <span class="wec-qr-picker__meta">@(driver.TeamName ?? "No team")</span>
+                            <span class="wec-qr-picker__meta">@(driver.TeamName ?? L["common.noTeam"])</span>
                             @if (used)
                             {
-                                <span class="wec-badge wec-badge--default">On the grid</span>
+                                <span class="wec-badge wec-badge--default">@L["quickRace.onGrid"]</span>
                             }
                             else
                             {
@@ -86,26 +86,26 @@
         {
             <div class="wec-qr-custom">
                 <div class="wec-form-row">
-                    <FormField For="qr-custom-car" Label="Car">
+                    <FormField For="qr-custom-car" Label="@L["common.car"]">
                         <ImageSelect Id="qr-custom-car" Value="@customCar" ValueChanged="HandleCustomCarChangedAsync"
-                                     Options="CarSelectOptions" EmptyLabel="Select car..." />
+                                     Options="CarSelectOptions" EmptyLabel="@L["drivers.selectCar"]" />
                     </FormField>
 
-                    <FormField For="qr-custom-skin" Label="Skin">
+                    <FormField For="qr-custom-skin" Label="@L["drivers.skin"]">
                         <ImageSelect Id="qr-custom-skin" @bind-Value="customSkin" Options="SkinSelectOptions"
-                                     EmptyLabel="Random skin" EmptyIcon="bi-question-lg"
+                                     EmptyLabel="@L["drivers.randomSkin"]" EmptyIcon="bi-question-lg"
                                      Disabled="@(string.IsNullOrWhiteSpace(customCar) || customSkins.Count == 0)" />
                     </FormField>
                 </div>
 
-                <CheckboxField Id="qr-custom-random" Label="Use Random Name" Value="useRandomName" ValueChanged="HandleRandomNameChanged"
-                               Title="Pick a common American first and last name for the driver." />
+                <CheckboxField Id="qr-custom-random" Label="@L["drivers.useRandomName"]" Value="useRandomName" ValueChanged="HandleRandomNameChanged"
+                               Title="@L["quickRace.randomNameHint"]" />
 
                 <div class="wec-form-row">
-                    <FormField For="qr-custom-name" Label="Driver Name">
+                    <FormField For="qr-custom-name" Label="@L["drivers.name"]">
                         <div class="wec-qr-custom__name">
                             <input id="qr-custom-name" type="text" maxlength="60" disabled="@useRandomName"
-                                   placeholder="Type the driver's name"
+                                   placeholder="@L["quickRace.typeName"]"
                                    value="@(useRandomName ? namePreview : customName)" @oninput="e => customName = e.Value?.ToString() ?? string.Empty" />
                         </div>
                     </FormField>
@@ -114,17 +114,17 @@
         }
     </ChildContent>
     <Footer>
-        <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="() => CloseAsync()">Cancel</button>
+        <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="() => CloseAsync()">@L["common.cancel"]</button>
         @if (!showCustom)
         {
             <button type="button" class="wec-modal__btn wec-modal__btn--primary" disabled="@(selectedIds.Count == 0)" @onclick="AddSelectedAsync">
-                Add @(selectedIds.Count == 0 ? "" : selectedIds.Count.ToString()) driver@(selectedIds.Count == 1 ? "" : "s")
+                @(selectedIds.Count == 0 ? L["quickRace.addDrivers"] : L["quickRace.addDriversCount", selectedIds.Count])
             </button>
         }
         else
         {
             <button type="button" class="wec-modal__btn wec-modal__btn--primary" disabled="@(!CanAddCustomDriver || isAdding)" @onclick="AddCustomAsync">
-                @(isAdding ? "Adding..." : "Add to grid")
+                @(isAdding ? L["common.adding"] : L["quickRace.addToGrid"])
             </button>
         }
     </Footer>
@@ -338,7 +338,7 @@
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not add the driver: {ex.Message}", isError: true);
+            Toast.Show(L["quickRace.addDriverFailed", ex.Message], isError: true);
         }
         finally
         {

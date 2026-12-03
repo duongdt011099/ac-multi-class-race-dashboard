@@ -4,22 +4,22 @@
 
 <div class="wec-drivers">
     <div class="wec-drivers__head">
-        <span class="wec-drivers__title">Drivers @(Drivers is null ? "" : $"({Drivers.Count})")</span>
+        <span class="wec-drivers__title">@L["nav.drivers"] @(Drivers is null ? "" : $"({Drivers.Count})")</span>
         <button type="button" class="wec-drivers__add" disabled="@(Drivers is null || isAdding)" @onclick="OpenSearch">
-            <i class="bi bi-person-plus"></i> Add Driver
+            <i class="bi bi-person-plus"></i> @L["teams.addDriver"]
         </button>
     </div>
 
     @if (Drivers is null)
     {
-        <div class="wec-drivers__empty">Loading drivers...</div>
+        <div class="wec-drivers__empty">@L["common.loading"]</div>
     }
     else
     {
         <div class="wec-drivers__grid">
             @if (!Drivers.Any())
             {
-                <div class="wec-drivers__empty">No drivers on this team</div>
+                <div class="wec-drivers__empty">@L["teams.noDrivers"]</div>
             }
             else
             {
@@ -33,12 +33,12 @@
                         </div>
                         @if (OnViewDriver.HasDelegate)
                         {
-                            <button type="button" class="wec-drivers__view" title="View @driver.DriverName"
+                            <button type="button" class="wec-drivers__view" title="@L["teams.viewNamed", driver.DriverName]"
                                     @onclick="() => OnViewDriver.InvokeAsync(driver)">
                                 <i class="bi bi-eye-fill"></i>
                             </button>
                         }
-                        <button type="button" class="wec-drivers__remove" title="Remove @driver.DriverName"
+                        <button type="button" class="wec-drivers__remove" title="@L["teams.removeNamed", driver.DriverName]"
                                 @onclick="() => Remove(driver)">
                             <i class="bi bi-x-lg"></i>
                         </button>
@@ -50,15 +50,15 @@
         @if (isAdding)
         {
             <div class="wec-drivers__searchbox">
-                <input type="text" placeholder="Search driver name..." value="@searchTerm" @oninput="HandleSearch" />
-                <button type="button" class="wec-drivers__search-close" title="Close search" @onclick="CloseSearch">
+                <input type="text" placeholder="@L["teams.searchDriver"]" value="@searchTerm" @oninput="HandleSearch" />
+                <button type="button" class="wec-drivers__search-close" title="@L["teams.closeSearch"]" @onclick="CloseSearch">
                     <i class="bi bi-x-lg"></i>
                 </button>
 
                 <div class="wec-drivers__results">
                     @if (!results.Any())
                     {
-                        <div class="wec-drivers__result wec-drivers__result--empty">No available drivers</div>
+                        <div class="wec-drivers__result wec-drivers__result--empty">@L["teams.noAvailableDrivers"]</div>
                     }
                     else
                     {

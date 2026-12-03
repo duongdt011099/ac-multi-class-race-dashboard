@@ -11,11 +11,11 @@
     </div>
 
     <div class="wec-celebrate__card" @onclick:stopPropagation="true">
-        <button type="button" class="wec-modal__close wec-celebrate__close" aria-label="Close" @onclick="OnClose">
+        <button type="button" class="wec-modal__close wec-celebrate__close" aria-label="@L["common.close"]" @onclick="OnClose">
             <i class="bi bi-x-lg"></i>
         </button>
 
-        <div class="wec-celebrate__kicker">@RaceFormat.SessionTypeLabel(Celebration.SessionType) result</div>
+        <div class="wec-celebrate__kicker">@L["sessions.result", RaceFormat.SessionTypeLabel(Celebration.SessionType)]</div>
         <h2 class="wec-celebrate__title">@Celebration.Message</h2>
         <div class="wec-celebrate__subtitle">@Celebration.Driver.DriverName · @Celebration.Driver.TeamClassName</div>
 
@@ -37,7 +37,7 @@
                             <div class="wec-podium__points">
                                 @if (Celebration.SessionType == SessionType.Race && ShowPoints)
                                 {
-                                    @standing.Points<span class="wec-podium__points-label"> pts</span>
+                                    @standing.Points<span class="wec-podium__points-label"> @L["trophy.pts"]</span>
                                 }
                                 else
                                 {

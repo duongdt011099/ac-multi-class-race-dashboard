@@ -1,3 +1,4 @@
+using MulticlassRace.Tests.Support;
 using System.Text.RegularExpressions;
 using Bunit;
 using MulticlassRace.Builders;
@@ -207,7 +208,7 @@ public class AiRangeDragTests
     }
 }
 
-public class AiRangeSliderTests : TestContext
+public class AiRangeSliderTests : LocalizedTestContext
 {
     public AiRangeSliderTests()
     {

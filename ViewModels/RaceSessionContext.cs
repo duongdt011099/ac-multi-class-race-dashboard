@@ -55,37 +55,41 @@ public sealed record RaceSessionContext(
         {
             if (!SteamRunning)
             {
-                return "Steam is not running. Start Steam in the background to start a session.";
+                return AppText.Get("quickRace.steamNotRunning");
             }
 
             if (!HasRaceTrack)
             {
-                return "Select a track for this race before starting a session.";
+                return AppText.Get("sessions.needTrack");
             }
 
             if (ExceedsPitCapacity)
             {
-                return $"The number of cars ({EnteredCarCount}) is more than the number of pits ({TrackPitCount}). " +
-                       "Please change the race track or layout.";
+                return AppText.Get("sessions.tooManyCars", EnteredCarCount, TrackPitCount ?? 0);
             }
 
             if (SelectedSessionType == SessionType.Practice && !CanOpenPractice)
             {
-                return "Practice is disabled for this race because its duration is set to 0 minutes.";
+                return AppText.Get("sessions.practiceDisabled");
             }
 
             if (SelectedSessionType == SessionType.Qualifying && !CanOpenQualifying)
             {
-                return "Enter at least one team before starting a session.";
+                return AppText.Get("sessions.needTeam");
             }
 
             if (SelectedSessionType == SessionType.Race && !CanOpenRace)
             {
-                return "Run a qualifying session and import its results before starting the race.";
+                return AppText.Get("sessions.needQualifying");
             }
 
             return HasSelectedSessionData
-                ? $"A {RaceFormat.SessionTypeLabel(SelectedSessionType).ToLowerInvariant()} session already has data."
+                ? AppText.Get(SelectedSessionType switch
+                {
+                    SessionType.Practice => "sessions.hasDataPractice",
+                    SessionType.Qualifying => "sessions.hasDataQualifying",
+                    _ => "sessions.hasDataRace"
+                })
                 : null;
         }
     }

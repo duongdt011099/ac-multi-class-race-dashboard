@@ -7,7 +7,7 @@
 
 @if (phase != TourPhase.Hidden)
 {
-    <div class="wec-tour @($"wec-tour--{side}") @(phase == TourPhase.Prompt ? "wec-tour--welcome" : null)" role="dialog" aria-label="Guided tour">
+    <div class="wec-tour @($"wec-tour--{side}") @(phase == TourPhase.Prompt ? "wec-tour--welcome" : null)" role="dialog" aria-label="@L["nav.guidedTour"]">
         <div class="wec-tour__bubble">
             @if (phase == TourPhase.Prompt)
             {
@@ -34,23 +34,23 @@
                     </div>
                     @if (index > 0)
                     {
-                        <button type="button" class="wec-tour__btn wec-tour__btn--ghost" @onclick="BackAsync">Back</button>
+                        <button type="button" class="wec-tour__btn wec-tour__btn--ghost" @onclick="BackAsync">@L["tour.back"]</button>
                     }
                     @if (!IsLast)
                     {
-                        <button type="button" class="wec-tour__btn wec-tour__btn--ghost" @onclick="NextAsync" title="Skip this step">Skip step</button>
+                        <button type="button" class="wec-tour__btn wec-tour__btn--ghost" @onclick="NextAsync" title="@L["tour.skipStepTitle"]">@L["tour.skipStep"]</button>
                     }
-                    <button type="button" class="wec-tour__btn wec-tour__btn--primary" @onclick="NextAsync">@(IsLast ? "Finish" : "Next")</button>
+                    <button type="button" class="wec-tour__btn wec-tour__btn--primary" @onclick="NextAsync">@(IsLast ? L["tour.finish"] : L["tour.next"])</button>
                 </div>
                 @if (!IsLast)
                 {
                     <div class="mt-2 text-end">
-                        <button type="button" class="wec-tour__link" @onclick="FinishAsync">Skip the whole tour</button>
+                        <button type="button" class="wec-tour__link" @onclick="FinishAsync">@L["tour.skipAll"]</button>
                     </div>
                 }
             }
         </div>
-        <img class="wec-tour__engineer" src="images/engineer.svg" alt="Rex, the race engineer" />
+        <img class="wec-tour__engineer" src="images/engineer.svg" alt="@L["tour.engineerAlt"]" />
     </div>
 }
 

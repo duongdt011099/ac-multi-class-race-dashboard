@@ -89,8 +89,8 @@ public partial class NavMenu : IDisposable
     }
 
     private string VersionTitle => hasUpdate
-        ? "Update available - click to view"
-        : "Click to view version status";
+        ? L["nav.updateAvailableClick"]
+        : L["nav.versionStatusClick"];
 
     protected override void OnInitialized()
     {

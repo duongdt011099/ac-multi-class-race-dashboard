@@ -9,8 +9,12 @@
         document.documentElement.classList.toggle('wec-window-maximized', maximized);
         var button = document.querySelector('.wec-window-btn--maximize');
         if (button) {
-            button.title = maximized ? 'Restore' : 'Maximize';
-            button.setAttribute('aria-label', maximized ? 'Restore window' : 'Maximize window');
+            // The labels come translated from the page, as data-label-* attributes.
+            var label = maximized ? button.dataset.labelRestore : button.dataset.labelMaximize;
+            if (label) {
+                button.title = label;
+                button.setAttribute('aria-label', label);
+            }
         }
     }
 

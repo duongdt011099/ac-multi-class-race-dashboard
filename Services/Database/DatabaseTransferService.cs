@@ -24,7 +24,7 @@ public class DatabaseTransferService : IDatabaseTransferService
     {
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
         {
-            throw new InvalidOperationException("Choose an existing folder to export to.");
+            throw new InvalidOperationException(AppText.Get("err.db.folder"));
         }
 
         var path = Path.Combine(folder, $"multiclass-race-{DateTime.Now:yyyyMMdd-HHmmss}.db");
@@ -38,7 +38,7 @@ public class DatabaseTransferService : IDatabaseTransferService
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
         {
-            throw new InvalidOperationException("The selected database file does not exist.");
+            throw new InvalidOperationException(AppText.Get("err.db.missing"));
         }
 
         ValidateImportFile(filePath);
@@ -65,7 +65,7 @@ public class DatabaseTransferService : IDatabaseTransferService
             catch (SqliteException ex)
             {
                 throw new InvalidOperationException(
-                    $"The database could not be replaced ({ex.Message}). Your data was left as it was.", ex);
+                    AppText.Get("err.db.replaceFailed", ex.Message), ex);
             }
         });
 
@@ -128,7 +128,7 @@ public class DatabaseTransferService : IDatabaseTransferService
 
             if (Scalar(connection, "PRAGMA integrity_check;") is not "ok")
             {
-                throw new InvalidOperationException("The selected file is damaged and cannot be imported.");
+                throw new InvalidOperationException(AppText.Get("err.db.damaged"));
             }
 
             var hasHistory = Convert.ToInt32(Scalar(connection,
@@ -136,7 +136,7 @@ public class DatabaseTransferService : IDatabaseTransferService
 
             if (!hasHistory)
             {
-                throw new InvalidOperationException("The selected file is not a database exported from this app.");
+                throw new InvalidOperationException(AppText.Get("err.db.foreign"));
             }
 
             var known = _context.Database.GetMigrations().ToHashSet();
@@ -156,7 +156,7 @@ public class DatabaseTransferService : IDatabaseTransferService
         }
         catch (SqliteException)
         {
-            throw new InvalidOperationException("The selected file is not a SQLite database.");
+            throw new InvalidOperationException(AppText.Get("err.db.notSqlite"));
         }
     }
 

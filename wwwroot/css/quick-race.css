@@ -80,14 +80,14 @@
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.wec-qr-mode__btn + .wec-qr-mode__btn { border-left: 1px solid var(--wec-border); }
+.wec-qr-mode__btn + .wec-qr-mode__btn { border-inline-start: 1px solid var(--wec-border); }
 .wec-qr-mode__btn:hover { color: var(--wec-text); }
 .wec-qr-mode__btn--active { background: var(--wec-red-soft); color: var(--wec-red-hot); box-shadow: inset 0 -2px 0 var(--wec-red); }
 
 .wec-qr-mode__setting { min-width: 14rem; }
 
 .wec-qr-mode__summary {
-    margin-left: auto;
+    margin-inline-start: auto;
     color: var(--wec-muted);
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
@@ -125,7 +125,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-align: left;
+    text-align: start;
 }
 
 .wec-qr-presets__chevron { font-size: 0.7rem; color: var(--wec-muted); }
@@ -133,16 +133,16 @@
 .wec-qr-presets__split { display: inline-flex; }
 
 .wec-qr-presets__split .wec-qr-presets__save {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
 }
 
 .wec-qr-presets__split .wec-qr-presets__arrow {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    border-left: 1px solid rgba(255, 255, 255, 0.35);
+    padding-inline-start: 0.5rem;
+    padding-inline-end: 0.5rem;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    border-inline-start: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .wec-qr-presets__menu {
@@ -155,7 +155,7 @@
     list-style: none;
 }
 
-.wec-qr-presets__menu--right { left: auto; right: 0; min-width: 10rem; }
+.wec-qr-presets__menu--right { inset-inline-start: auto; inset-inline-end: 0; min-width: 10rem; }
 
 .wec-qr-presets__item {
     display: flex;
@@ -176,7 +176,7 @@
     background: transparent;
     color: var(--wec-text);
     font-size: 0.85rem;
-    text-align: left;
+    text-align: start;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -319,7 +319,7 @@
 
 .wec-qr-row__pos {
     min-width: 1.4rem;
-    text-align: right;
+    text-align: end;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: var(--wec-text);
@@ -448,7 +448,7 @@
     border-radius: 8px;
     background: linear-gradient(135deg, var(--wec-red-hot), var(--wec-red-deep));
     color: #fff;
-    font-family: "Racing Sans One", "Inter", sans-serif;
+    font-family: var(--wec-font-racing);
     font-size: 1.5rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -526,7 +526,7 @@
     border-radius: 6px;
     background: var(--wec-surface-2);
     color: var(--wec-text);
-    text-align: left;
+    text-align: start;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease;
 }

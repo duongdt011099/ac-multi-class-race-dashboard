@@ -20,6 +20,32 @@ public sealed class TourWelcome
     public string DeclineLabel { get; set; } = "No thanks, don't show again";
 }
 
+/// <summary>The text of <c>Tour/tour-steps.{code}.json</c>: a translation laid over the English script.</summary>
+public sealed class TourTranslation
+{
+    public TourWelcomeText? Welcome { get; set; }
+
+    public Dictionary<string, TourStepText> Steps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed class TourWelcomeText
+{
+    public string? Title { get; set; }
+
+    public string? Message { get; set; }
+
+    public string? StartLabel { get; set; }
+
+    public string? DeclineLabel { get; set; }
+}
+
+public sealed class TourStepText
+{
+    public string? Title { get; set; }
+
+    public string? Message { get; set; }
+}
+
 public sealed class TourStep
 {
     public string Id { get; set; } = string.Empty;

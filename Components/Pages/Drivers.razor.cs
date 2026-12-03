@@ -74,7 +74,7 @@ public partial class Drivers : IDisposable
             var options = DriverListQuery.ClassNames(drivers ?? new()).Select(name => new SelectOption(name, name));
 
             return drivers is not null && DriverListQuery.HasUncategorized(drivers)
-                ? options.Append(new SelectOption(DriverListQuery.UncategorizedKey, "Uncategorized"))
+                ? options.Append(new SelectOption(DriverListQuery.UncategorizedKey, L["drivers.uncategorized"]))
                 : options;
         }
     }
@@ -128,7 +128,7 @@ public partial class Drivers : IDisposable
         }
         else
         {
-            Toast.Show("Driver could not be found.", isError: true);
+            Toast.Show(L["drivers.notFound"], isError: true);
         }
     }
 
@@ -170,7 +170,7 @@ public partial class Drivers : IDisposable
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not read car list: {ex.Message}", isError: true);
+            Toast.Show(L["drivers.carListFailed", ex.Message], isError: true);
         }
         finally
         {
@@ -244,7 +244,7 @@ public partial class Drivers : IDisposable
     {
         if (values.Aggression is null && values.Strength is null)
         {
-            Toast.Show("Enter an AI strength or aggression to apply.", isError: true);
+            Toast.Show(L["drivers.batchNeedsAi"], isError: true);
             return;
         }
 
@@ -258,12 +258,12 @@ public partial class Drivers : IDisposable
             {
                 await DriverService.BatchUpdateAiAsync(ids, values.Aggression, values.Strength);
                 await LoadDriversAsync();
-            }, "Could not save drivers");
+            }, L["drivers.saveManyFailed"]);
 
             if (saved)
             {
                 DriverNotifier.NotifyChanged();
-                Toast.Show($"Updated {ids.Count} driver(s).");
+                Toast.Show(L["drivers.updatedMany", ids.Count]);
                 showBatchModal = false;
                 isBatchMode = false;
                 selectedIds.Clear();
@@ -366,7 +366,7 @@ public partial class Drivers : IDisposable
 
         if (match is null)
         {
-            Toast.Show("This driver is not loaded and cannot be deleted from here.", isError: true);
+            Toast.Show(L["drivers.notLoaded"], isError: true);
             return;
         }
 
@@ -389,8 +389,8 @@ public partial class Drivers : IDisposable
     private async Task SaveDriverAsync()
     {
         if (editingDriver is null
-            || !RequireText(editingDriver.DriverName, "Driver name is required.")
-            || !RequireText(editingDriver.Car, "Car is required."))
+            || !RequireText(editingDriver.DriverName, L["drivers.nameRequired"])
+            || !RequireText(editingDriver.Car, L["drivers.carRequired"]))
         {
             return;
         }
@@ -414,13 +414,13 @@ public partial class Drivers : IDisposable
                 }
 
                 await LoadDriversAsync(resetView: creating);
-            }, "Could not save driver");
+            }, L["drivers.saveFailed"]);
 
             if (saved)
             {
                 isSaving = false;
                 DriverNotifier.NotifyChanged();
-                Toast.Show(creating ? "Driver created." : "Driver updated.");
+                Toast.Show(creating ? L["drivers.created"] : L["drivers.updated"]);
                 CancelEdit();
             }
         }
@@ -449,8 +449,8 @@ public partial class Drivers : IDisposable
                 confirmDeleteDriver = null;
                 await LoadDriversAsync();
                 DriverNotifier.NotifyChanged();
-                Toast.Show($"Driver '{target.DriverName}' deleted.");
-            }, "Could not delete driver");
+                Toast.Show(L["drivers.deleted", target.DriverName]);
+            }, L["drivers.deleteFailed"]);
         }
         finally
         {
@@ -470,7 +470,7 @@ public partial class Drivers : IDisposable
 
         if (!Directory.Exists(path))
         {
-            Toast.Show($"Content Manager's preset folder '{path}' does not exist. Install Content Manager to import a grid.", isError: true);
+            Toast.Show(L["drivers.presetFolderMissing", path], isError: true);
             return;
         }
 
@@ -493,11 +493,11 @@ public partial class Drivers : IDisposable
             {
                 var result = await DriverService.ImportAssettoCorsaPresetFileAsync(presetFilePath);
 
-                Toast.Show($"Imported {result.PresetName} — added {result.Added}, skipped {result.Skipped}.");
+                Toast.Show(L["drivers.imported", result.PresetName, result.Added, result.Skipped]);
 
                 await LoadDriversAsync();
                 DriverNotifier.NotifyChanged();
-            }, "Could not import preset");
+            }, L["drivers.importFailed"]);
         }
         finally
         {

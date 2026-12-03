@@ -3,27 +3,27 @@
 @using MulticlassRace.ViewModels
 @inherits PageBase
 
-<PageHeader Title="Championship" />
+<PageHeader Title="@L["nav.championship"]" />
 
 @if (championships is null)
 {
-    <p>Loading...</p>
+    <p>@L["common.loading"]</p>
 }
 else
 {
     <div class="wec-toolbar">
-        <ToolbarButton data-tour="new-championship" Icon="bi-plus-lg" OnClick="OpenCreate">New Championship</ToolbarButton>
+        <ToolbarButton data-tour="new-championship" Icon="bi-plus-lg" OnClick="OpenCreate">@L["champ.new"]</ToolbarButton>
     </div>
 
-    <DataTable IsEmpty="@(!DisplayChampionships.Any())" ColumnCount="5" EmptyText="No championships found">
+    <DataTable IsEmpty="@(!DisplayChampionships.Any())" ColumnCount="5" EmptyText="@L["champ.none"]">
         <Header>
             <th>#</th>
             <SortableHeader TColumn="SortColumn" Column="SortColumn.Championship" Current="sort.Column"
-                            Descending="sort.Descending" OnSort="sort.Toggle">Championship</SortableHeader>
-            <th>Seasons</th>
+                            Descending="sort.Descending" OnSort="sort.Toggle">@L["nav.championship"]</SortableHeader>
+            <th>@L["champ.seasons"]</th>
             <SortableHeader TColumn="SortColumn" Column="SortColumn.Status" Current="sort.Column"
-                            Descending="sort.Descending" OnSort="sort.Toggle">Status</SortableHeader>
-            <th class="wec-table__actions">Actions</th>
+                            Descending="sort.Descending" OnSort="sort.Toggle">@L["common.status"]</SortableHeader>
+            <th class="wec-table__actions">@L["common.actions"]</th>
         </Header>
         <Body>
             @{
@@ -32,14 +32,14 @@ else
             @foreach (var championship in DisplayChampionships)
             {
                 index++;
-                <tr class="wec-row-clickable" title="Manage seasons" @onclick="() => OpenSeasons(championship)">
+                <tr class="wec-row-clickable" title="@L["champ.manageSeasons"]" @onclick="() => OpenSeasons(championship)">
                     <td class="wec-table__position">@index</td>
                     <td>@championship.ChampionshipName</td>
                     <td>@championship.SeasonCount</td>
                     <td><StatusBadge IsActive="championship.IsActive" /></td>
                     <td class="wec-table__actions">
                         <div class="wec-row-actions">
-                            <IconButton Icon="bi-trash3-fill" Variant="danger" Title="@($"Delete {championship.ChampionshipName}")" StopPropagation="true"
+                            <IconButton Icon="bi-trash3-fill" Variant="danger" Title="@L["common.deleteNamed", championship.ChampionshipName]" StopPropagation="true"
                                     OnClick="() => confirmDeleteChampionship = championship" />
                         </div>
                     </td>
@@ -51,16 +51,16 @@ else
 
 @if (editingChampionship is not null)
 {
-    <Modal Title="@(isCreating ? "New Championship" : "Edit Championship")" OnClose="CancelEdit">
+    <Modal Title="@(isCreating ? L["champ.new"] : L["champ.edit"])" OnClose="CancelEdit">
         <ChildContent>
-            <FormField For="championship-name" Label="Championship Name">
+            <FormField For="championship-name" Label="@L["champ.name"]">
                 <input id="championship-name" type="text" @bind="editingChampionship.ChampionshipName" />
             </FormField>
 
-            <CheckboxField Id="championship-active" Label="Is Active" @bind-Value="editingChampionship.IsActive" />
+            <CheckboxField Id="championship-active" Label="@L["champ.isActive"]" @bind-Value="editingChampionship.IsActive" />
         </ChildContent>
         <Footer>
-            <ModalActions ConfirmText="@(isCreating ? "Create" : "Save")" BusyText="Saving..." IsBusy="isSaving"
+            <ModalActions ConfirmText="@(isCreating ? L["common.create"] : L["common.save"])" BusyText="@L["common.saving"]" IsBusy="isSaving"
                           OnCancel="CancelEdit" OnConfirm="SaveChampionshipAsync" />
         </Footer>
     </Modal>
@@ -68,15 +68,15 @@ else
 
 @if (confirmDeleteChampionship is not null)
 {
-    <ConfirmDialog Title="Delete Championship" IsBusy="isDeleting"
+    <ConfirmDialog Title="@L["champ.deleteTitle"]" IsBusy="isDeleting"
                    OnCancel="() => confirmDeleteChampionship = null" OnConfirm="DeleteChampionshipAsync">
-        Delete @confirmDeleteChampionship.ChampionshipName? This permanently removes its seasons, races and standings.
+        @L["champ.deleteConfirm", confirmDeleteChampionship.ChampionshipName]
     </ConfirmDialog>
 }
 
 @if (selectedChampionship is not null)
 {
-    <Modal Title="@($"{selectedChampionship.ChampionshipName} — Seasons")" Size="ModalSize.Wide"
+    <Modal Title="@L["champ.seasonsOf", selectedChampionship.ChampionshipName]" Size="ModalSize.Wide"
            ModalClass="wec-modal--championship" OnClose="CloseSeasons">
         <div class="wec-seasons__toolbar">
             <div class="wec-seasons__overview">
@@ -87,24 +87,24 @@ else
                 }
             </div>
             <div class="wec-seasons__toolbar-actions">
-                <ToolbarButton Icon="bi-pencil" class="wec-toolbar__btn wec-toolbar__btn--ghost" OnClick="OpenDetailsEdit">Edit championship</ToolbarButton>
-                <ToolbarButton Icon="bi-plus-lg" OnClick="OpenAddSeason">Add season</ToolbarButton>
+                <ToolbarButton Icon="bi-pencil" class="wec-toolbar__btn wec-toolbar__btn--ghost" OnClick="OpenDetailsEdit">@L["champ.editButton"]</ToolbarButton>
+                <ToolbarButton Icon="bi-plus-lg" OnClick="OpenAddSeason">@L["champ.addSeason"]</ToolbarButton>
             </div>
         </div>
 
         @if (seasons is null)
         {
-            <div class="wec-seasons__empty">Loading seasons...</div>
+            <div class="wec-seasons__empty">@L["champ.loadingSeasons"]</div>
         }
         else
         {
-            <DataTable IsEmpty="@(!seasons.Any())" ColumnCount="5" EmptyText="No seasons yet. Use Add season to create the first one.">
+            <DataTable IsEmpty="@(!seasons.Any())" ColumnCount="5" EmptyText="@L["champ.noSeasons"]">
                 <Header>
-                    <th>Season</th>
-                    <th>Class</th>
-                    <th>Progress</th>
-                    <th>Status</th>
-                    <th class="wec-table__actions">Actions</th>
+                    <th>@L["champ.season"]</th>
+                    <th>@L["common.class"]</th>
+                    <th>@L["champ.progress"]</th>
+                    <th>@L["common.status"]</th>
+                    <th class="wec-table__actions">@L["common.actions"]</th>
                 </Header>
                 <Body>
                     @foreach (var season in SeasonList.Order(seasons))
@@ -112,12 +112,12 @@ else
                         var current = season;
                         var stateClass = season.State.ToString().ToLowerInvariant();
                         <tr class="wec-row-clickable wec-season-row wec-season-row--@stateClass"
-                            title="@($"View races for {season.SeasonName}")" @onclick="() => NavigateToRaces(current)">
+                            title="@L["champ.viewRaces", season.SeasonName]" @onclick="() => NavigateToRaces(current)">
                             <td class="wec-seasons__name">@season.SeasonName</td>
-                            <td class="wec-seasons__class-name">@(season.ClassSettingName ?? "Mixed")</td>
+                            <td class="wec-seasons__class-name">@(season.ClassSettingName ?? L["champ.mixed"])</td>
                             <td>
-                                <div class="wec-season-progress" title="Rounds finished">
-                                    <div class="wec-season-progress__bar" role="progressbar" aria-label="@($"{season.SeasonName} rounds finished")"
+                                <div class="wec-season-progress" title="@L["champ.roundsFinished"]">
+                                    <div class="wec-season-progress__bar" role="progressbar" aria-label="@L["champ.roundsFinishedOf", season.SeasonName]"
                                          aria-valuemin="0" aria-valuemax="100" aria-valuenow="@season.ProgressPercent">
                                         <span style="width: @(season.ProgressPercent)%"></span>
                                     </div>
@@ -133,16 +133,16 @@ else
                                 <div class="wec-row-actions">
                                     @if (season.CanEdit)
                                     {
-                                        <IconButton Icon="bi-pencil-fill" Variant="edit" Title="@($"Edit {season.SeasonName}")" StopPropagation="true"
+                                        <IconButton Icon="bi-pencil-fill" Variant="edit" Title="@L["common.editNamed", season.SeasonName]" StopPropagation="true"
                                                     OnClick="() => OpenSeasonEdit(current)" />
                                     }
                                     else
                                     {
-                                        <span class="wec-seasons__lock" title="Completed seasons are read-only and cannot be deleted">
+                                        <span class="wec-seasons__lock" title="@L["champ.readOnlyHint"]">
                                             <i class="bi bi-lock-fill"></i>
                                         </span>
                                     }
-                                    <IconButton Icon="bi-files" Title="@($"Clone {season.SeasonName}")" StopPropagation="true"
+                                    <IconButton Icon="bi-files" Title="@L["champ.cloneNamed", season.SeasonName]" StopPropagation="true"
                                                 OnClick="() => OpenCloneDialog(current)" />
                                 </div>
                             </td>
@@ -156,15 +156,15 @@ else
 
 @if (detailsForm is not null)
 {
-    <Modal Title="Edit Championship" Size="ModalSize.Small" OnClose="CloseDetailsEdit">
+    <Modal Title="@L["champ.edit"]" Size="ModalSize.Small" OnClose="CloseDetailsEdit">
         <ChildContent>
-            <FormField For="championship-detail-name" Label="Championship Name">
+            <FormField For="championship-detail-name" Label="@L["champ.name"]">
                 <input id="championship-detail-name" type="text" @bind="detailsForm.ChampionshipName" />
             </FormField>
-            <CheckboxField Id="championship-detail-active" Label="Is Active" @bind-Value="detailsForm.IsActive" />
+            <CheckboxField Id="championship-detail-active" Label="@L["champ.isActive"]" @bind-Value="detailsForm.IsActive" />
         </ChildContent>
         <Footer>
-            <ModalActions ConfirmText="Save" BusyText="Saving..." IsBusy="isSavingDetails"
+            <ModalActions ConfirmText="@L["common.save"]" BusyText="@L["common.saving"]" IsBusy="isSavingDetails"
                           OnCancel="CloseDetailsEdit" OnConfirm="SaveDetailsAsync" />
         </Footer>
     </Modal>
@@ -172,24 +172,24 @@ else
 
 @if (isAddingSeasonOpen)
 {
-    <Modal Title="Add Season" OnClose="CloseAddSeason">
+    <Modal Title="@L["champ.addSeasonTitle"]" OnClose="CloseAddSeason">
         <ChildContent>
-            <FormField For="new-season-name" Label="Season Name">
-                <input id="new-season-name" type="text" placeholder="e.g. 2026" @bind="newSeasonName" @bind:event="oninput"
+            <FormField For="new-season-name" Label="@L["champ.seasonName"]">
+                <input id="new-season-name" type="text" placeholder="@L["champ.seasonNamePlaceholder"]" @bind="newSeasonName" @bind:event="oninput"
                        @onkeydown="HandleNewSeasonEnter" />
             </FormField>
-            <FormField For="new-season-class" Label="Class System" Hint="Every race of the season uses it. It cannot be changed later.">
+            <FormField For="new-season-class" Label="@L["champ.classSystem"]" Hint="@L["champ.classSystemHint"]">
                 <AppSelect Id="new-season-class" Value="@newSeasonClassSettingId.ToString()"
                            ValueChanged="NewSeasonClassSettingChanged" Options="ClassSettingOptions"
-                           EmptyLabel="Select class system..." EmptyValue="@Guid.Empty.ToString()" />
+                           EmptyLabel="@L["champ.selectClassSystem"]" EmptyValue="@Guid.Empty.ToString()" />
             </FormField>
-            <FormField For="new-season-rounds" Label="Rounds" Hint="The season finishes when this many races are finished.">
+            <FormField For="new-season-rounds" Label="@L["champ.rounds"]" Hint="@L["champ.roundsHint"]">
                 <input id="new-season-rounds" type="number" min="@MulticlassRace.Models.Season.MinRounds"
                        max="@MulticlassRace.Models.Season.MaxRounds" @bind="newSeasonRounds" />
             </FormField>
         </ChildContent>
         <Footer>
-            <ModalActions ConfirmText="Add" BusyText="Adding..." IsBusy="isAddingSeason"
+            <ModalActions ConfirmText="@L["common.add"]" BusyText="@L["common.adding"]" IsBusy="isAddingSeason"
                           OnCancel="CloseAddSeason" OnConfirm="AddSeasonAsync" />
         </Footer>
     </Modal>
@@ -197,15 +197,15 @@ else
 
 @if (editingSeason is not null)
 {
-    <Modal Title="@($"Edit {editingSeason.SeasonName}")" OnClose="CloseSeasonEdit">
+    <Modal Title="@L["common.editNamed", editingSeason.SeasonName]" OnClose="CloseSeasonEdit">
         <ChildContent>
-            <FormField For="edit-season-rounds" Label="Rounds"
+            <FormField For="edit-season-rounds" Label="@L["champ.rounds"]"
                        Hint="@editingSeason.RoundsHint">
                 <input id="edit-season-rounds" type="number" min="@editingSeason.MinRounds" max="@editingSeason.MaxRounds"
-                       placeholder="Not set" @bind="editingSeason.NumberOfRounds" />
+                       placeholder="@L["common.notSet"]" @bind="editingSeason.NumberOfRounds" />
             </FormField>
-            <FormField For="edit-season-class" Label="Class System"
-                       Hint="@(editingSeason.ClassSettingLocked ? "Fixed once set." : "Can be set once; new races of the season will use it.")">
+            <FormField For="edit-season-class" Label="@L["champ.classSystem"]"
+                       Hint="@(editingSeason.ClassSettingLocked ? L["champ.classFixed"] : L["champ.classSetOnce"])">
                 @if (editingSeason.ClassSettingLocked)
                 {
                     <div id="edit-season-class" class="wec-form-field__static">@editingSeason.ClassSettingName</div>
@@ -214,7 +214,7 @@ else
                 {
                     <AppSelect Id="edit-season-class" Value="@editingSeason.ClassSettingId.ToString()"
                                ValueChanged="EditSeasonClassSettingChanged" Options="ClassSettingOptions"
-                               EmptyLabel="Mixed / not set" EmptyValue="@Guid.Empty.ToString()" />
+                               EmptyLabel="@L["champ.mixedNotSet"]" EmptyValue="@Guid.Empty.ToString()" />
                 }
             </FormField>
         </ChildContent>
@@ -223,10 +223,10 @@ else
             {
                 <button type="button" class="wec-modal__btn wec-modal__btn--danger-ghost" disabled="@isSavingSeason"
                         @onclick="RequestDeleteEditingSeason">
-                    <i class="bi bi-trash"></i> Delete season
+                    <i class="bi bi-trash"></i> @L["champ.deleteSeason"]
                 </button>
             }
-            <ModalActions ConfirmText="Save" BusyText="Saving..." IsBusy="isSavingSeason"
+            <ModalActions ConfirmText="@L["common.save"]" BusyText="@L["common.saving"]" IsBusy="isSavingSeason"
                           OnCancel="CloseSeasonEdit" OnConfirm="SaveSeasonEditAsync" />
         </Footer>
     </Modal>
@@ -234,24 +234,24 @@ else
 
 @if (confirmDeleteSeason is not null)
 {
-    <ConfirmDialog Title="Delete Season" IsBusy="isDeletingSeason"
+    <ConfirmDialog Title="@L["champ.deleteSeasonTitle"]" IsBusy="isDeletingSeason"
                    OnCancel="() => confirmDeleteSeason = null" OnConfirm="DeleteSeasonAsync">
-        Delete @confirmDeleteSeason.SeasonName? This also removes its races.
+        @L["champ.deleteSeasonConfirm", confirmDeleteSeason.SeasonName]
     </ConfirmDialog>
 }
 
 @if (cloningSeason is not null)
 {
-    <Modal Title="Clone Season" Size="ModalSize.Small" OnClose="CloseCloneDialog">
+    <Modal Title="@L["champ.cloneSeason"]" Size="ModalSize.Small" OnClose="CloseCloneDialog">
         <ChildContent>
-            <FormField For="clone-season-name" Label="Season Name">
+            <FormField For="clone-season-name" Label="@L["champ.seasonName"]">
                 <input id="clone-season-name" type="text" @bind="cloneSeasonName" @bind:event="oninput"
                        @onkeydown="HandleCloneNameEnter" />
             </FormField>
-            <p class="wec-form-hint">Races are copied as empty race shells, without sessions or standings.</p>
+            <p class="wec-form-hint">@L["champ.cloneHint"]</p>
         </ChildContent>
         <Footer>
-            <ModalActions ConfirmText="Clone" BusyText="Cloning..." IsBusy="isCloningSeason"
+            <ModalActions ConfirmText="@L["champ.clone"]" BusyText="@L["champ.cloning"]" IsBusy="isCloningSeason"
                           OnCancel="CloseCloneDialog" OnConfirm="CloneSeasonAsync" />
         </Footer>
     </Modal>

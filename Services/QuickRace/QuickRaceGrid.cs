@@ -408,24 +408,24 @@ public static class QuickRaceGrid
     {
         if (string.IsNullOrWhiteSpace(settings.TrackName))
         {
-            return "Select a track.";
+            return AppText.Get("raceEdit.trackRequired");
         }
 
         if (RaceFormRules.RequiresLayout(layouts) && string.IsNullOrWhiteSpace(settings.TrackLayout))
         {
-            return "Select a track layout.";
+            return AppText.Get("raceEdit.layoutRequired");
         }
 
         if (settings.TimedRaceMinutes is { } timed)
         {
             if (timed < RaceFormRules.MinTimedRaceMinutes || timed > RaceFormRules.MaxTimedRaceMinutes)
             {
-                return $"A timed race must last between {RaceFormRules.MinTimedRaceMinutes} minutes and 24 hours.";
+                return AppText.Get("raceEdit.timedRange", RaceFormRules.MinTimedRaceMinutes);
             }
         }
         else if (settings.NumberOfLaps is not > 0)
         {
-            return "Set the number of laps.";
+            return AppText.Get("err.lapsRequired");
         }
 
         return null;
@@ -448,31 +448,31 @@ public static class QuickRaceGrid
     {
         if (!human.HasCar)
         {
-            return "Select a car for the human driver.";
+            return AppText.Get("err.qr.humanCar");
         }
 
         var cars = Flatten(setup);
 
         if (cars.Count(c => !c.Entry.IsHuman) == 0)
         {
-            return "Add at least one opponent to the grid.";
+            return AppText.Get("err.qr.opponent");
         }
 
         if (cars.Any(c => !c.Entry.IsHuman && (string.IsNullOrWhiteSpace(c.Entry.DriverName) || string.IsNullOrWhiteSpace(c.Entry.Car))))
         {
-            return "Every driver needs a name and a car.";
+            return AppText.Get("err.qr.driverIncomplete");
         }
 
         var populated = setup.ActiveClasses.Where(c => c.Entries.Count > 0).ToList();
 
         if (populated.Any(c => string.IsNullOrWhiteSpace(c.Name)))
         {
-            return "Every class needs a name.";
+            return AppText.Get("err.qr.className");
         }
 
         if (populated.GroupBy(c => c.Name.Trim(), StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
         {
-            return "Two classes share the same name.";
+            return AppText.Get("err.qr.classDuplicate");
         }
 
         return null;

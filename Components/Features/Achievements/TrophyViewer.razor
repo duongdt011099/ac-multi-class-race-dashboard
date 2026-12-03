@@ -5,7 +5,7 @@
     <ConfettiRain Palette="Palette" Count="@(Achievement.IsChampion ? 140 : 80)" />
 
     <div class="wec-celebrate__card wec-viewer__card" @onclick:stopPropagation="true">
-        <button type="button" class="wec-modal__close wec-celebrate__close" aria-label="Close" @onclick="OnClose">
+        <button type="button" class="wec-modal__close wec-celebrate__close" aria-label="@L["common.close"]" @onclick="OnClose">
             <i class="bi bi-x-lg"></i>
         </button>
 
@@ -28,17 +28,17 @@
         </div>
 
         <dl class="wec-viewer__facts">
-            <div><dt>Driver</dt><dd>@Achievement.DriverName</dd></div>
+            <div><dt>@L["common.driver"]</dt><dd>@Achievement.DriverName</dd></div>
             @if (!string.IsNullOrWhiteSpace(Achievement.ClassName))
             {
-                <div><dt>Class</dt><dd>@Achievement.ClassName</dd></div>
+                <div><dt>@L["common.class"]</dt><dd>@Achievement.ClassName</dd></div>
             }
             @if (!string.IsNullOrWhiteSpace(Achievement.TrackName))
             {
-                <div><dt>Track</dt><dd>@Achievement.TrackName</dd></div>
+                <div><dt>@L["common.track"]</dt><dd>@Achievement.TrackName</dd></div>
             }
-            <div><dt>Points</dt><dd>@Achievement.Points</dd></div>
-            <div><dt>Earned</dt><dd>@Achievement.EarnedAt.ToString("d MMM yyyy")</dd></div>
+            <div><dt>@L["pointSettings.points"]</dt><dd>@Achievement.Points</dd></div>
+            <div><dt>@L["trophy.earned"]</dt><dd>@Achievement.EarnedAt.ToString(L["common.dateFormat"], System.Globalization.CultureInfo.CurrentUICulture)</dd></div>
         </dl>
     </div>
 </div>

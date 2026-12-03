@@ -15,7 +15,7 @@ using MulticlassRace.Services.Settings;
 namespace MulticlassRace.Tests.Support;
 
 /// <summary>bUnit context wired to real repositories and services on an in-memory SQLite database.</summary>
-public class PageTestContext : TestContext
+public class PageTestContext : LocalizedTestContext
 {
     protected PageTestContext()
     {

@@ -1,0 +1,83 @@
+// Translation of tour-steps.json: only the text, matched by step id. Routes and highlights come from tour-steps.json.
+{
+  "welcome": {
+    "title": "Salut, je suis Rex, ton ingénieur de course !",
+    "message": "On dirait que c'est ta première visite et qu'il n'y a encore aucune donnée. Veux-tu que je t'aide à créer ton premier championnat, tes équipes, tes pilotes et tes courses ?",
+    "startLabel": "Oui, fais-moi visiter",
+    "declineLabel": "Non merci, ne plus afficher"
+  },
+  "steps": {
+    "hello": {
+      "title": "Bonjour, pilote !",
+      "message": "Bonjour et bienvenue sur le muret des stands ! Je suis Rex, ton ingénieur de course. Je serai à la radio avec toi pendant quelques minutes pour lancer ton premier championnat."
+    },
+    "requirements": {
+      "title": "Avant de commencer : une condition",
+      "message": "Supprime toutes les autres applications Lua d'amélioration de l'IA d'Assetto Corsa. Elles peuvent perturber l'IA pendant le départ lancé. Ce tableau de bord gère déjà l'IA lui-même et fonctionne mieux seul."
+    },
+    "intro": {
+      "title": "Le programme",
+      "message": "Nous allons tout configurer dans cet ordre : catégories, barèmes, un championnat, les équipes, les pilotes et enfin les courses. Tu peux passer une étape, ou toute la visite, à tout moment."
+    },
+    "class-settings": {
+      "title": "1. Définis tes catégories",
+      "message": "Les catégories regroupent les voitures qui courent ensemble, comme Hypercar ou GT3. Ouvre Réglages des catégories pour les créer."
+    },
+    "new-class-setting": {
+      "title": "Crée un réglage de catégories",
+      "message": "Appuie sur Nouveau réglage de catégories (vas-y, essaie), nomme tes catégories, donne une couleur à chacune et désigne un réglage par défaut."
+    },
+    "point-settings": {
+      "title": "2. Choisis le système de points",
+      "message": "Chaque course a besoin d'un barème. Va dans Barèmes de points."
+    },
+    "new-point-setting": {
+      "title": "Ajoute un barème",
+      "message": "Utilise Ajouter un barème pour définir combien de points rapporte chaque position."
+    },
+    "championship": {
+      "title": "3. Crée ton championnat",
+      "message": "Place à l'événement principal. Ouvre la page Championnat."
+    },
+    "new-championship": {
+      "title": "Nouveau championnat",
+      "message": "Appuie sur Nouveau championnat et donne-lui un nom. Clique ensuite sur sa ligne pour ajouter une saison avec un système de catégories et un nombre de manches."
+    },
+    "teams": {
+      "title": "4. Constitue les équipes",
+      "message": "Les équipes sont tes adversaires. Ouvre la page Équipes."
+    },
+    "new-team": {
+      "title": "Ajoute une équipe",
+      "message": "Appuie sur Nouvelle équipe, puis donne-lui un nom, un logo et ses catégories."
+    },
+    "drivers": {
+      "title": "5. Engage les pilotes",
+      "message": "Chaque équipe a besoin de pilotes. Ouvre la page Pilotes."
+    },
+    "new-driver": {
+      "title": "Ajoute un pilote",
+      "message": "Appuie sur Nouveau pilote pour choisir la voiture, la livrée, la force et l'agressivité de l'IA. Coche l'option pilote humain pour toi. Tu peux aussi importer tout un lot depuis un fichier de préréglage."
+    },
+    "races": {
+      "title": "6. Programme les courses",
+      "message": "Dernière étape : le calendrier. Ouvre la page Courses."
+    },
+    "add-race": {
+      "title": "Ajoute une course",
+      "message": "Choisis ton championnat et ta saison en haut, puis appuie sur Ajouter une course. Sélectionne le circuit, le barème et les équipes participantes."
+    },
+    "quick-race": {
+      "title": "Juste envie d'une course rapide ?",
+      "message": "Pas besoin de championnat pour une course unique. La course rapide n'a ni points, ni catégories, ni pilotes configurés : choisis un circuit, compose une grille et c'est parti."
+    },
+    "quick-race-tabs": {
+      "title": "Trois onglets, une course",
+      "message": "Réglages de course contient le circuit, la durée, la météo et ta voiture. Pilotes compose la grille avec des catégories personnalisées ou un réglage existant : ajoute des pilotes de tes équipes ou des pilotes aux noms aléatoires, puis fais-les glisser dans l'ordre de départ. Résultat lance la séance et garde l'historique de tes arrivées."
+    },
+    "guide": {
+      "title": "C'est tout pour cet arrêt au stand !",
+      "message": "Tu es prêt à courir. Le Guide utilisateur contient le manuel complet. Si tu veux me revoir, appuie sur le bouton ? en haut à droite, ou sur Visite guidée ici. Bonne chance en piste !"
+    }
+  }
+}

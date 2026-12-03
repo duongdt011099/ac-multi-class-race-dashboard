@@ -87,19 +87,19 @@ public class QuickRaceService : IQuickRaceService
 
         if (trimmed.Length == 0)
         {
-            throw new InvalidOperationException("Enter a preset name.");
+            throw new InvalidOperationException(AppText.Get("err.preset.nameRequired"));
         }
 
         if (trimmed.Length > PresetNameMaxLength)
         {
-            throw new InvalidOperationException($"The preset name can have at most {PresetNameMaxLength} characters.");
+            throw new InvalidOperationException(AppText.Get("err.preset.nameTooLong", PresetNameMaxLength));
         }
 
         var presets = await _repository.GetPresetsAsync();
 
         if (presets.Any(p => p.QuickRacePresetId != overwriteId && string.Equals(p.Name, trimmed, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException($"A preset named \"{trimmed}\" already exists.");
+            throw new InvalidOperationException(AppText.Get("err.preset.exists", trimmed));
         }
 
         var preset = new QuickRacePreset
@@ -123,18 +123,18 @@ public class QuickRaceService : IQuickRaceService
 
         if (!File.Exists(fullPath))
         {
-            throw new InvalidOperationException($"Result file not found: {resolvedName}");
+            throw new InvalidOperationException(AppText.Get("err.result.notFound", resolvedName));
         }
 
         var sessionFile = await ReadSessionFileAsync(fullPath, resolvedName);
         var raceSession = sessionFile?.Sessions.FirstOrDefault(s => s is { Type: 3 })
-            ?? throw new InvalidOperationException("The selected file contains no race session to import.");
+            ?? throw new InvalidOperationException(AppText.Get("err.result.noRace"));
 
         var existing = await _repository.GetResultsAsync();
 
         if (existing.Any(r => string.Equals(r.FileName, resolvedName, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException("This race result has already been imported.");
+            throw new InvalidOperationException(AppText.Get("err.result.alreadyImported"));
         }
 
         var storedSetup = await _repository.GetSetupAsync();
@@ -159,7 +159,7 @@ public class QuickRaceService : IQuickRaceService
 
         if (rows.Count == 0)
         {
-            throw new InvalidOperationException("The selected file has no drivers to import.");
+            throw new InvalidOperationException(AppText.Get("err.result.noDrivers"));
         }
 
         var human = rows.FirstOrDefault(r => r.IsHuman);
@@ -200,7 +200,7 @@ public class QuickRaceService : IQuickRaceService
 
         if (!File.Exists(fullPath))
         {
-            throw new InvalidOperationException($"Result file not found: {resolvedName}");
+            throw new InvalidOperationException(AppText.Get("err.result.notFound", resolvedName));
         }
 
         List<SessionResultEntry>? entries;
@@ -212,12 +212,12 @@ public class QuickRaceService : IQuickRaceService
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"The selected file is not a valid qualifying result file: {resolvedName}", ex);
+            throw new InvalidOperationException(AppText.Get("err.result.invalidQualifying", resolvedName), ex);
         }
 
         if (entries is null || entries.Count == 0)
         {
-            throw new InvalidOperationException("The qualifying result has no lap times.");
+            throw new InvalidOperationException(AppText.Get("err.result.noLaps"));
         }
 
         var storedSetup = await _repository.GetSetupAsync();
@@ -226,7 +226,7 @@ public class QuickRaceService : IQuickRaceService
 
         if (launch is null || launch.Cars.Count == 0 || setup is null)
         {
-            throw new InvalidOperationException("Start the qualifying from the Quick Race page so the grid is known.");
+            throw new InvalidOperationException(AppText.Get("err.qr.startFromPage"));
         }
 
         var rows = BuildQualifyingRows(entries, launch);
@@ -461,7 +461,7 @@ public class QuickRaceService : IQuickRaceService
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"The selected file is not a valid race result file: {displayName}", ex);
+            throw new InvalidOperationException(AppText.Get("err.result.invalidRace", displayName), ex);
         }
     }
 

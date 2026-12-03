@@ -1,17 +1,19 @@
 ﻿@inherits LayoutComponentBase
 
 <div class="wec-window-controls">
+    <PreferencesMenu />
     <TourLauncher />
-    <button type="button" class="wec-window-btn" title="Minimize" aria-label="Minimize window"
+    <button type="button" class="wec-window-btn" title="@L["window.minimize"]" aria-label="@L["window.minimize"]"
             onclick="window.chrome && window.chrome.webview && window.chrome.webview.postMessage('minimize')">
         <i class="bi bi-dash-lg"></i>
     </button>
-    <button type="button" class="wec-window-btn wec-window-btn--maximize" title="Maximize" aria-label="Maximize window"
+    <button type="button" class="wec-window-btn wec-window-btn--maximize" title="@L["window.maximize"]" aria-label="@L["window.maximize"]"
+            data-label-maximize="@L["window.maximize"]" data-label-restore="@L["window.restore"]"
             onclick="window.chrome && window.chrome.webview && window.chrome.webview.postMessage('maximize')">
         <i class="bi bi-square wec-window-btn__maximize"></i>
         <i class="bi bi-copy wec-window-btn__restore"></i>
     </button>
-    <button type="button" class="wec-window-btn wec-window-btn--close" title="Close" aria-label="Close window"
+    <button type="button" class="wec-window-btn wec-window-btn--close" title="@L["window.close"]" aria-label="@L["window.close"]"
             onclick="window.chrome && window.chrome.webview && window.chrome.webview.postMessage('close')">
         <i class="bi bi-x-lg"></i>
     </button>
@@ -37,7 +39,7 @@
 <SeasonCompletionHost />
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
+    @L["error.unhandled"]
+    <a href="." class="reload">@L["error.reload"]</a>
     <span class="dismiss">🗙</span>
 </div>

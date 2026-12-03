@@ -7,22 +7,22 @@
 @inherits PageBase
 @implements IDisposable
 
-<PageHeader Title="Quick Race" />
+<PageHeader Title="@L["nav.quickRace"]" />
 
 @if (isLoading)
 {
-    <div class="wec-empty wec-empty--block">Loading quick race...</div>
+    <div class="wec-empty wec-empty--block">@L["common.loading"]</div>
 }
 else
 {
     <div class="wec-tabs wec-qr-tabs" data-tour="quick-race-tabs">
         <button type="button" class="wec-tab @(tab == QuickRaceTab.Settings ? "wec-tab--active" : "")"
-                @onclick="() => tab = QuickRaceTab.Settings">Race Settings</button>
+                @onclick="() => tab = QuickRaceTab.Settings">@L["quickRace.tabSettings"]</button>
         <button type="button" class="wec-tab @(tab == QuickRaceTab.Drivers ? "wec-tab--active" : "")"
-                @onclick="() => tab = QuickRaceTab.Drivers">Drivers</button>
+                @onclick="() => tab = QuickRaceTab.Drivers">@L["nav.drivers"]</button>
         <button type="button" class="wec-tab @(tab == QuickRaceTab.Result ? "wec-tab--active" : "") @(HasResults ? "" : "wec-tab--disabled")"
-                disabled="@(!HasResults)" title="@(HasResults ? null : "The result appears here after your first race.")"
-                @onclick="() => tab = QuickRaceTab.Result">Result</button>
+                disabled="@(!HasResults)" title="@(HasResults ? null : L["quickRace.resultHint"].Value)"
+                @onclick="() => tab = QuickRaceTab.Result">@L["quickRace.tabResult"]</button>
     </div>
 
     @switch (tab)
@@ -52,23 +52,23 @@ else
             {
                 <span class="wec-qr-start__note" role="status">
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    @(NextSession == SessionType.Race ? "The race is running. Its result appears in the Result tab when it ends." : "Qualifying is running. The grid is updated when the session ends.")
+                    @(NextSession == SessionType.Race ? L["quickRace.raceRunning"] : L["quickRace.qualifyingRunning"])
                 </span>
             }
 
             @if (tab == QuickRaceTab.Settings)
             {
-                <ToolbarButton Icon="bi-arrow-right" OnClick="GoNext">Next</ToolbarButton>
+                <ToolbarButton Icon="bi-arrow-right" OnClick="GoNext">@L["quickRace.next"]</ToolbarButton>
             }
             else
             {
                 @if (setup.QualifyingCompleted)
                 {
-                    <ToolbarButton Icon="bi-arrow-counterclockwise" OnClick="RedoQualifyingAsync">Redo Qualifying</ToolbarButton>
+                    <ToolbarButton Icon="bi-arrow-counterclockwise" OnClick="RedoQualifyingAsync">@L["quickRace.redoQualifying"]</ToolbarButton>
                 }
                 <span class="wec-btn-title" title="@StartHint">
                     <ToolbarButton Icon="bi-play-fill" Disabled="@(!CanStart || isStarting)" OnClick="StartAsync">
-                        @(isStarting ? "Starting..." : StartLabel)
+                        @(isStarting ? L["quickRace.starting"] : StartLabel)
                     </ToolbarButton>
                 </span>
             }

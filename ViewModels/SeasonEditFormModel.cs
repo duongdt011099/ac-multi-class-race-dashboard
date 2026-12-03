@@ -18,8 +18,8 @@ public class SeasonEditFormModel
     public int RaceCount { get; init; }
 
     public string RoundsHint => RaceCount > 0
-        ? $"At least {MinRounds}, since {RaceCount} race{(RaceCount == 1 ? " is" : "s are")} already added. The season finishes when this many races are finished."
-        : "The season finishes when this many races are finished.";
+        ? AppText.Get(RaceCount == 1 ? "season.roundsHintMinOneRace" : "season.roundsHintMin", MinRounds, RaceCount)
+        : AppText.Get("season.roundsHint");
 
     /// <summary>Fixed once set; only older seasons without one can pick it (once).</summary>
     public bool ClassSettingLocked { get; init; }

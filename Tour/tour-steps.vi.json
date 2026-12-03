@@ -1,0 +1,83 @@
+// Translation of tour-steps.json: only the text, matched by step id. Routes and highlights come from tour-steps.json.
+{
+  "welcome": {
+    "title": "Chào, mình là Rex, kỹ sư đua của bạn!",
+    "message": "Có vẻ đây là lần đầu bạn đến và chưa có dữ liệu nào. Bạn có muốn mình hướng dẫn tạo giải đấu, đội, tay đua và chặng đua đầu tiên không?",
+    "startLabel": "Có, hướng dẫn mình",
+    "declineLabel": "Không, cảm ơn, đừng hiện lại"
+  },
+  "steps": {
+    "hello": {
+      "title": "Chào tay đua!",
+      "message": "Chào mừng bạn đến bức tường pit! Mình là Rex, kỹ sư đua của bạn. Mình sẽ liên lạc qua bộ đàm vài phút tới để giúp bạn khởi động giải đấu đầu tiên."
+    },
+    "requirements": {
+      "title": "Trước khi bắt đầu: một yêu cầu",
+      "message": "Hãy gỡ mọi ứng dụng Lua cải thiện AI khác của Assetto Corsa. Chúng có thể khiến AI hoạt động sai trong lúc xuất phát lăn bánh. Bảng điều khiển này đã có phần điều khiển AI riêng nên chạy tốt nhất khi dùng một mình."
+    },
+    "intro": {
+      "title": "Kế hoạch",
+      "message": "Chúng ta sẽ thiết lập theo thứ tự: hạng xe, hệ thống điểm, giải đấu, đội, tay đua và cuối cùng là chặng đua. Bạn có thể bỏ qua bất kỳ bước nào hoặc cả chuyến tham quan bất cứ lúc nào."
+    },
+    "class-settings": {
+      "title": "1. Xác định hạng xe",
+      "message": "Hạng xe là nhóm mà các xe tranh tài, như Hypercar hay GT3. Mở Thiết lập hạng xe để tạo."
+    },
+    "new-class-setting": {
+      "title": "Tạo thiết lập hạng xe",
+      "message": "Nhấn Thiết lập hạng xe mới (thử đi), đặt tên các hạng, chọn màu cho từng hạng và đặt một thiết lập làm mặc định."
+    },
+    "point-settings": {
+      "title": "2. Quyết định cách tính điểm",
+      "message": "Mỗi chặng đua cần một hệ thống điểm. Hãy vào Thiết lập điểm."
+    },
+    "new-point-setting": {
+      "title": "Thêm hệ thống điểm",
+      "message": "Dùng Thêm thiết lập điểm để định số điểm cho từng vị trí về đích."
+    },
+    "championship": {
+      "title": "3. Tạo giải đấu",
+      "message": "Giờ là sự kiện chính. Mở trang Giải đấu."
+    },
+    "new-championship": {
+      "title": "Giải đấu mới",
+      "message": "Nhấn Giải đấu mới và đặt tên. Sau đó nhấn vào dòng của nó để thêm mùa giải với hệ thống hạng xe và số chặng."
+    },
+    "teams": {
+      "title": "4. Lập các đội",
+      "message": "Các đội là đối thủ của bạn. Mở trang Đội."
+    },
+    "new-team": {
+      "title": "Thêm đội",
+      "message": "Nhấn Đội mới, rồi đặt tên, logo và hạng xe cho đội."
+    },
+    "drivers": {
+      "title": "5. Ký hợp đồng tay đua",
+      "message": "Đội nào cũng cần tay đua. Mở trang Tay đua."
+    },
+    "new-driver": {
+      "title": "Thêm tay đua",
+      "message": "Nhấn Tay đua mới để chọn xe, skin, độ mạnh và độ hung hăng AI. Đánh dấu tùy chọn người chơi cho chính bạn. Bạn cũng có thể nhập cả loạt từ tệp mẫu."
+    },
+    "races": {
+      "title": "6. Lên lịch chặng đua",
+      "message": "Điểm dừng cuối: lịch đua. Mở trang Chặng đua."
+    },
+    "add-race": {
+      "title": "Thêm chặng đua",
+      "message": "Chọn giải đấu và mùa giải ở trên cùng, rồi nhấn Thêm chặng đua. Chọn đường đua, hệ thống điểm và các đội tham gia."
+    },
+    "quick-race": {
+      "title": "Chỉ muốn đua nhanh?",
+      "message": "Bạn không cần giải đấu cho một chặng đua lẻ. Đua nhanh không có điểm, thiết lập hạng xe hay tay đua cấu hình sẵn: chọn đường đua, xếp danh sách xuất phát và đua."
+    },
+    "quick-race-tabs": {
+      "title": "Ba thẻ, một chặng đua",
+      "message": "Thiết lập chặng đua gồm đường đua, độ dài, thời tiết và xe của bạn. Tay đua xếp danh sách bằng hạng xe tùy chỉnh hoặc thiết lập có sẵn: thêm tay đua từ các đội hoặc tay đua tùy chỉnh với tên ngẫu nhiên, rồi kéo để xếp thứ tự xuất phát. Kết quả bắt đầu phiên và lưu lịch sử thành tích."
+    },
+    "guide": {
+      "title": "Xong lượt vào pit!",
+      "message": "Bạn đã sẵn sàng. Hướng dẫn sử dụng có tài liệu đầy đủ. Nếu muốn gọi mình lại, nhấn nút ? ở góc trên bên phải, hoặc Tham quan có hướng dẫn ở đây. Chúc may mắn!"
+    }
+  }
+}

@@ -38,8 +38,8 @@ public partial class UpdateNotification : IDisposable
             var received = Installer.ReceivedBytes;
 
             return total > 0
-                ? $"{FormatSize(received)} of {FormatSize(total)}"
-                : "Starting download...";
+                ? L["update.progressOf", FormatSize(received), FormatSize(total)]
+                : L["update.startingDownload"];
         }
     }
 
@@ -54,9 +54,9 @@ public partial class UpdateNotification : IDisposable
 
     private string HeaderTitle => result switch
     {
-        { IsUpdateAvailable: true } => "Update Available",
-        { HasError: true } => "Update Status",
-        _ => "Up To Date"
+        { IsUpdateAvailable: true } => L["update.titleAvailable"],
+        { HasError: true } => L["update.titleStatus"],
+        _ => L["update.titleUpToDate"]
     };
 
     protected override void OnInitialized()

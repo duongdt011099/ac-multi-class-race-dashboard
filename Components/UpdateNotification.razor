@@ -10,13 +10,13 @@
             @if (result.IsUpdateAvailable)
             {
                 <p class="wec-update__summary">
-                    Version <strong>v@(result.LatestVersion)</strong> is available.
-                    You are running <strong>v@(result.CurrentVersion)</strong>.
+                    @((MarkupString)L["update.available", $"<strong>v{result.LatestVersion}</strong>"].Value)
+                    @((MarkupString)L["update.running", $"<strong>v{result.CurrentVersion}</strong>"].Value)
                 </p>
                 @if (result.PublishedAt is { } publishedAt)
                 {
                     <p class="wec-update__published">
-                        Published @publishedAt.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+                        @L["update.published", publishedAt.ToLocalTime().ToString("D", CultureInfo.CurrentUICulture)]
                     </p>
                 }
                 @if (result.Installer is not null)
@@ -37,12 +37,12 @@
                             </span>
                             <div class="wec-update-progress__label">
                                 <span class="wec-update-progress__title">
-                                    @(ready ? "Ready to install" : "Downloading update")
+                                    @(ready ? L["update.readyToInstall"] : L["update.downloading"])
                                 </span>
                                 <span class="wec-update-progress__sub">
                                     @if (ready)
                                     {
-                                        @:Downloaded and verified. The dashboard will restart to install it.
+                                        @L["update.verified"]
                                     }
                                     else
                                     {
@@ -52,7 +52,7 @@
                             </div>
                             <span class="wec-update-progress__percent">@percent<small>%</small></span>
                         </div>
-                        <div class="wec-update-progress__track" role="progressbar" aria-label="Update download"
+                        <div class="wec-update-progress__track" role="progressbar" aria-label="@L["update.downloadLabel"]"
                              aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent">
                             <div class="wec-update-progress__fill" style="width: @(percent.ToString(CultureInfo.InvariantCulture))%"></div>
                         </div>
@@ -69,62 +69,62 @@
             }
             else if (result.HasError)
             {
-                <p class="wec-update__summary">Could not check for updates.</p>
+                <p class="wec-update__summary">@L["update.checkFailed"]</p>
                 <p class="wec-update__error">@result.ErrorMessage</p>
                 <p class="wec-update__published">
-                    You are running <strong>v@(result.CurrentVersion)</strong>.
+                    @((MarkupString)L["update.running", $"<strong>v{result.CurrentVersion}</strong>"].Value)
                 </p>
             }
             else
             {
                 <p class="wec-update__summary">
-                    Your version is up-to-date. You are running <strong>v@(result.CurrentVersion)</strong>.
+                    @L["update.upToDateSentence"] @((MarkupString)L["update.running", $"<strong>v{result.CurrentVersion}</strong>"].Value)
                 </p>
                 <p class="wec-update__published">
-                    Checked @result.CheckedAtUtc.ToLocalTime().ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture)
+                    @L["update.checked", result.CheckedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentUICulture)]
                 </p>
             }
         </ChildContent>
         <Footer>
             <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="CheckForUpdateAsync" disabled="@CheckBlocked">
-                @(isChecking ? "Checking..." : CheckBlocked ? "Up to date" : "Check for update")
+                @(isChecking ? L["update.checking"] : CheckBlocked ? L["update.upToDate"] : L["update.check"])
             </button>
             @if (result.IsUpdateAvailable)
             {
                 <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="DismissAsync" disabled="@isDismissing">
-                    Later
+                    @L["update.later"]
                 </button>
                 <a class="wec-modal__btn wec-modal__btn--secondary" href="@result.ReleaseUrl" target="_blank" rel="noopener">
-                    View Release
+                    @L["update.viewRelease"]
                 </a>
                 @if (result.Installer is not null)
                 {
                     @if (InstallPhase == UpdateInstallPhase.Ready)
                     {
                         <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="InstallAsync">
-                            Restart &amp; Update
+                            @L["update.restartAndUpdate"]
                         </button>
                     }
                     else if (InstallPhase == UpdateInstallPhase.Downloading)
                     {
                         <button type="button" class="wec-modal__btn wec-modal__btn--primary" disabled>
-                            Downloading...
+                            @L["update.downloadingShort"]
                         </button>
                     }
                     else if (InstallPhase == UpdateInstallPhase.Failed)
                     {
                         <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="StartDownloadAsync">
-                            Retry
+                            @L["reconnect.retry"]
                         </button>
                         <a class="wec-modal__btn wec-modal__btn--primary" href="@result.Installer.DownloadUrl" target="_blank" rel="noopener"
                            @onclick="DismissAsync">
-                            Download Manually
+                            @L["update.downloadManually"]
                         </a>
                     }
                     else
                     {
                         <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="StartDownloadAsync">
-                            Download &amp; Install
+                            @L["update.downloadAndInstall"]
                         </button>
                     }
                 }

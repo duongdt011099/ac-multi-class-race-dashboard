@@ -3,7 +3,7 @@
         <p>@ChildContent</p>
     </ChildContent>
     <Footer>
-        <ModalActions CancelText="@CancelText" ConfirmText="@ConfirmText" BusyText="@BusyText" IsBusy="IsBusy" Danger="true"
+        <ModalActions CancelText="@(CancelText ?? L["common.cancel"])" ConfirmText="@(ConfirmText ?? L["common.delete"])" BusyText="@(BusyText ?? L["common.deleting"])" IsBusy="IsBusy" Danger="true"
                       OnCancel="OnCancel" OnConfirm="OnConfirm" />
     </Footer>
 </Modal>
@@ -11,11 +11,11 @@
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
-    [Parameter] public string CancelText { get; set; } = "Cancel";
+    [Parameter] public string? CancelText { get; set; }
 
-    [Parameter] public string ConfirmText { get; set; } = "Delete";
+    [Parameter] public string? ConfirmText { get; set; }
 
-    [Parameter] public string BusyText { get; set; } = "Deleting...";
+    [Parameter] public string? BusyText { get; set; }
 
     [Parameter] public bool IsBusy { get; set; }
 

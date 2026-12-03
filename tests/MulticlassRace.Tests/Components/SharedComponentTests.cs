@@ -1,3 +1,4 @@
+using MulticlassRace.Tests.Support;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -7,7 +8,7 @@ using MulticlassRace.ViewModels;
 
 namespace MulticlassRace.Tests.Components;
 
-public class SharedComponentTests : TestContext
+public class SharedComponentTests : LocalizedTestContext
 {
     private static RenderFragment Text(string text) => builder => builder.AddContent(0, text);
 

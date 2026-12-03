@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.Reflection;
 using System.Windows.Forms;
 using Microsoft.Extensions.Hosting;
@@ -160,13 +161,34 @@ internal sealed class DashboardTray : IDisposable
         };
         statusItem.Font = new Font(statusItem.Font, FontStyle.Bold);
 
+        var openItem = new ToolStripMenuItem(string.Empty, null, (_, _) => _window?.ShowDashboard());
+        var logsItem = new ToolStripMenuItem(string.Empty, null, (_, _) => OpenFolder(AppPaths.LogFilePath));
+        var exitItem = new ToolStripMenuItem(string.Empty, null, (_, _) => Exit());
+
         var menu = new ContextMenuStrip();
         menu.Items.Add(statusItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem("Open dashboard", null, (_, _) => _window?.ShowDashboard()));
-        menu.Items.Add(new ToolStripMenuItem("Open logs folder", null, (_, _) => OpenFolder(AppPaths.LogFilePath)));
+        menu.Items.Add(openItem);
+        menu.Items.Add(logsItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => Exit()));
+        menu.Items.Add(exitItem);
+
+        // The language can change while the app runs, so the texts are set each time the menu opens, in the
+        // language the dashboard pages use (this thread started before any page set it).
+        void Translate()
+        {
+            if (CultureInfo.DefaultThreadCurrentUICulture is { } culture)
+            {
+                CultureInfo.CurrentUICulture = culture;
+            }
+
+            openItem.Text = AppText.Get("tray.open");
+            logsItem.Text = AppText.Get("tray.logs");
+            exitItem.Text = AppText.Get("tray.exit");
+        }
+
+        Translate();
+        menu.Opening += (_, _) => Translate();
 
         return menu;
     }

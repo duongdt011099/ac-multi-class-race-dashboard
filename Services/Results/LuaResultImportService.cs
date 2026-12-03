@@ -53,7 +53,7 @@ public class LuaResultImportService : ILuaResultImportService
 
             return new LuaResultImportOutcome(
                 true,
-                $"Imported {importResult.Imported} result(s), skipped {importResult.Skipped}.",
+                AppText.Get("import.imported", importResult.Imported, importResult.Skipped),
                 importResult.Skipped > 0);
         }
         catch (Exception ex)

@@ -2,11 +2,11 @@
 {
     <div class="wec-pagination">
         <button type="button" class="wec-pagination__btn" disabled="@(Page <= 1)" @onclick="() => PageChanged.InvokeAsync(Page - 1)">
-            <i class="bi bi-chevron-left"></i> Prev
+            <i class="bi bi-chevron-left"></i> @L["pagination.prev"]
         </button>
-        <span class="wec-pagination__info">Page @Page of @TotalPages</span>
+        <span class="wec-pagination__info">@L["pagination.pageOf", Page, TotalPages]</span>
         <button type="button" class="wec-pagination__btn" disabled="@(Page >= TotalPages)" @onclick="() => PageChanged.InvokeAsync(Page + 1)">
-            Next <i class="bi bi-chevron-right"></i>
+            @L["pagination.next"] <i class="bi bi-chevron-right"></i>
         </button>
     </div>
 }

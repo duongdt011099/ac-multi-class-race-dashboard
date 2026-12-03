@@ -1,4 +1,6 @@
 .ai-range {
+    /* A 0-100 scale positioned from the left by script and CSS; it stays left-to-right when the page is mirrored. */
+    direction: ltr;
     display: flex;
     flex-direction: column;
     gap: 0.2rem;

@@ -78,7 +78,7 @@ public partial class Teams
 
         if (team is null)
         {
-            Toast.Show("Team could not be found.", isError: true);
+            Toast.Show(L["teams.notFound"], isError: true);
             return;
         }
 
@@ -152,7 +152,7 @@ public partial class Teams
     {
         if (classItemIds.Count == 0)
         {
-            Toast.Show("Select at least one team class to apply.", isError: true);
+            Toast.Show(L["teams.batchNeedsClass"], isError: true);
             return;
         }
 
@@ -166,12 +166,12 @@ public partial class Teams
             {
                 await TeamService.BatchUpdateClassesAsync(ids, classItemIds);
                 teams = (await TeamService.GetActiveTeamsAsync()).ToList();
-            }, "Could not save teams");
+            }, L["teams.saveManyFailed"]);
 
             if (saved)
             {
                 DriverNotifier.NotifyChanged();
-                Toast.Show($"Updated {ids.Count} team(s).");
+                Toast.Show(L["teams.updatedMany", ids.Count]);
                 showBatchModal = false;
                 isBatchMode = false;
                 selectedIds.Clear();
@@ -219,7 +219,7 @@ public partial class Teams
 
         if (detail is null)
         {
-            Toast.Show("Team could not be loaded.", isError: true);
+            Toast.Show(L["teams.loadFailed"], isError: true);
             editingDrivers = new List<DriverModel>();
             return;
         }
@@ -246,14 +246,14 @@ public partial class Teams
             return;
         }
 
-        if (!RequireText(editingTeam.TeamName, "Team name is required."))
+        if (!RequireText(editingTeam.TeamName, L["teams.nameRequired"]))
         {
             return;
         }
 
         if (editingTeam.ClassSettingItemIds.Count == 0)
         {
-            Toast.Show("Please select at least one team class.", isError: true);
+            Toast.Show(L["teams.classRequired"], isError: true);
             return;
         }
 
@@ -278,7 +278,7 @@ public partial class Teams
 
                 teams = (await TeamService.GetActiveTeamsAsync()).ToList();
                 activeDrivers = (await DriverService.GetActiveDriversAsync()).ToList();
-            }, "Could not save team");
+            }, L["teams.saveFailed"]);
 
             if (saved)
             {
@@ -290,7 +290,7 @@ public partial class Teams
 
                 isSaving = false;
                 DriverNotifier.NotifyChanged();
-                Toast.Show(creating ? "Team created." : "Team updated.");
+                Toast.Show(creating ? L["teams.created"] : L["teams.updated"]);
                 CancelEdit();
             }
         }

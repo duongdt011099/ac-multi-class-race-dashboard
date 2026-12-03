@@ -45,7 +45,7 @@ public class PointSettingService : IPointSettingService
 
         if (setting is null)
         {
-            throw new InvalidOperationException("Point setting not found.");
+            throw new InvalidOperationException(AppText.Get("err.pointSettingNotFound"));
         }
 
         setting.SettingName = model.SettingName.Trim();
@@ -66,7 +66,7 @@ public class PointSettingService : IPointSettingService
 
         if (racesUsing > 0)
         {
-            throw new InvalidOperationException("This point setting is used by a race and cannot be deleted.");
+            throw new InvalidOperationException(AppText.Get("err.pointSettingInUse"));
         }
 
         await _pointSettingRepository.DeleteAsync(pointSettingId);
@@ -107,17 +107,17 @@ public class PointSettingService : IPointSettingService
 
             if (!int.TryParse(entry.Position, out var position) || position < 1)
             {
-                throw new InvalidOperationException("Each row needs a valid Position (number, min 1).");
+                throw new InvalidOperationException(AppText.Get("err.points.position"));
             }
 
             if (!int.TryParse(entry.Points, out var points))
             {
-                throw new InvalidOperationException($"Points for position {position} must be a number.");
+                throw new InvalidOperationException(AppText.Get("err.points.number", position));
             }
 
             if (config.ContainsKey(position.ToString()))
             {
-                throw new InvalidOperationException($"Position {position} is entered more than once.");
+                throw new InvalidOperationException(AppText.Get("err.points.duplicate", position));
             }
 
             config[position.ToString()] = points;
@@ -125,7 +125,7 @@ public class PointSettingService : IPointSettingService
 
         if (config.Count == 0)
         {
-            throw new InvalidOperationException("Add at least one position / points row.");
+            throw new InvalidOperationException(AppText.Get("err.points.empty"));
         }
 
         return config

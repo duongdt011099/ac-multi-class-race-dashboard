@@ -9,9 +9,9 @@ public static class RaceFormat
 
     public static string StatusLabel(RaceStatus status) => status switch
     {
-        RaceStatus.NotStarted => "Not Started",
-        RaceStatus.InProgress => "In Progress",
-        _ => "Finished"
+        RaceStatus.NotStarted => AppText.Get("status.notStarted"),
+        RaceStatus.InProgress => AppText.Get("status.inProgress"),
+        _ => AppText.Get("status.finished")
     };
 
     public static string StatusClass(RaceStatus status) => status switch
@@ -23,9 +23,9 @@ public static class RaceFormat
 
     public static string SessionTypeLabel(SessionType type) => type switch
     {
-        SessionType.Practice => "Practice",
-        SessionType.Qualifying => "Qualifying",
-        _ => "Race"
+        SessionType.Practice => AppText.Get("session.practice"),
+        SessionType.Qualifying => AppText.Get("session.qualifying"),
+        _ => AppText.Get("session.race")
     };
 
     public static string FormatLap(int bestLapTimeMs)

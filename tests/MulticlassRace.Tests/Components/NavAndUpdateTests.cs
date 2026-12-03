@@ -1,10 +1,11 @@
+using MulticlassRace.Tests.Support;
 using Bunit;
 using multi_class_race_dashboard.Components;
 using multi_class_race_dashboard.Components.Shared;
 
 namespace MulticlassRace.Tests.Components;
 
-public class NavItemTests : TestContext
+public class NavItemTests : LocalizedTestContext
 {
     [Fact]
     public void Enabled_RendersLinkToHref()

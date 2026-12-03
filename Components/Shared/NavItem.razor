@@ -2,13 +2,13 @@
     @if (Enabled)
     {
         <NavLink class="nav-link" href="@Href" Match="Match">
-            <span class="bi @Icon" aria-hidden="true"></span> @Text
+            <span class="bi @Icon" aria-hidden="true"></span> <span class="wec-nav-text" title="@Text">@Text</span>
         </NavLink>
     }
     else
     {
         <span class="nav-link wec-nav-disabled" aria-disabled="true">
-            <span class="bi @Icon" aria-hidden="true"></span> @Text
+            <span class="bi @Icon" aria-hidden="true"></span> <span class="wec-nav-text" title="@Text">@Text</span>
         </span>
     }
 </div>

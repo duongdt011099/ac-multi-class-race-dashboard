@@ -1,10 +1,11 @@
+using MulticlassRace.Tests.Support;
 using Bunit;
 using multi_class_race_dashboard.Components.Features.Races;
 using MulticlassRace.ViewModels;
 
 namespace MulticlassRace.Tests.Components;
 
-public class RaceComponentTests : TestContext
+public class RaceComponentTests : LocalizedTestContext
 {
     private static DriverStandingsModel Standing(string driver, string cls, int points, string team = "Team") => new()
     {
@@ -28,7 +29,7 @@ public class RaceComponentTests : TestContext
     {
         var cut = RenderComponent<RaceStandingsModal>();
 
-        Assert.Equal("Loading standings...", cut.Find(".wec-empty").TextContent);
+        Assert.Equal("Loading...", cut.Find(".wec-empty").TextContent);
     }
 
     [Fact]

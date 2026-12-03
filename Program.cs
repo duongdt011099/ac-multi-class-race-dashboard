@@ -5,6 +5,7 @@ using MulticlassRace.Data;
 using MulticlassRace.Infrastructure;
 using MulticlassRace.Repositories;
 using MulticlassRace.Services;
+using MulticlassRace.Services.Localization;
 using MulticlassRace.Web;
 using multi_class_race_dashboard.Components;
 
@@ -45,6 +46,8 @@ var app = builder.Build();
 
 // First, so nothing else in the pipeline ever answers a request that is not from the dashboard window.
 app.UseAppAccessGuard();
+app.UseAppUiCulture();
+AppText.Localizer = app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer>();
 
 using (var scope = app.Services.CreateScope())
 {

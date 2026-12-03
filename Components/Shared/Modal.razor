@@ -5,7 +5,7 @@
             <span>@Title</span>
             @if (OnClose.HasDelegate)
             {
-                <button type="button" class="wec-modal__close" aria-label="Close" @onclick="() => CloseAsync(OnClose)">
+                <button type="button" class="wec-modal__close" aria-label="@L["common.close"]" @onclick="() => CloseAsync(OnClose)">
                     <i class="bi bi-x-lg"></i>
                 </button>
             }

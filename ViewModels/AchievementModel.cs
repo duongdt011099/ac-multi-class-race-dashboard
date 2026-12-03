@@ -50,12 +50,12 @@ public class AchievementModel
     /// <summary>The word engraved on the cup.</summary>
     public string Badge => Type switch
     {
-        AchievementType.SeasonChampion => "World Champion",
-        AchievementType.SeasonRunnerUp => "Runner-up",
-        AchievementType.SeasonThird => "Third place",
-        AchievementType.RaceSecond => "Race runner-up",
-        AchievementType.RaceThird => "Race third",
-        _ => "Race winner"
+        AchievementType.SeasonChampion => AppText.Get("trophy.badge.champion"),
+        AchievementType.SeasonRunnerUp => AppText.Get("trophy.badge.runnerUp"),
+        AchievementType.SeasonThird => AppText.Get("trophy.badge.third"),
+        AchievementType.RaceSecond => AppText.Get("trophy.badge.raceSecond"),
+        AchievementType.RaceThird => AppText.Get("trophy.badge.raceThird"),
+        _ => AppText.Get("trophy.badge.raceWinner")
     };
 
     /// <summary>The main text engraved on the cup: the race for a win, the season for a season trophy.</summary>
@@ -67,11 +67,11 @@ public class AchievementModel
 
     public string Description => Type switch
     {
-        AchievementType.SeasonChampion => $"Won the {SeasonName} world championship",
-        AchievementType.SeasonRunnerUp => $"Second in the {SeasonName} championship",
-        AchievementType.SeasonThird => $"Third in the {SeasonName} championship",
-        AchievementType.RaceSecond => $"Finished second in {Engraving} in {SeasonName}",
-        AchievementType.RaceThird => $"Finished third in {Engraving} in {SeasonName}",
-        _ => $"Won {Engraving} in {SeasonName}"
+        AchievementType.SeasonChampion => AppText.Get("trophy.desc.champion", SeasonName),
+        AchievementType.SeasonRunnerUp => AppText.Get("trophy.desc.runnerUp", SeasonName),
+        AchievementType.SeasonThird => AppText.Get("trophy.desc.third", SeasonName),
+        AchievementType.RaceSecond => AppText.Get("trophy.desc.raceSecond", Engraving, SeasonName),
+        AchievementType.RaceThird => AppText.Get("trophy.desc.raceThird", Engraving, SeasonName),
+        _ => AppText.Get("trophy.desc.raceWinner", Engraving, SeasonName)
     };
 }

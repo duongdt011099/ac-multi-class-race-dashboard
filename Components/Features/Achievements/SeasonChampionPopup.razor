@@ -1,18 +1,18 @@
 @using MulticlassRace.Models
 @using MulticlassRace.ViewModels
 
-<div class="wec-celebrate wec-viewer wec-viewer--diamond" role="dialog" aria-modal="true" aria-label="World champion" @onclick="OnClose">
+<div class="wec-celebrate wec-viewer wec-viewer--diamond" role="dialog" aria-modal="true" aria-label="@L["trophy.worldChampion"]" @onclick="OnClose">
     <ConfettiRain Palette="DiamondPalette" Count="160" />
 
     <div class="wec-celebrate__card wec-viewer__card" @onclick:stopPropagation="true">
-        <button type="button" class="wec-modal__close wec-celebrate__close" aria-label="Close" @onclick="OnClose">
+        <button type="button" class="wec-modal__close wec-celebrate__close" aria-label="@L["common.close"]" @onclick="OnClose">
             <i class="bi bi-x-lg"></i>
         </button>
 
         <div class="wec-celebrate__kicker">@Completion.ChampionshipName · @Completion.SeasonName</div>
-        <h2 class="wec-celebrate__title wec-viewer__title">Congrats, you are World Champion!</h2>
+        <h2 class="wec-celebrate__title wec-viewer__title">@L["trophy.congratsChampion"]</h2>
         <div class="wec-celebrate__subtitle">
-            @Completion.DriverName · @Completion.ClassName · @Completion.HumanPoints pts
+            @Completion.DriverName · @Completion.ClassName · @L["achievements.points", Completion.HumanPoints]
         </div>
 
         <div class="wec-viewer__hero">
@@ -34,7 +34,7 @@
                                 </span>
                             </div>
                             <div class="wec-podium__name">@row.DriverName</div>
-                            <div class="wec-podium__points">@row.Points<span class="wec-podium__points-label"> pts</span></div>
+                            <div class="wec-podium__points">@row.Points<span class="wec-podium__points-label"> @L["trophy.pts"]</span></div>
                             <div>
                                 <span class="wec-badge" style="background-color: @Colors.ColorFor(row.ClassName)">@row.ClassName</span>
                             </div>

@@ -170,7 +170,7 @@ public partial class RaceSessionsModal : IDisposable
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not load race: {ex.Message}", isError: true);
+            Toast.Show(L["sessions.loadFailed", ex.Message], isError: true);
             await OnLoadFailed.InvokeAsync();
         }
         finally
@@ -202,7 +202,7 @@ public partial class RaceSessionsModal : IDisposable
             }
             catch (Exception ex)
             {
-                Toast.Show($"Could not refresh imported session results: {ex.Message}", isError: true);
+                Toast.Show(L["sessions.refreshFailed", ex.Message], isError: true);
             }
         });
     }
@@ -325,7 +325,7 @@ public partial class RaceSessionsModal : IDisposable
         }
         catch
         {
-            Toast.Show("Failed to update race teams.", isError: true);
+            Toast.Show(L["sessions.teamsFailed"], isError: true);
             entrySelection = await LoadEntrySelectionAsync();
             await RefreshPitCapacityAsync();
         }
@@ -362,8 +362,7 @@ public partial class RaceSessionsModal : IDisposable
                 current.SunAngle,
                 current.Penalties,
                 withoutSafetyCar);
-            Toast.Show($"Started {RaceFormat.SessionTypeLabel(selectedSessionType)} session in Assetto Corsa" +
-                       (withoutSafetyCar ? " without the safety car." : "."));
+            Toast.Show(L[withoutSafetyCar ? "sessions.startedNoSafetyCar" : "sessions.started", RaceFormat.SessionTypeLabel(selectedSessionType)]);
         }
         catch (SafetyCarPitCapacityException ex)
         {
@@ -396,7 +395,7 @@ public partial class RaceSessionsModal : IDisposable
 
         if (selectedFile is null)
         {
-            Toast.Show("That result file is no longer available. Reload the list and try again.", isError: true);
+            Toast.Show(L["sessions.fileGone"], isError: true);
             return;
         }
 
@@ -417,7 +416,7 @@ public partial class RaceSessionsModal : IDisposable
             }
 
             Toast.Show(
-                $"Imported {result.Imported} result(s) (skipped {result.Skipped}) from {selectedFile.FileName}.",
+                L["sessions.importedFrom", result.Imported, result.Skipped, selectedFile.FileName],
                 result.Skipped > 0);
 
             selectedSessionType = SessionType.Race;
@@ -464,7 +463,7 @@ public partial class RaceSessionsModal : IDisposable
 
             if (new FileInfo(path).Length > MaxResultFileBytes)
             {
-                throw new InvalidOperationException("That result file is too large to be a session result.");
+                throw new InvalidOperationException(L["sessions.fileTooLarge"]);
             }
 
             await using var stream = File.OpenRead(path);
@@ -473,7 +472,7 @@ public partial class RaceSessionsModal : IDisposable
             // Record it so the auto-import worker does not import the same file again.
             await LuaResultImportService.RecordManualImportAsync(path, fileName);
 
-            Toast.Show($"Imported {result.Imported} result(s) (skipped {result.Skipped}).", result.Skipped > 0);
+            Toast.Show(L["sessions.imported", result.Imported, result.Skipped], result.Skipped > 0);
 
             sessionsCache = (await RaceService.GetRaceSessionsAsync(Race.RaceId)).ToList();
             ShowCelebration(selectedSessionType);
@@ -492,7 +491,7 @@ public partial class RaceSessionsModal : IDisposable
     {
         if (string.IsNullOrEmpty(ChampionshipName) || string.IsNullOrEmpty(SeasonName))
         {
-            throw new InvalidOperationException("No championship or season selected.");
+            throw new InvalidOperationException(L["sessions.noSeason"]);
         }
     }
 

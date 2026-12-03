@@ -5,27 +5,27 @@
 @inject ITrackService TrackService
 @inject ToastService Toast
 
-<Modal Title="@(IsCreating ? "New Race" : "Edit Race")" Size="ModalSize.Wider" ModalClass="wec-modal--form"
+<Modal Title="@(IsCreating ? L["raceEdit.new"] : L["raceEdit.edit"])" Size="ModalSize.Wider" ModalClass="wec-modal--form"
        BodyClass="wec-modal__body--two-col" OnClose="OnCancel">
     <ChildContent>
         <div class="wec-context">
             @ChampionshipName › @SeasonName
         </div>
 
-        <FormField For="race-name" Label="Race Name">
+        <FormField For="race-name" Label="@L["raceEdit.name"]">
             <input id="race-name" type="text" @bind="Race.RaceName" />
         </FormField>
 
-        <FormField For="race-country" Label="Country">
+        <FormField For="race-country" Label="@L["common.country"]">
             <ImageSelect ShowImages="false" Id="race-country" @bind-Value="Race.Country" Options="CountryOptions"
-                       EmptyLabel="Select country..." OrphanLabel="@Race.Country" />
+                       EmptyLabel="@L["raceEdit.selectCountry"]" OrphanLabel="@Race.Country" />
         </FormField>
 
         <div class="wec-form-field">
-            <label for="race-track">Track <span class="wec-required" aria-hidden="true">*</span></label>
+            <label for="race-track">@L["common.track"] <span class="wec-required" aria-hidden="true">*</span></label>
             <ImageSelect ShowImages="false" Id="race-track" Value="@Race.TrackName" ValueChanged="HandleTrackChangedAsync" required
-                       Options="TrackSelectOptions" EmptyLabel="Select track..."
-                       OrphanLabel="@($"{Race.TrackName} (not found on disk)")" />
+                       Options="TrackSelectOptions" EmptyLabel="@L["raceEdit.selectTrack"]"
+                       OrphanLabel="@L["drivers.carMissing", Race.TrackName ?? ""]" />
         </div>
 
         <div class="wec-form-field">
@@ -46,37 +46,37 @@
             var layout = string.IsNullOrWhiteSpace(Race.TrackLayout) ? null : Race.TrackLayout;
             <div class="wec-track-preview">
                 <div class="wec-track-preview__item">
-                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Race.TrackName!, layout, "outline")" alt="Track map" />
-                    <span class="wec-track-preview__label">Map</span>
+                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Race.TrackName!, layout, "outline")" alt="@L["raceEdit.trackMap"]" />
+                    <span class="wec-track-preview__label">@L["raceEdit.map"]</span>
                 </div>
                 <div class="wec-track-preview__item">
-                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Race.TrackName!, layout, "preview")" alt="Track preview" />
-                    <span class="wec-track-preview__label">Preview</span>
+                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Race.TrackName!, layout, "preview")" alt="@L["races.trackPreview"]" />
+                    <span class="wec-track-preview__label">@L["raceEdit.preview"]</span>
                 </div>
             </div>
         }
 
-        <fieldset class="wec-race-mode" title="Assetto Corsa only supports lap-limited races, so a timed race is run by the app: it ends on the leader's final lap once the time is up.">
-            <legend>Race length</legend>
+        <fieldset class="wec-race-mode" title="@L["raceEdit.modeHint"]">
+            <legend>@L["raceEdit.length"]</legend>
             <div class="wec-race-mode__grid">
                 <div class="wec-race-mode__opt @(IsTimedRace ? "" : "wec-race-mode__opt--active")">
                     <label class="wec-race-mode__head" for="race-mode-laps">
                         <input id="race-mode-laps" type="radio" name="race-mode" checked="@(!IsTimedRace)" @onchange="() => SetRaceMode(false)" />
-                        <span>Laps</span>
+                        <span>@L["raceEdit.laps"]</span>
                     </label>
                     <div class="wec-race-mode__body">
-                        <label for="race-laps">Laps: <strong>@(Race.NumberOfLaps ?? 0)</strong></label>
+                        <label for="race-laps">@L["raceEdit.lapsLabel"] <strong>@(Race.NumberOfLaps ?? 0)</strong></label>
                         <input id="race-laps" type="range" min="1" max="120" step="1" disabled="@IsTimedRace"
-                               title="Number of laps (1–120). The label and estimated time update live as you drag."
+                               title="@L["raceEdit.lapsHint"]"
                                value="@(Race.NumberOfLaps ?? 10)" @oninput="HandleLapsChanged" />
                         <div class="wec-text-muted">
                             @if (EstimatedSeconds is { } seconds)
                             {
-                                <span>Estimated race time: @RaceFormat.FormatDuration(seconds)</span>
+                                <span>@L["raceEdit.estimated", RaceFormat.FormatDuration(seconds)]</span>
                             }
                             else
                             {
-                                <span>No lap data recorded for this track yet. Complete a lap in-game to enable the estimate.</span>
+                                <span>@L["raceEdit.noLapData"]</span>
                             }
                         </div>
                     </div>
@@ -85,10 +85,10 @@
                 <div class="wec-race-mode__opt @(IsTimedRace ? "wec-race-mode__opt--active" : "")">
                     <label class="wec-race-mode__head" for="race-mode-time">
                         <input id="race-mode-time" type="radio" name="race-mode" checked="@IsTimedRace" @onchange="() => SetRaceMode(true)" />
-                        <span>Time</span>
+                        <span>@L["raceEdit.time"]</span>
                     </label>
                     <div class="wec-race-mode__body">
-                        <label>Race time: <strong>@(IsTimedRace ? RaceFormat.FormatDuration((Race.TimedRaceMinutes ?? 0) * 60) : "-")</strong></label>
+                        <label>@L["raceEdit.raceTimeLabel"] <strong>@(IsTimedRace ? RaceFormat.FormatDuration((Race.TimedRaceMinutes ?? 0) * 60) : "-")</strong></label>
                         <div class="wec-timed-presets">
                             @foreach (var preset in TimedPresetMinutes)
                             {
@@ -100,19 +100,19 @@
                         <div class="wec-timed-custom">
                             <AppSelect Id="race-timed-hours" Value="@TimedHours.ToString()" ValueChanged="HandleTimedHoursChanged"
                                        Options="HourOptions" Disabled="@(!IsTimedRace)" />
-                            <span>h</span>
+                            <span>@L["raceEdit.hoursShort"]</span>
                             <AppSelect Id="race-timed-minutes" Value="@TimedMinutePart.ToString()" ValueChanged="HandleTimedMinutePartChanged"
                                        Options="MinuteOptions" Disabled="@(!IsTimedRace || TimedHours >= 24)" />
-                            <span>min</span>
+                            <span>@L["raceEdit.minutesShort"]</span>
                         </div>
-                        <div class="wec-text-muted">Between 5 minutes and 24 hours.</div>
+                        <div class="wec-text-muted">@L["raceEdit.timeRange"]</div>
                     </div>
                 </div>
             </div>
         </fieldset>
 
         <div class="wec-form-field">
-            <label for="race-class-setting">Class Setting</label>
+            <label for="race-class-setting">@L["races.classSetting"]</label>
             @if (ClassSettingLocked)
             {
                 <div id="race-class-setting" class="wec-form-field__static">@(SelectedClassSetting?.ClassSettingName)</div>
@@ -132,7 +132,7 @@
         </div>
 
         <div class="wec-form-field">
-            <label for="race-point-setting">Point Setting</label>
+            <label for="race-point-setting">@L["races.pointSetting"]</label>
             <ImageSelect ShowImages="false" Id="race-point-setting" Value="@Race.PointSettingId.ToString()"
                        ValueChanged="value => Race.PointSettingId = Guid.Parse(value)" Options="PointSettingOptions" />
 
@@ -144,25 +144,25 @@
             </div>
         </div>
 
-        <CheckboxField Id="race-safety-car" Label="Safety car leads the formation lap" @bind-Value="Race.UseSafetyCar"
-                       Title="The safety car (set in the side menu) leads the rolling-start formation lap and pulls into the pits when the field is in double file." />
+        <CheckboxField Id="race-safety-car" Label="@L["raceEdit.safetyCar"]" @bind-Value="Race.UseSafetyCar"
+                       Title="@L["raceEdit.safetyCarHint"]" />
 
         <div class="wec-form-field">
-            <label for="race-qualifying-minutes">Qualifying Time: <strong>@QualifyingMinutes min</strong></label>
+            <label for="race-qualifying-minutes">@L["raceEdit.qualifyingTime"] <strong>@L["raceEdit.minutes", QualifyingMinutes]</strong></label>
             <input id="race-qualifying-minutes" type="range" min="5" max="90" step="1"
-                   title="Qualifying duration from 5 to 90 minutes."
+                   title="@L["raceEdit.qualifyingHint"]"
                    value="@QualifyingMinutes" @oninput="HandleQualifyingMinutesChanged" />
         </div>
         <div class="wec-form-field">
-            <label for="race-practice-minutes">Practice Time: <strong>@PracticeMinutesLabel</strong></label>
+            <label for="race-practice-minutes">@L["raceEdit.practiceTime"] <strong>@PracticeMinutesLabel</strong></label>
             <input id="race-practice-minutes" type="range" min="0" max="90" step="1"
-                   title="Practice duration from 0 to 90 minutes. Set to 0 to skip practice."
+                   title="@L["raceEdit.practiceHint"]"
                    value="@PracticeMinutes" @oninput="HandlePracticeMinutesChanged" />
         </div>
 
     </ChildContent>
     <Footer>
-        <ModalActions ConfirmText="@(IsCreating ? "Create" : "Save")" BusyText="Saving..." IsBusy="IsSaving"
+        <ModalActions ConfirmText="@(IsCreating ? L["common.create"] : L["common.save"])" BusyText="@L["common.saving"]" IsBusy="IsSaving"
                       Disabled="@(Race.PointSettingId == Guid.Empty || Race.ClassSettingId == Guid.Empty)"
                       OnCancel="OnCancel" OnConfirm="HandleSaveAsync" />
     </Footer>
@@ -213,7 +213,7 @@
 
     private int QualifyingMinutes => RaceFormRules.ClampQualifyingMinutes(Race.QualifyingSessionMinutes);
 
-    private string PracticeMinutesLabel => PracticeMinutes == 0 ? "Skip (0 min)" : $"{PracticeMinutes} min";
+    private string PracticeMinutesLabel => PracticeMinutes == 0 ? L["raceEdit.skipPractice"] : L["raceEdit.minutes", PracticeMinutes];
 
     private int? EstimatedSeconds => RaceFormRules.EstimateDurationSeconds(Race.NumberOfLaps, estimatedLapTimeMs);
 
@@ -238,7 +238,7 @@
         {
             if (string.IsNullOrWhiteSpace(Race.TrackName))
             {
-                return "Select a track first...";
+                return L["raceEdit.selectTrackFirst"];
             }
 
             if (layouts.Count == 0)
@@ -246,18 +246,18 @@
                 return "(Default)";
             }
 
-            return RaceFormRules.HasDefaultLayout(layouts) ? null : "Select layout...";
+            return RaceFormRules.HasDefaultLayout(layouts) ? null : L["raceEdit.selectLayout"].Value;
         }
     }
 
     private IEnumerable<SelectOption> PointSettingOptions =>
-        new[] { new SelectOption(Guid.Empty.ToString(), "Select point setting...") }.Concat(
+        new[] { new SelectOption(Guid.Empty.ToString(), L["raceEdit.selectPointSetting"]) }.Concat(
             PointSettings
                 .OrderBy(s => s.SettingName, StringComparer.OrdinalIgnoreCase)
                 .Select(s => new SelectOption(s.SettingId.ToString(), s.SettingName + (s.IsDefault ? " (default)" : ""))));
 
     private IEnumerable<SelectOption> ClassSettingOptions =>
-        new[] { new SelectOption(Guid.Empty.ToString(), "Select class setting...") }.Concat(
+        new[] { new SelectOption(Guid.Empty.ToString(), L["raceEdit.selectClassSetting"]) }.Concat(
             ClassSettings
                 .OrderBy(s => s.ClassSettingName, StringComparer.OrdinalIgnoreCase)
                 .Select(s => new SelectOption(s.ClassSettingId.ToString(), s.ClassSettingName + (s.IsDefault ? " (default)" : ""))));
@@ -302,7 +302,7 @@
 
     private static readonly int[] TimedPresetMinutes = { 30, 60, 120, 180, 360, 720, 1440 };
 
-    private static string FormatPreset(int minutes) => minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h";
+    private string FormatPreset(int minutes) => minutes < 60 ? L["raceEdit.minutes", minutes] : L["raceEdit.hours", minutes / 60];
 
     private static readonly IEnumerable<SelectOption> HourOptions =
         Enumerable.Range(0, 25).Select(h => new SelectOption(h.ToString(), $"{h}")).ToList();

@@ -7,9 +7,9 @@
         <label for="@($"{InputId}-value")">@FieldLabel</label>
         <div class="wec-folder-picker__row">
             <input id="@($"{InputId}-value")" type="text" value="@ValueDisplay" readonly
-                   placeholder="Not set" />
+                   placeholder="@L["common.notSet"]" />
             <button type="button" class="wec-toolbar__btn" @onclick="() => Open()">
-                <i class="bi bi-folder2-open"></i> Browse...
+                <i class="bi bi-folder2-open"></i> @L["folder.browse"]
             </button>
         </div>
     </div>
@@ -20,21 +20,21 @@
     <Modal Title="@Title" OnClose="Close">
         <ChildContent>
                 <div class="wec-folder-picker__path">
-                    <input type="text" class="wec-folder-picker__path-input" aria-label="Folder path"
-                           placeholder="@CurrentPathLabel - paste a folder path and press Enter"
-                           title="Paste or type a path, then press Enter or click Go"
+                    <input type="text" class="wec-folder-picker__path-input" aria-label="@L["folder.path"]"
+                           placeholder="@L["folder.pastePlaceholder", CurrentPathLabel]"
+                           title="@L["folder.pasteHint"]"
                            value="@pathInput" @oninput="HandlePathInput" @onkeydown="HandlePathKeyDown" />
-                    <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="GoToTypedPath">Go</button>
+                    <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="GoToTypedPath">@L["folder.go"]</button>
                 </div>
 
                 <div class="wec-folder-picker__list">
                     @if (isLoading)
                     {
-                        <div class="wec-empty">Loading...</div>
+                        <div class="wec-empty">@L["common.loading"]</div>
                     }
                     else if (!entries.Any())
                     {
-                        <div class="wec-empty">Nothing here.</div>
+                        <div class="wec-empty">@L["folder.empty"]</div>
                     }
                     else
                     {
@@ -51,14 +51,14 @@
                 </div>
         </ChildContent>
         <Footer>
-                <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="GoUp">Up</button>
-                <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="GoHome">My Computer</button>
+                <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="GoUp">@L["folder.up"]</button>
+                <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="GoHome">@L["folder.myComputer"]</button>
                 <span class="wec-folder-picker__spacer"></span>
-                <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="Close">Cancel</button>
+                <button type="button" class="wec-modal__btn wec-modal__btn--secondary" @onclick="Close">@L["common.cancel"]</button>
                 <button type="button" class="wec-modal__btn wec-modal__btn--primary" disabled="@(!CanSelect)"
-                        title="@(IncludeFiles ? "Select the highlighted file" : "Select this folder")"
+                        title="@(IncludeFiles ? L["folder.selectHighlightedFile"] : L["folder.selectThisFolder"])"
                         @onclick="SelectCurrent">
-                    @(IncludeFiles ? "Select this file" : "Select this folder")
+                    @(IncludeFiles ? L["folder.selectThisFile"] : L["folder.selectThisFolder"])
                 </button>
         </Footer>
     </Modal>
@@ -110,7 +110,7 @@
     private string ValueDisplay => string.IsNullOrWhiteSpace(Value) ? "" : Value;
 
     private string CurrentPathLabel => currentPath == string.Empty
-        ? "My Computer"
+        ? L["folder.myComputer"]
         : currentPath;
 
     private bool CanSelect => IncludeFiles
@@ -169,7 +169,7 @@
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            Toast.Show("That is not a valid path.", isError: true);
+            Toast.Show(L["folder.invalidPath"], isError: true);
             return;
         }
 
@@ -183,13 +183,13 @@
 
         if (!Directory.Exists(full))
         {
-            Toast.Show("That folder does not exist.", isError: true);
+            Toast.Show(L["folder.notFound"], isError: true);
             return;
         }
 
         if (RootPath is not null && !IsInsideRoot(full))
         {
-            Toast.Show($"Choose a folder inside {RootPath}.", isError: true);
+            Toast.Show(L["folder.chooseInside", RootPath ?? ""], isError: true);
             return;
         }
 
@@ -304,7 +304,7 @@
         }
         catch (Exception ex)
         {
-            Toast.Show($"Could not read folder: {ex.Message}", isError: true);
+            Toast.Show(L["folder.readFailed", ex.Message], isError: true);
         }
         finally
         {
@@ -319,8 +319,8 @@
         if (!CanSelect)
         {
             Toast.Show(IncludeFiles
-                ? "Select a file first."
-                : "No folder selected.", isError: true);
+                ? L["folder.selectFileFirst"]
+                : L["folder.noneSelected"], isError: true);
             return;
         }
 
@@ -333,8 +333,8 @@
         if (string.IsNullOrEmpty(selected))
         {
             Toast.Show(IncludeFiles
-                ? "Select a file first."
-                : "No folder selected.", isError: true);
+                ? L["folder.selectFileFirst"]
+                : L["folder.noneSelected"], isError: true);
             return;
         }
 

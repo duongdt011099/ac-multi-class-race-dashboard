@@ -16,8 +16,8 @@ public sealed record ResultCelebration(
     IReadOnlyList<DriverStandingModel> Podium)
 {
     public string Message => Kind == CelebrationKind.Pole
-        ? "Congrats, you are Pole Position!"
-        : "Congrats, you are on the podium!";
+        ? AppText.Get("celebrate.pole")
+        : AppText.Get("celebrate.podium");
 
     /// <summary>
     /// Practice and qualifying celebrate the top spot in the human driver's class; a race celebrates any top-three finish.

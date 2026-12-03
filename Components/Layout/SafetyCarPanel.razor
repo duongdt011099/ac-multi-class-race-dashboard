@@ -5,19 +5,19 @@
 
 <div class="sc-backdrop" @onclick="OnClose"></div>
 
-<aside class="sc-panel" role="dialog" aria-label="Safety car">
+<aside class="sc-panel" role="dialog" aria-label="@L["common.safetyCar"]">
     <div class="sc-panel__header">
-        <span><i class="bi bi-flag-fill" aria-hidden="true"></i> Safety Car</span>
-        <button type="button" class="sc-panel__close" aria-label="Close" @onclick="OnClose">
+        <span><i class="bi bi-flag-fill" aria-hidden="true"></i> @L["common.safetyCar"]</span>
+        <button type="button" class="sc-panel__close" aria-label="@L["common.close"]" @onclick="OnClose">
             <i class="bi bi-x-lg"></i>
         </button>
     </div>
 
     <div class="sc-panel__hint">
-        Leads the formation lap of races that have the safety car switched on, then pulls into the pits.
+        @L["safetyCar.hint"]
     </div>
 
-    <input class="sc-panel__search" type="text" placeholder="Search cars..." @bind="search" @bind:event="oninput" />
+    <input class="sc-panel__search" type="text" placeholder="@L["safetyCar.searchCars"]" @bind="search" @bind:event="oninput" />
 
     <div class="sc-panel__list">
         @foreach (var car in Filtered)
@@ -37,7 +37,7 @@
         }
         @if (!Filtered.Any())
         {
-            <div class="sc-panel__empty">No cars found.</div>
+            <div class="sc-panel__empty">@L["common.noCarsFound"]</div>
         }
     </div>
 </aside>

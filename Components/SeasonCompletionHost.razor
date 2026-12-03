@@ -37,11 +37,11 @@
                 }
                 else if (completion.HumanPosition is { } position)
                 {
-                    Toast.Show($"{completion.SeasonName} is complete: you finished P{position} in {completion.ClassName} with {completion.HumanPoints} pts.");
+                    Toast.Show(L["season.completeWithResult", completion.SeasonName, position, completion.ClassName ?? "", completion.HumanPoints]);
                 }
                 else
                 {
-                    Toast.Show($"{completion.SeasonName} is complete. The season is now read-only.");
+                    Toast.Show(L["season.completeReadOnly", completion.SeasonName]);
                 }
 
                 StateHasChanged();

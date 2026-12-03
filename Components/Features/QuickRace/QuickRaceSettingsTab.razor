@@ -11,10 +11,10 @@
 <div class="wec-qr-settings">
     <div class="wec-qr-settings__col">
         <div class="wec-form-field">
-            <label for="qr-track">Track <span class="wec-required" aria-hidden="true">*</span></label>
+            <label for="qr-track">@L["common.track"] <span class="wec-required" aria-hidden="true">*</span></label>
             <ImageSelect ShowImages="false" Id="qr-track" Value="@Settings.TrackName" ValueChanged="HandleTrackChangedAsync"
-                         Options="TrackSelectOptions" EmptyLabel="Select track..."
-                         OrphanLabel="@($"{Settings.TrackName} (not found on disk)")" />
+                         Options="TrackSelectOptions" EmptyLabel="@L["raceEdit.selectTrack"]"
+                         OrphanLabel="@L["drivers.carMissing", Settings.TrackName ?? ""]" />
         </div>
 
         <div class="wec-form-field">
@@ -35,37 +35,37 @@
             var layout = string.IsNullOrWhiteSpace(Settings.TrackLayout) ? null : Settings.TrackLayout;
             <div class="wec-track-preview">
                 <div class="wec-track-preview__item">
-                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Settings.TrackName!, layout, "outline")" alt="Track map" />
-                    <span class="wec-track-preview__label">Map</span>
+                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Settings.TrackName!, layout, "outline")" alt="@L["raceEdit.trackMap"]" />
+                    <span class="wec-track-preview__label">@L["raceEdit.map"]</span>
                 </div>
                 <div class="wec-track-preview__item">
-                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Settings.TrackName!, layout, "preview")" alt="Track preview" />
-                    <span class="wec-track-preview__label">Preview</span>
+                    <img class="wec-track-preview__img" src="@RaceFormat.TrackImageUrl(Settings.TrackName!, layout, "preview")" alt="@L["races.trackPreview"]" />
+                    <span class="wec-track-preview__label">@L["raceEdit.preview"]</span>
                 </div>
             </div>
         }
 
-        <fieldset class="wec-race-mode" title="Assetto Corsa only supports lap-limited races, so a timed race is run by the app: it ends on the leader's final lap once the time is up.">
-            <legend>Race length</legend>
+        <fieldset class="wec-race-mode" title="@L["raceEdit.modeHint"]">
+            <legend>@L["raceEdit.length"]</legend>
             <div class="wec-race-mode__grid">
                 <div class="wec-race-mode__opt @(IsTimedRace ? "" : "wec-race-mode__opt--active")">
                     <label class="wec-race-mode__head" for="qr-mode-laps">
                         <input id="qr-mode-laps" type="radio" name="qr-race-mode" checked="@(!IsTimedRace)" @onchange="() => SetRaceModeAsync(false)" />
-                        <span>Laps</span>
+                        <span>@L["raceEdit.laps"]</span>
                     </label>
                     <div class="wec-race-mode__body">
-                        <label for="qr-laps">Laps: <strong>@(Settings.NumberOfLaps ?? 0)</strong></label>
+                        <label for="qr-laps">@L["raceEdit.lapsLabel"] <strong>@(Settings.NumberOfLaps ?? 0)</strong></label>
                         <input id="qr-laps" type="range" min="1" max="120" step="1" disabled="@IsTimedRace"
-                               title="Number of laps (1–120)."
+                               title="@L["quickRace.lapsHint"]"
                                value="@(Settings.NumberOfLaps ?? 10)" @oninput="HandleLapsInput" @onchange="HandleLapsCommittedAsync" />
                         <div class="wec-text-muted">
                             @if (EstimatedSeconds is { } seconds)
                             {
-                                <span>Estimated race time: @RaceFormat.FormatDuration(seconds)</span>
+                                <span>@L["raceEdit.estimated", RaceFormat.FormatDuration(seconds)]</span>
                             }
                             else
                             {
-                                <span>No lap data recorded for this track yet. Complete a lap in-game to enable the estimate.</span>
+                                <span>@L["raceEdit.noLapData"]</span>
                             }
                         </div>
                     </div>
@@ -74,10 +74,10 @@
                 <div class="wec-race-mode__opt @(IsTimedRace ? "wec-race-mode__opt--active" : "")">
                     <label class="wec-race-mode__head" for="qr-mode-time">
                         <input id="qr-mode-time" type="radio" name="qr-race-mode" checked="@IsTimedRace" @onchange="() => SetRaceModeAsync(true)" />
-                        <span>Time</span>
+                        <span>@L["raceEdit.time"]</span>
                     </label>
                     <div class="wec-race-mode__body">
-                        <label>Race time: <strong>@(IsTimedRace ? RaceFormat.FormatDuration((Settings.TimedRaceMinutes ?? 0) * 60) : "-")</strong></label>
+                        <label>@L["raceEdit.raceTimeLabel"] <strong>@(IsTimedRace ? RaceFormat.FormatDuration((Settings.TimedRaceMinutes ?? 0) * 60) : "-")</strong></label>
                         <div class="wec-timed-presets">
                             @foreach (var preset in TimedPresetMinutes)
                             {
@@ -89,30 +89,30 @@
                         <div class="wec-timed-custom">
                             <AppSelect Id="qr-timed-hours" Value="@TimedHours.ToString()" ValueChanged="HandleTimedHoursChanged"
                                        Options="HourOptions" Disabled="@(!IsTimedRace)" />
-                            <span>h</span>
+                            <span>@L["raceEdit.hoursShort"]</span>
                             <AppSelect Id="qr-timed-minutes" Value="@TimedMinutePart.ToString()" ValueChanged="HandleTimedMinutePartChanged"
                                        Options="MinuteOptions" Disabled="@(!IsTimedRace || TimedHours >= 24)" />
-                            <span>min</span>
+                            <span>@L["raceEdit.minutesShort"]</span>
                         </div>
-                        <div class="wec-text-muted">Between 5 minutes and 24 hours.</div>
+                        <div class="wec-text-muted">@L["raceEdit.timeRange"]</div>
                     </div>
                 </div>
             </div>
         </fieldset>
 
-        <CheckboxField Id="qr-safety-car" Label="Safety car leads the formation lap" Value="Settings.UseSafetyCar"
+        <CheckboxField Id="qr-safety-car" Label="@L["raceEdit.safetyCar"]" Value="Settings.UseSafetyCar"
                        ValueChanged="HandleSafetyCarChanged"
-                       Title="The safety car (set in the side menu) leads the rolling-start formation lap and pulls into the pits when the field is in double file." />
+                       Title="@L["raceEdit.safetyCarHint"]" />
 
-        <CheckboxField Id="qr-qualifying" Label="Enable qualifying" Value="Settings.QualifyingEnabled" ValueChanged="HandleQualifyingEnabledChanged"
-                       Title="Run a qualifying session first. The cars start the race in qualifying order." />
+        <CheckboxField Id="qr-qualifying" Label="@L["quickRace.enableQualifying"]" Value="Settings.QualifyingEnabled" ValueChanged="HandleQualifyingEnabledChanged"
+                       Title="@L["quickRace.enableQualifyingHint"]" />
 
         @if (Settings.QualifyingEnabled)
         {
             <div class="wec-form-field">
-                <label for="qr-qualifying-minutes">Qualifying Time: <strong>@QualifyingMinutes min</strong></label>
+                <label for="qr-qualifying-minutes">@L["raceEdit.qualifyingTime"] <strong>@L["raceEdit.minutes", QualifyingMinutes]</strong></label>
                 <input id="qr-qualifying-minutes" type="range" min="5" max="90" step="1"
-                       title="Qualifying duration from 5 to 90 minutes."
+                       title="@L["raceEdit.qualifyingHint"]"
                        value="@QualifyingMinutes" @oninput="HandleQualifyingMinutesInput" @onchange="HandleQualifyingMinutesCommittedAsync" />
             </div>
         }
@@ -120,31 +120,31 @@
 
     <div class="wec-qr-settings__col">
         <div class="wec-form-field">
-            <label for="qr-human-car">Human Driver Car</label>
+            <label for="qr-human-car">@L["quickRace.humanCar"]</label>
             <ImageSelect Id="qr-human-car" Value="@Human.Car" ValueChanged="HandleHumanCarChangedAsync"
-                         Options="CarSelectOptions" EmptyLabel="Select car..." OrphanLabel="@($"{Human.Car} (not found on disk)")" />
+                         Options="CarSelectOptions" EmptyLabel="@L["drivers.selectCar"]" OrphanLabel="@L["drivers.carMissing", Human.Car ?? ""]" />
             <div class="wec-text-muted">
                 @if (UsesOwnHumanCar)
                 {
-                    <span>Only for this quick race. </span>
-                    <button type="button" class="wec-qr-link" @onclick="UseDriverCarAsync">Use the car of my human driver</button>
+                    <span>@L["quickRace.onlyThisRace"] </span>
+                    <button type="button" class="wec-qr-link" @onclick="UseDriverCarAsync">@L["quickRace.useHumanCar"]</button>
                 }
                 else if (HumanDriver is not null)
                 {
-                    <span>Default: the car of @HumanDriver.DriverName, the human driver in the side menu.</span>
+                    <span>@L["quickRace.defaultCar", HumanDriver.DriverName]</span>
                 }
                 else
                 {
-                    <span>No human driver is set up, so pick the car you want to race.</span>
+                    <span>@L["quickRace.noHumanPickCar"]</span>
                 }
             </div>
         </div>
 
         <div class="wec-form-field">
-            <label for="qr-human-skin">Human Driver Skin</label>
+            <label for="qr-human-skin">@L["quickRace.humanSkin"]</label>
             <ImageSelect Id="qr-human-skin" Value="@Human.Skin" ValueChanged="HandleHumanSkinChangedAsync"
-                         Options="HumanSkinOptions" EmptyLabel="Random skin" EmptyIcon="bi-question-lg"
-                         OrphanLabel="@($"{Human.Skin} (not found on disk)")"
+                         Options="HumanSkinOptions" EmptyLabel="@L["drivers.randomSkin"]" EmptyIcon="bi-question-lg"
+                         OrphanLabel="@L["drivers.carMissing", Human.Skin ?? ""]"
                          Disabled="@(!Human.HasCar || humanSkins.Count == 0)" />
         </div>
 
@@ -156,21 +156,21 @@
         }
 
         <div class="wec-form-field wec-qr-weather">
-            <label for="qr-weather">Weather</label>
+            <label for="qr-weather">@L["session.weather"]</label>
             <AppSelect Id="qr-weather" Value="@Settings.Weather" ValueChanged="HandleWeatherChangedAsync"
                        Options="SessionConditionOptions.Weather" />
         </div>
 
         <div class="wec-form-field">
-            <label for="qr-time-of-day">Time of day</label>
+            <label for="qr-time-of-day">@L["session.timeOfDay"]</label>
             <AppSelect Id="qr-time-of-day" Value="@SessionConditionOptions.LabelFor(Settings.SunAngle)" ValueChanged="HandleTimeOfDayChangedAsync"
                        Options="SessionConditionOptions.TimeOfDaySelectOptions"
-                       title="Time of day, as AC takes it: a sun angle from -80 (08:00) to 80 (18:00)." />
+                       title="@L["session.timeOfDayHint"]" />
         </div>
 
         <div class="wec-form-row">
-            <FormField For="qr-ai-level" Label="AI Difficulty" Hint="Applies to opponents without a level of their own. A range gives each of them a random level inside it.">
-                <AiRangeSlider Id="qr-ai-level" AriaLabel="AI difficulty" Value="Settings.DifficultyRange" ValueChanged="HandleAiDifficultyChanged"
+            <FormField For="qr-ai-level" Label="@L["quickRace.aiDifficulty"]" Hint="@L["quickRace.aiDifficultyHint"]">
+                <AiRangeSlider Id="qr-ai-level" AriaLabel="@L["quickRace.aiDifficulty"]" Value="Settings.DifficultyRange" ValueChanged="HandleAiDifficultyChanged"
                                Lower="@AiLevels.StrengthSliderMin" />
                 <div class="wec-ai-presets">
                     @foreach (var level in AiLevels.Difficulty)
@@ -180,8 +180,8 @@
                     }
                 </div>
             </FormField>
-            <FormField For="qr-ai-aggression" Label="AI Aggression" Hint="Applies to opponents without an aggression of their own.">
-                <AiRangeSlider Id="qr-ai-aggression" AriaLabel="AI aggression" Value="Settings.AggressionRange" ValueChanged="HandleAiAggressionChanged" />
+            <FormField For="qr-ai-aggression" Label="@L["drivers.aiAggression"]" Hint="@L["quickRace.aiAggressionHint"]">
+                <AiRangeSlider Id="qr-ai-aggression" AriaLabel="@L["drivers.aiAggression"]" Value="Settings.AggressionRange" ValueChanged="HandleAiAggressionChanged" />
                 <div class="wec-ai-presets">
                     @foreach (var level in AiLevels.Aggression)
                     {
@@ -192,7 +192,7 @@
             </FormField>
         </div>
 
-        <CheckboxField Id="qr-penalties" Label="Penalties" Value="Settings.Penalties" ValueChanged="HandlePenaltiesChanged" />
+        <CheckboxField Id="qr-penalties" Label="@L["session.penalties"]" Value="Settings.Penalties" ValueChanged="HandlePenaltiesChanged" />
 
     </div>
 </div>
@@ -258,7 +258,7 @@
         {
             if (string.IsNullOrWhiteSpace(Settings.TrackName))
             {
-                return "Select a track first...";
+                return L["raceEdit.selectTrackFirst"];
             }
 
             if (Layouts.Count == 0)
@@ -266,7 +266,7 @@
                 return "(Default)";
             }
 
-            return RaceFormRules.HasDefaultLayout(Layouts) ? null : "Select layout...";
+            return RaceFormRules.HasDefaultLayout(Layouts) ? null : L["raceEdit.selectLayout"].Value;
         }
     }
 
@@ -361,7 +361,7 @@
     private Task HandleTimedMinutePartChanged(string value)
         => SetTimedMinutesAsync(TimedHours * 60 + (int.TryParse(value, out var m) ? m : 0));
 
-    private static string FormatPreset(int minutes) => minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h";
+    private string FormatPreset(int minutes) => minutes < 60 ? L["raceEdit.minutes", minutes] : L["raceEdit.hours", minutes / 60];
 
     private Task HandleSafetyCarChanged(bool value)
     {

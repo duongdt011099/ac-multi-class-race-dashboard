@@ -27,10 +27,10 @@ public class LuaResultImportWorker : BackgroundService
     /// <summary>How long to wait before looking once more for a result that was not there at first.</summary>
     private static readonly TimeSpan MissingResultRetryDelay = TimeSpan.FromSeconds(6);
 
-    internal const string MissingResultMessage = "Could not find the session result. Please import it manually.";
+    internal static string MissingResultMessage => AppText.Get("import.missing");
 
     // Quick Race has no manual import, so its message does not offer one.
-    internal const string MissingQuickRaceResultMessage = "Could not find the session result.";
+    internal static string MissingQuickRaceResultMessage => AppText.Get("import.missingQuick");
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly LuaResultImportState _state;
@@ -337,7 +337,7 @@ public class LuaResultImportWorker : BackgroundService
                     _logger.LogInformation("Imported quick race qualifying result {FileName}.", fileName);
                     _state.Report(new LuaResultImportOutcome(
                         true,
-                        $"Qualifying done ({qualifying.Rows.Count} cars). The grid follows the qualifying result.",
+                        AppText.Get("import.qualifyingDone", qualifying.Rows.Count),
                         false));
 
                     return;
@@ -345,14 +345,14 @@ public class LuaResultImportWorker : BackgroundService
 
                 if (sessionType != SessionType.Race)
                 {
-                    throw new InvalidOperationException("Quick race only keeps qualifying and race results.");
+                    throw new InvalidOperationException(AppText.Get("import.quickOnlyQR"));
                 }
                 var result = await quickRaceService.ImportResultFromPathAsync(file, fileName);
 
                 _logger.LogInformation("Imported quick race result {FileName}.", fileName);
                 _state.Report(new LuaResultImportOutcome(
                     true,
-                    $"Quick race result imported ({result.Rows.Count} drivers).",
+                    AppText.Get("import.quickImported", result.Rows.Count),
                     false));
 
                 return;
@@ -369,7 +369,7 @@ public class LuaResultImportWorker : BackgroundService
                 _logger.LogWarning("Lua {SessionType} result {FileName} matches no race.", sessionType, fileName);
                 _state.Report(new LuaResultImportOutcome(
                     false,
-                    $"A {LuaResultPaths.GetSessionTypeLabel(sessionType).ToLowerInvariant()} result was saved, but the race it belongs to could not be found. Please import it manually.",
+                    AppText.Get("import.noRace", MulticlassRace.ViewModels.RaceFormat.SessionTypeLabel(sessionType)),
                     true));
 
                 return;
@@ -384,7 +384,7 @@ public class LuaResultImportWorker : BackgroundService
                 raceId);
             _state.Report(outcome with
             {
-                Message = $"{LuaResultPaths.GetSessionTypeLabel(sessionType)} result: {outcome.Message}"
+                Message = AppText.Get("import.sessionResult", MulticlassRace.ViewModels.RaceFormat.SessionTypeLabel(sessionType), outcome.Message)
             });
         }
         catch (Exception ex)
@@ -400,7 +400,7 @@ public class LuaResultImportWorker : BackgroundService
                 _logger.LogWarning(recordEx, "Could not record the failed import of {FileName}.", fileName);
             }
 
-            _state.Report(new LuaResultImportOutcome(false, $"Could not import the result: {ex.Message}", true));
+            _state.Report(new LuaResultImportOutcome(false, AppText.Get("import.failed", ex.Message), true));
         }
     }
 

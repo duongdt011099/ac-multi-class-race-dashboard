@@ -8,25 +8,33 @@ namespace MulticlassRace.ViewModels;
 /// </summary>
 public static class AiLevels
 {
-    public static readonly IReadOnlyList<(string Name, int Value)> Difficulty = new (string, int)[]
+    private static readonly (string Key, int Value)[] DifficultyKeys =
     {
-        ("Legend", 100),
-        ("Professional", 95),
-        ("Hard", 90),
-        ("Medium", 80),
-        ("Easy", 70)
+        ("legend", 100),
+        ("professional", 95),
+        ("hard", 90),
+        ("medium", 80),
+        ("easy", 70)
     };
 
-    public static readonly IReadOnlyList<(string Name, int Value)> Aggression = new (string, int)[]
+    private static readonly (string Key, int Value)[] AggressionKeys =
     {
-        ("Hard", 80),
-        ("Normal", 50),
-        ("Easy", 20)
+        ("hard", 80),
+        ("normal", 50),
+        ("easy", 20)
     };
 
-    public static IEnumerable<SelectOption> DifficultyOptions { get; } = ToOptions(Difficulty);
+    /// <summary>Named in the current language, so read it each time rather than keeping it.</summary>
+    public static IReadOnlyList<(string Name, int Value)> Difficulty => Named(DifficultyKeys);
 
-    public static IEnumerable<SelectOption> AggressionOptions { get; } = ToOptions(Aggression);
+    public static IReadOnlyList<(string Name, int Value)> Aggression => Named(AggressionKeys);
+
+    public static IEnumerable<SelectOption> DifficultyOptions => ToOptions(Difficulty);
+
+    public static IEnumerable<SelectOption> AggressionOptions => ToOptions(Aggression);
+
+    private static IReadOnlyList<(string Name, int Value)> Named((string Key, int Value)[] levels)
+        => levels.Select(l => (AppText.Get("ai.level." + l.Key), l.Value)).ToList();
 
     private static List<SelectOption> ToOptions(IReadOnlyList<(string Name, int Value)> levels)
         => levels.Select(l => new SelectOption(l.Value.ToString(), $"{l.Name} ({l.Value})")).ToList();

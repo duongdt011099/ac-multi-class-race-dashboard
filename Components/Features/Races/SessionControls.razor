@@ -4,7 +4,7 @@
     @ChildContent
 
     <div class="wec-session-setting wec-weather-setting">
-        <AppSelect Id="@($"race-session-weather{IdSuffix}")" CssClass="wec-weather-select" aria-label="Weather"
+        <AppSelect Id="@($"race-session-weather{IdSuffix}")" CssClass="wec-weather-select" aria-label="@L["session.weather"]"
                    Value="@Conditions.Weather" ValueChanged="OnWeatherChanged"
                    Options="SessionConditionOptions.Weather" />
     </div>
@@ -12,20 +12,20 @@
     <div class="wec-session-setting wec-penalties-setting">
         <label class="wec-penalties-setting__label">
             <input type="checkbox" checked="@Conditions.Penalties" @onchange="HandlePenaltiesChanged" />
-            <span>Penalties</span>
+            <span>@L["session.penalties"]</span>
         </label>
     </div>
 
     <div class="wec-session-setting wec-weather-setting">
-        <AppSelect Id="@($"race-session-time-of-day{IdSuffix}")" CssClass="wec-weather-select" aria-label="Time of day"
-                   title="Time of day, as AC takes it: a sun angle from -80 (08:00) to 80 (18:00)."
+        <AppSelect Id="@($"race-session-time-of-day{IdSuffix}")" CssClass="wec-weather-select" aria-label="@L["session.timeOfDay"]"
+                   title="@L["session.timeOfDayHint"]"
                    Value="@SessionConditionOptions.LabelFor(Conditions.SunAngle)" ValueChanged="OnTimeOfDayChanged"
                    Options="SessionConditionOptions.TimeOfDaySelectOptions" />
     </div>
 
     <span class="wec-btn-title" title="@StartTitle">
         <ToolbarButton Icon="bi-play-fill" Disabled="@(IsStarting || !CanStart)" OnClick="() => OnStart.InvokeAsync()">
-            @(IsStarting ? "Starting..." : "Start Session")
+            @(IsStarting ? L["quickRace.starting"] : L["quickRace.startSession"])
         </ToolbarButton>
     </span>
 </div>

@@ -84,17 +84,17 @@ public sealed class ClassSettingEditor
     {
         if (string.IsNullOrWhiteSpace(Name))
         {
-            return "Setting name is required.";
+            return AppText.Get("pointSettings.nameRequired");
         }
 
         if (Items.Count == 0)
         {
-            return "Add at least one class item.";
+            return AppText.Get("classSettings.needItem");
         }
 
         if (Items.Any(i => string.IsNullOrWhiteSpace(i.Name)))
         {
-            return "All class names must be filled.";
+            return AppText.Get("classSettings.namesRequired");
         }
 
         return null;

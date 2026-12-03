@@ -49,32 +49,32 @@ public static class RaceFormRules
     {
         if (string.IsNullOrWhiteSpace(form.RaceName))
         {
-            return "Race name is required.";
+            return AppText.Get("raceEdit.nameRequired");
         }
 
         if (string.IsNullOrWhiteSpace(form.TrackName))
         {
-            return "Select a track.";
+            return AppText.Get("raceEdit.trackRequired");
         }
 
         if (RequiresLayout(layouts) && string.IsNullOrWhiteSpace(form.TrackLayout))
         {
-            return "Select a track layout.";
+            return AppText.Get("raceEdit.layoutRequired");
         }
 
         if (form.TimedRaceMinutes is { } timed && (timed < MinTimedRaceMinutes || timed > MaxTimedRaceMinutes))
         {
-            return $"A timed race must last between {MinTimedRaceMinutes} minutes and 24 hours.";
+            return AppText.Get("raceEdit.timedRange", MinTimedRaceMinutes);
         }
 
         if (form.PointSettingId == Guid.Empty)
         {
-            return "Select a point setting.";
+            return AppText.Get("raceEdit.pointSettingRequired");
         }
 
         if (form.ClassSettingId == Guid.Empty)
         {
-            return "Select a class setting.";
+            return AppText.Get("raceEdit.classSettingRequired");
         }
 
         return null;

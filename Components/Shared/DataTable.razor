@@ -8,7 +8,7 @@
             @if (IsEmpty)
             {
                 <tr>
-                    <td colspan="@ColumnCount" class="wec-empty">@EmptyText</td>
+                    <td colspan="@ColumnCount" class="wec-empty">@(EmptyText ?? L["common.noItems"])</td>
                 </tr>
             }
             else
@@ -33,5 +33,5 @@
 
     [Parameter] public int ColumnCount { get; set; } = 1;
 
-    [Parameter] public string EmptyText { get; set; } = "No items found";
+    [Parameter] public string? EmptyText { get; set; }
 }
