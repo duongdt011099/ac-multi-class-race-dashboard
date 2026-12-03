@@ -1638,6 +1638,18 @@ img.is-error {
     overflow: hidden;
 }
 
+/* The champion star trophy has no bowl: its engraving sits on the conical base. */
+.wec-cup--diamond .wec-cup__plaque {
+    left: 25%;
+    width: 50%;
+    top: 74.5%;
+    height: 17%;
+    gap: 0.6cqw;
+}
+.wec-cup--diamond .wec-cup__badge { font-size: 3.2cqw; }
+.wec-cup--diamond .wec-cup__text { font-size: 4.8cqw; -webkit-line-clamp: 2; }
+.wec-cup--diamond .wec-cup__year { font-size: 3.4cqw; }
+
 .wec-cup__badge {
     font-size: 3.8cqw;
     font-weight: 800;
