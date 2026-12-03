@@ -30,6 +30,7 @@ local Persona = require("src/ai/persona")
 local Human = require("src/ai/human")
 local Racecraft = require("src/ai/racecraft")
 local Strategy = require("src/ai/strategy")
+local Launch = require("src/ai/launch")
 local SessionTimeUp = require("src/session_time_up")
 
 local sFormat = string.format
@@ -82,7 +83,8 @@ local function baseFor(i, car)
     steer = iniNumber(cfg, "STEER", "STEER_GAIN", 1.0),
     tyre = iniNumber(cfg, "TYRES", "HINT", 1.0),
     aggression = (type(car.aiAggression) == "number" and car.aiAggression) or 0.3,
-    level = (type(car.aiLevel) == "number" and car.aiLevel > 0) and car.aiLevel or nil,
+    -- The launch boost may have raised the level already: take the car's own from before it.
+    level = Launch.BaseLevel(i) or ((type(car.aiLevel) == "number" and car.aiLevel > 0) and car.aiLevel or nil),
   }
   base[i] = b
   return b
@@ -259,8 +261,8 @@ local function steer(i, car, fd, applyDt, hai, safe)
     end
   end
   if side == 0 and raceMode and not safe then
-    local ps, pa = Passing.Want(i, car, fd, applyDt)
-    if ps ~= 0 then side, meters, rate, attack = ps, C.AI_PASS_OFFSET_M, C.AI_PASS_RATE_MPS, pa end
+    local ps, pa, pm = Passing.Want(i, car, fd, applyDt)
+    if ps ~= 0 then side, meters, rate, attack = ps, pm or C.AI_PASS_OFFSET_M, C.AI_PASS_RATE_MPS, pa end
   end
   if side == 0 and hai and raceMode and not safe then
     local ds, dm = Racecraft.Defend(i, car, fd, applyDt, finalLaps)
@@ -268,8 +270,8 @@ local function steer(i, car, fd, applyDt, hai, safe)
   end
   if side == 0 and raceMode then
     -- Being passed by a faster class: edge away from it instead of drifting into it.
-    local rs = Passing.RoomFor(i, fd)
-    if rs ~= 0 then side, meters, rate = rs, C.AI_PASS_MAKE_ROOM_M, C.AI_PASS_MAKE_ROOM_RATE_MPS end
+    local rs, rm = Passing.MakeWay(i, fd)
+    if rs ~= 0 and rm > 0 then side, meters, rate = rs, rm, C.AI_PASS_MAKE_ROOM_RATE_MPS end
   end
   Lateral.Drive(i, fd, side, meters, rate, applyDt)
   return attack, caution, level, side ~= 0
@@ -348,7 +350,10 @@ local function tune(i, car, applyDt)
   local cap = raceMode and fd and not packStart() and Racecraft.HazardCap(i, fd) or nil
   send(i, "top", cap or NO_TOP_SPEED, physics.setAITopSpeed, 1.0)
 
-  if hai and b.level then
+  if hai and b.level and Launch.Owns(i) then
+    -- The launch boost sets the level: send ours again from scratch once it lets go.
+    applied[i].level, cur[i].level = nil, nil
+  elseif hai and b.level then
     local level = clamp(b.level * (1.0 + haiLevel), 0.3, math.max(b.level, 1.0))
     level = smoothTo(i, "level", level, applyDt, false)
     send(i, "level", level, physics.setAILevel, 0.0005)
@@ -443,7 +448,9 @@ function M.Update(sim, dt)
     sessionKey = key
     Human.Reset()
     Strategy.Reset()
+    Launch.Reset()
   end
+  Launch.Update(sim, dt, Sess.IsRaceMode(sim))
   if not shouldRun(sim) and qualiPracticeStuckCheck(sim) then
     -- Enhanced AI off in practice / qualifying: only the stuck-car check runs, nothing is tuned.
     raceMode = false

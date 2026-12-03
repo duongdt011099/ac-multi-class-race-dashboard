@@ -44,8 +44,22 @@ local function progressOf(i, car)
   local t = cars[i]
   -- First sight of the car, or its lap count went backwards (session restarted): start over.
   if not t or lc < t.lc - 1 then
-    t = { lc = lc, last = raw, prev = raw, frozen = nil, offset = 0 }
+    -- On lap 0 just short of the line (the grid / the rolling start, tracking starts at the green):
+    -- the car has not crossed the start line yet. Its first crossing does not add a lap (AC's lap
+    -- count stays 0), so it is counted from -1 until then; otherwise the fold below would credit it
+    -- with a lap, putting it a lap ahead of the cars that crossed before tracking began.
+    local preLine = lc == 0 and sp > 0.9
+    t = { lc = lc, last = raw, prev = raw, frozen = nil, offset = 0, preLine = preLine }
+    if preLine then t.last, t.prev = raw - 1, raw - 1 end
     cars[i] = t
+  end
+  if t.preLine then
+    if lc == 0 and sp > 0.5 then
+      raw = raw - 1
+    else
+      t.preLine = false
+      U.Log(sFormat("ORDER: car %d crossed the start line (lap %d, spline %.3f)", i, lc, sp))
+    end
   end
   t.lc = lc
   -- Lap count and spline position change on different frames at the line: fold the one-lap

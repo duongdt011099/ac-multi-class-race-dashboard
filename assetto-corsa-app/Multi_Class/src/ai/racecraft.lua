@@ -231,8 +231,9 @@ function M.Mods(i, car, d, dt, ctx)
       m.level = m.level - C.HAI_DIRTY_LEVEL
       m.caution = m.caution + C.HAI_DIRTY_CAUTION
     end
-    -- Front radar.
-    if d.gapAhead < C.HAI_RADAR_RANGE_M and not ctx.attacking then
+    -- Front radar, attacking or not: the car ahead is on this car's own line, so a pass that has not
+    -- got out of line yet would otherwise go straight into its back.
+    if d.gapAhead < C.HAI_RADAR_RANGE_M then
       local closing = (d.speed - ahead.speed) / 3.6
       if closing > 1.0 then
         local ttc = max(d.gapAhead - 5.0, 0.0) / closing

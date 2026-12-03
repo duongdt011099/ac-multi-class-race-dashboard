@@ -466,16 +466,63 @@ C.AI_PASS_MIN_TTC_S          = 2.0
 -- until the slower car is CLEAR_M behind (or MAX_SECONDS). While attacking it gets ATTACK_AGGRESSION,
 -- loses ATTACK_CAUTION and gains ATTACK_GRIP, and keeps CLOSE_WHILE_PASSING of the closing caution.
 C.AI_PASS_ATTACK_M           = 70
+-- A class pass is looked for further ahead the faster the car closes: ATTACK_TTC_S of closing, up to ATTACK_MAX_M.
+C.AI_PASS_ATTACK_TTC_S       = 4.0
+C.AI_PASS_ATTACK_MAX_M       = 180
+-- Speed-based pass length (passing.lua passFits): to get CLEAR_M ahead of the slower car with the speed
+-- it has over it (the closing speed, plus REL_ACCEL m/s2 of harder acceleration), plus PULL_OUT_S to
+-- get out of line, finished BRAKE_MARGIN_S before the next real turn.
+C.AI_PASS_REL_ACCEL          = 4.0
+C.AI_PASS_PULL_OUT_S         = 0.6
+C.AI_PASS_BRAKE_MARGIN_S     = 0.8
+-- Drivable track edge, learned: the EDGE_PERCENTILE of |lat| of cars above EDGE_MIN_KMH (after
+-- EDGE_MIN_SAMPLES samples), between 1 (the AI spline sides) and EDGE_MAX_LAT.
+C.AI_PASS_EDGE_MIN_KMH       = 100
+C.AI_PASS_EDGE_PERCENTILE    = 0.97
+C.AI_PASS_EDGE_MIN_SAMPLES   = 3000
+C.AI_PASS_EDGE_MAX_LAT       = 2.0
 C.AI_PASS_OFFSET_M           = 2.8
 C.AI_PASS_RATE_MPS           = 1.6
 C.AI_PASS_RETURN_MPS         = 1.2
 C.AI_PASS_CLEAR_M            = 12
 C.AI_PASS_MAX_SECONDS        = 8.0
 C.AI_PASS_SIDE_CHECK_M       = 16
+-- Passing side by track room: the racing line must leave OFFSET_M (at least MIN_SEP_M of gap to the
+-- car being passed) without coming closer than EDGE_MARGIN_M to the edge, over the stretch from that
+-- car to ROOM_AHEAD_M beyond it. The roomier fitting side is taken; none fits = no pass.
+C.AI_PASS_MIN_SEP_M          = 2.4
+C.AI_PASS_EDGE_MARGIN_M      = 1.3
+C.AI_PASS_ROOM_AHEAD_M       = 120
 -- A class pass only starts with a real speed advantage, and with time left to get out of line before
 -- reaching the car ahead (seconds to contact at the current closing speed, 5 m short of it).
 C.AI_PASS_CLASS_CLOSING_KMH  = 8
 C.AI_PASS_START_TTC_S        = 1.2
+-- Passing in a train: a faster car within TRAIN_M behind another faster car that is passing a
+-- slower-class car follows it through on the same side (the slower car has already made way there),
+-- instead of looking for a lane of its own.
+C.AI_PASS_TRAIN_M            = 80
+-- Stuck behind a slower class: a faster-class car within HELD_M of it that is not closing (it has
+-- already slowed to its speed) still goes for it after HELD_SECONDS, when all of these hold:
+--   room     the straight ahead lasts PASS_TIME_S at the current speed (never less than STRAIGHT_M,
+--            never more than STRAIGHT_MAX_M), or the next turn is a gentle one
+--   ahead    the lane on the passing side is clear for LANE_AHEAD_M ahead
+--   beside   no car on that side within PASS_SIDE_CLEAR_M (beside, just ahead or just behind)
+--   behind   no car on that side within REAR_CLOSE_M behind, nor one within REAR_CHECK_M behind that
+--            would reach it within REAR_TTC_S (a faster car coming down that lane)
+-- On a straight (STRAIGHT_M) a class pass is not given up as stalled or timed out.
+C.AI_PASS_HELD_M             = 70
+C.AI_PASS_HELD_SECONDS       = 0.5
+C.AI_PASS_TIME_S             = 4.0
+C.AI_PASS_STRAIGHT_M         = 150
+C.AI_PASS_STRAIGHT_MAX_M     = 350
+C.AI_PASS_LANE_AHEAD_M       = 60
+C.AI_PASS_SIDE_CLEAR_M       = 12
+C.AI_PASS_REAR_CLOSE_M       = 20
+C.AI_PASS_REAR_CHECK_M       = 100
+C.AI_PASS_REAR_TTC_S         = 3.0
+-- A faster-class car stuck that long without starting a pass logs why, every DIAG_EVERY_S.
+C.AI_PASS_DIAG_STUCK_S       = 3.0
+C.AI_PASS_DIAG_EVERY_S       = 5.0
 -- Alongside (within HOLD_OVERLAP_M of the target): a corner or the time limit does not cancel the
 -- pass, since steering back to the line then means steering into the car beside; up to EXTRA_S more.
 C.AI_PASS_HOLD_OVERLAP_M     = 9
@@ -485,7 +532,27 @@ C.AI_PASS_SIDE_MEMORY_S      = 8.0
 -- The slower-class car being passed edges this far away from the attacker's side, to leave it room.
 C.AI_PASS_MAKE_ROOM_M        = 0.8
 C.AI_PASS_MAKE_ROOM_RATE_MPS = 0.8
+-- Making way (ai/passing.lua MakeWay): a slower-class car with a faster-class car within RANGE_M
+-- behind, closing by CLOSING_KMH (or within CLOSE_M), moves EARLY_M to one side (picked away from a
+-- real turn within TURN_M); once the faster car pulls out to pass, it moves MAKE_WAY_M away from it.
+C.AI_MAKE_WAY_RANGE_M        = 100
+C.AI_MAKE_WAY_CLOSING_KMH    = 5
+C.AI_MAKE_WAY_CLOSE_M        = 40
+C.AI_MAKE_WAY_TURN_M         = 100
+C.AI_MAKE_WAY_EARLY_M        = 1.2
+C.AI_MAKE_WAY_M              = 1.8
+-- A slower car with a car of its own (or a slower) class within BATTLE_M is racing it: it holds its line.
+C.AI_MAKE_WAY_BATTLE_M       = 25
 C.AI_ATTACK_AGGRESSION       = 0.25
+-- Launch boost (ai/launch.lua): AC's AI never uses more throttle than its AI level, so after each
+-- green (rolling-start green, standing start, restart after a yellow) a car runs at LAUNCH_LEVEL for
+-- up to LAUNCH_SECONDS -- flat out -- until a real turn is within LAUNCH_TURN_M, then eases back to
+-- its own level over LAUNCH_EASE_SECONDS before it brakes for that turn.
+C.AI_LAUNCH_ENABLED          = true
+C.AI_LAUNCH_LEVEL            = 1.0
+C.AI_LAUNCH_SECONDS          = 12.0
+C.AI_LAUNCH_TURN_M           = 250
+C.AI_LAUNCH_EASE_SECONDS     = 1.5
 C.AI_ATTACK_CAUTION          = 0.3
 C.AI_ATTACK_GRIP             = 0.02
 C.AI_CLOSE_WHILE_PASSING     = 0.35

@@ -231,15 +231,16 @@ end
 
 -- Extra caution while closing on the car ahead (same line): zero beyond CLOSE_TTC_S seconds to
 -- contact, rising to CLOSE_CAUTION at contact. Any class pair; the faster car does the braking.
+-- Returns the caution and the seconds to contact with the car ahead on the own line (nil: none).
 local function closingCaution(d)
-  if d.carAhead < 0 or d.gapAhead > C.AI_CLOSE_RANGE_M then return 0.0 end
+  if d.carAhead < 0 or d.gapAhead > C.AI_CLOSE_RANGE_M then return 0.0, nil end
   local ad = Field.Get(d.carAhead)
-  if not ad then return 0.0 end
+  if not ad then return 0.0, nil end
   local closing = (d.speed - ad.speed) / 3.6
-  if closing < 1.5 then return 0.0 end
+  if closing < 1.5 then return 0.0, nil end
   local ttc = max(d.gapAhead - 5.0, 0.0) / closing
-  if ttc >= C.AI_CLOSE_TTC_S then return 0.0 end
-  return C.AI_CLOSE_CAUTION * (1.0 - ttc / C.AI_CLOSE_TTC_S)
+  if ttc >= C.AI_CLOSE_TTC_S then return 0.0, ttc end
+  return C.AI_CLOSE_CAUTION * (1.0 - ttc / C.AI_CLOSE_TTC_S), ttc
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -310,18 +311,24 @@ function M.Compute(i, car, raceTime, attack)
     end
   end
 
+  -- A car still on the line of the car ahead and about to reach it is not going round it (yet): no
+  -- pass discount of any kind, or it drives into its back.
+  local closeCaution, ttc = closingCaution(d)
+  local rearEnd = ttc ~= nil and ttc < C.AI_PASS_MIN_TTC_S
+
   -- Attacking (ai/passing.lua has steered the car out to go round a slower class): commit to it.
   if attack then
-    add(m, { aggression = C.AI_ATTACK_AGGRESSION, aiCaution = -C.AI_ATTACK_CAUTION, aiGrip = C.AI_ATTACK_GRIP })
+    add(m, { aggression = C.AI_ATTACK_AGGRESSION, aiCaution = rearEnd and 0 or -C.AI_ATTACK_CAUTION,
+        aiGrip = C.AI_ATTACK_GRIP })
     any = true
     passing = true
   end
 
   -- Closing on a car ahead too fast: build caution before the braking zone. A car that is passing a
-  -- slower class keeps only a fraction of it (it is going round, not into the back).
-  local closeCaution = closingCaution(d)
+  -- slower class keeps only a fraction of it (it is going round, not into the back) -- until contact
+  -- is near and it is still on that car's line.
   if closeCaution > 0 then
-    m.aiCaution = (m.aiCaution or 0) + closeCaution * (passing and C.AI_CLOSE_WHILE_PASSING or 1.0)
+    m.aiCaution = (m.aiCaution or 0) + closeCaution * ((passing and not rearEnd) and C.AI_CLOSE_WHILE_PASSING or 1.0)
     any = true
   end
 
