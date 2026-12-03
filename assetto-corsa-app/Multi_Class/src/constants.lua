@@ -205,7 +205,7 @@ C.ROLLING_START_CLASS_GUARD_GAIN_KMH = 2.5
 -- after the first keeps DF_CLASS_GAP_M behind the last car of the class ahead until that class goes
 -- green. Inside GAP + BAND it is capped to that car's speed plus GAIN km/h per metre of gap error
 -- (never below MIN_KMH), so each class takes its own green with the same clear gap ahead of it.
-C.ROLLING_START_DF_CLASS_GAP_M        = 50.0
+C.ROLLING_START_DF_CLASS_GAP_M        = 70.0
 C.ROLLING_START_DF_CLASS_GAP_BAND_M   = 20.0
 C.ROLLING_START_DF_CLASS_GAP_GAIN_KMH = 1.0
 C.ROLLING_START_DF_CLASS_GAP_MIN_KMH  = 30.0
@@ -214,6 +214,14 @@ C.ROLLING_START_DF_CLASS_GAP_MIN_KMH  = 30.0
 -- leader up to GAP behind the class ahead; this only catches what is left.)
 C.ROLLING_START_DF_CLASS_GAP_CATCHUP        = 1.3
 C.ROLLING_START_DF_CLASS_GAP_CATCHUP_FULL_M = 100.0
+-- The class ahead also waits for the class behind (WaitForNextClass in rolling/formation.lua): once
+-- the next class's front is more than GAP + BAND behind this class's tail, this class's front row
+-- slows, down to DF_CLASS_GAP_MIN_KMH at NEXT_FULL_M beyond that. Without it a class that reached
+-- the double-file point strung out (its front row waiting ~30 s at 30 km/h for its own tail) fell
+-- 400 m behind the class ahead, which drove on. A next-class front further back than NEXT_MAX_M
+-- (stalled, still launching) is ignored, so a broken car never holds the field.
+C.ROLLING_START_DF_NEXT_CLASS_FULL_M  = 100.0
+C.ROLLING_START_DF_NEXT_CLASS_MAX_M   = 700.0
 -- Last-resort proximity guard: any formation car (the autopilot-driven human car included) never
 -- closes on whatever is physically in front of it in its own path, whatever class or phase that car
 -- is in. Distances are centre to centre, in metres.

@@ -110,6 +110,8 @@ function M.Draw(dt)
   local lastLap = false
   local playerFinished = false
   local totalLaps = S.liveTotalLaps or 0
+  -- Timed race before the time is up: the expected final lap (see timed_race.lua) announces it.
+  if totalLaps <= 0 then totalLaps = S.timedPredictedFinishLaps or 0 end
   if S.liveSessionType == "race" and totalLaps > 0 and not startLive then
     local okCar, car = pcall(ac.getCar, 0)
     local lc = okCar and car and car.lapCount or nil

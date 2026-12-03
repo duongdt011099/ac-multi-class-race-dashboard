@@ -157,6 +157,7 @@ S.timedRaceMinutes   = 0       -- 0 = ordinary lap-limited race
 S.timedRaceSeconds   = 0.0     -- race clock, running from the green flag
 S.timedRaceTimeUp    = false
 S.timedFinishLaps    = nil     -- AC lap count at which the race ends, known once the time is up
+S.timedPredictedFinishLaps = nil   -- expected race distance before time up (leader's best lap > time left)
 S.timedRaceComplete  = false
 S.raceLeaderFinished = false   -- the race leader has taken the flag: the pits are closed
 S.playerRetired      = false   -- the human went back to the pits on the final lap: counted as finished, held there

@@ -490,6 +490,51 @@ local function KeepClassGap(state, car, trackLength, targetSpeed, throttleLimit)
   return targetSpeed, throttleLimit
 end
 
+-- The class ahead waits for the class behind (see DF_NEXT_CLASS constants): measured from this
+-- class's rearmost active car to the nearest car of the next class behind it.
+local function WaitForNextClass(state, group, car, trackLength, targetSpeed, throttleLimit)
+  local nextGroup = S.rollingStartGroups[(state.groupIndex or 1) + 1]
+  if not (nextGroup and nextGroup.cars and group and group.cars and car) or nextGroup.green then
+    return targetSpeed, throttleLimit
+  end
+  -- Own tail: the active class car furthest behind this one.
+  local tailCar, tailBehind
+  for _, memberIndex in ipairs(group.cars) do
+    local member = S.rollingStartCars[memberIndex]
+    if member and member.released and not member.dropped then
+      local other = getCar(memberIndex)
+      if other and type(other.splinePosition) == "number" then
+        local behind = -Spacing.SignedGap(other, car, trackLength)
+        if behind > -4.0 and (not tailBehind or behind > tailBehind) then tailCar, tailBehind = other, behind end
+      end
+    end
+  end
+  if not tailCar then return targetSpeed, throttleLimit end
+  -- Next class's front: its nearest active car behind that tail.
+  local gap
+  for _, otherIndex in ipairs(nextGroup.cars) do
+    local other = S.rollingStartCars[otherIndex]
+    if other and other.released and not other.dropped then
+      local otherCar = getCar(otherIndex)
+      if otherCar and type(otherCar.splinePosition) == "number" then
+        local g = Spacing.SignedGap(tailCar, otherCar, trackLength)
+        if g > -4.0 and (not gap or g < gap) then gap = g end
+      end
+    end
+  end
+  local startGap = C.ROLLING_START_DF_CLASS_GAP_M + C.ROLLING_START_DF_CLASS_GAP_BAND_M
+  if not gap or gap <= startGap or gap > C.ROLLING_START_DF_NEXT_CLASS_MAX_M then
+    return targetSpeed, throttleLimit
+  end
+  local t = math.min(1.0, (gap - startGap) / C.ROLLING_START_DF_NEXT_CLASS_FULL_M)
+  local waitSpeed = targetSpeed + (C.ROLLING_START_DF_CLASS_GAP_MIN_KMH - targetSpeed) * t
+  if waitSpeed < targetSpeed then
+    targetSpeed = waitSpeed
+    if (car.speedKmh or 0) > targetSpeed + C.ROLLING_START_WAIT_LIFT_MARGIN_KMH then throttleLimit = 0.0 end
+  end
+  return targetSpeed, throttleLimit
+end
+
 local function DoubleFileTargets(carIndex, state, group, car, trackLength)
   local cautionLevel = 0.7
   -- Double file holds its lane: no side-to-side movement (the tyre-warming weave is single file only).
@@ -502,6 +547,7 @@ local function DoubleFileTargets(carIndex, state, group, car, trackLength)
   if IsFrontRow(carIndex, group) then
     targetSpeed, throttleLimit = WaitForStragglers(group, car, trackLength, targetSpeed, throttleLimit)
     targetSpeed, throttleLimit = KeepClassGap(state, car, trackLength, targetSpeed, throttleLimit)
+    targetSpeed, throttleLimit = WaitForNextClass(state, group, car, trackLength, targetSpeed, throttleLimit)
   end
   return targetSpeed, targetOffset, cautionLevel, throttleLimit
 end

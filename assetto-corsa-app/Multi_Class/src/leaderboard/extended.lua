@@ -1,6 +1,6 @@
 -- Extended leaderboard: the player's class only, at most 6 rows. The class leader is always on top
 -- and the rows below it are the ones around the human car. Each row shows
--- position - driver name - time gap - fuel level blocks (fuel percentage, coloured by how much is left).
+-- position - driver name - time gap (a chequered flag once the car has taken the flag in a race) - fuel level blocks (fuel percentage, coloured by how much is left).
 -- The gap is the best-lap difference to the class leader in practice / qualifying, and the interval to
 -- the car directly ahead in the class in a race.
 local S = require("src/state")
@@ -8,6 +8,7 @@ local U = require("src/util")
 local Positions = require("src/leaderboard/positions")
 local Roster = require("src/map/roster")
 local RaceOrder = require("src/race_order")
+local TimedRace = require("src/timed_race")
 
 local Extended = {}
 
@@ -167,6 +168,23 @@ local function drawFuel(leftX, cy, height, textSize, pct)
   ui.dwriteDrawText(label, textSize, lp, WHITE)
 end
 
+-- Small chequered flag: a plain 4 x 3 black / white rectangle (no pole), cy = vertical centre.
+local FLAG_W, FLAG_H = 16, 12
+local FLAG_WHITE = rgbm(0.96, 0.96, 0.98, 1)
+local FLAG_BLACK = rgbm(0.06, 0.06, 0.08, 1)
+local function drawChequeredFlag(x, cy)
+  local top = cy - FLAG_H / 2
+  local cols, rows = 4, 3
+  local cw, ch = FLAG_W / cols, FLAG_H / rows
+  ui.drawRectFilled(vec2(x - 0.5, top - 0.5), vec2(x + FLAG_W + 0.5, top + FLAG_H + 0.5), SHADOW)
+  for r = 0, rows - 1 do
+    for c = 0, cols - 1 do
+      local p1 = vec2(x + c * cw, top + r * ch)
+      ui.drawRectFilled(p1, vec2(p1.x + cw, p1.y + ch), (r + c) % 2 == 0 and FLAG_WHITE or FLAG_BLACK)
+    end
+  end
+end
+
 local function fitName(name, fontSize, maxW)
   local m = ui.measureDWriteText(name, fontSize)
   if m.x <= maxW then return name end
@@ -289,11 +307,18 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
     local pmm = ui.measureDWriteText(posText, fs)
     shadowText(posText, fs, vec2(posCx - pmm.x / 2, cy - pmm.y / 2), WHITE)
 
-    local gapStr = gapText(h, sim, qualiMode, c, list, playerBest, leaderKey)
-    local gs = math.max(11, fs * 0.92)
-    local gm = textAt(gapStr, gs, gapRight, cy, isMe and WHITE or DIM, true)
+    -- A car that has taken the flag shows a chequered flag in the gap column instead of a time.
+    local gapW
+    if not qualiMode and TimedRace.HasTakenFlag(c.idx) then
+      drawChequeredFlag(gapRight - FLAG_W, cy)
+      gapW = FLAG_W
+    else
+      local gapStr = gapText(h, sim, qualiMode, c, list, playerBest, leaderKey)
+      local gs = math.max(11, fs * 0.92)
+      gapW = textAt(gapStr, gs, gapRight, cy, isMe and WHITE or DIM, true).x
+    end
 
-    local name = fitName(c.name, fs, math.max(20, gapRight - gm.x - 12 - nameX))
+    local name = fitName(c.name, fs, math.max(20, gapRight - gapW - 12 - nameX))
     textAt(name, fs, nameX, cy, WHITE, false)
 
     drawFuel(fuelRight - fuelW, cy, fuelH, fuelFs, fuelPercent(c.car))
