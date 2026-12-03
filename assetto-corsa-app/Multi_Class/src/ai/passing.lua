@@ -5,7 +5,10 @@
 --                for HAI_PASS_HELD_SECONDS, or closing clearly, goes for it with its personality's
 --                bravery; a try that does not come off waits HAI_PASS_RETRY_SECONDS
 -- The side is the open one: away from the car ahead's line, and away from a defender that has moved
--- across. Want() returns the side (-1/+1, 0 = none) and true while the car is attacking, so the
+-- across; a new try on the same car within AI_PASS_SIDE_MEMORY_S keeps the side of the last one.
+-- A class pass needs a real speed advantage and time to get out of line, and is not dropped for a
+-- corner or the time limit while the cars are still alongside. The car being passed edges the other
+-- way (RoomFor). Want() returns the side (-1/+1, 0 = none) and true while the car is attacking, so the
 -- modifiers can make it more committed (less caution, more aggression). ai/lateral.lua moves it.
 local C = require("src/constants")
 local S = require("src/state")
@@ -22,6 +25,7 @@ local random = math.random
 local M = {}
 
 local state = {}      -- [i] = { side, target, age, sameClass }
+local lastSide = {}   -- [i] = { target, side, untilClock } of the last pass, to never switch sides
 local held = {}       -- [i] = { behind = car index, t = seconds held up }
 local retryAt = {}    -- [i] = clock before which no same-class try is drawn
 local clock = 0.0
@@ -73,21 +77,33 @@ end
 
 -- The open side to pass car j: away from its line, and away from where it has moved to defend.
 local function openSide(i, d, j, ad, strict)
+  local function blocked(s) return sideBlocked(i, d, s) or (strict and sideBusy(i, d, s)) end
+  local ls = lastSide[i]
+  if ls and ls.target == j and clock < ls.untilClock then
+    -- Same car again: same side or nothing (switching sides on it is how cars get hit).
+    if blocked(ls.side) then return 0 end
+    return ls.side
+  end
   local lean = ad.lat + Lateral.Offset(j) * 0.05
   local side = lean <= 0 and 1 or -1
-  local function blocked(s) return sideBlocked(i, d, s) or (strict and sideBusy(i, d, s)) end
   if blocked(side) then side = -side end
   if blocked(side) then return 0 end
   return side
 end
 
-function M.Release(i)
+local function forget(i)
+  local st = state[i]
+  if st then lastSide[i] = { target = st.target, side = st.side, untilClock = clock + C.AI_PASS_SIDE_MEMORY_S } end
   state[i] = nil
+end
+
+function M.Release(i)
+  forget(i)
   held[i] = nil
 end
 
 function M.Reset()
-  state, held, retryAt = {}, {}, {}
+  state, held, retryAt, lastSide = {}, {}, {}, {}
   clock = 0.0
 end
 
@@ -136,18 +152,25 @@ function M.Want(i, car, d, dt)
   local myRank = classRank(i)
 
   if st then
-    -- Latched: keep the side until the target is clearly behind, the turn is near, or time is up.
+    -- Latched: keep the side until the target is clearly behind, the turn is near, or time is up
+    -- (but never while still alongside it).
     st.age = st.age + dt
     local td = Field.Get(st.target)
-    if td and st.age < C.AI_PASS_MAX_SECONDS then
+    if td and st.age < C.AI_PASS_MAX_SECONDS + C.AI_PASS_HOLD_EXTRA_S then
       local dp, dist = targetStatus(d, td)
       local behindClear = dp < 0 and dist > C.AI_PASS_CLEAR_M
+      -- Alongside: hold the side through the corner / past the time limit; letting go now would
+      -- steer the car back onto the line, into the side of the car it is passing.
+      local alongside = dist < C.AI_PASS_HOLD_OVERLAP_M
       local turnSoon = d.turnDist < 60 and abs(d.turnAngle) > 25
-      -- A same-class try that is not gaining is given up after half the time.
-      local stalled = st.sameClass and st.age > C.AI_PASS_MAX_SECONDS * 0.5 and dp > 0 and dist > 10
-      if not behindClear and not turnSoon and not stalled then return st.side, not st.sameClass end
+      local timeUp = st.age >= C.AI_PASS_MAX_SECONDS
+      -- A try that is not gaining (still behind, not alongside) is given up after half the time.
+      local stalled = st.age > C.AI_PASS_MAX_SECONDS * 0.5 and dp > 0 and dist > 10
+      if not behindClear and (alongside or (not turnSoon and not timeUp and not stalled)) then
+        return st.side, not st.sameClass
+      end
     end
-    state[i] = nil
+    forget(i)
     return 0, false
   end
 
@@ -161,9 +184,14 @@ function M.Want(i, car, d, dt)
   if turnSoon then return 0, false end
 
   local theirRank = classRank(d.carAhead)
-  local classPass = myRank and theirRank and theirRank > myRank and d.speed > ad.speed + 3.0
+  local closingKmh = d.speed - ad.speed
+  local classPass = myRank and theirRank and theirRank > myRank and closingKmh >= C.AI_PASS_CLASS_CLOSING_KMH
   local sameClass = not classPass and sameClassTry(i, d, ad, myRank, theirRank, dt)
   if not (classPass or sameClass) then return 0, false end
+  -- Too late to get out of line before reaching it: leave it to the brakes (front radar, caution).
+  if closingKmh > 0 and math.max(d.gapAhead - 5.0, 0.0) / (closingKmh / 3.6) < C.AI_PASS_START_TTC_S then
+    return 0, false
+  end
 
   local side = openSide(i, d, d.carAhead, ad, sameClass)
   if side == 0 then return 0, false end
@@ -180,6 +208,21 @@ function M.AttackerOf(i)
     if st.target == i then return j end
   end
   return nil
+end
+
+-- Car i is being passed by a faster class: the side (-1/+1) it should edge to, away from the
+-- attacker(s), so it does not drift into them; 0 when nobody passes it, attackers are on both sides,
+-- or that side is taken.
+function M.RoomFor(i, d)
+  local side = 0
+  for _, st in pairs(state) do
+    if st.target == i and not st.sameClass then
+      if side ~= 0 and side ~= -st.side then return 0 end
+      side = -st.side
+    end
+  end
+  if side ~= 0 and d and sideBlocked(i, d, side) then return 0 end
+  return side
 end
 
 return M

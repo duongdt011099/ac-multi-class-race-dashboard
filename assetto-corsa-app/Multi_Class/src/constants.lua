@@ -472,6 +472,19 @@ C.AI_PASS_RETURN_MPS         = 1.2
 C.AI_PASS_CLEAR_M            = 12
 C.AI_PASS_MAX_SECONDS        = 8.0
 C.AI_PASS_SIDE_CHECK_M       = 16
+-- A class pass only starts with a real speed advantage, and with time left to get out of line before
+-- reaching the car ahead (seconds to contact at the current closing speed, 5 m short of it).
+C.AI_PASS_CLASS_CLOSING_KMH  = 8
+C.AI_PASS_START_TTC_S        = 1.2
+-- Alongside (within HOLD_OVERLAP_M of the target): a corner or the time limit does not cancel the
+-- pass, since steering back to the line then means steering into the car beside; up to EXTRA_S more.
+C.AI_PASS_HOLD_OVERLAP_M     = 9
+C.AI_PASS_HOLD_EXTRA_S       = 4.0
+-- A new try on the same car within SIDE_MEMORY_S goes the same side (never switches sides on it).
+C.AI_PASS_SIDE_MEMORY_S      = 8.0
+-- The slower-class car being passed edges this far away from the attacker's side, to leave it room.
+C.AI_PASS_MAKE_ROOM_M        = 0.8
+C.AI_PASS_MAKE_ROOM_RATE_MPS = 0.8
 C.AI_ATTACK_AGGRESSION       = 0.25
 C.AI_ATTACK_CAUTION          = 0.3
 C.AI_ATTACK_GRIP             = 0.02

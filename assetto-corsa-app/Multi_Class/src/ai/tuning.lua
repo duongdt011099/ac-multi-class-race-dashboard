@@ -266,6 +266,11 @@ local function steer(i, car, fd, applyDt, hai, safe)
     local ds, dm = Racecraft.Defend(i, car, fd, applyDt, finalLaps)
     if ds ~= 0 then side, meters, rate = ds, dm, C.HAI_DEFEND_RATE_MPS end
   end
+  if side == 0 and raceMode then
+    -- Being passed by a faster class: edge away from it instead of drifting into it.
+    local rs = Passing.RoomFor(i, fd)
+    if rs ~= 0 then side, meters, rate = rs, C.AI_PASS_MAKE_ROOM_M, C.AI_PASS_MAKE_ROOM_RATE_MPS end
+  end
   Lateral.Drive(i, fd, side, meters, rate, applyDt)
   return attack, caution, level, side ~= 0
 end
