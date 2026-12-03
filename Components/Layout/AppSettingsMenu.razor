@@ -1,0 +1,94 @@
+@rendermode Interactive
+@using MulticlassRace.Infrastructure
+@inject IDesktopSettings DesktopSettings
+
+@* How the app behaves on the desktop, beside the window buttons: what the close button does, and whether
+   the app starts when you sign in to Windows. Both apply at once; nothing needs a restart. *@
+<div class="wec-settings">
+    <button type="button" class="wec-window-btn wec-settings__toggle" title="@L["settings.title"]"
+            aria-label="@L["settings.title"]" aria-haspopup="menu" aria-expanded="@(isOpen ? "true" : "false")"
+            @onclick="Toggle">
+        <i class="bi bi-gear" aria-hidden="true"></i>
+    </button>
+
+    @if (isOpen)
+    {
+        <div class="wec-settings__scrim" @onclick="Close"></div>
+        <div class="wec-settings__panel" role="menu">
+            <div class="wec-settings__heading">@L["settings.closeHeading"]</div>
+            <ul class="wec-settings__options">
+                <li>
+                    <button type="button" role="menuitemradio" aria-checked="@(closeToTray ? "true" : "false")"
+                            class="wec-settings__option @(closeToTray ? "is-active" : "")"
+                            @onclick="() => SetCloseToTray(true)">
+                        <span class="wec-settings__label">
+                            <span>@L["settings.closeToTray"]</span>
+                            <span class="wec-settings__hint">@L["settings.closeToTrayHint"]</span>
+                        </span>
+                        @if (closeToTray)
+                        {
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>
+                        }
+                    </button>
+                </li>
+                <li>
+                    <button type="button" role="menuitemradio" aria-checked="@(!closeToTray ? "true" : "false")"
+                            class="wec-settings__option @(!closeToTray ? "is-active" : "")"
+                            @onclick="() => SetCloseToTray(false)">
+                        <span class="wec-settings__label">
+                            <span>@L["settings.closeExit"]</span>
+                            <span class="wec-settings__hint">@L["settings.closeExitHint"]</span>
+                        </span>
+                        @if (!closeToTray)
+                        {
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>
+                        }
+                    </button>
+                </li>
+            </ul>
+
+            <div class="wec-settings__divider"></div>
+            <div class="wec-settings__heading">@L["settings.startupHeading"]</div>
+            <button type="button" role="menuitemcheckbox" aria-checked="@(startWithWindows ? "true" : "false")"
+                    class="wec-settings__option wec-settings__switch-row" @onclick="ToggleStartWithWindows">
+                <span class="wec-settings__label">
+                    <span>@L["settings.startWithWindows"]</span>
+                    <span class="wec-settings__hint">@L["settings.startWithWindowsHint"]</span>
+                </span>
+                <span class="wec-settings__switch @(startWithWindows ? "is-on" : "")" aria-hidden="true"></span>
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isOpen;
+    private bool closeToTray;
+    private bool startWithWindows;
+
+    private void Toggle()
+    {
+        isOpen = !isOpen;
+
+        if (isOpen)
+        {
+            // Read each time: another window or the next start may have changed them.
+            closeToTray = DesktopSettings.CloseToTray;
+            startWithWindows = DesktopSettings.StartWithWindows;
+        }
+    }
+
+    private void Close() => isOpen = false;
+
+    private void SetCloseToTray(bool value)
+    {
+        DesktopSettings.CloseToTray = value;
+        closeToTray = value;
+    }
+
+    private void ToggleStartWithWindows()
+    {
+        startWithWindows = !startWithWindows;
+        DesktopSettings.StartWithWindows = startWithWindows;
+    }
+}

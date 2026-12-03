@@ -29,6 +29,7 @@ internal sealed class DashboardTray : IDisposable
     private readonly string _dashboardUrl;
     private readonly AppAccessToken _token;
     private readonly bool _showOnStart;
+    private readonly IDesktopSettings _settings;
     private readonly ManualResetEventSlim _started = new(false);
 
     // Written by the tray thread before _started is set, read by Dispose afterwards.
@@ -36,8 +37,9 @@ internal sealed class DashboardTray : IDisposable
     private DashboardWindow? _window;
     private bool _startFailed;
 
-    private DashboardTray(ILogger logger, IHostApplicationLifetime lifetime, string dashboardUrl, AppAccessToken token, bool showOnStart)
+    private DashboardTray(ILogger logger, IHostApplicationLifetime lifetime, string dashboardUrl, AppAccessToken token, bool showOnStart, IDesktopSettings settings)
     {
+        _settings = settings;
         _logger = logger;
         _lifetime = lifetime;
         _dashboardUrl = dashboardUrl;
@@ -48,9 +50,9 @@ internal sealed class DashboardTray : IDisposable
     /// <summary>Brings the dashboard window to the front. Safe to call from any thread.</summary>
     public void ShowDashboard() => _window?.ShowDashboard();
 
-    public static DashboardTray? Start(ILogger logger, IHostApplicationLifetime lifetime, string dashboardUrl, AppAccessToken token, bool showOnStart)
+    public static DashboardTray? Start(ILogger logger, IHostApplicationLifetime lifetime, string dashboardUrl, AppAccessToken token, bool showOnStart, IDesktopSettings settings)
     {
-        var tray = new DashboardTray(logger, lifetime, dashboardUrl, token, showOnStart);
+        var tray = new DashboardTray(logger, lifetime, dashboardUrl, token, showOnStart, settings);
 
         try
         {
@@ -88,13 +90,12 @@ internal sealed class DashboardTray : IDisposable
 
         try
         {
-            // Must run before the first window of the process is created to take effect.
-            Application.EnableVisualStyles();
-            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+            WinFormsStartup.EnsureInitialized();
 
             image = LoadIcon();
 
-            _window = new DashboardWindow(new Uri(_dashboardUrl), _token, image, _logger);
+            // Closing the window either hides it in the tray or exits the app, as chosen in the dashboard's settings.
+            _window = new DashboardWindow(new Uri(_dashboardUrl), _token, image, _logger, () => _settings.CloseToTray, Exit);
             _window.PrepareHandle();
 
             menu = BuildMenu();
@@ -197,7 +198,7 @@ internal sealed class DashboardTray : IDisposable
     {
         try
         {
-            _logger.LogInformation("Exit requested from the tray icon; shutting down.");
+            _logger.LogInformation("Exit requested; shutting down.");
             _lifetime.StopApplication();
 
             // The open dashboard window holds a live Blazor connection, which keeps the graceful

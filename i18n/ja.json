@@ -892,7 +892,8 @@
       "fileName": "リリースのインストーラーのファイル名が想定外です。",
       "host": "インストーラーがこのプロジェクトの GitHub リリースにありません。",
       "insecure": "ダウンロードが安全でないアドレスにリダイレクトされました。",
-      "checksum": "ダウンロードしたインストーラーが公開チェックサムと一致しないため破棄しました。"
+      "checksum": "ダウンロードしたインストーラーが公開チェックサムと一致しないため破棄しました。",
+      "gameRunning": "先に Assetto Corsa を終了してから、再起動して更新してください。"
     },
     "pointSettingMustSelect": "ポイント設定を選択する必要があります。"
   },
@@ -900,5 +901,25 @@
     "open": "ダッシュボードを開く",
     "logs": "ログフォルダーを開く",
     "exit": "終了"
+  },
+  "startup": {
+    "loading": "起動しています…",
+    "checking": "更新を確認しています…",
+    "downloading": "更新 v{0} をダウンロードしています…",
+    "installing": "更新 v{0} をインストールしています…",
+    "starting": "ダッシュボードを開いています…",
+    "updatePostponedGame": "更新 v{0} は Assetto Corsa の終了後にインストールされます。",
+    "updateFailed": "更新をインストールできませんでした。現在のバージョンを起動します。"
+  },
+  "settings": {
+    "title": "設定",
+    "closeHeading": "ウィンドウを閉じたとき",
+    "closeToTray": "トレイに最小化",
+    "closeToTrayHint": "実行を続け、結果を取り込みます",
+    "closeExit": "アプリを終了",
+    "closeExitHint": "ダッシュボードを完全に閉じます",
+    "startupHeading": "スタートアップ",
+    "startWithWindows": "Windows と同時に起動",
+    "startWithWindowsHint": "サインイン時にトレイで実行します"
   }
 }

@@ -900,7 +900,8 @@
       "fileName": "The release installer has an unexpected file name.",
       "host": "The installer is not hosted in this project's GitHub releases.",
       "insecure": "The download was redirected to an insecure address.",
-      "checksum": "The downloaded installer does not match its published checksum, so it was discarded."
+      "checksum": "The downloaded installer does not match its published checksum, so it was discarded.",
+      "gameRunning": "Close Assetto Corsa first, then restart to update."
     },
     "pointSettingMustSelect": "A point setting must be selected."
   },
@@ -908,5 +909,25 @@
     "open": "Open dashboard",
     "logs": "Open logs folder",
     "exit": "Exit"
+  },
+  "startup": {
+    "loading": "Starting up…",
+    "checking": "Checking for updates…",
+    "downloading": "Downloading update v{0}…",
+    "installing": "Installing update v{0}…",
+    "starting": "Opening the dashboard…",
+    "updatePostponedGame": "Update v{0} will be installed after Assetto Corsa is closed.",
+    "updateFailed": "The update could not be installed. Starting the current version."
+  },
+  "settings": {
+    "title": "Settings",
+    "closeHeading": "When closing the window",
+    "closeToTray": "Minimize to tray",
+    "closeToTrayHint": "Keeps running and importing results",
+    "closeExit": "Exit the app",
+    "closeExitHint": "Closes the dashboard completely",
+    "startupHeading": "Startup",
+    "startWithWindows": "Start with Windows",
+    "startWithWindowsHint": "Runs in the tray when you sign in"
   }
 }

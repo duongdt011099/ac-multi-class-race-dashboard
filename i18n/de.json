@@ -898,7 +898,8 @@
       "fileName": "Das Installationsprogramm hat einen unerwarteten Dateinamen.",
       "host": "Das Installationsprogramm liegt nicht in den GitHub-Releases dieses Projekts.",
       "insecure": "Der Download wurde an eine unsichere Adresse umgeleitet.",
-      "checksum": "Das heruntergeladene Installationsprogramm stimmt nicht mit der Prüfsumme überein und wurde verworfen."
+      "checksum": "Das heruntergeladene Installationsprogramm stimmt nicht mit der Prüfsumme überein und wurde verworfen.",
+      "gameRunning": "Schließe zuerst Assetto Corsa und starte dann neu, um zu aktualisieren."
     },
     "pointSettingMustSelect": "Ein Punktesystem muss ausgewählt sein."
   },
@@ -906,5 +907,25 @@
     "open": "Dashboard öffnen",
     "logs": "Protokollordner öffnen",
     "exit": "Beenden"
+  },
+  "startup": {
+    "loading": "Wird gestartet…",
+    "checking": "Suche nach Updates…",
+    "downloading": "Update v{0} wird heruntergeladen…",
+    "installing": "Update v{0} wird installiert…",
+    "starting": "Dashboard wird geöffnet…",
+    "updatePostponedGame": "Update v{0} wird installiert, nachdem Assetto Corsa geschlossen wurde.",
+    "updateFailed": "Das Update konnte nicht installiert werden. Die aktuelle Version wird gestartet."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "closeHeading": "Beim Schließen des Fensters",
+    "closeToTray": "In den Infobereich minimieren",
+    "closeToTrayHint": "Läuft weiter und importiert Ergebnisse",
+    "closeExit": "App beenden",
+    "closeExitHint": "Schließt das Dashboard vollständig",
+    "startupHeading": "Autostart",
+    "startWithWindows": "Mit Windows starten",
+    "startWithWindowsHint": "Läuft nach der Anmeldung im Infobereich"
   }
 }

@@ -901,7 +901,8 @@
       "fileName": "Le programme d'installation de la version a un nom de fichier inattendu.",
       "host": "Le programme d'installation n'est pas hébergé dans les versions GitHub de ce projet.",
       "insecure": "Le téléchargement a été redirigé vers une adresse non sécurisée.",
-      "checksum": "Le programme téléchargé ne correspond pas à sa somme de contrôle publiée : il a été supprimé."
+      "checksum": "Le programme téléchargé ne correspond pas à sa somme de contrôle publiée : il a été supprimé.",
+      "gameRunning": "Fermez d'abord Assetto Corsa, puis redémarrez pour mettre à jour."
     },
     "pointSettingMustSelect": "Un barème doit être sélectionné."
   },
@@ -909,5 +910,25 @@
     "open": "Ouvrir le tableau de bord",
     "logs": "Ouvrir le dossier des journaux",
     "exit": "Quitter"
+  },
+  "startup": {
+    "loading": "Démarrage…",
+    "checking": "Recherche de mises à jour…",
+    "downloading": "Téléchargement de la mise à jour v{0}…",
+    "installing": "Installation de la mise à jour v{0}…",
+    "starting": "Ouverture du tableau de bord…",
+    "updatePostponedGame": "La mise à jour v{0} sera installée après la fermeture d'Assetto Corsa.",
+    "updateFailed": "La mise à jour n'a pas pu être installée. Démarrage de la version actuelle."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "closeHeading": "À la fermeture de la fenêtre",
+    "closeToTray": "Réduire dans la zone de notification",
+    "closeToTrayHint": "Continue de tourner et d'importer les résultats",
+    "closeExit": "Quitter l'application",
+    "closeExitHint": "Ferme complètement le tableau de bord",
+    "startupHeading": "Démarrage",
+    "startWithWindows": "Démarrer avec Windows",
+    "startWithWindowsHint": "S'exécute dans la zone de notification à l'ouverture de session"
   }
 }

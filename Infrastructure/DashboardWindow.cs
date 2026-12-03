@@ -13,8 +13,9 @@ namespace MulticlassRace.Infrastructure;
 /// The only way into the dashboard. It embeds the web app in a WebView2 control and hands that control
 /// the secret cookie the server insists on, so a regular browser that finds the port gets a 404.
 ///
-/// Closing the window only hides it: the web app keeps running in the tray, and the Blazor circuit and
-/// page state survive until the window is shown again. Exit from the tray is what really closes it.
+/// By default closing the window only hides it: the web app keeps running in the tray, and the Blazor
+/// circuit and page state survive until the window is shown again. Exit from the tray is what really
+/// closes it, unless the user chose in the settings menu that closing the window exits the app.
 /// The browser engine is not started until the window is first shown, so signing in stays cheap.
 /// </summary>
 internal sealed class DashboardWindow : Form
@@ -35,13 +36,17 @@ internal sealed class DashboardWindow : Form
     private readonly AppAccessToken _token;
     private readonly ILogger _logger;
     private readonly WebView2 _webView = new() { Dock = DockStyle.Fill };
+    private readonly Func<bool> _closeToTray;
+    private readonly Action _exitApp;
 
     private bool _initializing;
     private bool _initialized;
     private bool _closingForShutdown;
 
-    public DashboardWindow(Uri baseUri, AppAccessToken token, Icon? icon, ILogger logger)
+    public DashboardWindow(Uri baseUri, AppAccessToken token, Icon? icon, ILogger logger, Func<bool> closeToTray, Action exitApp)
     {
+        _closeToTray = closeToTray;
+        _exitApp = exitApp;
         _baseUri = baseUri;
         _token = token;
         _logger = logger;
@@ -289,7 +294,18 @@ internal sealed class DashboardWindow : Form
         if (!_closingForShutdown && e.CloseReason == CloseReason.UserClosing)
         {
             e.Cancel = true;
-            Hide();
+
+            if (_closeToTray())
+            {
+                Hide();
+            }
+            else
+            {
+                // The tray owns shutting down; it disposes this window on its way out.
+                Hide();
+                _exitApp();
+            }
+
             return;
         }
 
@@ -358,7 +374,7 @@ internal sealed class DashboardWindow : Form
         core.CookieManager.AddOrUpdateCookie(cookie);
     }
 
-    // The page's own window buttons. Close only hides the window, exactly like the old title-bar X did.
+    // The page's own window buttons. Close goes through OnFormClosing, exactly like the old title-bar X did.
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         switch (e.TryGetWebMessageAsString())

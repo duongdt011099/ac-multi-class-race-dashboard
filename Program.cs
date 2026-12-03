@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MulticlassRace.Configuration;
@@ -6,6 +7,8 @@ using MulticlassRace.Infrastructure;
 using MulticlassRace.Repositories;
 using MulticlassRace.Services;
 using MulticlassRace.Services.Localization;
+using MulticlassRace.Services.Preferences;
+using MulticlassRace.Services.Updates;
 using MulticlassRace.Web;
 using multi_class_race_dashboard.Components;
 
@@ -32,6 +35,20 @@ if (instance is null)
 var accessToken = new AppAccessToken();
 builder.Services.AddSingleton(accessToken);
 
+// What closing the window does and whether the app starts at sign-in. The sign-in entry is refreshed on
+// every start, so it follows the executable if the install folder moved; never from a development
+// build, which would point the real entry at the build output.
+var desktopSettings = new DesktopSettings();
+
+if (!builder.Environment.IsDevelopment())
+{
+    desktopSettings.SyncStartWithWindows();
+}
+builder.Services.AddSingleton<IDesktopSettings>(desktopSettings);
+
+// Shown at once, before anything slow. A start at sign-in keeps it hidden unless an update is installed.
+using var splash = SplashScreen.Start(visible: openOnStart);
+
 // Added after the guard so a duplicate click does not fight over the log file.
 builder.Logging.AddProvider(new FileLoggerProvider(AppPaths.LogFilePath));
 
@@ -49,6 +66,10 @@ app.UseAppAccessGuard();
 app.UseAppUiCulture();
 AppText.Localizer = app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer>();
 
+// The startup steps below talk to the user through the splash, in the language the dashboard uses.
+CultureInfo.CurrentUICulture = app.Services.GetRequiredService<IPreferencesStore>().Language.Culture;
+splash.Report(AppText.Get("startup.loading"));
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -58,6 +79,26 @@ using (var scope = app.Services.CreateScope())
     await db.AssettoCorsaGameConfigs.Where(c => c.LuaResultPath != "")
         .ExecuteUpdateAsync(s => s.SetProperty(c => c.LuaResultPath, ""));
 }
+
+// Updating is required, at startup only: a newer release is installed before the dashboard opens. A
+// development build is never replaced by a release.
+if (args.Any(argument => string.Equals(argument, "--update-demo", StringComparison.OrdinalIgnoreCase)))
+{
+    // Shows what an update at startup looks like, without one being available. Installs nothing.
+    await StartupUpdater.RunDemoAsync(splash);
+}
+else if (!app.Environment.IsDevelopment())
+{
+    var updater = app.Services.GetRequiredService<StartupUpdater>();
+
+    if (await updater.RunAsync(splash, openOnStart))
+    {
+        // The installer is running and starts the new version when it is done.
+        return;
+    }
+}
+
+splash.Report(AppText.Get("startup.starting"));
 
 if (!app.Environment.IsDevelopment())
 {
@@ -89,7 +130,8 @@ try
         app.Lifetime,
         dashboardUrl,
         accessToken,
-        openOnStart);
+        openOnStart,
+        desktopSettings);
 
     if (tray is null)
     {
@@ -100,9 +142,13 @@ try
     // delivered, rather than dropped before there is a window to show.
     instance.ListenForShowRequests(tray.ShowDashboard);
 
+    // The dashboard window, if it was asked for, is open now.
+    splash.Dispose();
+
     await app.WaitForShutdownAsync();
 }
 catch (Exception ex)
 {
+    splash.Dispose();
     StartupFailure.Report(app.Services, ex);
 }

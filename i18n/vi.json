@@ -892,7 +892,8 @@
       "fileName": "Trình cài đặt của bản phát hành có tên tệp không như mong đợi.",
       "host": "Trình cài đặt không nằm trong bản phát hành GitHub của dự án này.",
       "insecure": "Lượt tải bị chuyển hướng tới địa chỉ không an toàn.",
-      "checksum": "Trình cài đặt đã tải không khớp checksum công bố nên đã bị loại bỏ."
+      "checksum": "Trình cài đặt đã tải không khớp checksum công bố nên đã bị loại bỏ.",
+      "gameRunning": "Hãy đóng Assetto Corsa trước, sau đó khởi động lại để cập nhật."
     },
     "pointSettingMustSelect": "Phải chọn một thiết lập điểm."
   },
@@ -900,5 +901,25 @@
     "open": "Mở bảng điều khiển",
     "logs": "Mở thư mục nhật ký",
     "exit": "Thoát"
+  },
+  "startup": {
+    "loading": "Đang khởi động…",
+    "checking": "Đang kiểm tra cập nhật…",
+    "downloading": "Đang tải bản cập nhật v{0}…",
+    "installing": "Đang cài đặt bản cập nhật v{0}…",
+    "starting": "Đang mở bảng điều khiển…",
+    "updatePostponedGame": "Bản cập nhật v{0} sẽ được cài đặt sau khi đóng Assetto Corsa.",
+    "updateFailed": "Không thể cài đặt bản cập nhật. Đang khởi động phiên bản hiện tại."
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "closeHeading": "Khi đóng cửa sổ",
+    "closeToTray": "Thu nhỏ xuống khay hệ thống",
+    "closeToTrayHint": "Vẫn chạy và nhập kết quả",
+    "closeExit": "Thoát ứng dụng",
+    "closeExitHint": "Đóng hoàn toàn bảng điều khiển",
+    "startupHeading": "Khởi động",
+    "startWithWindows": "Khởi động cùng Windows",
+    "startWithWindowsHint": "Chạy trong khay khi bạn đăng nhập"
   }
 }

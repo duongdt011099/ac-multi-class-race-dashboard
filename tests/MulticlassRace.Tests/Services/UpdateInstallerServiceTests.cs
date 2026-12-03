@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -136,17 +136,6 @@ public sealed class UpdateInstallerServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task AutoInstall_InstallsAsSoonAsDownloadIsVerified()
-    {
-        _options.AutoInstall = true;
-        var service = Create(Payload);
-
-        await service.DownloadAsync(Update(Hash(Payload)));
-
-        Assert.True(_lifetime.StopRequested);
-    }
-
-    [Fact]
     public void TryInstall_BeforeDownload_IsRefused()
     {
         var service = Create(Payload);
@@ -162,6 +151,34 @@ public sealed class UpdateInstallerServiceTests : IDisposable
 
         Assert.Contains(@"/DIR=""C:\Apps\Race Dash""", args);
         Assert.Contains(@"/ACFOLDER=""D:\Steam\Assetto Corsa""", args);
+    }
+
+    [Fact]
+    public void BuildInstallerArguments_RunsSilentlyAndRelaunches()
+    {
+        var args = UpdateInstallerService.BuildInstallerArguments(@"C:\Apps\Race", null);
+
+        Assert.Contains("/SILENT", args);
+        Assert.Contains("/RELAUNCH=1", args);
+        Assert.DoesNotContain("/OPEN=0", args);
+    }
+
+    [Fact]
+    public void BuildInstallerArguments_KeepsBackgroundStartInTray()
+    {
+        var args = UpdateInstallerService.BuildInstallerArguments(@"C:\Apps\Race", null, openDashboard: false);
+
+        Assert.Contains("/OPEN=0", args);
+    }
+
+    [Fact]
+    public async Task TryLaunchInstaller_LaunchesWithoutStoppingApp()
+    {
+        var service = Create(Payload);
+        await service.DownloadAsync(Update(Hash(Payload)));
+
+        Assert.True(service.TryLaunchInstaller(openDashboard: false, out var error), error);
+        Assert.False(_lifetime.StopRequested);
     }
 
     [Fact]
@@ -182,6 +199,94 @@ public sealed class UpdateInstallerServiceTests : IDisposable
     public void ParseDigest_AcceptsOnlyWellFormedSha256(string? digest, string? expected)
     {
         Assert.Equal(expected, UpdateCheckWorker.ParseDigest(digest));
+    }
+
+    [Fact]
+    public async Task StartupUpdate_WithNewerRelease_DownloadsAndLaunchesInstaller()
+    {
+        var progress = new FakeProgress();
+
+        var installing = await CreateStartupUpdater(Update(Hash(Payload))).RunAsync(progress, openDashboard: false);
+
+        Assert.True(installing);
+        Assert.NotNull(_environment.LaunchedPath);
+        Assert.Contains("/OPEN=0", _environment.LaunchedArguments);
+        Assert.True(progress.Revealed);
+        Assert.False(_lifetime.StopRequested);
+    }
+
+    [Fact]
+    public async Task StartupUpdate_WhenUpToDate_StartsWithoutShowingAnything()
+    {
+        var progress = new FakeProgress();
+        var upToDate = UpdateCheckResult.UpToDate("2.0.0", "2.0.0", DateTimeOffset.UtcNow);
+
+        Assert.False(await CreateStartupUpdater(upToDate).RunAsync(progress, openDashboard: false));
+        Assert.Null(_environment.LaunchedPath);
+        Assert.False(progress.Revealed);
+    }
+
+    [Fact]
+    public async Task StartupUpdate_WithBadChecksum_StartsCurrentVersion()
+    {
+        Assert.False(await CreateStartupUpdater(Update(Hash([9, 9]))).RunAsync(new FakeProgress(), openDashboard: true));
+        Assert.Null(_environment.LaunchedPath);
+    }
+
+    [Fact]
+    public async Task StartupUpdate_WhileGameRunning_IsPostponed()
+    {
+        _environment.GameRunning = true;
+
+        Assert.False(await CreateStartupUpdater(Update(Hash(Payload))).RunAsync(new FakeProgress(), openDashboard: true));
+        Assert.Null(_environment.LaunchedPath);
+    }
+
+    private StartupUpdater CreateStartupUpdater(UpdateCheckResult result)
+    {
+        var state = new UpdateStateService();
+        var installer = new UpdateInstallerService(
+            new FakeHttpClientFactory(Payload, HttpStatusCode.OK),
+            Options.Create(_options),
+            state,
+            new AppVersionProvider(),
+            _environment,
+            _lifetime,
+            NullLogger<UpdateInstallerService>.Instance,
+            _work,
+            @"C:\Apps\Race");
+
+        return new StartupUpdater(
+            new FixedResultChecker(state, result, Options.Create(_options)),
+            state,
+            installer,
+            _environment,
+            Options.Create(_options),
+            NullLogger<StartupUpdater>.Instance)
+        {
+            Pause = TimeSpan.Zero
+        };
+    }
+
+    private sealed class FixedResultChecker(UpdateStateService state, UpdateCheckResult result, IOptions<UpdateCheckOptions> options)
+        : UpdateCheckWorker(null!, options, state, new AppVersionProvider(), null!, NullLogger<UpdateCheckWorker>.Instance)
+    {
+        public override Task CheckNowAsync(CancellationToken cancellationToken = default)
+        {
+            state.Set(result);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeProgress : IStartupProgress
+    {
+        public bool Revealed { get; private set; }
+
+        public void Report(string status, int? percent = null, string? detail = null)
+        {
+        }
+
+        public void Reveal() => Revealed = true;
     }
 
     private UpdateInstallerService Create(byte[] body, HttpStatusCode status = HttpStatusCode.OK)

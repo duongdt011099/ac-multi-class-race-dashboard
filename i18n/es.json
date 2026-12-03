@@ -900,7 +900,8 @@
       "fileName": "El instalador de la versión tiene un nombre de archivo inesperado.",
       "host": "El instalador no está alojado en las versiones de GitHub de este proyecto.",
       "insecure": "La descarga se redirigió a una dirección no segura.",
-      "checksum": "El instalador descargado no coincide con su suma de comprobación publicada, así que se ha descartado."
+      "checksum": "El instalador descargado no coincide con su suma de comprobación publicada, así que se ha descartado.",
+      "gameRunning": "Cierra Assetto Corsa primero y luego reinicia para actualizar."
     },
     "pointSettingMustSelect": "Debe seleccionarse un ajuste de puntos."
   },
@@ -908,5 +909,25 @@
     "open": "Abrir el panel",
     "logs": "Abrir la carpeta de registros",
     "exit": "Salir"
+  },
+  "startup": {
+    "loading": "Iniciando…",
+    "checking": "Buscando actualizaciones…",
+    "downloading": "Descargando la actualización v{0}…",
+    "installing": "Instalando la actualización v{0}…",
+    "starting": "Abriendo el panel…",
+    "updatePostponedGame": "La actualización v{0} se instalará cuando se cierre Assetto Corsa.",
+    "updateFailed": "No se pudo instalar la actualización. Se inicia la versión actual."
+  },
+  "settings": {
+    "title": "Configuración",
+    "closeHeading": "Al cerrar la ventana",
+    "closeToTray": "Minimizar a la bandeja",
+    "closeToTrayHint": "Sigue ejecutándose e importando resultados",
+    "closeExit": "Salir de la aplicación",
+    "closeExitHint": "Cierra el panel por completo",
+    "startupHeading": "Inicio",
+    "startWithWindows": "Iniciar con Windows",
+    "startWithWindowsHint": "Se ejecuta en la bandeja al iniciar sesión"
   }
 }

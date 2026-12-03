@@ -29,6 +29,7 @@ public static class UpdateServiceRegistration
         services.AddSingleton<IUpdateInstallerEnvironment, WindowsUpdateInstallerEnvironment>();
         services.AddSingleton<UpdateInstallerService>();
         services.AddHostedService(sp => sp.GetRequiredService<UpdateInstallerService>());
+        services.AddSingleton<StartupUpdater>();
 
         return services;
     }

@@ -34,6 +34,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\favicon.ico" LogicalName="EnduranceRace.favicon.ico" />
+    <!-- Drawn on the splash screen, which shows before the web app (and its static files) is up. -->
+    <EmbeddedResource Include="wwwroot\logo.png" LogicalName="EnduranceRace.logo.png" />
   </ItemGroup>
 
   <!-- The guided tour script (and its per-language text) stays loose next to the executable so it can be edited by hand. -->

@@ -56,7 +56,12 @@ public class UpdateCheckWorker : BackgroundService
             return;
         }
 
-        await CheckAsync(stoppingToken);
+        // Every start already checked before the dashboard opened (StartupUpdater); asking GitHub again
+        // straight away would only spend the unauthenticated rate limit.
+        if (_stateService.Current is null)
+        {
+            await CheckAsync(stoppingToken);
+        }
 
         using var timer = new PeriodicTimer(TimeSpan.FromHours(options.ResolvedIntervalHours));
 

@@ -74,7 +74,17 @@ Source: "{#MyLuaAppDir}\config.json"; DestDir: "{code:LuaAppDestDir}"; Flags: on
 Source: "{#MyLuaAppDir}\src\*.lua"; DestDir: "{code:LuaAppDestDir}\src"; Flags: ignoreversion recursesubdirs uninsneveruninstall
 Source: "{#MyLuaAppDir}\fonts\*.ttf"; DestDir: "{code:LuaAppDestDir}\fonts"; Flags: ignoreversion uninsneveruninstall
 
+; The splash an update shows while it installs (see BuildUpdateSplash): its background with the logo,
+; and the two halves of its progress bar. Never installed; made by installer-assets\make-wizard-images.ps1.
+Source: "installer-assets\splash-bg.bmp"; Flags: dontcopy
+Source: "installer-assets\splash-bar-track.bmp"; Flags: dontcopy
+Source: "installer-assets\splash-bar-fill.bmp"; Flags: dontcopy
+
 [InstallDelete]
+; Older versions started the app at sign-in through a Startup-folder shortcut. The app now owns that
+; itself (a Run registry value it keeps in step with its "Start with Windows" setting), so the shortcut
+; would start a second copy and could not be turned off from the dashboard.
+Type: files; Name: "{userstartup}\Endurance Race Dashboard.lnk"
 ; Modules renamed or removed in a newer app version would otherwise stay behind in the game folder.
 ; Only the src tree is cleared; the debug log and saved results beside the entry script are left alone.
 Type: filesandordirs; Name: "{code:LuaAppDestDir}\src"
@@ -104,7 +114,11 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--open-dashboard"
 Name: "{group}\Start Dashboard"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--open-dashboard"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--open-dashboard"; Tasks: desktopicon
-Name: "{userstartup}\Endurance Race Dashboard"; Filename: "{app}\{#MyAppExeName}"
+
+[Registry]
+; The app writes this value itself on every start while "Start with Windows" is on (the default), under
+; the same name: RunValueName in Infrastructure\DesktopSettings.cs. Type none only removes it on uninstall.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Endurance Race Dashboard"; Flags: uninsdeletevalue
 
 [UninstallRun]
 ; The dashboard is a windowless executable, so it cannot be closed from a window. Killing it is the
@@ -120,15 +134,159 @@ Filename: "{sys}\sc.exe"; Parameters: "delete {#MyLegacyServiceName}"; Flags: ru
 ; port. Only possible with administrator rights, hence the dialog on the setup page.
 Filename: "{sys}\sc.exe"; Parameters: "stop {#MyLegacyServiceName}"; Flags: runhidden waituntilterminated skipifdoesntexist; Check: IsAdminInstallMode
 Filename: "{sys}\sc.exe"; Parameters: "delete {#MyLegacyServiceName}"; Flags: runhidden waituntilterminated skipifdoesntexist; Check: IsAdminInstallMode
-; An in-app update runs this setup silently with /RELAUNCH=1 and has already shut the app down, so the
-; setup is what brings it back, with its window open: the user was looking at the dashboard when they
-; started the update. A normal install is left alone: the user starts it from the shortcut.
-Filename: "{app}\{#MyAppExeName}"; Parameters: "--open-dashboard"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
+; An update runs this setup silently with /RELAUNCH=1 and has already shut the app down, so the setup is
+; what brings it back. With its window open, unless /OPEN=0 says the app was started in the background
+; at sign-in. A normal install is left alone: the user starts it from the shortcut.
+Filename: "{app}\{#MyAppExeName}"; Parameters: "{code:RelaunchParameters}"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
 
 [Code]
 function ShouldRelaunch: Boolean;
 begin
   Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
+function RelaunchParameters(Param: String): String;
+begin
+  if ExpandConstant('{param:OPEN|1}') = '0' then
+    Result := ''
+  else
+    Result := '--open-dashboard';
+end;
+
+{ ---- Update splash -------------------------------------------------------------------------------
+  The app installs updates by running this setup with /SILENT /RELAUNCH=1: at startup (after the
+  splash screen's download step) and from the update dialog, in this version and in every older one.
+  A silent setup shows only its progress window, so in that case the wizard is turned into the same
+  splash the app draws (Infrastructure\SplashScreen.cs).
+
+  Setup's dark theme ignores the colours given to its own controls, so nothing here relies on them:
+  the background (with the logo) is one bitmap covering the window, the progress bar is two stretched
+  bitmaps, and the text sits on top in transparent labels. Setup's own controls are all hidden. }
+
+const
+  SplashWidth = 520;
+  SplashHeight = 320;
+  SplashBarLeft = 60;
+  SplashBarTop = 266;
+  SplashBarWidth = 400;
+  SplashBarHeight = 4;
+  SplashText = $F5F3F3;        { #f3f3f5 as BGR }
+  SplashMuted = $998D8D;       { #8d8d99 }
+
+var
+  SplashFill: TBitmapImage;
+  SplashPercent: TLabel;
+
+{ /SPLASHDEMO=1 (with /SILENT /ACFOLDER=<game folder>) shows the update splash and fills its bar, then
+  stops before anything is installed, so the splash can be checked without a release to update to. }
+function IsSplashDemo: Boolean;
+begin
+  Result := ExpandConstant('{param:SPLASHDEMO|0}') = '1';
+end;
+
+function IsUpdateSplash: Boolean;
+begin
+  Result := WizardSilent and (ShouldRelaunch or IsSplashDemo);
+end;
+
+procedure SetSplashProgress(Current, Maximum: Integer);
+var
+  Percent: Integer;
+begin
+  if (SplashFill = nil) or (Maximum <= 0) then
+    Exit;
+
+  Percent := (Current * 100) div Maximum;
+  if Percent > 100 then
+    Percent := 100;
+
+  SplashFill.Width := (ScaleX(SplashBarWidth) * Percent) div 100;
+  SplashFill.Visible := SplashFill.Width > 0;
+  SplashPercent.Caption := IntToStr(Percent) + '%';
+  WizardForm.Update;
+end;
+
+{ Setup calls this as files are written; the bar follows it. }
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+begin
+  if IsUpdateSplash then
+    SetSplashProgress(CurProgress, MaxProgress);
+end;
+
+procedure RunSplashDemo;
+var
+  I: Integer;
+begin
+  for I := 0 to 100 do
+  begin
+    SetSplashProgress(I, 100);
+    Sleep(50);
+  end;
+  Sleep(1500);
+end;
+
+function SplashLabel(const Caption: String; Left, Top, Width, Height, FontSize: Integer; FontColor: TColor;
+  Bold: Boolean; Alignment: TAlignment): TLabel;
+begin
+  Result := TLabel.Create(WizardForm);
+  Result.Parent := WizardForm;
+  Result.AutoSize := False;
+  Result.WordWrap := False;
+  Result.Transparent := True;
+  Result.Alignment := Alignment;
+  Result.SetBounds(Left, Top, Width, Height);
+  Result.Font.Name := 'Segoe UI';
+  Result.Font.Size := FontSize;
+  Result.Font.Color := FontColor;
+  if Bold then
+    Result.Font.Style := [fsBold];
+  Result.Caption := Caption;
+end;
+
+function SplashBitmap(const FileName: String; Left, Top, Width, Height: Integer): TBitmapImage;
+begin
+  ExtractTemporaryFile(FileName);
+  Result := TBitmapImage.Create(WizardForm);
+  Result.Parent := WizardForm;
+  Result.Bitmap.LoadFromFile(ExpandConstant('{tmp}\') + FileName);
+  Result.Stretch := True;
+  Result.SetBounds(Left, Top, Width, Height);
+end;
+
+{ Setup's buttons are moved off the window rather than hidden: Setup shows them again on every page
+  change (the Cancel button reappears on the installing page), and a silent setup cannot move past a
+  page whose Next button is hidden. Done here and again from CurPageChanged. }
+procedure HideSetupButtons;
+begin
+  WizardForm.BackButton.Left := -ScaleX(1000);
+  WizardForm.NextButton.Left := -ScaleX(1000);
+  WizardForm.CancelButton.Left := -ScaleX(1000);
+end;
+
+procedure BuildUpdateSplash;
+var
+  W: Integer;
+begin
+  WizardForm.BorderStyle := bsNone;
+  WizardForm.ClientWidth := ScaleX(SplashWidth);
+  WizardForm.ClientHeight := ScaleY(SplashHeight);
+  WizardForm.Position := poScreenCenter;
+  W := WizardForm.ClientWidth;
+
+  WizardForm.OuterNotebook.Visible := False;
+  WizardForm.Bevel.Visible := False;
+  HideSetupButtons;
+
+  { Created back to front: background, bar, then text. }
+  SplashBitmap('splash-bg.bmp', 0, 0, W, WizardForm.ClientHeight);
+  SplashBitmap('splash-bar-track.bmp', ScaleX(SplashBarLeft), ScaleY(SplashBarTop), ScaleX(SplashBarWidth), ScaleY(SplashBarHeight));
+  SplashFill := SplashBitmap('splash-bar-fill.bmp', ScaleX(SplashBarLeft), ScaleY(SplashBarTop), 0, ScaleY(SplashBarHeight));
+  SplashFill.Visible := False;
+
+  SplashLabel('Installing update v{#MyAppVersion}', 0, ScaleY(200), W, ScaleY(28), 12, SplashText, True, taCenter);
+  SplashLabel('The dashboard restarts by itself when it is done.', 0, ScaleY(228), W, ScaleY(22), 9, SplashMuted, False, taCenter);
+  SplashLabel('v{#MyAppVersion}', ScaleX(20), ScaleY(288), ScaleX(200), ScaleY(20), 8, SplashMuted, False, taLeftJustify);
+  SplashPercent := SplashLabel('0%', W - ScaleX(220), ScaleY(288), ScaleX(200), ScaleY(20), 8, SplashMuted, False, taRightJustify);
 end;
 
 var
@@ -265,6 +423,9 @@ end;
 
 procedure InitializeWizard;
 begin
+  if IsUpdateSplash then
+    BuildUpdateSplash;
+
   { /ACFOLDER= exists so the setup can be tested unattended and so a scripted rollout can skip the
     guessing. What was installed last time is the next best guess, and detection after that. }
   AcFolder := ExpandConstant('{param:ACFOLDER|}');
@@ -314,6 +475,9 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  if IsUpdateSplash then
+    HideSetupButtons;
+
   { Re-checked on entry as well as on edit: coming back to the page is the one moment the box can
     have changed without firing anything. }
   if CurPageID = AcPage.ID then
@@ -398,6 +562,13 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  { The splash is only on screen from this step on. Abort here rolls back before any file is touched. }
+  if (CurStep = ssInstall) and IsSplashDemo then
+  begin
+    RunSplashDemo;
+    Abort;
+  end;
+
   if CurStep = ssPostInstall then
   begin
     WriteInstallJson;

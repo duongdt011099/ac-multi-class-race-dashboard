@@ -281,12 +281,6 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
             {
                 _logger.LogWarning(ex, "Downloading update {Tag} failed.", tag);
                 Fail(ex is InvalidDataException ? ex.Message : AppText.Get("err.update.download"));
-                return;
-            }
-
-            if (_options.Value.AutoInstall)
-            {
-                TryInstall(out _);
             }
         }
         finally
@@ -301,6 +295,30 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
     /// </summary>
     public bool TryInstall(out string? error)
     {
+        if (_environment.IsGameRunning())
+        {
+            error = AppText.Get("err.update.gameRunning");
+            return false;
+        }
+
+        if (!TryLaunchInstaller(openDashboard: true, out error))
+        {
+            return false;
+        }
+
+        _logger.LogInformation("Update installer started; shutting down for the update.");
+        _lifetime.StopApplication();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Starts the downloaded installer, silently: it shows a splash screen with its progress instead of
+    /// the setup wizard, and starts the app again when it is done. The caller is responsible for exiting.
+    /// </summary>
+    /// <param name="openDashboard">Whether the restarted app opens its window, or stays in the tray.</param>
+    public bool TryLaunchInstaller(bool openDashboard, out string? error)
+    {
         string path;
 
         lock (_gate)
@@ -314,12 +332,6 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
             path = _installerPath;
         }
 
-        if (_environment.IsGameRunning())
-        {
-            error = "Close Assetto Corsa first, then restart to update.";
-            return false;
-        }
-
         if (_environment.HasLegacyService())
         {
             error = AppText.Get("err.update.oldService");
@@ -328,7 +340,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
 
         try
         {
-            _environment.Launch(path, BuildInstallerArguments(_installDirectory, _gamePath));
+            _environment.Launch(path, BuildInstallerArguments(_installDirectory, _gamePath, openDashboard));
         }
         catch (Exception ex)
         {
@@ -337,10 +349,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
             return false;
         }
 
-        _logger.LogInformation("Update installer started; shutting down for the update.");
         error = null;
-        _lifetime.StopApplication();
-
         return true;
     }
 
@@ -370,8 +379,12 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
         return null;
     }
 
-    internal static string BuildInstallerArguments(string installDirectory, string? gamePath)
+    internal static string BuildInstallerArguments(string installDirectory, string? gamePath, bool openDashboard = true)
     {
+        // /SILENT rather than /VERYSILENT: a silent setup shows only its progress window, which the setup
+        // script turns into the same splash screen the app shows. /RELAUNCH=1 is what asks for that splash
+        // and for the app to be started again afterwards; /OPEN=0 keeps the restarted app in the tray.
+        // Versions before the splash screen pass the same switches, minus /OPEN, so they get it too.
         // /DIR is needed because the installer deliberately forgets the previous folder
         // (UsePreviousAppDir=no), which would otherwise move a custom install to the default one.
         var args = new List<string>
@@ -383,6 +396,11 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
             "/RELAUNCH=1",
             $"/DIR={Quote(installDirectory)}"
         };
+
+        if (!openDashboard)
+        {
+            args.Add("/OPEN=0");
+        }
 
         if (!string.IsNullOrWhiteSpace(gamePath))
         {
