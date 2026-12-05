@@ -617,6 +617,12 @@ local function wayRoom(i, d, s, want)
   return math.max(0, math.min(want, room - C.AI_PASS_EDGE_MARGIN_M))
 end
 
+-- Track geometry for ai/racecraft.lua's obstacle avoidance (nil without track side data):
+-- RoomOn(s, prog) = metres from the racing line to the edge on side s over the stretch ahead of prog;
+-- OffLine(d) = metres the car of Field data d sits off the racing line, towards +lat.
+M.RoomOn = roomOn
+M.OffLine = offLine
+
 -- Side (-1/+1, 0 = none) and offset (m) for car i to make way for a faster class.
 function M.MakeWay(i, d)
   local myRank = classRank(i)

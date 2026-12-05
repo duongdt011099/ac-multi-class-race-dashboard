@@ -235,11 +235,20 @@ local function startCalm()
 end
 
 -- Careful phase, per car (every race): its own opening lap, the first seconds after a restart, its
--- out-lap after the pits. No passing, and with the enhanced AI more caution, less aggression.
+-- out-lap after the pits. No AI-vs-AI passing.
 local function careful(i, car)
   if not raceMode then return false end
   return clock < C.HAI_START_CALM_SECONDS or (car.lapCount or 0) < C.YELLOW_MIN_LAP_COUNT
       or clock - restartAt < C.HAI_RESTART_CALM_SECONDS or Human.IsOutLap(i, clock)
+end
+
+-- Timid phase, per car: only the first CAREFUL_PENALTY_SECONDS after the green / a restart, and its
+-- out-lap. With the enhanced AI more caution and less aggression -- it used to last the whole
+-- opening lap, and the player drove past half the field at the first corners.
+local function timid(i)
+  if not raceMode then return false end
+  return clock < C.HAI_CAREFUL_PENALTY_SECONDS or clock - restartAt < C.HAI_CAREFUL_PENALTY_SECONDS
+      or Human.IsOutLap(i, clock)
 end
 
 -- Only a nearly stopped car is an obstacle while the pack crawls away from the line.
@@ -247,14 +256,27 @@ local function packStart()
   return raceMode and clock < C.HAI_START_OBSTACLE_SECONDS
 end
 
+-- Throttle zone: the car is on the gas (corner exit or straight) and the next real turn is further
+-- than it needs to brake for it, plus a margin. The AI level caps the throttle, so in this zone the
+-- level is raised (see tune()); it drops back to the car's own before the braking zone, so braking
+-- points and corner speeds stay those of its level.
+local function throttleZone(car, fd)
+  if not C.HAI_EXIT_BOOST_ENABLED then return false end
+  if (car.gas or 0) < C.HAI_EXIT_MIN_GAS or (car.brake or 0) > 0.05 then return false end
+  if abs(fd.turnAngle) < C.HAI_EXIT_GENTLE_DEG then return true end
+  local v = (fd.speed or 0) / 3.6
+  local reach = v * v / (2 * C.HAI_EXIT_BRAKE_DECEL) + v * C.HAI_EXIT_MARGIN_S + C.HAI_EXIT_MARGIN_M
+  return fd.turnDist > reach
+end
+
 -- Picks who moves the car off its line this tick (avoidance > practice / qualifying yield > passing
 -- > defending) and drives the offset. Returns attack, extra caution, level offset.
-local function steer(i, car, fd, applyDt, hai, safe)
+local function steer(i, car, fd, applyDt, hai, safe, shy)
   local side, meters, rate, attack = 0, 0, C.AI_PASS_RETURN_MPS, false
   local caution, level = 0.0, 0.0
   if hai then
-    local s, c = Racecraft.Avoid(i, car, fd, packStart())
-    if s ~= 0 then side, meters, rate, caution = s, C.HAI_AVOID_OFFSET_M, C.HAI_AVOID_RATE_MPS, c end
+    local s, c, am = Racecraft.Avoid(i, car, fd, packStart())
+    if s ~= 0 then side, meters, rate, caution = s, am or C.HAI_AVOID_OFFSET_M, C.HAI_AVOID_RATE_MPS, c end
     if side == 0 and not raceMode then
       local ys, yl = Racecraft.Yield(i, car, fd, applyDt)
       if ys ~= 0 then side, meters, rate, level = ys, C.HAI_YIELD_OFFSET_M, C.HAI_YIELD_RATE_MPS, yl end
@@ -264,8 +286,10 @@ local function steer(i, car, fd, applyDt, hai, safe)
     local ps, pa, pm = Passing.Want(i, car, fd, applyDt)
     if ps ~= 0 then side, meters, rate, attack = ps, pm or C.AI_PASS_OFFSET_M, C.AI_PASS_RATE_MPS, pa end
   end
-  if side == 0 and hai and raceMode and not safe then
-    local ds, dm = Racecraft.Defend(i, car, fd, applyDt, finalLaps)
+  -- Defending: against everyone outside the careful phase; against the player already on the
+  -- opening lap (only the timid first seconds are off).
+  if side == 0 and hai and raceMode and not shy then
+    local ds, dm = Racecraft.Defend(i, car, fd, applyDt, finalLaps, safe)
     if ds ~= 0 then side, meters, rate = ds, dm, C.HAI_DEFEND_RATE_MPS end
   end
   if side == 0 and raceMode then
@@ -284,15 +308,16 @@ local function tune(i, car, applyDt)
   local hai = S.enhancedAIEnabled
   local attack, haiCaution, haiLevel, offLine = false, 0.0, 0.0, false
   local safe = careful(i, car)
+  local shy = timid(i)
   if safe then Passing.Release(i) end
-  if fd then attack, haiCaution, haiLevel, offLine = steer(i, car, fd, applyDt, hai, safe) end
+  if fd then attack, haiCaution, haiLevel, offLine = steer(i, car, fd, applyDt, hai, safe, shy) end
   local m = (raceMode and Mods.Compute(i, car, clock, attack)) or {}
 
   cur[i] = cur[i] or {}
   applied[i] = applied[i] or {}
 
   -- Enhanced AI: personality + human behaviour + racecraft, on top of the situation modifiers.
-  local haiAggression, throttle = 0.0, 1.0
+  local haiAggression, throttle, flat = 0.0, 1.0, false
   if hai then
     local per = Persona.Get(i)
     local busy = offLine or (fd and fd.sbs ~= nil) or Racecraft.IsDefending(i) or Racecraft.IsYielding(i)
@@ -307,9 +332,15 @@ local function tune(i, car, applyDt)
     haiLevel = haiLevel + per.skill + hl
     haiCaution = haiCaution + per.caution + hc
     haiAggression = per.aggression
-    if safe then
+    if shy then
       haiCaution = haiCaution + C.HAI_CAREFUL_CAUTION
       haiAggression = haiAggression - C.HAI_CAREFUL_AGGRESSION
+    elseif raceMode and fd then
+      -- Wheel to wheel with the player: fight for the place instead of lifting.
+      local pa, pc, pf = Racecraft.PlayerBattle(i, fd)
+      flat = pf
+      haiAggression = haiAggression + pa
+      haiCaution = haiCaution + pc
     end
     if fd then
       local rm = Racecraft.Mods(i, car, fd, applyDt, { race = raceMode, attacking = attack, finalLaps = finalLaps })
@@ -355,6 +386,15 @@ local function tune(i, car, applyDt)
     applied[i].level, cur[i].level = nil, nil
   elseif hai and b.level then
     local level = clamp(b.level * (1.0 + haiLevel), 0.3, math.max(b.level, 1.0))
+    -- Racing the player down a straight: full throttle (the level is the throttle cap), back to its
+    -- own level before the braking zone. A radar lift (throttle limit below) still applies.
+    if flat then
+      level = max(level, C.HAI_PLAYER_FLAT_LEVEL)
+    elseif fd and not shy and b.level < C.HAI_EXIT_LEVEL and throttleZone(car, fd) then
+      -- Corner exit / straight: lift the throttle cap by the gap between its level and EXIT_LEVEL,
+      -- keeping its personality / lapse offsets (a 0.95 car gets 100% gas, a weaker driver a bit less).
+      level = min(1.0, level + (C.HAI_EXIT_LEVEL - b.level))
+    end
     level = smoothTo(i, "level", level, applyDt, false)
     send(i, "level", level, physics.setAILevel, 0.0005)
     -- A lift is taken at once and eased back.
@@ -499,9 +539,10 @@ function M.Update(sim, dt)
         if why == "pit" and hai then Human.SeenInPit(i, clock) end
         -- The yellow flag only slows the car: it still goes round a stopped car.
         local fd = why == "yellow" and hai and Field.Get(i)
-        local side = fd and Racecraft.Avoid(i, car, fd, packStart()) or 0
+        local side, _, am = 0, 0, nil
+        if fd then side, _, am = Racecraft.Avoid(i, car, fd, packStart()) end
         if fd and side ~= 0 then
-          Lateral.Drive(i, fd, side, C.HAI_AVOID_OFFSET_M, C.HAI_AVOID_RATE_MPS, applyDt)
+          Lateral.Drive(i, fd, side, am or C.HAI_AVOID_OFFSET_M, C.HAI_AVOID_RATE_MPS, applyDt)
         else
           Lateral.Release(i)
           Racecraft.Release(i)

@@ -4,10 +4,11 @@
 -- AC's own blue flag (physics.overrideRacingFlag(ac.FlagType.FasterCar)) feeds FLAG_TYPE, which lights
 -- every flag panel on the track and also the car's dash screen. Instead, the app finds the panels
 -- itself (race_control/panels.lua), gives each one its own material and colours them one by one:
---   - blue, blinking: for each car about to be lapped, the panels from the car lapping it up to just
---     past the lapped car. When the human car is the one being lapped, AC shows it its own blue flag
---     (dash screen included, which is right); that flag's track-wide blue on the other panels is
---     held back to their original look;
+--   - blue, blinking: for each car about to be lapped (a faster car still behind it), the next panels
+--     ahead of the lapped car, far enough out for its driver to see them coming. When the human car
+--     is the one being lapped, AC shows it its own blue flag (dash screen included, which is right);
+--     that flag's track-wide blue on the other panels is held back to their original look;
+--   - green, steady: those panels for a few seconds once the faster car has passed the lapped car;
 --   - yellow / green: every panel while the full course yellow (or its green panel) is out, because
 --     panels with their own material may no longer follow the track config's flag condition;
 --   - otherwise the panel's original look.
@@ -26,12 +27,14 @@ local M = {}
 local clock = 0.0
 local lastScanAt = -1000.0
 local blueUntil = {}      -- panel -> clock until which it stays blue
+local greenUntil = {}     -- panel -> clock until which it shows green (the faster car has passed)
 local lastPairs = ""      -- "lapper>lapped" pairs of the last scan (for the log only)
 local active = false      -- true while any panel is driven by the app
 local inReplay = false    -- the last Update was for a replay
 local lastLapCount = {}   -- car index -> lap count at the last scan
 local lapChangedAt = {}   -- car index -> clock of its last lap count change
-local pairSince = {}      -- "lapper>lapped" -> clock the pair was first seen (unbroken)
+local lappedSince = {}    -- lapped car index -> clock it was first seen being lapped (unbroken)
+local pairInfo = {}       -- "lapper>lapped" -> { lapper, lapped, panels, lastSeen } of lit lappings
 local preStart = {}       -- car index -> true while it is on the grid behind the line (lap 0)
 local startHeld = false   -- the panels are being held dark through a rolling start's formation
 local startGreenLeft = 0  -- seconds the panels still show green after the rolling start's first green
@@ -80,7 +83,7 @@ end
 -- Around the start/finish line AC's lap count and spline position are briefly out of step, which
 -- puts a car a whole lap up or down for a moment; a car is left out until its lap count has been
 -- steady for C.BLUE_LINE_SETTLE_SECONDS.
--- Returns { { lapped, lapper, gap (m), pLapper }, ... }.
+-- Returns { { lapped, lapper, gap (m), pLapper, pLapped }, ... }.
 local function findLappingPairs(sim, trackLength)
   local cars = {}
   for i = 0, S.driverCount - 1 do
@@ -118,26 +121,26 @@ local function findLappingPairs(sim, trackLength)
       end
     end
     if best then
-      pairs_[#pairs_ + 1] = { lapped = a.i, lapper = best.i, gap = bestGap, pLapper = best.p }
+      pairs_[#pairs_ + 1] = { lapped = a.i, lapper = best.i, gap = bestGap, pLapper = best.p, pLapped = a.p }
       -- An AI car between the human car and the lapped car: the human car laps it as well, so its
-      -- stretch (from further back, wide groups of boards allowed) gets blue too.
+      -- panels (wide groups of boards allowed) get blue too.
       if player and player ~= best then
-        pairs_[#pairs_ + 1] = { lapped = a.i, lapper = 0, gap = playerGap, pLapper = player.p }
+        pairs_[#pairs_ + 1] = { lapped = a.i, lapper = 0, gap = playerGap, pLapper = player.p, pLapped = a.p }
       end
     elseif a.i == 0 and sim.raceFlagType == ac.FlagType.FasterCar then
       local cause = tonumber(sim.raceFlagCause) or -1
       local car = cause > 0 and getCar(cause) or nil
       local pc = car and progress(car)
       if pc then
-        pairs_[#pairs_ + 1] = { lapped = 0, lapper = cause, gap = ((a.p - pc) % 1.0) * trackLength, pLapper = pc }
+        pairs_[#pairs_ + 1] = { lapped = 0, lapper = cause, gap = ((a.p - pc) % 1.0) * trackLength, pLapper = pc, pLapped = a.p }
       end
     end
   end
   return pairs_
 end
 
--- How far ahead (m) the stretch from the lapping car to just past the lapped car first enters a group
--- of boards, or nil. The stretch is sampled every C.BLUE_GROUP_STEP_M along the AI spline.
+-- How far ahead (m) the stretch ahead of the lapped car first enters a group of boards, or nil. The
+-- stretch is sampled every C.BLUE_GROUP_STEP_M along the AI spline.
 local function groupAhead(panel, p0, fromM, toM, trackLength)
   local m = fromM
   while m <= toM do
@@ -148,11 +151,14 @@ local function groupAhead(panel, p0, fromM, toM, trackLength)
   return nil
 end
 
--- The nearest panels ahead of the lapping car (at lap progress p0), up to toM metres ahead (just past
--- the lapped car). Groups of boards wider than C.BLUE_WIDE_GROUP_M (Le Mans merges boards over a
+-- The nearest panels ahead of the lapped car (at lap progress p0), from C.BLUE_MIN_AHEAD_M up to
+-- C.BLUE_AHEAD_OF_LAPPED_M ahead: the ones its driver is about to see, not the ones it is already
+-- passing or has passed. Groups of boards wider than C.BLUE_WIDE_GROUP_M (Le Mans merges boards over a
 -- kilometre into one mesh) light only for a lapping that involves the human car (allowWide):
 -- lighting them for AI cars would put blue all over the track.
-local function markBluePanels(p0, toM, trackLength, allowWide)
+-- Returns the list of panels lit.
+local function markBluePanels(p0, trackLength, allowWide)
+  local toM = C.BLUE_AHEAD_OF_LAPPED_M
   local candidates = {}
   for _, panel in ipairs(Panels.List()) do
     local ahead
@@ -169,10 +175,23 @@ local function markBluePanels(p0, toM, trackLength, allowWide)
     end
   end
   table.sort(candidates, function(a, b) return a.ahead < b.ahead end)
+  local lit = {}
   for n = 1, math.min(#candidates, C.BLUE_MAX_PANELS) do
-    blueUntil[candidates[n].panel] = clock + C.BLUE_HOLD_SECONDS
+    local panel = candidates[n].panel
+    blueUntil[panel] = clock + C.BLUE_HOLD_SECONDS
+    greenUntil[panel] = nil
+    lit[#lit + 1] = panel
   end
-  return #candidates
+  return lit
+end
+
+-- True when the lapping car is now just ahead of the car it was lapping: the pass is done.
+local function hasPassed(info, trackLength)
+  local lapper, lapped = getCar(info.lapper), getCar(info.lapped)
+  local pLapper, pLapped = lapper and progress(lapper), lapped and progress(lapped)
+  if not pLapper or not pLapped then return false end
+  local ahead = ((pLapper - pLapped) % 1.0) * trackLength
+  return ahead > 0 and ahead <= C.BLUE_PASSED_MAX_M
 end
 
 local DARK = rgb(0, 0, 0)
@@ -198,8 +217,11 @@ local function decideColours(sim)
       want, key = colour(C.PANEL_GREEN_RGB, C.PANEL_BRIGHTNESS), "green"
     elseif (blueUntil[panel] or -1) > clock then
       want, key = blink and colour(C.PANEL_BLUE_RGB, C.PANEL_BLUE_BRIGHTNESS) or DARK, blink and "blue" or "dark"
-    else
+    elseif (greenUntil[panel] or -1) > clock then
       blueUntil[panel] = nil
+      want, key = colour(C.PANEL_GREEN_RGB, C.PANEL_BRIGHTNESS), "green"
+    else
+      blueUntil[panel], greenUntil[panel] = nil, nil
       if holdOriginal then key, force = "original", true end
     end
     panel.want, panel.wantKey, panel.force = want, key, force or want ~= nil
@@ -347,11 +369,11 @@ function M.Reset()
   disposeDrawHandle()
   readbackAt = nil
   Panels.RestoreAll()
-  blueUntil = {}
+  blueUntil, greenUntil = {}, {}
   active = false
   if lastPairs ~= "" then U.Log("BLUE: lights off (reset)") end
   lastPairs = ""
-  lastLapCount, lapChangedAt, pairSince, preStart = {}, {}, {}, {}
+  lastLapCount, lapChangedAt, lappedSince, pairInfo, preStart = {}, {}, {}, {}, {}
   lastScanAt = -1000.0
   clock = 0.0
   startHeld, startGreenLeft = false, 0
@@ -465,21 +487,44 @@ function M.Update(sim, dt, replay)
     lastScanAt = clock
     local yellow = not inReplay and S.fcy ~= nil and S.fcy ~= "green"
     local found = yellow and {} or findLappingPairs(sim, trackLength)
-    local parts, lit, seen = {}, 0, {}
+    local parts, lit, seen, beingLapped = {}, 0, {}, {}
     for _, pair in ipairs(found) do
-      local pairKey = sFormat("%d>%d", pair.lapper, pair.lapped)
-      seen[pairKey] = true
-      pairSince[pairKey] = pairSince[pairKey] or clock
-      -- Only a lapping that holds for a moment counts (no blue for a one-scan glitch).
-      if clock - pairSince[pairKey] >= C.BLUE_CONFIRM_SECONDS then
-        local involvesPlayer = pair.lapper == 0 or pair.lapped == 0
-        local n = markBluePanels(pair.pLapper, pair.gap + C.BLUE_PAST_LAPPED_M, trackLength, involvesPlayer)
-        lit = lit + math.min(n, C.BLUE_MAX_PANELS)
-        parts[#parts + 1] = pairKey
+      seen[sFormat("%d>%d", pair.lapper, pair.lapped)] = true
+      beingLapped[pair.lapped] = true
+      lappedSince[pair.lapped] = lappedSince[pair.lapped] or clock
+    end
+    for lapped in pairs(lappedSince) do
+      if not beingLapped[lapped] then lappedSince[lapped] = nil end
+    end
+    -- Lappings that are gone: once the faster car is just ahead of the car it was lapping (and no
+    -- other faster car is still behind that car), its blue panels turn green instead of blinking on.
+    -- A lapping is watched for a few seconds (side by side, neither car is behind the other).
+    if yellow then pairInfo = {} end
+    for pairKey, info in pairs(pairInfo) do
+      if not seen[pairKey] then
+        if not beingLapped[info.lapped] and hasPassed(info, trackLength) then
+          for _, panel in ipairs(info.panels) do
+            blueUntil[panel] = nil
+            greenUntil[panel] = clock + C.BLUE_PASSED_GREEN_SECONDS
+          end
+          U.Log(sFormat("BLUE: t=%.1f %s passed; %d panel(s) green", clock, pairKey, #info.panels))
+          pairInfo[pairKey] = nil
+        elseif beingLapped[info.lapped] or clock - info.lastSeen > C.BLUE_PASS_WATCH_SECONDS then
+          pairInfo[pairKey] = nil
+        end
       end
     end
-    for pairKey in pairs(pairSince) do
-      if not seen[pairKey] then pairSince[pairKey] = nil end
+    for _, pair in ipairs(found) do
+      local pairKey = sFormat("%d>%d", pair.lapper, pair.lapped)
+      -- Only a lapping that holds for a moment counts (no blue for a one-scan glitch). The moment is
+      -- per lapped car, so a second faster car taking over keeps the panels blue without a gap.
+      if clock - lappedSince[pair.lapped] >= C.BLUE_CONFIRM_SECONDS then
+        local involvesPlayer = pair.lapper == 0 or pair.lapped == 0
+        local panels = markBluePanels(pair.pLapped, trackLength, involvesPlayer)
+        pairInfo[pairKey] = { lapper = pair.lapper, lapped = pair.lapped, panels = panels, lastSeen = clock }
+        lit = lit + #panels
+        parts[#parts + 1] = pairKey
+      end
     end
     table.sort(parts)
     local key = table.concat(parts, " ")

@@ -399,14 +399,18 @@ C.YELLOW_NO_AUDIO_COUNTDOWN_SECONDS = 5.0
 C.YELLOW_GREEN_PANEL_SECONDS  = 4.0
 
 -- Blue flag on the track's own flag panels (race_control/blue_flag.lua + panels.lua), never through
--- AC's racing flag, so the car's own dash screen does not show blue. While the human car is within
--- LOOKAHEAD_M behind a car it is lapping, the nearest MAX_PANELS panels from MIN_AHEAD_M ahead of it
--- up to PAST_LAPPED_M past the lapped car blink blue.
+-- AC's racing flag, so the car's own dash screen does not show blue. While a faster car is within
+-- LOOKAHEAD_M behind a car it is lapping, the nearest MAX_PANELS panels from MIN_AHEAD_M up to
+-- AHEAD_OF_LAPPED_M ahead of the lapped car blink blue (so its driver sees them coming). Once the
+-- faster car has passed, those panels show green for PASSED_GREEN_SECONDS.
 C.BLUE_LOOKAHEAD_M            = 250
 C.BLUE_PIT_LANE_OFFSET_M      = 6     -- a car this far (m) beyond the track edge is in the pit lane: no blue for it
-C.BLUE_MIN_AHEAD_M            = 10
-C.BLUE_PAST_LAPPED_M          = 120
+C.BLUE_MIN_AHEAD_M            = 15     -- panels closer than this ahead of the lapped car are already being passed
+C.BLUE_AHEAD_OF_LAPPED_M      = 400    -- how far ahead of the lapped car panels may blink blue
 C.BLUE_MAX_PANELS             = 3
+C.BLUE_PASSED_MAX_M           = 150    -- the faster car this far (m) ahead of the lapped car has passed it
+C.BLUE_PASS_WATCH_SECONDS     = 4.0    -- a vanished lapping is watched this long for the pass (side by side)
+C.BLUE_PASSED_GREEN_SECONDS   = 3.0    -- panels show green this long after the faster car has passed
 C.BLUE_GROUP_STEP_M           = 20     -- spline sampling step when checking a group of boards (COTA)
 C.BLUE_LAPPED_MIN_LAPS        = 0.5    -- race distance the human car must be ahead by to count as lapping
 C.BLUE_LINE_SETTLE_SECONDS    = 2.0    -- a car is ignored this long after its lap count changes (line glitch)
@@ -446,6 +450,7 @@ C.AI_FIELD_SCAN_SECONDS      = 0.1
 C.AI_APPLY_SECONDS           = 0.1
 C.AI_SMOOTH_PER_SECOND       = 8.0
 C.AI_SAFE_START_SECONDS      = 12.0
+C.AI_SAFE_START_CAUTION      = 0.05   -- was 0.15: the field braked early into the first corners and the player went by
 C.AI_ELASTICAUTION_ENABLED   = true
 C.AI_ELASTICAUTION_RANGE_M   = 85
 -- A slower-class car with a faster-class car within YIELD_RANGE_M behind it (or beside it) gives way:
@@ -650,6 +655,36 @@ C.HAI_START_CALM_SECONDS     = 30
 C.HAI_RESTART_CALM_SECONDS   = 30
 C.HAI_CAREFUL_CAUTION        = 0.15
 C.HAI_CAREFUL_AGGRESSION     = 0.10
+-- ...but that extra caution / less aggression only for the first CAREFUL_PENALTY_SECONDS after the
+-- green or a restart (and on an out-lap), not the whole opening lap: a timid field on lap 1 let the
+-- player pass ten cars. The no-passing rule above still holds for the whole opening lap.
+C.HAI_CAREFUL_PENALTY_SECONDS = 6
+-- Racing the player (ai/racecraft.lua PlayerBattle): within PLAYER_BATTLE_M of the player (same or a
+-- slower class, same lap) an AI car gets PLAYER_AGGRESSION more aggression and, with no car within
+-- PLAYER_CLEAR_AHEAD_M in front of it, PLAYER_CAUTION less caution.
+C.HAI_PLAYER_BATTLE_M        = 40
+C.HAI_PLAYER_AGGRESSION      = 0.30
+C.HAI_PLAYER_CAUTION         = 0.10
+C.HAI_PLAYER_CLEAR_AHEAD_M   = 25
+-- Flat out against the player: the AI level caps the throttle (0.95 = 95% gas on every straight), so
+-- with the player within PLAYER_FLAT_M behind (or PLAYER_FLAT_AHEAD_M ahead) and no real turn within
+-- PLAYER_FLAT_TURN_M, the car runs at PLAYER_FLAT_LEVEL, then eases back to its own level for the turn.
+C.HAI_PLAYER_FLAT_M          = 70
+C.HAI_PLAYER_FLAT_AHEAD_M    = 30
+C.HAI_PLAYER_FLAT_TURN_M     = 220
+C.HAI_PLAYER_FLAT_LEVEL      = 1.0
+-- Corner exit boost (every session, every AI car): AC's AI never presses the throttle further than its
+-- AI level, so a 0.95 car exits every corner on 95% gas while the player is flat. On the gas (pedal
+-- over EXIT_MIN_GAS, no brake) with the next turn sharper than EXIT_GENTLE_DEG further than its
+-- braking distance (speed^2 / 2*EXIT_BRAKE_DECEL + EXIT_MARGIN_S of travel + EXIT_MARGIN_M), the level
+-- is raised by (EXIT_LEVEL - own level); it drops back before the braking zone.
+C.HAI_EXIT_BOOST_ENABLED     = true
+C.HAI_EXIT_LEVEL             = 1.0
+C.HAI_EXIT_MIN_GAS           = 0.3
+C.HAI_EXIT_GENTLE_DEG        = 12
+C.HAI_EXIT_BRAKE_DECEL       = 9.0
+C.HAI_EXIT_MARGIN_S          = 1.0
+C.HAI_EXIT_MARGIN_M          = 30
 C.HAI_START_OBSTACLE_SECONDS = 12
 -- Crash ahead (ai/racecraft.lua HazardCap, every race): a car under HAZARD_KMH within HAZARD_M
 -- ahead caps the top speed of a car closing on it (OBSTACLE_CLOSING_KMH) so it can brake at
@@ -675,6 +710,11 @@ C.HAI_TROUBLE_HOLD_SECONDS   = 3.0
 -- DEFEND_MAX_SECONDS, never under braking or with a turn closer than DEFEND_TURN_M.
 -- Off: covering moves put the car behind (which does not react to them) into the defender.
 C.HAI_DEFEND_ENABLED         = false
+-- The player's moves are covered even with DEFEND_ENABLED off (the player reacts to it), from
+-- PLAYER_GAP_M behind and with the driver's defend chance times PLAYER_MULT.
+C.HAI_DEFEND_PLAYER          = true
+C.HAI_DEFEND_PLAYER_GAP_M    = 18
+C.HAI_DEFEND_PLAYER_MULT     = 1.3
 C.HAI_DEFEND_GAP_M           = 14
 C.HAI_DEFEND_CLOSING_KMH     = 3
 C.HAI_DEFEND_PULL_LAT        = 0.12
@@ -720,7 +760,23 @@ C.HAI_START_OBSTACLE_KMH     = 10
 C.HAI_OBSTACLE_CLOSING_KMH   = 40
 C.HAI_OBSTACLE_M             = 150
 C.HAI_OBSTACLE_LAT           = 0.35
-C.HAI_AVOID_OFFSET_M         = 3.0
+C.HAI_AVOID_OFFSET_M         = 3.5    -- offset when the track has no side data
+-- With side data the offset is worked out from where the wreck sits: AVOID_CLEAR_M centre to centre
+-- past it (a car sideways is ~4.5 m long), at least AVOID_MIN_M, at most AVOID_MAX_M, never closer than
+-- AVOID_EDGE_MARGIN_M to the edge; the side with room wins. A wreck blocks the path when it sits within
+-- AVOID_BLOCK_M of the car's line. A car under OBSTACLE_STOPPED_KMH is an obstacle at any closing
+-- speed, and one the car has sat behind (both crawling, nose to tail) for AVOID_WAIT_SECONDS too. A car
+-- in trouble (spinning, crashing) is avoided when closing by AVOID_TROUBLE_CLOSING_KMH. Avoidance holds
+-- until the car is past (AVOID_PAST_M once level).
+C.HAI_AVOID_CLEAR_M          = 3.6
+C.HAI_AVOID_MIN_M            = 2.5
+C.HAI_AVOID_MAX_M            = 6.5
+C.HAI_AVOID_EDGE_MARGIN_M    = 0.6
+C.HAI_AVOID_BLOCK_M          = 3.0
+C.HAI_OBSTACLE_STOPPED_KMH   = 8
+C.HAI_AVOID_WAIT_SECONDS     = 1.5
+C.HAI_AVOID_TROUBLE_CLOSING_KMH = 15
+C.HAI_AVOID_PAST_M           = 7
 C.HAI_AVOID_RATE_MPS         = 2.5
 C.HAI_AVOID_CAUTION          = 0.6
 -- Practice / qualifying yield: a car with a faster car closing by YIELD_CLOSING_KMH within

@@ -254,7 +254,7 @@ function M.Compute(i, car, raceTime, attack)
   local any = false
 
   if raceTime < C.AI_SAFE_START_SECONDS then
-    add(m, { aiGrip = 0.005, aiCaution = 0.15, tyreHint = -0.02 })
+    add(m, { aiGrip = 0.005, aiCaution = C.AI_SAFE_START_CAUTION, tyreHint = -0.02 })
     any = true
   end
 

@@ -1,7 +1,10 @@
 -- Racecraft for the enhanced AI (on top of ai/passing.lua):
---   Avoid()   a stopped or very slow car ahead is gone round on the free side, with extra caution
+--   Avoid()   a stopped / crashing car on the line ahead is gone round on the side with room, at any
+--             speed (also from a standstill behind it), with extra caution
+--   PlayerBattle() race: more aggression, less caution wheel to wheel with the player
 --   Yield()   practice / qualifying: a car with a faster car closing behind moves aside and lifts
 --   Defend()  race: an attacker pulling out of line behind is covered once per attacker per lap
+--             (by default only the player's moves: HAI_DEFEND_ENABLED / HAI_DEFEND_PLAYER)
 --             (personality's defend chance, more often in the final laps); never against a faster
 --             class or a car lapping it, never under braking, never weaving
 --   Mods()    slipstream (less caution in the tow on a straight), dirty air (a little slower and
@@ -58,40 +61,131 @@ local function lapsOf(j, dj)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- Obstacle avoidance. Returns side (0 = none) and extra caution.
+-- Obstacle avoidance: a crashed / stopped car on the line ahead is gone round, at any speed (a car
+-- that has already slowed behind the wreck, or stopped nose to tail with it, steers round it too --
+-- before, avoidance switched off under 60 km/h and the queue kept punting the wreck). The side is the
+-- one with room past the wreck, measured from the racing line; cars avoiding the same wreck all take
+-- the same side so the queue does not cross itself. Returns side (0 = none), extra caution, offset (m).
+local Passing     -- passing.lua requires this module: fetched on first use
+local function geo()
+  Passing = Passing or require("src/ai/passing")
+  return Passing
+end
+
+local waiting = {}    -- [i] = seconds spent crawling right behind a crawling car
+
+-- Car od sits across car i's path: measured against the racing line at the wreck when the track has
+-- side data (car i follows the line plus its own offset), else against car i's current lateral.
+local function blocksPath(i, d, od, dd)
+  local off = geo().OffLine(od)
+  if off then
+    if abs(off - Lateral.Offset(i)) < C.HAI_AVOID_BLOCK_M then return true end
+    -- Right in front: what counts is where the car is now, not where its line goes.
+    return dd < 40 and abs(od.lat - d.lat) < C.HAI_OBSTACLE_LAT
+  end
+  return abs(od.lat - d.lat) < C.HAI_OBSTACLE_LAT
+end
+
+-- Side and offset (m) to clear car od: the preferred side when it has room, else the roomier one.
+-- keep: stay on the preferred side whatever the room (a car already moving over does not switch).
+local function avoidPlan(d, od, preferred, keep)
+  local P = geo()
+  local off = P.OffLine(od)
+  if not off then
+    local side = preferred
+    if not side then
+      if od.lat > 0.55 then side = -1
+      elseif od.lat < -0.55 then side = 1
+      else side = od.lat >= d.lat and -1 or 1 end
+    end
+    return side, C.HAI_AVOID_OFFSET_M
+  end
+  local first = preferred or (off >= 0 and -1 or 1)
+  local bestSide, bestMargin, bestMeters
+  for _, s in ipairs(keep and { first } or { first, -first }) do
+    -- Centre-to-centre clearance from the wreck, wherever it sits across the track.
+    local need = max(C.HAI_AVOID_MIN_M, s * off + C.HAI_AVOID_CLEAR_M)
+    local room = P.RoomOn(s, od.prog)
+    local can = room and (room - C.HAI_AVOID_EDGE_MARGIN_M) or C.HAI_AVOID_MAX_M
+    if can >= need then return s, min(need, C.HAI_AVOID_MAX_M) end
+    if not bestMargin or can - need > bestMargin then
+      bestSide, bestMargin, bestMeters = s, can - need, max(C.HAI_AVOID_MIN_M, min(can, C.HAI_AVOID_MAX_M))
+    end
+  end
+  return bestSide, bestMeters
+end
+
 function M.Avoid(i, car, d, calm)
-  if d.speed < 60 then avoiding[i] = nil; return 0, 0 end
-  local slowKmh = calm and C.HAI_START_OBSTACLE_KMH or C.HAI_OBSTACLE_KMH
   local a = avoiding[i]
   if a then
     local od = Field.Get(a.obstacle)
-    if od and od.speed < C.HAI_OBSTACLE_KMH + 15 then
-      local dp = progDelta(d, od)
-      if dp > -0.0005 and dist(d, od) < C.HAI_OBSTACLE_M then return a.side, C.HAI_AVOID_CAUTION end
+    if od and (od.speed < C.HAI_OBSTACLE_KMH + 15 or od.trouble) then
+      local dp, dd = progDelta(d, od), dist(d, od)
+      -- Held until the car is past it (its tail clear), not just level with it.
+      if dd < C.HAI_OBSTACLE_M and (dp > 0 or dd < C.HAI_AVOID_PAST_M) then
+        local _, meters = avoidPlan(d, od, a.side, true)
+        return a.side, C.HAI_AVOID_CAUTION, meters
+      end
     end
     avoiding[i] = nil
-    return 0, 0
+    U.Log(sFormat("HAI: car %d is past car %d, back to its line", i, a.obstacle))
+    return 0, 0, 0
   end
+
+  -- Stopped nose to tail behind a crawling car (outside the pack start): after a moment that car is
+  -- an obstacle too, whatever the closing speed (there is none left).
+  local waitedOn = nil
+  if not calm and d.speed < C.HAI_OBSTACLE_STOPPED_KMH and d.carAhead >= 0 and d.gapAhead < 25 then
+    local ad = Field.Get(d.carAhead)
+    if ad and ad.speed < C.HAI_OBSTACLE_STOPPED_KMH then
+      waiting[i] = (waiting[i] or 0) + C.AI_APPLY_SECONDS
+      if waiting[i] >= C.HAI_AVOID_WAIT_SECONDS then waitedOn = d.carAhead end
+    else
+      waiting[i] = nil
+    end
+  else
+    waiting[i] = nil
+  end
+
+  local slowKmh = calm and C.HAI_START_OBSTACLE_KMH or C.HAI_OBSTACLE_KMH
   local best, bestDist
   for j = 0, S.driverCount - 1 do
     local dj = j ~= i and Field.Get(j)
-    if dj and dj.speed < slowKmh and d.speed - dj.speed >= C.HAI_OBSTACLE_CLOSING_KMH then
-      local dp = progDelta(d, dj)
-      if dp > 0 and dp < 0.1 and abs(dj.lat - d.lat) < C.HAI_OBSTACLE_LAT then
-        local dd = dist(d, dj)
-        if dd < C.HAI_OBSTACLE_M and (not bestDist or dd < bestDist) then best, bestDist = j, dd end
+    if dj then
+      local closing = d.speed - dj.speed
+      local obstacle
+      if calm then
+        obstacle = dj.speed < slowKmh and closing >= C.HAI_OBSTACLE_CLOSING_KMH
+      else
+        obstacle = j == waitedOn
+            or (dj.speed < slowKmh and (closing >= C.HAI_OBSTACLE_CLOSING_KMH
+                or (dj.speed < C.HAI_OBSTACLE_STOPPED_KMH and closing > 3)))
+            or (dj.trouble and closing > C.HAI_AVOID_TROUBLE_CLOSING_KMH)
+      end
+      if obstacle then
+        local dp = progDelta(d, dj)
+        if dp > 0 and dp < 0.1 then
+          local dd = dist(d, dj)
+          if dd < C.HAI_OBSTACLE_M and (not bestDist or dd < bestDist) and blocksPath(i, d, dj, dd) then
+            best, bestDist = j, dd
+          end
+        end
       end
     end
   end
-  if not best then return 0, 0 end
+  if not best then return 0, 0, 0 end
   local od = Field.Get(best)
-  local side
-  if od.lat > 0.55 then side = -1
-  elseif od.lat < -0.55 then side = 1
-  else side = od.lat >= d.lat and -1 or 1 end
+  -- Follow the cars already going round this wreck (or the wreck's own avoidance, for a queued car).
+  local preferred = avoiding[best] and avoiding[best].side or nil
+  for _, other in pairs(avoiding) do
+    if other.obstacle == best then preferred = other.side; break end
+  end
+  local side, meters = avoidPlan(d, od, preferred)
   avoiding[i] = { obstacle = best, side = side }
-  U.Log(sFormat("HAI: car %d avoids car %d (%.0f km/h, %.0f m ahead), side %d", i, best, od.speed, bestDist, side))
-  return side, C.HAI_AVOID_CAUTION
+  waiting[i] = nil
+  U.Log(sFormat("HAI: car %d avoids car %d (%.0f km/h%s, %.0f m ahead, own %.0f km/h), side %d, %.1f m",
+      i, best, od.speed, od.trouble and ", in trouble" or "", bestDist, d.speed, side, meters))
+  return side, C.HAI_AVOID_CAUTION, meters
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -129,8 +223,13 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- Defending. Returns side (0 = none) and the current offset size to hold.
-function M.Defend(i, car, d, dt, finalLaps)
-  if not C.HAI_DEFEND_ENABLED then return 0, 0 end
+-- playerOnly: only the player's moves are covered (the player reacts to a covering move; the AI
+-- behind does not, which is why AI-vs-AI defending is off by default).
+function M.Defend(i, car, d, dt, finalLaps, playerOnly)
+  if not C.HAI_DEFEND_ENABLED then
+    if not C.HAI_DEFEND_PLAYER then return 0, 0 end
+    playerOnly = true
+  end
   local df = defending[i]
   if df then
     df.age = df.age + dt
@@ -151,11 +250,12 @@ function M.Defend(i, car, d, dt, finalLaps)
   local myRank = classRank(i)
   local myLaps = lapsOf(i, d)
   local lap = (car.lapCount or 0)
-  for j = 0, S.driverCount - 1 do
-    local aj = j ~= i and Field.Get(j)
+  for j = 0, playerOnly and 0 or S.driverCount - 1 do
+    local aj = j ~= i and j ~= S.safetyCarIndex and Field.Get(j)
     if aj then
       local dp = progDelta(d, aj)
-      if dp < 0 and dp > -0.05 and dist(d, aj) < C.HAI_DEFEND_GAP_M then
+      local gap = j == 0 and C.HAI_DEFEND_PLAYER_GAP_M or C.HAI_DEFEND_GAP_M
+      if dp < 0 and dp > -0.05 and dist(d, aj) < gap then
         local theirRank = classRank(j)
         local fasterClass = myRank and theirRank and theirRank < myRank
         local lapping = lapsOf(j, aj) - myLaps > 0.5
@@ -166,6 +266,7 @@ function M.Defend(i, car, d, dt, finalLaps)
           if covered[i][j] ~= lap then
             covered[i][j] = lap
             local chance = Persona.Get(i).defend * (finalLaps and C.HAI_FINAL_DEFEND_MULT or 1)
+                * (j == 0 and C.HAI_DEFEND_PLAYER_MULT or 1)
             if random() < chance then
               local side = aj.lat > d.lat and 1 or -1
               defending[i] = { attacker = j, side = side, age = 0.0 }
@@ -182,6 +283,42 @@ function M.Defend(i, car, d, dt, finalLaps)
 end
 
 function M.IsDefending(i) return defending[i] ~= nil end
+
+-- Racing the player: the player (car 0) of the same or a slower class, on the same lap, within
+-- PLAYER_BATTLE_M behind, beside or ahead. AC's AI is timid wheel to wheel with the player (it lifts
+-- and gives the corner away), so the car gets PLAYER_AGGRESSION more aggression and, with nobody
+-- close in front of it, PLAYER_CAUTION less caution: it brakes as late as it does alone.
+-- Flat out: AC's AI never presses the throttle further than its AI level, so a 0.95 car runs every
+-- straight on 95% gas and the player drives past it whatever its aggression. With the player within
+-- PLAYER_FLAT_M behind / beside / just ahead and no turn within PLAYER_FLAT_TURN_M, the car is flagged
+-- flat (tuning.lua runs it at PLAYER_FLAT_LEVEL until the turn comes near).
+-- Returns aggression, caution offsets (0, 0 = no battle) and flat.
+local flatLogged = {}
+function M.PlayerBattle(i, d)
+  if S.safetyCarIndex == 0 then return 0, 0, false end
+  local pd = Field.Get(0)
+  if not pd then return 0, 0, false end
+  local dp = progDelta(d, pd)
+  local dd = dist(d, pd)
+  local myRank, theirRank = classRank(i), classRank(0)
+  if dp > 0.05 or dp < -0.05 or dd > max(C.HAI_PLAYER_BATTLE_M, C.HAI_PLAYER_FLAT_M)
+      or abs(lapsOf(0, pd) - lapsOf(i, d)) > 0.5                     -- lapping / being lapped
+      or (myRank and theirRank and theirRank < myRank) then          -- a faster class: let it by
+    flatLogged[i] = nil
+    return 0, 0, false
+  end
+  local straight = d.turnDist > C.HAI_PLAYER_FLAT_TURN_M or abs(d.turnAngle) < 12
+  local flat = straight and dd < C.HAI_PLAYER_FLAT_M and (dp < 0 or dd < C.HAI_PLAYER_FLAT_AHEAD_M)
+  if flat ~= (flatLogged[i] or false) then
+    flatLogged[i] = flat or nil
+    if flat then U.Log(sFormat("HAI: car %d flat out on the straight, player %.0f m %s", i, dd, dp < 0 and "behind" or "ahead")) end
+  end
+  if dd > C.HAI_PLAYER_BATTLE_M then return 0, 0, flat end
+  local caution = 0
+  local clearAhead = d.carAhead < 0 or d.carAhead == 0 or d.gapAhead > C.HAI_PLAYER_CLEAR_AHEAD_M
+  if clearAhead then caution = -C.HAI_PLAYER_CAUTION end
+  return C.HAI_PLAYER_AGGRESSION, caution, flat
+end
 
 -- Traffic behind car i (any line): `close` = a car within HAI_REAR_CLOSE_M; `lapper` = a faster-class
 -- car within HAI_LAPPER_CHECK_M, or any car closing by HAI_REAR_CLOSING_KMH within HAI_LAPPER_CHECK_M.
@@ -296,11 +433,12 @@ function M.HazardCap(i, d)
 end
 
 function M.Release(i)
-  avoiding[i], yielding[i], defending[i], tow[i], hazardSeen[i] = nil, nil, nil, nil, nil
+  avoiding[i], yielding[i], defending[i], tow[i], hazardSeen[i], waiting[i] = nil, nil, nil, nil, nil, nil
 end
 
 function M.Reset()
-  avoiding, yielding, defending, covered, tow, hazardSeen = {}, {}, {}, {}, {}, {}
+  avoiding, yielding, defending, covered, tow, hazardSeen, waiting = {}, {}, {}, {}, {}, {}, {}
+  flatLogged = {}
 end
 
 return M
