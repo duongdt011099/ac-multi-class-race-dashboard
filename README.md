@@ -1,71 +1,137 @@
-# Asetto Corsa Multi-Class Race Dashboard
+<p align="center">
+  <a href="https://duongdt011099.github.io/ac-multi-class-race-dashboard/">
+    <img src="docs/images/readme/banner.webp" alt="Endurance Race Dashboard: multi-class endurance championships for Assetto Corsa" width="900">
+  </a>
+</p>
 
-<img width="1911" height="1012" alt="image" src="docs/images/dashboard.png" />
-<img width="1904" height="997" alt="image" src="docs/images/race-results.png" />
-<img width="1909" height="1010" alt="image" src="docs/images/teams-drivers.png" />
-<img width="1898" height="977" alt="image" src="docs/images/championship.png" />
+<p align="center">
+  <a href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest"><img src="https://img.shields.io/github/v/release/duongdt011099/ac-multi-class-race-dashboard?style=for-the-badge&color=e10600&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-1fd18b?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10 / 11">
+  <img src="https://img.shields.io/badge/.NET-10-512bd4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10">
+  <img src="https://img.shields.io/badge/languages-10-ffc83d?style=for-the-badge" alt="10 languages">
+</p>
 
-The Multi-Class Race Dashboard helps you run and manage a multi-class racing championship — Hypercar, LMP2 and GT3 — in Assetto Corsa and Content Manager. It covers everything from your entry list to the final race results and championship points, all in one place.
+<p align="center">
+  <a href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest"><b>Download</b></a> ·
+  <a href="https://duongdt011099.github.io/ac-multi-class-race-dashboard/"><b>Website</b></a> ·
+  <a href="#running-a-race--step-by-step"><b>Quick start</b></a> ·
+  <a href="https://github.com/duongdt011099/ac-multi-class-race"><b>Lua app</b></a> ·
+  <a href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/issues"><b>Report an issue</b></a>
+</p>
 
-## What you can do
+---
 
-- **Manage your series** — create championships, add seasons, create races, and watch each race move through its status: not started, in progress (after practice/qualifying results are loaded), and finished (after the race is done). You can clone a season to reuse its full race calendar for a new one.
-- **Define your classes** — build class settings on the **Class Settings** page: a named set of classes (for example Hypercar, LMP2, GT3), each with its own color, reorderable, with one set marked as the default.
-- **Manage teams and drivers** — assign each team its classes (one class per class setting), set each driver's car and skin, AI strength and aggression (a fixed value, or a range like Content Manager's: each session rolls every car a value inside it), nationality, and flag who is driving for real (human driver). Drivers take their classes from their team.
-- **Set up and run race sessions** — choose which teams race in which event, then run Practice, Qualifying and Race sessions.
-- **Quick Race** — the **Quick Race** page runs a one-off race without a championship, class setting or points: pick the track and race length, build a grid of custom classes (or reuse a class setting), add drivers from your teams or as custom drivers with random American names, drag cars and class columns into the start order, then start the session. Finished quick races are kept in a history with your finishing position.
-- **Race by laps or by the clock** — set a race to a lap count (1–120) or a timed race from 5 minutes up to 24 hours. Assetto Corsa only supports lap-limited races, so for a timed race the in-game Lua app runs the race clock and ends the race on the leader's final lap once time is up.
-- **Import results automatically** — load practice/qualifying results and the final race result, and the dashboard handles standings and points for you.
-- **Create ready-to-load grids** — generate grid and race preset files you can open directly in Content Manager, ordered by class and qualifying position.
-- **See the cars** — preview each car's livery right from your game installation.
-- **Score the championship your way** — set up your own point systems (who earns points for finishing where) and apply them per race.
-- **Run full seasons with a fixed number of rounds** — each season has a set number of rounds (8 by default). When every round is finished the season ends and becomes read-only: its races can no longer be added, edited or deleted, and the season cannot be deleted. Seasons created before rounds existed show **Rounds not set**; set the rounds on the **Championship** page before adding races to them.
-- **Become World Champion** — when the last round of a season finishes and you are first in your class, a celebration popup shows the diamond cup and the class podium. Otherwise a toast tells you where you finished.
-- **Collect trophies** — the **Achievements** page is your trophy cabinet. You earn a gold cup for every race you win, silver and bronze cups for finishing second or third in a season, and a large diamond cup for a world title, each with the race or season engraved on it. Click a cup to see it on a podium with confetti.
-- **Check for updates** — the sidebar shows the app version and lets you check for a newer release.
+Run your own **Hypercar, LMP2 and GT3 championship** in Assetto Corsa and Content Manager. The dashboard covers everything from your entry list to the final race results and championship points: plan the season, start every session from the dashboard and race with rolling starts, a safety car and full course yellows. Results, points and trophies come back on their own.
 
-## Installing the app
+<p align="center">
+  <img src="docs/images/app/en/races.webp" alt="The Races page: a season calendar with track previews and each round's status" width="100%">
+</p>
 
-1. Open the **GitHub Releases** page for this project.
+## ✨ Highlights
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/race-results.webp" alt="Race results for the 24 Hours of Le Mans, GT3 class">
+      <h3>🏁 Results that import themselves</h3>
+      The in-game app saves every practice, qualifying and race result. The dashboard picks them up, applies your point system and moves the round to <i>finished</i>.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/standings.webp" alt="Season standings with a podium for the top three GT3 drivers">
+      <h3>🏆 Standings per class</h3>
+      Every class has its own table and podium, with points from the scoring rules you define.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/qualifying.webp" alt="Session window with qualifying times and the Start Session button">
+      <h3>🚦 Start sessions from the dashboard</h3>
+      Pick weather and time of day, then start practice, qualifying or the race. The grid is ordered by class and qualifying position.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/quick-race-grid.webp" alt="Quick Race grid builder with Hypercar and GT3 columns">
+      <h3>⚡ Quick Race</h3>
+      A one-off race with no championship: build a grid of custom classes, drag cars into the start order and go.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/drivers.webp" alt="Drivers page with car numbers, liveries, teams, classes and AI settings">
+      <h3>👥 Teams and drivers</h3>
+      Car, skin, nationality, AI strength and aggression for every driver, with livery previews from your own game install.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/achievements.webp" alt="Achievements page with a diamond World Champion trophy and race cups">
+      <h3>💎 A trophy cabinet</h3>
+      Gold cups for race wins, silver and bronze for season podiums, and a diamond cup when you become World Champion.
+    </td>
+  </tr>
+</table>
+
+## 🎮 Race control, inside the sim
+
+The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard and switches on when you start a session from it.
+
+| | |
+| --- | --- |
+| **Rolling start** | A formation lap behind the safety car, single file, then double file by class. The music ends at the green and five green lights mark the start. |
+| **Safety car** | A real car leads the field during the formation lap and keeps the AI from passing it. |
+| **Full course yellow** | A stopped or crashed car brings out a yellow. Every car slows to the yellow speed until the track is clear, then a countdown restarts the race. |
+| **Blue flag lights** | The track's own marshal panels show blue only near a car about to be lapped. They work in replays too. |
+| **Class leaderboard** | Overall and class positions with gaps, plus a compact view of your own class with fuel levels. |
+| **Live track map** | The track outline with one dot per car in its class color, showing class or overall position. |
+| **Smarter multi-class AI** | Faster classes go around slower cars instead of queueing behind them, and cars that get stuck are freed. |
+| **Crash guard** | An AI car sent to the pits after a crash is repaired and gets one more chance. A second crash ends its race. |
+| **Timed races** | From 5 minutes to 24 hours. Assetto Corsa only knows lap races, so the app runs the clock and ends the race on the leader's final lap. |
+
+> [!IMPORTANT]
+> **The rolling start is always on.** During the formation lap the human driver can accelerate freely with no speed limit, but you must respect the AI drivers in their single or double file formation.
+
+## 🧰 Everything you can do
+
+- **Manage your series**: create championships, add seasons, create races, and watch each race move through its status: not started, in progress (after practice/qualifying results are loaded), and finished (after the race is done). You can clone a season to reuse its full race calendar for a new one.
+- **Define your classes**: build class settings on the **Class Settings** page: a named set of classes (for example Hypercar, LMP2, GT3), each with its own color, reorderable, with one set marked as the default.
+- **Manage teams and drivers**: assign each team its classes (one class per class setting), set each driver's car and skin, AI strength and aggression (a fixed value, or a range like Content Manager's: each session rolls every car a value inside it), nationality, and flag who is driving for real (human driver). Drivers take their classes from their team.
+- **Set up and run race sessions**: choose which teams race in which event, then run Practice, Qualifying and Race sessions.
+- **Quick Race**: run a one-off race without a championship, class setting or points. Pick the track and race length, build a grid of custom classes (or reuse a class setting), add drivers from your teams or as custom drivers with random American names, drag cars and class columns into the start order, then start the session. Finished quick races are kept in a history with your finishing position.
+- **Race by laps or by the clock**: set a race to a lap count (1–120) or a timed race from 5 minutes up to 24 hours.
+- **Import results automatically**: practice, qualifying and race results are loaded for you, and the dashboard handles standings and points.
+- **Create ready-to-load grids**: generate grid and race preset files you can open directly in Content Manager, ordered by class and qualifying position.
+- **See the cars**: preview each car's livery right from your game installation.
+- **Score the championship your way**: set up your own point systems (who earns points for finishing where) and apply them per race.
+- **Run full seasons with a fixed number of rounds**: each season has a set number of rounds (8 by default). When every round is finished the season ends and becomes read-only: its races can no longer be added, edited or deleted, and the season cannot be deleted. Seasons created before rounds existed show **Rounds not set**; set the rounds on the **Championship** page before adding races to them.
+- **Become World Champion**: when the last round of a season finishes and you are first in your class, a celebration popup shows the diamond cup and the class podium. Otherwise a toast tells you where you finished.
+- **Collect trophies**: the **Achievements** page is your trophy cabinet. You earn a gold cup for every race you win, silver and bronze cups for finishing second or third in a season, and a large diamond cup for a world title, each with the race or season engraved on it. Click a cup to see it on a podium with confetti.
+- **Use it in your language**: the dashboard comes in 10 languages, Arabic right-to-left included.
+- **Stay up to date**: the sidebar shows the app version and lets you check for a newer release.
+
+## 📦 Installing the app
+
+**You need:** Windows 10 or 11, Assetto Corsa, Content Manager, and the Microsoft Edge WebView2 Runtime (current versions of Windows already include it).
+
+1. Open the [**latest release**](https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest).
 2. Download the installer (`EnduranceRaceDashboardSetup.exe`).
 3. Run the installer. If Windows shows a security prompt, choose **More info → Run anyway**.
-4. Follow the on-screen steps and choose where to install it.
-5. When finished, open **Endurance Race Dashboard** from the Start menu or desktop shortcut. It opens in its own window; closing the window keeps it running in the tray, and **Exit** in the tray menu stops it. It cannot be opened from a web browser. It needs the Microsoft Edge WebView2 Runtime, which current versions of Windows already include.
+4. Follow the on-screen steps. When the wizard asks for the **game path**, choose your Assetto Corsa root folder.
+5. When finished, open **Endurance Race Dashboard** from the Start menu or desktop shortcut. It opens in its own window; closing the window keeps it running in the tray, and **Exit** in the tray menu stops it. It cannot be opened from a web browser.
 6. To update later, download the newest installer and run it again; your data is kept.
 
-## Before you start
-
-To use the dashboard you need:
-
-- Assetto Corsa installed
-- Content Manager installed
-- The dashboard installed (see above)
-
-## First-time setup
-
-- **Game Path** — You have to choose the correct game path folder (Assetto Corsa Game Rooth Path) during the installation wizard.
-
-## Running a race — step by step
+## 🏎️ Running a race — step by step
 
 1. **Create your championship.** From the **Championship** page, add a championship, then add a season to it. When you need another season with the same races, use the clone action on the season to copy it.
-2. **Set up your classes.** On the **Class Settings** page, create a class setting — add each class with a name and color, reorder them, and mark one class setting as the default. Teams pick their classes from these settings.
-3. **Create the races.** Open the season and add each race event (name, country, race length — laps or timed — and a point system — create one on the **Point Settings** page first if you haven't).
-4. **Add teams and drivers.** Use the **Teams** and **Drivers** pages. Assign each team its classes, and you can create drivers one by one, or add a whole batch from a preset file.
+2. **Set up your classes.** On the **Class Settings** page, create a class setting: add each class with a name and color, reorder them, and mark one class setting as the default. Teams pick their classes from these settings.
+3. **Create the races.** Open the season and add each race event (name, country, race length — laps or timed — and a point system; create one on the **Point Settings** page first if you haven't).
+4. **Add teams and drivers.** Use the **Teams** and **Drivers** pages. Assign each team its classes, and create drivers one by one or add a whole batch from a preset file.
 5. **Set up the event.** Open the race and use the **Teams** tab to choose which teams are taking part.
-6. **Practice and Qualifying.** After the session, import its result file. The race status moves to **in progress**. You can then export the qualifying grid and the race preset, ready to open in Content Manager.
-7. **The race.** After the race finishes, import its result file from the race results folder. The dashboard builds the standings, applies the points, and marks the race as **finished**.
+6. **Practice and Qualifying.** After the session, its result is imported automatically (or with **Import Result** if you need to load a file by hand) and the race status moves to **in progress**. You can then export the qualifying grid and the race preset, ready to open in Content Manager.
+7. **The race.** After the race finishes, its result is imported automatically from the race results folder. The dashboard builds the standings, applies the points, and marks the race as **finished**.
 8. **Finish the season.** Each season has a fixed number of rounds, set when you add it and editable on the **Championship** page until it ends. You cannot add more races than that. When the last round is finished the season closes and goes read-only, trophies are awarded, and if you are first in your class you are crowned World Champion. Seasons from older versions show **Rounds not set**: enter the number of rounds there before adding races.
 9. **Admire your trophies.** Open **Achievements** (below your human driver in the sidebar) to see your cups. Winning a race adds a gold cup; the season result adds a silver, bronze or diamond cup.
 
-## Lua App - Multiclass Leaderboard (Driver posittion)
+> [!NOTE]
+> The in-game Lua app (multi-class leaderboard, safety car, rolling start and the rest) is only active when you start the session from the dashboard.
 
-Lua app only available when you start from the dashboard app.
-
-## Rolling Start
-
-**Rolling start is a MUST** You can not turn it off, during the formation lap, human driver can accelerate freely, no speed limit. You must respect the AI drivers in the single or double file formation.
-
-## Tips
+## 💡 Tips
 
 - A finished season is read-only. To reuse its calendar, clone it; the clone starts fresh with the same number of rounds.
 - Round status updates as you go: no data means "not started", practice/qualifying loaded means "in progress", race loaded means "finished".
@@ -73,16 +139,19 @@ Lua app only available when you start from the dashboard app.
 - One class setting is always the default and cannot be unset; to change it, open another class setting and mark it as the default instead.
 - If two drivers use the same car and skin combo, load their results once with the right driver selected so they are not mixed up.
 - If a result needs correcting, import the file again in place of the old one.
-- Results come from the Multi_Class output; they are saved to `Documents/Assetto Corsa/mcr-results` automatically.
+- Results come from the [Multi Class Race Leaderboard](https://github.com/duongdt011099/ac-multi-class-race) output and are saved to `Documents/Assetto Corsa/mcr-results` automatically.
 
-## For contributors
+## 🛠️ For contributors
 
-The app is a Blazor Server (.NET) project with a SQLite database. Build and test it with:
+The app is a Blazor Server (.NET 10) project with a SQLite database, hosted in a WebView2 window. Build and test it with:
 
-```
+```powershell
 dotnet build multi-class-race-dashboard.csproj
 dotnet test tests/MulticlassRace.Tests
 ```
+
+<details>
+<summary><b>Project layout</b></summary>
 
 | Folder | What lives there |
 | --- | --- |
@@ -98,13 +167,18 @@ dotnet test tests/MulticlassRace.Tests
 | `Web` | Middleware and HTTP endpoints (uploads, game images, game folder gate). |
 | `Repositories` | EF Core data access. |
 | `Data` | `AppDbContext`, one `IEntityTypeConfiguration` per entity in `Configurations`, JSON `Converters`, and `Seed` data. |
+| `assetto-corsa-app/Multi_Class` | The in-game Lua app. `Multi_Class.lua` is the entry point; all logic lives in `src/`. |
+| `docs` | The project website (GitHub Pages). |
 | `tests/MulticlassRace.Tests` | xUnit and bUnit tests. They use an in-memory SQLite database and never touch `app.db`. |
 
-## License
+</details>
+
+## 📄 License
 
 This project is licensed under the **MIT License** with additional terms. See the [`LICENSE`](LICENSE) file for the full text.
 
 - You may **read, study, and contribute** to the source code.
 - The **author credit** ("Duong Do") must not be removed or changed in any copy or derivative work.
 - Redistributing or publishing the **complete source code** as a standalone repository or release is **not permitted**.
-- Results come from the [Multi Class Race Leaderboard](https://github.com/duongdt011099/ac-multi-class-race) output; they are saved to `Documents/Assetto Corsa/mcr-results` automatically.
+
+<sub>Banner and website photos from Unsplash by <a href="https://unsplash.com/photos/XCK53qGxh0Y">Thibault Lam Tran</a>, <a href="https://unsplash.com/photos/oporpwHfkK4">Hans</a>, <a href="https://unsplash.com/photos/PE_NusAR3pU">Sooi Meeus</a> and <a href="https://unsplash.com/photos/6l6XOeYS6BY">Benoit Fraikin</a>.</sub>
