@@ -1,142 +1,262 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Endurance Race Dashboard — Multi-Class Racing for Assetto Corsa</title>
-<meta name="description" content="Run a full Hypercar / LMP2 / GT3 championship in Assetto Corsa. Teams, drivers, automatic results, points and trophies in one dashboard, plus an in-game app with rolling starts, safety car, full course yellows and a class leaderboard.">
+<title data-i18n="meta.title">Endurance Race Dashboard — Multi-Class Racing for Assetto Corsa</title>
+<meta name="description" data-i18n-content="meta.desc" content="Run a full Hypercar / LMP2 / GT3 championship in Assetto Corsa. Teams, drivers, automatic results, points and trophies in one dashboard, plus an in-game app with rolling starts, safety car, full course yellows and a class leaderboard.">
 <meta name="theme-color" content="#070708">
 <meta property="og:title" content="Endurance Race Dashboard">
 <meta property="og:description" content="Run your own multi-class endurance championship in Assetto Corsa.">
-<meta property="og:image" content="https://duongdt011099.github.io/ac-multi-class-race-dashboard/images/dashboard.png">
+<meta property="og:image" content="https://duongdt011099.github.io/ac-multi-class-race-dashboard/images/app/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bruno+Ace&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<!-- sets lang/dir from the saved or browser language before first paint; translations load from i18n/<lang>.js -->
+<script src="js/i18n.js"></script>
 </head>
 <body>
 
-<a class="skip" href="#features">Skip to content</a>
+<a class="skip" href="#tour" data-i18n="skip">Skip to content</a>
 
 <nav id="nav">
   <div class="wrap">
-    <a href="#top" class="logo" aria-label="Endurance Race Dashboard home"><span class="mark"><i></i><i></i><i></i></span><span>Endurance<b>Race Dashboard</b></span></a>
+    <a href="#top" class="logo" aria-label="Endurance Race Dashboard"><span class="mark"><i></i><i></i><i></i></span><span>Endurance<b>Race Dashboard</b></span></a>
     <ul>
-      <li><a href="#features">Dashboard</a></li>
-      <li><a href="#ingame">In-game app</a></li>
-      <li><a href="#gallery">Screenshots</a></li>
-      <li><a href="#how">How it works</a></li>
-      <li><a href="#trophies">Trophies</a></li>
+      <li><a href="#tour" data-i18n="nav.features">Features</a></li>
+      <li><a href="#ingame" data-i18n="nav.ingame">In-game app</a></li>
+      <li><a href="#how" data-i18n="nav.how">How it works</a></li>
+      <li><a href="#trophies" data-i18n="nav.trophies">Trophies</a></li>
+      <li><a href="#install" data-i18n="nav.install">Install</a></li>
     </ul>
-    <a class="btn pri sm" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest" target="_blank" rel="noopener">Download</a>
+    <div class="nav-end">
+      <div class="lang" id="lang">
+        <button class="lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" data-i18n-aria="nav.lang" aria-label="Language">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span class="lang-code">EN</span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <ul class="lang-menu" role="listbox" hidden></ul>
+      </div>
+      <a class="gh" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+      </a>
+      <a class="btn pri sm" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest" target="_blank" rel="noopener" data-i18n="nav.download">Download</a>
+    </div>
   </div>
 </nav>
 
 <header class="hero" id="top">
+  <div class="hero-photo" aria-hidden="true"></div>
   <div class="grid-bg" aria-hidden="true"></div>
-  <div class="streaks" id="streaks" aria-hidden="true"></div>
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <a class="pill" id="relpill" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest" target="_blank" rel="noopener">
-        <b></b><span id="relver">Latest release</span><em>What's new →</em>
+  <div class="wrap hero-inner">
+    <a class="pill" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest" target="_blank" rel="noopener">
+      <b></b><span id="relver">Latest release</span><em data-i18n="hero.new">What's new →</em>
+    </a>
+    <h1 data-i18n-html="hero.title">Your own <span class="hl">multi-class</span><br>endurance championship.</h1>
+    <p class="lead" data-i18n="hero.lead">Hypercar, LMP2 and GT3 on one Assetto Corsa grid. Plan the season, start every session from the dashboard and race with rolling starts, a safety car and full course yellows. Results, points and trophies come back on their own.</p>
+    <div class="cta">
+      <a class="btn pri" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg><span data-i18n="hero.dl">Download for Windows</span>
       </a>
-      <h1>Your own <span class="hl">multi-class</span> endurance championship.</h1>
-      <p class="lead">Hypercar, LMP2 and GT3 on one grid. Plan the season, start each session from the dashboard and race with rolling starts, a safety car and full course yellows. Results come back on their own, points included.</p>
-      <div class="cta">
-        <a class="btn pri" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Download for Windows
-        </a>
-        <a class="btn ghost" href="#ingame">See the in-game app</a>
-      </div>
-      <div class="classes" aria-label="Default classes">
-        <span class="chip h">HYPERCAR</span>
-        <span class="chip l">LMP2</span>
-        <span class="chip g">GT3</span>
-        <span class="chip x">+ your own</span>
-      </div>
+      <a class="btn ghost" href="#tour" data-i18n="hero.tour">Take the tour</a>
     </div>
-    <div class="visual">
-      <div class="window" id="tilt">
-        <div class="bar"><i></i><i></i><i></i><span>Endurance Race Dashboard</span></div>
-        <img src="images/dashboard.png" alt="The dashboard's Drivers page listing drivers with their car, team and class" width="1895" height="1013">
-      </div>
-      <div class="float-card lb" aria-hidden="true">
-        <div class="t">CLASS LEADERBOARD <span>LAP 14/30</span></div>
-        <div class="r"><s class="h"></s>1 <span>Ferrari AF Corse</span><em>LEADER</em></div>
-        <div class="r"><s class="h"></s>2 <span>Team JOTA</span><em>+2.418</em></div>
-        <div class="r me"><s class="l"></s>1 <span>You · LMP2</span><em>LEADER</em></div>
-        <div class="r"><s class="g"></s>1 <span>Vista AF Corse</span><em>LEADER</em></div>
-      </div>
-      <div class="float-card flag" aria-hidden="true"><span class="lamp"></span>FULL COURSE YELLOW</div>
+    <ul class="trust" data-i18n-aria="trust.label" aria-label="At a glance">
+      <li data-i18n="trust.free">Free download</li><li data-i18n="trust.win">Windows 10 / 11</li><li data-i18n="trust.langs">10 languages</li><li data-i18n="trust.local">Your data stays on your PC</li>
+    </ul>
+  </div>
+
+  <div class="wrap hero-shot">
+    <figure class="window zoomable" data-full="images/app/en/races.webp">
+      <div class="bar"><i></i><i></i><i></i><span>Races — WEC › 2027</span></div>
+      <img src="images/app/en/races.webp" data-shot="races" data-i18n-alt="hero.alt" alt="The Races page: a season calendar with track previews and each round's status (not started, in progress, finished)" width="1920" height="1032" fetchpriority="high">
+    </figure>
+    <div class="float-card lb" aria-hidden="true">
+      <div class="t">CLASS LEADERBOARD <span>LAP 14/30</span></div>
+      <div class="r"><s class="h"></s>1 <span>Ferrari AF Corse</span><em>LEADER</em></div>
+      <div class="r"><s class="h"></s>2 <span>Team JOTA</span><em>+2.418</em></div>
+      <div class="r me"><s class="l"></s>1 <span>You · LMP2</span><em>LEADER</em></div>
+      <div class="r"><s class="g"></s>1 <span>Vista AF Corse</span><em>LEADER</em></div>
     </div>
+    <div class="float-card flag" aria-hidden="true"><span class="lamp"></span>FULL COURSE YELLOW</div>
   </div>
 </header>
 
 <section class="stats-sec">
   <div class="wrap">
     <div class="stats">
-      <div class="stat rv"><div class="n" data-n="3" data-s="+">0</div><p>Classes per grid, fully customizable</p></div>
-      <div class="stat rv d1"><div class="n" data-n="24" data-s="h">0</div><p>Longest timed race the in-game clock runs</p></div>
-      <div class="stat rv d2"><div class="n" data-n="4" data-s="">0</div><p>Cup tiers for your trophy cabinet</p></div>
-      <div class="stat rv d3"><div class="n" data-n="0" data-s="">0</div><p>Result files to import by hand</p></div>
+      <div class="stat rv"><div class="n" data-n="3" data-s="+">0</div><p data-i18n="stats.classes">Classes per grid, fully customizable</p></div>
+      <div class="stat rv d1"><div class="n" data-n="24" data-s="h">0</div><p data-i18n="stats.hours">Longest timed race the in-game clock runs</p></div>
+      <div class="stat rv d2"><div class="n" data-n="10" data-s="">0</div><p data-i18n="stats.langs">Interface languages, Arabic right-to-left included</p></div>
+      <div class="stat rv d3"><div class="n" data-n="0" data-s="">0</div><p data-i18n="stats.files">Result files to copy by hand</p></div>
     </div>
   </div>
 </section>
 
-<section id="features">
+<section id="classes" class="classes-sec">
+  <div class="wrap">
+    <div class="head center rv">
+      <div class="eyebrow" data-i18n="cls.eyebrow">The grid</div>
+      <h2 data-i18n-html="cls.title">Three classes, <span class="hl">one race</span></h2>
+      <p class="sub" data-i18n="cls.sub">Prototypes and GT cars share the track, and every class gets its own leaderboard, points and podium.</p>
+    </div>
+    <div class="classes">
+      <figure class="cls hyper rv">
+        <div class="ph"><img src="images/photos/class-gtp.webp" width="900" height="675" loading="lazy" data-i18n-alt="cls.hyper.alt" alt="A yellow Cadillac Hypercar prototype taking a corner at Le Mans"></div>
+        <figcaption><b>Hypercar · GTP</b><span data-i18n="cls.hyper.p">The fastest prototypes, fighting for the overall win.</span></figcaption>
+      </figure>
+      <figure class="cls lmp2 rv d1">
+        <div class="ph"><img src="images/photos/class-lmp2.webp" width="900" height="675" loading="lazy" data-i18n-alt="cls.lmp2.alt" alt="An LMP2 prototype at speed at Spa-Francorchamps"></div>
+        <figcaption><b>LMP2</b><span data-i18n="cls.lmp2.p">Prototypes in the middle of the pack, racing for their own class win.</span></figcaption>
+      </figure>
+      <figure class="cls gt3 rv d2">
+        <div class="ph"><img src="images/photos/class-gt3.webp" width="900" height="675" loading="lazy" data-i18n-alt="cls.gt3.alt" alt="A pack of GT3 cars at the start of a race at the Nürburgring"></div>
+        <figcaption><b>GT3</b><span data-i18n="cls.gt3.p">Road-based GT cars, the biggest and busiest class on the grid.</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="tour" class="tour">
+  <div class="wrap">
+    <div class="head center rv">
+      <div class="eyebrow" data-i18n="tour.eyebrow">The dashboard</div>
+      <h2 data-i18n-html="tour.title">Everything a race director needs, <span class="hl">in one window</span></h2>
+      <p class="sub" data-i18n="tour.sub">A fast desktop app with real screens from a real season. Click any screenshot to see it full size.</p>
+    </div>
+
+    <article class="feature rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="f1.k">01 · Championships</span>
+        <h3 data-i18n="f1.h">Seasons that run themselves</h3>
+        <p data-i18n-html="f1.p">Create championships, add seasons with a fixed number of rounds and build the calendar with a track, a point system and a race length for every round. Each round moves from <em>not started</em> to <em>in progress</em> to <em>finished</em> as results arrive.</p>
+        <ul class="ticks">
+          <li data-i18n="f1.t1">Track previews from your own game install</li>
+          <li data-i18n="f1.t2">Clone a past season to reuse its calendar</li>
+          <li data-i18n="f1.t3">Finished seasons lock and crown a champion</li>
+        </ul>
+        <div class="status-row"><span class="st ns" data-i18n="st.ns">Not started</span><span class="st ip" data-i18n="st.ip">In progress</span><span class="st fin" data-i18n="st.fin">Finished</span></div>
+      </div>
+      <figure class="shot zoomable" data-full="images/app/en/races.webp">
+        <img src="images/app/en/races.webp" data-shot="races" data-i18n-alt="f1.alt" alt="Races page listing eight rounds of the WEC 2027 season with their status" width="1920" height="1032" loading="lazy">
+      </figure>
+    </article>
+
+    <article class="feature flip rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="f2.k">02 · Results &amp; standings</span>
+        <h3 data-i18n="f2.h">Standings the moment you cross the line</h3>
+        <p data-i18n="f2.p">The in-game app exports every practice, qualifying and race. The dashboard picks the file up, scores it with your point system and updates the class standings, podium included. You never touch a file.</p>
+        <ul class="ticks">
+          <li data-i18n="f2.t1">Results split by class, with best laps and points</li>
+          <li data-i18n="f2.t2">Penalties applied from the session</li>
+          <li data-i18n="f2.t3">Import an older result by hand when you need to</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <figure class="shot zoomable back" data-full="images/app/en/race-results.webp">
+          <img src="images/app/en/race-results.webp" data-shot="race-results" data-i18n-alt="f2.altA" alt="Race results for the 24 Hours of Le Mans, GT3 class, with best laps and points" width="1312" height="808" loading="lazy">
+        </figure>
+        <figure class="shot zoomable front" data-full="images/app/en/standings.webp">
+          <img src="images/app/en/standings.webp" data-shot="standings" data-i18n-alt="f2.altB" alt="Season standings with a podium for the top three GT3 drivers" width="1312" height="902" loading="lazy">
+        </figure>
+      </div>
+    </article>
+
+    <article class="feature rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="f3.k">03 · Race weekend</span>
+        <h3 data-i18n="f3.h">One click from paddock to grid</h3>
+        <p data-i18n="f3.p">Start practice, qualifying or the race straight from the dashboard. Pick the weather and time of day; the grid is ordered by class and qualifying position and the entry list is written for you.</p>
+        <ul class="ticks">
+          <li data-i18n="f3.t1">Practice, qualifying and race per round</li>
+          <li data-i18n="f3.t2">Weather, time of day and penalties per session</li>
+          <li data-i18n="f3.t3">Qualifying sets the grid automatically</li>
+        </ul>
+      </div>
+      <figure class="shot zoomable" data-full="images/app/en/qualifying.webp">
+        <img src="images/app/en/qualifying.webp" data-shot="qualifying" data-i18n-alt="f3.alt" alt="Session window for the 6 Hours of Monza showing qualifying times and the Start Session button" width="1312" height="737" loading="lazy">
+      </figure>
+    </article>
+
+    <article class="feature flip rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="f4.k">04 · Quick Race</span>
+        <h3 data-i18n="f4.h">A one-off race in under a minute</h3>
+        <p data-i18n="f4.p">No championship, no points. Pick a track and layout, set laps or a time from 5 minutes to 24 hours, then build the grid: add classes, drag cars into the start order and go. Results are kept in a history.</p>
+        <ul class="ticks">
+          <li data-i18n="f4.t1">Drag-and-drop grid builder by class</li>
+          <li data-i18n="f4.t2">AI difficulty and aggression ranges</li>
+          <li data-i18n="f4.t3">Save grids as presets and reuse them</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <figure class="shot zoomable back" data-full="images/app/en/quick-race.webp">
+          <img src="images/app/en/quick-race.webp" data-shot="quick-race" data-i18n-alt="f4.altA" alt="Quick Race settings: track map, preview, race length and AI levels" width="1920" height="1032" loading="lazy">
+        </figure>
+        <figure class="shot zoomable front" data-full="images/app/en/quick-race-grid.webp">
+          <img src="images/app/en/quick-race-grid.webp" data-shot="quick-race-grid" data-i18n-alt="f4.altB" alt="Quick Race grid builder with Hypercar and GT3 columns of drivers" width="1920" height="1032" loading="lazy">
+        </figure>
+      </div>
+    </article>
+
+    <article class="feature rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="f5.k">05 · Roster</span>
+        <h3 data-i18n="f5.h">Teams and drivers with real liveries</h3>
+        <p data-i18n="f5.p">Give each team its classes and each driver a car, skin, number, nationality, AI strength and aggression. Flag the human drivers, or add a whole field at once from an Assetto Corsa preset.</p>
+        <ul class="ticks">
+          <li data-i18n="f5.t1">Livery and number previews from your game</li>
+          <li data-i18n="f5.t2">Batch edit many drivers or teams at once</li>
+          <li data-i18n="f5.t3">Search and filter by class</li>
+        </ul>
+      </div>
+      <figure class="shot zoomable" data-full="images/app/en/drivers.webp">
+        <img src="images/app/en/drivers.webp" data-shot="drivers" data-i18n-alt="f5.alt" alt="Drivers page with car numbers, livery thumbnails, teams, classes and AI settings" width="1920" height="1032" loading="lazy">
+      </figure>
+    </article>
+  </div>
+</section>
+
+<section class="more">
   <div class="wrap">
     <div class="head rv">
-      <div class="eyebrow">The dashboard</div>
-      <h2>From entry list to <span class="hl">chequered flag</span></h2>
-      <p class="sub">No more spreadsheets. The whole championship lives in one desktop app that sits in the tray while you race.</p>
+      <div class="eyebrow" data-i18n="more.eyebrow">And the details</div>
+      <h2 data-i18n-html="more.title">Built to fit <span class="hl">your series</span></h2>
     </div>
-    <div class="bento">
-      <article class="card span2 rv">
-        <div class="ic"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg></div>
-        <h3>Championships &amp; seasons</h3>
-        <p>Create championships, add seasons with a fixed number of rounds and build the calendar. Every round goes from <em>not started</em> to <em>in progress</em> to <em>finished</em> on its own. When the last round ends the season locks and the champion is crowned. Clone a season to reuse its calendar.</p>
-        <div class="status-row"><span class="st ns">Not started</span><span class="st ip">In progress</span><span class="st fin">Finished</span></div>
-      </article>
-      <article class="card rv d1">
-        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="9"/></svg></div>
-        <h3>Automatic results</h3>
-        <p>The in-game app exports every practice, qualifying and race result. The dashboard picks them up and updates standings and points. You don't touch a file.</p>
-      </article>
-      <article class="card rv">
-        <div class="ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></div>
-        <h3>One-click sessions</h3>
-        <p>Start practice, qualifying or the race straight from the dashboard. The grid is ordered by class and qualifying position and the entry list is written for you.</p>
-      </article>
-      <article class="card rv d1">
-        <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
-        <h3>Quick Race</h3>
-        <p>A one-off race with no championship and no points. Pick a track, build a custom grid, drag cars into the start order and go. Your results are kept in a history.</p>
-      </article>
-      <article class="card rv d2">
-        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></div>
-        <h3>Teams &amp; drivers</h3>
-        <p>Give each team its classes and each driver a car, skin, nationality, AI strength and aggression. Flag the human drivers, or add a whole batch from a preset.</p>
-      </article>
-      <article class="card rv">
+    <div class="mini-grid">
+      <article class="mini rv">
         <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
-        <h3>Your classes, your colors</h3>
-        <p>Name your classes, choose their colors and order, and keep several class settings with one set as the default.</p>
+        <h3 data-i18n="m1.h">Your classes, your colors</h3>
+        <p data-i18n="m1.p">WEC, ELMS, IMSA or your own: name the classes, pick their colors and order, keep one class setting as the default.</p>
       </article>
-      <article class="card rv d1">
+      <article class="mini rv d1">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
-        <h3>Your points, your rules</h3>
-        <p>Create your own point systems and pick one for each race. You decide who scores for finishing where.</p>
+        <h3 data-i18n="m2.h">Your points, your rules</h3>
+        <p data-i18n="m2.p">Create point systems and pick one per round. You decide who scores for finishing where.</p>
       </article>
-      <article class="card rv d2">
+      <article class="mini rv d2">
+        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+        <h3 data-i18n="m3.h">Speaks your language</h3>
+        <p><span data-i18n="m3.p">The dashboard comes in 10 languages:</span> English, Español, Français, Deutsch, Português, 简体中文, 日本語, 한국어, Tiếng Việt, العربية.</p>
+      </article>
+      <article class="mini rv">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6v3H3zM6 18v2M18 18v2M7 13h.01M17 13h.01"/></svg></div>
-        <h3>Livery previews</h3>
-        <p>See each car's livery from your own game install, so you always know who is who on the grid.</p>
+        <h3 data-i18n="m4.h">Safety car of your choice</h3>
+        <p data-i18n="m4.p">Pick any car in your install to lead the formation lap.</p>
       </article>
-      <article class="card rv">
+      <article class="mini rv d1">
+        <div class="ic"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+        <h3 data-i18n="m5.h">Backups built in</h3>
+        <p data-i18n="m5.p">Everything lives in a local database you can back up and restore from the app.</p>
+      </article>
+      <article class="mini rv d2">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg></div>
-        <h3>Updates built in</h3>
-        <p>The app checks GitHub for new releases. Run the new installer and all your data stays.</p>
+        <h3 data-i18n="m6.h">Updates itself</h3>
+        <p data-i18n="m6.p">A new release installs at startup and all your data stays. Close the window and it waits in the tray.</p>
       </article>
     </div>
   </div>
@@ -146,36 +266,20 @@
   <div class="track-lines" aria-hidden="true"></div>
   <div class="wrap">
     <div class="head rv">
-      <div class="eyebrow">In-game app · Custom Shaders Patch</div>
-      <h2>Race control, <span class="hl">inside the sim</span></h2>
-      <p class="sub">The Multi_Class Lua app installs with the dashboard and switches on when you start a session from it. It runs the race the way an endurance race should run.</p>
+      <div class="eyebrow" data-i18n="ig.eyebrow">In-game app · Custom Shaders Patch</div>
+      <h2 data-i18n-html="ig.title">Race control, <span class="hl">inside the sim</span></h2>
+      <p class="sub" data-i18n="ig.sub">The Multi_Class Lua app installs with the dashboard and switches on when you start a session from it. It runs the race the way an endurance race should run.</p>
     </div>
     <div class="rc-grid rv">
-      <article class="rc"><span class="tag green">START</span><h3>Rolling start</h3><p>A formation lap behind the safety car, single file, then double file by class. The music is timed to end at the green and five green lights mark the start. Street circuits with hairpins get a safer double-file point.</p></article>
-      <article class="rc"><span class="tag amber">SC</span><h3>Safety car</h3><p>A real car leads the field during the formation lap and keeps the AI from passing it.</p></article>
-      <article class="rc"><span class="tag yellow">FCY</span><h3>Full course yellow</h3><p>A stopped or crashed car brings out a yellow. Every car slows to the yellow speed with no closing up until the track is clear, then a countdown restarts the race.</p></article>
-      <article class="rc"><span class="tag blue">BLUE</span><h3>Blue flag lights</h3><p>The track's own marshal panels show blue only near a car that is about to be lapped. They work in replays too.</p></article>
-      <article class="rc"><span class="tag red">LB</span><h3>Class leaderboard</h3><p>Overall and class positions with gaps, plus a compact view of your own class with fuel levels.</p></article>
-      <article class="rc"><span class="tag white">MAP</span><h3>Live track map</h3><p>The track outline with one dot per car in its class color, showing class or overall position.</p></article>
-      <article class="rc"><span class="tag white">AI</span><h3>Smarter multi-class AI</h3><p>Faster classes go around slower cars instead of queueing behind them. AI cars race side by side with care, and cars that get stuck are freed.</p></article>
-      <article class="rc"><span class="tag red">PIT</span><h3>Crash guard</h3><p>An AI car sent to the pits after a crash is repaired and gets one more chance. A second crash ends its race.</p></article>
-      <article class="rc"><span class="tag green">⏱</span><h3>Timed races</h3><p>Race from 5 minutes to 24 hours. Assetto Corsa only knows lap races, so the app runs the clock and ends the race on the leader's final lap.</p></article>
-    </div>
-  </div>
-</section>
-
-<section class="showcase" id="gallery">
-  <div class="wrap">
-    <div class="head rv">
-      <div class="eyebrow">Inside the app</div>
-      <h2>Built for <span class="hl">race control</span></h2>
-      <p class="sub">A fast desktop app in its own window. Close the window and it waits in the tray.</p>
-    </div>
-    <div class="tabs rv" id="tabs" role="tablist"></div>
-    <div class="frame rv">
-      <div class="bar"><i></i><i></i><i></i><span id="shotname"></span></div>
-      <img id="shot" alt="">
-      <div class="progress" id="progress"></div>
+      <article class="rc"><span class="tag green">START</span><h3 data-i18n="rc1.h">Rolling start</h3><p data-i18n="rc1.p">A formation lap behind the safety car, single file, then double file by class. The music ends at the green and five green lights mark the start.</p></article>
+      <article class="rc"><span class="tag amber">SC</span><h3 data-i18n="rc2.h">Safety car</h3><p data-i18n="rc2.p">A real car leads the field during the formation lap and keeps the AI from passing it.</p></article>
+      <article class="rc"><span class="tag yellow">FCY</span><h3 data-i18n="rc3.h">Full course yellow</h3><p data-i18n="rc3.p">A stopped or crashed car brings out a yellow. Every car slows to the yellow speed until the track is clear, then a countdown restarts the race.</p></article>
+      <article class="rc"><span class="tag blue">BLUE</span><h3 data-i18n="rc4.h">Blue flag lights</h3><p data-i18n="rc4.p">The track's own marshal panels show blue only near a car about to be lapped. They work in replays too.</p></article>
+      <article class="rc"><span class="tag red">LB</span><h3 data-i18n="rc5.h">Class leaderboard</h3><p data-i18n="rc5.p">Overall and class positions with gaps, plus a compact view of your own class with fuel levels.</p></article>
+      <article class="rc"><span class="tag white">MAP</span><h3 data-i18n="rc6.h">Live track map</h3><p data-i18n="rc6.p">The track outline with one dot per car in its class color, showing class or overall position.</p></article>
+      <article class="rc"><span class="tag white">AI</span><h3 data-i18n="rc7.h">Smarter multi-class AI</h3><p data-i18n="rc7.p">Faster classes go around slower cars instead of queueing behind them, and cars that get stuck are freed.</p></article>
+      <article class="rc"><span class="tag red">PIT</span><h3 data-i18n="rc8.h">Crash guard</h3><p data-i18n="rc8.p">An AI car sent to the pits after a crash is repaired and gets one more chance. A second crash ends its race.</p></article>
+      <article class="rc"><span class="tag green">⏱</span><h3 data-i18n="rc9.h">Timed races</h3><p data-i18n="rc9.p">From 5 minutes to 24 hours. Assetto Corsa only knows lap races, so the app runs the clock and ends the race on the leader's final lap.</p></article>
     </div>
   </div>
 </section>
@@ -183,65 +287,73 @@
 <section id="how">
   <div class="wrap">
     <div class="head rv">
-      <div class="eyebrow">How it works</div>
-      <h2>Race weekend in <span class="hl">six steps</span></h2>
+      <div class="eyebrow" data-i18n="how.eyebrow">How it works</div>
+      <h2 data-i18n-html="how.title">Race weekend in <span class="hl">six steps</span></h2>
     </div>
     <ol class="steps">
-      <li class="step rv"><div class="num">01</div><h3>Create your championship</h3><p>Add a championship and a season with its number of rounds. Or clone a past season to reuse its calendar.</p></li>
-      <li class="step rv d1"><div class="num">02</div><h3>Classes, teams &amp; drivers</h3><p>Choose your class colors, then give each team its classes and add its drivers, one by one or from a preset.</p></li>
-      <li class="step rv d2"><div class="num">03</div><h3>Build the calendar</h3><p>Add each round with a country, a point system and a race length in laps or time.</p></li>
-      <li class="step rv"><div class="num">04</div><h3>Practice &amp; qualifying</h3><p>Start each session from the dashboard. The results come back on their own and set the race grid.</p></li>
-      <li class="step rv d1"><div class="num">05</div><h3>Lights out</h3><p>Rolling start, safety car, mixed-class traffic. Once you cross the line, standings and points are done.</p></li>
-      <li class="step rv d2"><div class="num">06</div><h3>Crown a champion</h3><p>After the final round the season locks, trophies are handed out and the confetti flies.</p></li>
+      <li class="step rv"><div class="num">01</div><h3 data-i18n="s1.h">Create your championship</h3><p data-i18n="s1.p">Add a championship and a season with its number of rounds, or clone a past season.</p></li>
+      <li class="step rv d1"><div class="num">02</div><h3 data-i18n="s2.h">Classes, teams &amp; drivers</h3><p data-i18n="s2.p">Choose class colors, give each team its classes and add drivers one by one or from a preset.</p></li>
+      <li class="step rv d2"><div class="num">03</div><h3 data-i18n="s3.h">Build the calendar</h3><p data-i18n="s3.p">Add each round with a country, a point system and a race length in laps or time.</p></li>
+      <li class="step rv"><div class="num">04</div><h3 data-i18n="s4.h">Practice &amp; qualifying</h3><p data-i18n="s4.p">Start each session from the dashboard. Results come back on their own and set the grid.</p></li>
+      <li class="step rv d1"><div class="num">05</div><h3 data-i18n="s5.h">Lights out</h3><p data-i18n="s5.p">Rolling start, safety car, mixed-class traffic. Cross the line and standings are done.</p></li>
+      <li class="step rv d2"><div class="num">06</div><h3 data-i18n="s6.h">Crown a champion</h3><p data-i18n="s6.p">After the final round the season locks and the trophies are handed out.</p></li>
     </ol>
   </div>
 </section>
 
 <section class="trophies" id="trophies">
-  <div class="confetti" id="confetti" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="head rv">
-      <div class="eyebrow">Achievements</div>
-      <h2>Build your <span class="hl">trophy cabinet</span></h2>
-      <p class="sub">Win a race and earn a gold cup. Finish the season second or third for silver or bronze. Take the world title for the diamond cup, engraved with the season.</p>
+  <div class="wrap feature rv">
+    <div class="copy">
+      <div class="eyebrow" data-i18n="tr.eyebrow">Achievements</div>
+      <h2 data-i18n-html="tr.title">Build your <span class="hl">trophy cabinet</span></h2>
+      <p class="sub" data-i18n="tr.sub">Every win and every season podium of your human driver is kept in a cabinet of its own, engraved with the race and the season.</p>
+      <ul class="cups">
+        <li><span class="cup diamond"></span><div><b data-i18n="cup1.b">World Champion</b><small data-i18n="cup1.s">Diamond cup, engraved with the season</small></div></li>
+        <li><span class="cup gold"></span><div><b data-i18n="cup2.b">Race winner</b><small data-i18n="cup2.s">A gold cup for every race you win</small></div></li>
+        <li><span class="cup silver"></span><div><b data-i18n="cup3.b">Podiums</b><small data-i18n="cup3.s">Silver and bronze for P2 and P3</small></div></li>
+      </ul>
     </div>
-    <div class="podium rv">
-      <div class="cup p2"><span class="e">🥈</span><b>Silver</b><small>Season P2</small><div class="block">2</div></div>
-      <div class="cup p1"><span class="e">💎</span><b>World Champion</b><small>Diamond cup</small><div class="block">1</div></div>
-      <div class="cup p3"><span class="e">🥉</span><b>Bronze</b><small>Season P3</small><div class="block">3</div></div>
-    </div>
-    <p class="gold-note rv"><span>🏆</span> Plus a <b>gold cup</b> for every race you win</p>
+    <figure class="shot zoomable" data-full="images/app/en/achievements.webp">
+      <img src="images/app/en/achievements.webp" data-shot="achievements" data-i18n-alt="tr.alt" alt="Achievements page: a diamond World Champion trophy and gold and silver race cups" width="1920" height="1032" loading="lazy">
+    </figure>
   </div>
 </section>
 
 <div class="checker" aria-hidden="true"></div>
-<section class="final">
+<section class="final" id="install">
   <div class="wrap">
-    <div class="eyebrow rv">Ready on the grid?</div>
-    <h2 class="rv">Start your <span class="hl">first season</span> today</h2>
-    <p class="sub rv">A free installer for Windows. The dashboard and the in-game app are installed together, and your data is kept across updates.</p>
+    <div class="eyebrow rv" data-i18n="fin.eyebrow">Ready on the grid?</div>
+    <h2 class="rv" data-i18n-html="fin.title">Start your <span class="hl">first season</span> today</h2>
+    <p class="sub rv" data-i18n="fin.sub">One free installer for Windows. The dashboard and the in-game app are installed together, and your data is kept across updates.</p>
     <a class="btn pri lg rv" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Download the installer
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg><span data-i18n="fin.btn">Download the installer</span>
     </a>
-    <p class="dl rv" id="dlbox" hidden><b id="dlcount">0</b> downloads and counting</p>
+    <p class="dl rv" id="dlbox" hidden><b id="dlcount">0</b> <span data-i18n="fin.dl">downloads and counting</span></p>
     <div class="req rv">
-      <span>Windows 10 / 11</span><span>Assetto Corsa</span><span>Content Manager</span><span>Custom Shaders Patch</span>
+      <span data-i18n="trust.win">Windows 10 / 11</span><span>Assetto Corsa</span><span>Content Manager</span><span>Custom Shaders Patch</span>
     </div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>© Duong Do · MIT License with additional terms</span>
+    <span>© Duong Do · <span data-i18n="ft.license">MIT License with additional terms</span></span>
     <span class="links">
       <a href="https://github.com/duongdt011099/ac-multi-class-race-dashboard" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/duongdt011099/ac-multi-class-race" target="_blank" rel="noopener">Lua app</a>
+      <a href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases" target="_blank" rel="noopener" data-i18n="ft.releases">Releases</a>
+      <a href="https://github.com/duongdt011099/ac-multi-class-race" target="_blank" rel="noopener" data-i18n="ft.lua">Lua app</a>
+      <a href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/issues" target="_blank" rel="noopener" data-i18n="ft.issue">Report an issue</a>
     </span>
   </div>
+  <div class="wrap credits"><span data-i18n="ft.photos">Photos on Unsplash</span>: <a href="https://unsplash.com/photos/XCK53qGxh0Y" target="_blank" rel="noopener">Thibault Lam Tran</a>, <a href="https://unsplash.com/photos/oporpwHfkK4" target="_blank" rel="noopener">Hans</a>, <a href="https://unsplash.com/photos/PE_NusAR3pU" target="_blank" rel="noopener">Sooi Meeus</a>, <a href="https://unsplash.com/photos/6l6XOeYS6BY" target="_blank" rel="noopener">Benoit Fraikin</a></div>
 </footer>
 
-<script src="js/effects.js" defer></script>
+<dialog id="lightbox" data-i18n-aria="gal.title" aria-label="Screenshot">
+  <button class="lb-close" data-i18n-aria="gal.close" aria-label="Close">×</button>
+  <img alt="">
+  <p class="lb-cap"></p>
+</dialog>
+
 <script src="js/reveal.js" defer></script>
 <script src="js/downloads.js" defer></script>
 <script src="js/ui.js" defer></script>
