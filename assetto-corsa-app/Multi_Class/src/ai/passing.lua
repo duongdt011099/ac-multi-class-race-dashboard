@@ -395,12 +395,15 @@ local function logContacts()
           if dp > 0.5 then dp = dp - 1.0 elseif dp < -0.5 then dp = dp + 1.0 end
           local st, sj = state[i], state[j]
           local oi, oj = offLine(d), offLine(dj)
-          U.Log(sFormat("AI: contact car %d (%s, %.0f km/h, lat %.2f, %s m off line, offset %.1f, %s) with car %d (%s, %.0f km/h, lat %.2f, %s m off line, offset %.1f, %s), %s it, turn %.0f m %.0f deg",
+          local dx, dy, dz = d.px - dj.px, d.py - dj.py, d.pz - dj.pz
+          local sep = math.sqrt(dx * dx + dy * dy + dz * dz)
+          U.Log(sFormat("AI: contact car %d (%s, %.0f km/h, lat %.2f, %s m off line, offset %.1f, %s) with car %d (%s, %.0f km/h, lat %.2f, %s m off line, offset %.1f, %s), %s it, %.1f m apart%s, turn %.0f m %.0f deg",
               i, tostring(S.driverClass[i]), d.speed, d.lat, oi and sFormat("%.1f", oi) or "?", Lateral.Offset(i),
               st and sFormat("passing car %d side %d", st.target, st.side) or "not passing",
               j, tostring(S.driverClass[j]), dj.speed, dj.lat, oj and sFormat("%.1f", oj) or "?", Lateral.Offset(j),
               sj and sFormat("passing car %d side %d", sj.target, sj.side) or "not passing",
-              dp > 0 and "behind" or "ahead of", d.turnDist, d.turnAngle))
+              dp > 0 and "behind" or "ahead of", sep, sep > 7 and " (too far for a car contact: wall / track object?)" or "",
+              d.turnDist, d.turnAngle))
         end
       end
     end

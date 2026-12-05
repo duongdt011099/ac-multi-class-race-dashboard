@@ -18,19 +18,22 @@ local ROW_H = 32
 local FONT = "Bahnschrift;Weight=SemiBold"
 local sFormat = string.format
 
--- The human car's row: a blue glass highlight with a brighter rim, so it reads on the see-through card.
-local PLAYER_FILL = rgbm(0.14, 0.42, 0.90, 0.38)
-local PLAYER_RIM = rgbm(0.45, 0.72, 1.0, 0.75)
+-- Timing-tower styling: white position boxes with dark numbers, a class-colour bar next to them, and
+-- the human car's row highlighted in blue with a blue position box.
+local PLAYER_FILL = rgbm(0.12, 0.38, 0.88, 0.34)
+local PLAYER_RIM = rgbm(0.45, 0.72, 1.0, 0.70)
+local POS_BOX = rgbm(0.94, 0.95, 0.97, 1)
+local POS_BOX_ME = rgbm(0.22, 0.55, 1.0, 1)
 local WHITE = rgbm(0.95, 0.96, 1, 1)
 local DIM = rgbm(0.66, 0.70, 0.78, 1)
 local ACCENT = rgbm(0.40, 0.68, 1.0, 1)
 local DARK = rgbm(0.05, 0.05, 0.07, 1)
-local HEADER_FILL = rgbm(1, 1, 1, 0.06)
+local HEADER_FILL = rgbm(0, 0, 0, 0.28)
 local STRIPE_FILL = rgbm(1, 1, 1, 0.03)
-local CLOCK_ACCENT = rgbm(0.95, 0.40, 0.40, 1)
-local SEPARATOR = rgbm(1, 1, 1, 0.07)
+local CLOCK_ACCENT = rgbm(0.93, 0.16, 0.20, 1)
+local SEPARATOR = rgbm(1, 1, 1, 0.06)
 local SHADOW = rgbm(0, 0, 0, 0.55)
-local BLOCK_EMPTY = rgbm(1, 1, 1, 0.16)
+local BLOCK_EMPTY = rgbm(1, 1, 1, 0.13)
 
 local FUEL_GREEN = rgbm(0.25, 0.85, 0.40, 1)
 local FUEL_YELLOW = rgbm(1.00, 0.80, 0.20, 1)
@@ -147,7 +150,7 @@ local BLOCK_COLORS = {
 }
 
 local function fuelMetrics(height, textSize)
-  local bw, bg = math.max(4, height * 0.48), math.max(2, height * 0.16)
+  local bw, bg = math.max(4, height * 0.42), math.max(2, height * 0.12)
   local blocksW = BLOCKS * bw + (BLOCKS - 1) * bg
   local textW = ui.measureDWriteText("100%", textSize).x
   return bw, bg, blocksW, textW, blocksW + 10 + textW
@@ -160,7 +163,7 @@ local function drawFuel(leftX, cy, height, textSize, pct)
   for b = 1, BLOCKS do
     local bx = leftX + (b - 1) * (bw + bg)
     ui.drawRectFilled(vec2(bx, cy - height / 2), vec2(bx + bw, cy + height / 2),
-        b <= filled and BLOCK_COLORS[b] or BLOCK_EMPTY, 2)
+        b <= filled and BLOCK_COLORS[b] or BLOCK_EMPTY, 0)
   end
   local label = pct and sFormat("%d%%", math.floor(pct + 0.5)) or "--"
   local m = ui.measureDWriteText(label, textSize)
@@ -242,7 +245,7 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
   -- Fixed sizes: resizing the window never scales the text. A smaller window shows fewer rows instead
   -- (the leader and the cars around you), down to 2; a taller one shows up to MAX_ROWS.
   local titleH, labelH = 24, 16
-  local rowH, fs, fuelH, fuelFs = ROW_H, 15, 18, 14
+  local rowH, fs, fuelH, fuelFs = ROW_H, 15, 14, 13
   local clockH, msgH = 52, 28
   local fit = math.floor((bottom - top - clockH - titleH - labelH - (msg and msgH or 0)) / rowH)
   local rows = pickRows(list, math.max(2, math.min(MAX_ROWS, fit)))
@@ -256,19 +259,24 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
 
   local fuelRight = x2 - 12
   local gapRight = fuelRight - fuelW - 16
-  local posCx = x1 + 6 + 20
-  local nameX = x1 + 6 + 46
+  local posX1, posX2 = x1 + 8, x1 + 36
+  local posCx = (posX1 + posX2) / 2
+  local nameX = x1 + 52
 
   ui.pushDWriteFont(FONT)
   h.DrawCard(x1, top, x2, y2)
 
-  -- Clock band on top.
-  h.DrawAccentTop(x1, top, x2, CLOCK_ACCENT)
+  -- Clock band on top, with a red bar on its left edge.
+  h.DrawBar(x1, top, x1 + 4, top + clockH, CLOCK_ACCENT, ui.CornerFlags and ui.CornerFlags.TopLeft)
   h.DrawClock(clockText or "00:00:00", (x1 + x2) / 2, top + clockH / 2 + 1, 44, clockColor or WHITE)
+  ui.drawLine(vec2(x1, tableTop), vec2(x2, tableTop), SEPARATOR, 1)
 
-  -- Title band: class on the left, the human driver's lap on the right.
+  -- Title band: a tab in the class colour with the class name, the human driver's lap on the right.
   local titleCy = tableTop + titleH / 2
-  textAt(classTitle(), 12, x1 + 12, titleCy, ACCENT, false)
+  local myInfo = Roster.byIndex[0]
+  ui.popDWriteFont()
+  h.DrawTab(x1 + 8, tableTop + 3, titleH - 6, classTitle(), 12, (myInfo and myInfo.color) or ACCENT)
+  ui.pushDWriteFont(FONT)
   local lt = (not qualiMode) and lapText() or nil
   if lt then textAt(lt, 12, x2 - 12, titleCy, WHITE, true) end
 
@@ -295,19 +303,20 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
 
     if isMe then
       ui.drawRectFilled(vec2(x1, ry1), vec2(x2, ry2), PLAYER_FILL)
-      h.DrawVGradient(x1, ry1, x2, ry2, rgbm(1, 1, 1, 0.08), rgbm(1, 1, 1, 0))
+      h.DrawVGradient(x1, ry1, x2, ry2, rgbm(1, 1, 1, 0.07), rgbm(1, 1, 1, 0))
       ui.drawLine(vec2(x1, ry1 + 0.5), vec2(x2, ry1 + 0.5), PLAYER_RIM, 1)
       ui.drawLine(vec2(x1, ry2 - 0.5), vec2(x2, ry2 - 0.5), PLAYER_RIM, 1)
     elseif i % 2 == 0 then
       ui.drawRectFilled(vec2(x1, ry1), vec2(x2, ry2), STRIPE_FILL)
     end
     if not isMe then ui.drawLine(vec2(x1 + 8, ry1), vec2(x2 - 8, ry1), SEPARATOR, 1) end
-    -- Class-coloured marker on the left edge.
-    ui.drawRectFilled(vec2(x1 + 1, ry1 + 4), vec2(x1 + 4, ry2 - 4), accent, 1.5)
 
+    -- Position box (white, blue for the human car) and the class-colour bar beside it.
+    ui.drawRectFilled(vec2(posX1, ry1 + 4), vec2(posX2, ry2 - 4), isMe and POS_BOX_ME or POS_BOX, 2)
+    ui.drawRectFilled(vec2(posX2 + 4, ry1 + 4), vec2(posX2 + 7, ry2 - 4), accent, 0)
     local posText = sFormat("%d", c.rank)
     local pmm = ui.measureDWriteText(posText, fs)
-    shadowText(posText, fs, vec2(posCx - pmm.x / 2, cy - pmm.y / 2), WHITE)
+    ui.dwriteDrawText(posText, fs, vec2(posCx - pmm.x / 2, cy - pmm.y / 2), isMe and WHITE or DARK)
 
     -- A car that has taken the flag shows a chequered flag in the gap column instead of a time.
     local gapW

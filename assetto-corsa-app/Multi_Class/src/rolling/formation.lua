@@ -630,6 +630,34 @@ local function IsInStraightRun(state, car, trackLength)
   return true
 end
 
+-- Corner speed on the formation lap. The target speed is only a top speed: under it the AI takes
+-- every corner at its racing speed, on stone-cold tyres. A car chasing its slot at 105-150 km/h
+-- (catch-up) spun at Barcelona 0.485 and the field came round onto it. Into a turn sharper than
+-- CORNER_MIN_DEG the speed is capped at what brakes at CORNER_DECEL down to the corner speed
+-- (CORNER_FAST_KMH at MIN_DEG .. CORNER_SLOW_KMH at CORNER_SLOW_DEG and sharper); the corner speed and
+-- a throttle limit of CORNER_THROTTLE are held CORNER_HOLD_SECONDS past the turn (the exit).
+local function CornerCap(carIndex, state, targetSpeed, throttleLimit)
+  local now = S.rollingStartSessionTime or 0
+  local ok, turn = pcall(ac.getTrackUpcomingTurn, carIndex)
+  if ok and turn then
+    local dist, angle = turn.x or 999, math.abs(turn.y or 0)
+    if angle >= C.ROLLING_START_CORNER_MIN_DEG then
+      local t = math.min(1.0, (angle - C.ROLLING_START_CORNER_MIN_DEG)
+          / math.max(1, C.ROLLING_START_CORNER_SLOW_DEG - C.ROLLING_START_CORNER_MIN_DEG))
+      local vc = C.ROLLING_START_CORNER_FAST_KMH + (C.ROLLING_START_CORNER_SLOW_KMH - C.ROLLING_START_CORNER_FAST_KMH) * t
+      local v = vc / 3.6
+      local cap = math.sqrt(v * v + 2 * C.ROLLING_START_CORNER_DECEL * math.max(0, dist - 10)) * 3.6
+      targetSpeed = math.min(targetSpeed, cap)
+      if dist < 25 then state.cornerHoldUntil, state.cornerHoldKmh = now + C.ROLLING_START_CORNER_HOLD_SECONDS, vc end
+    end
+  end
+  if state.cornerHoldUntil and now < state.cornerHoldUntil then
+    targetSpeed = math.min(targetSpeed, state.cornerHoldKmh)
+    throttleLimit = math.min(throttleLimit, C.ROLLING_START_CORNER_THROTTLE)
+  end
+  return targetSpeed, throttleLimit
+end
+
 local function CommandFormationAI(carIndex, state, group, car, trackLength, maxLaneMove)
   local targetSpeed, targetOffset, cautionLevel, throttleLimit
   if state.enteredPhase2 then
@@ -639,6 +667,7 @@ local function CommandFormationAI(carIndex, state, group, car, trackLength, maxL
   end
 
   targetSpeed, throttleLimit = ApplyClassGuard(state, car, trackLength, targetSpeed, throttleLimit)
+  targetSpeed, throttleLimit = CornerCap(carIndex, state, targetSpeed, throttleLimit)
   -- Final safety net, applied to every car: never run into whatever is physically ahead.
   targetSpeed, throttleLimit = Spacing.ProximityGuard(carIndex, car, S.carsTotal or S.driverCount, targetSpeed, throttleLimit)
 
@@ -682,6 +711,38 @@ local function CommandFormationAI(carIndex, state, group, car, trackLength, maxL
   physics.setAIStopCounter(carIndex, 0.0)
 end
 
+-- cos of the angle between the car's heading and the track's direction at its position (1 = straight
+-- along the track, -1 = backwards); nil when it cannot be told.
+local function HeadingToTrack(car)
+  local ok, cos = pcall(function()
+    local toWorld = ac.trackProgressToWorldCoordinate
+    local p = car.splinePosition
+    if not (toWorld and type(p) == "number" and car.look) then return nil end
+    local a, b = toWorld(p % 1.0), toWorld((p + 0.002) % 1.0)
+    local fx, fz = b.x - a.x, b.z - a.z
+    local fl = math.sqrt(fx * fx + fz * fz)
+    local lx, lz = car.look.x, car.look.z
+    local ll = math.sqrt(lx * lx + lz * lz)
+    if fl < 1e-3 or ll < 1e-3 then return nil end
+    return (fx * lx + fz * lz) / (fl * ll), vec3(fx / fl, 0, fz / fl)
+  end)
+  if ok then return cos end
+  return nil
+end
+
+local function TrackForward(car)
+  local ok, _, fwd = pcall(function()
+    local toWorld = ac.trackProgressToWorldCoordinate
+    local p = car.splinePosition
+    local a, b = toWorld(p % 1.0), toWorld((p + 0.002) % 1.0)
+    local fx, fz = b.x - a.x, b.z - a.z
+    local fl = math.sqrt(fx * fx + fz * fz)
+    return true, vec3(fx / fl, 0, fz / fl)
+  end)
+  if ok then return fwd end
+  return nil
+end
+
 local function Field(car, name)
   local ok, v = pcall(function() return car[name] end)
   if not ok or v == nil then return "n/a" end
@@ -691,11 +752,13 @@ end
 
 -- One-shot snapshot of a stalled car so the log shows why it is not moving.
 local function LogStalledCarState(carIndex, car, inPit)
+  local cos = HeadingToTrack(car)
   U.Log(sFormat("ROLLING: car %d stalled diag v=%.1f pit=%s gas=%s brake=%s clutch=%s gear=%s rpm=%s " ..
-      "handbrake=%s engineStalled=%s collided=%s damage=%s",
+      "handbrake=%s engineStalled=%s collided=%s damage=%s heading=%s spline=%.3f",
       carIndex, car.speedKmh or 0, tostring(inPit), Field(car, "gas"), Field(car, "brake"),
       Field(car, "clutch"), Field(car, "gear"), Field(car, "rpm"), Field(car, "handbrake"),
-      Field(car, "isEngineStalled"), Field(car, "collidedWith"), Field(car, "engineLifeLeft")))
+      Field(car, "isEngineStalled"), Field(car, "collidedWith"), Field(car, "engineLifeLeft"),
+      cos and sFormat("%.2f", cos) or "?", car.splinePosition or -1))
   local nearest, nearestDist = nil, math.huge
   local pos = car.position
   if pos then
@@ -718,6 +781,30 @@ end
 
 local function NudgeCarForward(carIndex, car, speedMps)
   AwakeCar(carIndex)
+  -- A spun car faces the wrong way: a push along its heading sends it backwards into the field.
+  -- Turn it to face the track first (in place, only with nobody right next to it), else leave it.
+  local cos = HeadingToTrack(car)
+  if cos and cos < C.ROLLING_START_NUDGE_MIN_COS then
+    local fwd = TrackForward(car)
+    local clear = true
+    for other = 0, S.driverCount - 1 do
+      local oc = other ~= carIndex and getCar(other) or nil
+      if oc and oc.position and car.position and car.position:distance(oc.position) < C.ROLLING_START_TURN_CLEAR_M then
+        clear = false
+        break
+      end
+    end
+    if fwd and clear and physics.setCarPosition and car.position then
+      pcall(physics.setCarPosition, carIndex, car.position + vec3(0, 0.1, 0), fwd)
+      if physics.setCarVelocity then pcall(physics.setCarVelocity, carIndex, fwd * speedMps) end
+      U.Log(sFormat("ROLLING: car %d faced the wrong way (heading cos %.2f); turned to the track and pushed on",
+          carIndex, cos))
+    else
+      U.Log(sFormat("ROLLING: car %d faces the wrong way (heading cos %.2f); no push (%s)",
+          carIndex, cos, clear and "cannot turn it" or "a car right next to it"))
+    end
+    return
+  end
   local look = car.look
   if look and physics.setCarVelocity then
     pcall(physics.setCarVelocity, carIndex, vec3(look.x * speedMps, 0, look.z * speedMps))

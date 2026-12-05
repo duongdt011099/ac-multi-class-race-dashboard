@@ -18,12 +18,15 @@ local MAX_DISTANCE = 220     -- metres from the camera: farther cars get no tag 
 local NEAR_DISTANCE = 15     -- closer than this (to the camera) the tag is drawn at full size
 local FONT_NEAR, FONT_FAR = 12, 9
 local POSITION_REFRESH = 0.5 -- seconds between class position updates
-local ROOF_GAP = 0.35        -- metres between the roof and the tag
+local ROOF_GAP = 0.75        -- metres between the roof and the tag (high enough to keep the car in view)
 
 local hasDWrite = type(ui.pushDWriteFont) == "function" and type(ui.dwriteDrawText) == "function"
     and type(ui.measureDWriteText) == "function"
 local FONT = "Segoe UI;Weight=Bold"
 local TAG_OPACITY = 0.80     -- the whole tag is drawn at this opacity
+-- A tag fading in or out is only drawn once its fade reaches this level: below it the tag is hidden
+-- instead of showing as a barely visible ghost on cars further away.
+local MIN_FADE = 0.65
 
 local NAME_BG = rgbm(0.03, 0.03, 0.04, 0.72)
 local tmpPos = vec3()
@@ -70,9 +73,9 @@ local function drawTag(entry, positions)
   local t = math.max(0, math.min(1, (entry.dist - NEAR_DISTANCE) / (MAX_DISTANCE - NEAR_DISTANCE)))
   local size = FONT_NEAR + (FONT_FAR - FONT_NEAR) * t
   local near = entry.near
-  local alpha = near <= FADE_START and 1 or math.max(0, 1 - (near - FADE_START) / (SHOW_DISTANCE - FADE_START))
-  alpha = alpha * TAG_OPACITY
-  if alpha <= 0.02 then return end
+  local fade = near <= FADE_START and 1 or math.max(0, 1 - (near - FADE_START) / (SHOW_DISTANCE - FADE_START))
+  if fade < MIN_FADE then return end
+  local alpha = fade * TAG_OPACITY
 
   local small = size * 0.85
   local padX, padY = size * 0.4, size * 0.12

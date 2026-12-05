@@ -299,6 +299,22 @@ C.ROLLING_START_STALL_GRACE_SECONDS      = 1.2
 C.ROLLING_START_STALL_STAGE1_SECONDS     = 0.4
 C.ROLLING_START_STALL_STAGE2_SECONDS     = 1.5
 C.ROLLING_START_STALL_NUDGE_MPS          = 5.0
+-- A stalled car facing more than ~70 degrees off the track direction (cos < NUDGE_MIN_COS: spun) is
+-- turned to face the track before the push, and only with no car within TURN_CLEAR_M; a push along a
+-- spun car's heading sent it backwards into the field.
+C.ROLLING_START_NUDGE_MIN_COS            = 0.35
+C.ROLLING_START_TURN_CLEAR_M             = 6.0
+-- Formation corners (formation.lua CornerCap): into a turn sharper than CORNER_MIN_DEG the target
+-- speed is capped so the car brakes at CORNER_DECEL m/s2 to the corner speed, CORNER_FAST_KMH at
+-- MIN_DEG down to CORNER_SLOW_KMH at CORNER_SLOW_DEG and sharper; held with a CORNER_THROTTLE limit
+-- for CORNER_HOLD_SECONDS past the turn. Cold tyres: catch-up speed belongs on the straights.
+C.ROLLING_START_CORNER_MIN_DEG           = 25
+C.ROLLING_START_CORNER_SLOW_DEG          = 100
+C.ROLLING_START_CORNER_FAST_KMH          = 110
+C.ROLLING_START_CORNER_SLOW_KMH          = 55
+C.ROLLING_START_CORNER_DECEL             = 4.0
+C.ROLLING_START_CORNER_HOLD_SECONDS      = 2.5
+C.ROLLING_START_CORNER_THROTTLE          = 0.7
 -- AC resets an AI to the pits once its internal "stopped for" timer (physics.setAIStopCounter)
 -- exceeds a few seconds. While a car is held on the grid we must keep that counter near zero, or
 -- the longest-held cars at the back get teleported to the pits. This small value matches the
@@ -685,6 +701,45 @@ C.HAI_EXIT_GENTLE_DEG        = 12
 C.HAI_EXIT_BRAKE_DECEL       = 9.0
 C.HAI_EXIT_MARGIN_S          = 1.0
 C.HAI_EXIT_MARGIN_M          = 30
+-- Cold tyres (ai/human.lua TyresCold: front core temperature more than OUTLAP_TEMP_MARGIN under the
+-- optimum; the opening lap after a slow formation lap and every out-lap): COLD_CAUTION more caution,
+-- COLD_BRAKE off the brake hint (brakes earlier), COLD_TYRE off the tyre hint (gentler corner entry),
+-- no throttle boosts. Hypercars spun alone on their cold out-lap at the same corner.
+C.HAI_COLD_CAUTION           = 0.15
+C.HAI_COLD_BRAKE             = 0.04
+C.HAI_COLD_TYRE              = 0.04
+-- Safe following (ai/racecraft.lua FollowCap, every session): within FOLLOW_RANGE_M behind a car on its
+-- line and closing by FOLLOW_MIN_CLOSING_KMH, the top speed is capped at what still leaves room to
+-- slow to that car's speed at FOLLOW_DECEL m/s2 before FOLLOW_MARGIN_M (centre to centre).
+C.HAI_FOLLOW_ENABLED         = true
+C.HAI_FOLLOW_RANGE_M         = 150
+C.HAI_FOLLOW_MIN_CLOSING_KMH = 15
+C.HAI_FOLLOW_DECEL           = 7.0
+C.HAI_FOLLOW_MARGIN_M        = 9
+-- Danger zones (ai/danger.lua): corners where AI cars lose control, learned and saved per track.
+-- An incident: trouble above MIN_KMH or a stop on track, at most one per car per REPEAT_SECONDS;
+-- weight 1 alone (no car within SOLO_M), CONTACT_WEIGHT with cars around. Incidents within MERGE_M
+-- of a zone of the same class add up to MAX_WEIGHT; zones fade by FADE each session and go under
+-- MIN_WEIGHT. From BEFORE_M before a zone to AFTER_M past it a car gets (strength 0..1, full at
+-- FULL_WEIGHT, OTHER_CLASS for the other classes) CAUTION more caution, BRAKE off the brake hint,
+-- TYRE off the tyre hint, and no throttle boosts above NO_BOOST.
+C.DANGER_ENABLED             = true
+C.DANGER_MIN_KMH             = 40
+C.DANGER_REPEAT_SECONDS      = 30
+C.DANGER_SOLO_M              = 15
+C.DANGER_CONTACT_WEIGHT      = 0.5
+C.DANGER_MERGE_M             = 80
+C.DANGER_MAX_WEIGHT          = 5.0
+C.DANGER_FADE                = 0.9
+C.DANGER_MIN_WEIGHT          = 0.3
+C.DANGER_BEFORE_M            = 300
+C.DANGER_AFTER_M             = 80
+C.DANGER_FULL_WEIGHT         = 2.0
+C.DANGER_OTHER_CLASS         = 0.5
+C.DANGER_CAUTION             = 0.35
+C.DANGER_BRAKE               = 0.06
+C.DANGER_TYRE                = 0.06
+C.DANGER_NO_BOOST            = 0.2
 C.HAI_START_OBSTACLE_SECONDS = 12
 -- Crash ahead (ai/racecraft.lua HazardCap, every race): a car under HAZARD_KMH within HAZARD_M
 -- ahead caps the top speed of a car closing on it (OBSTACLE_CLOSING_KMH) so it can brake at

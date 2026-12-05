@@ -163,6 +163,12 @@ function M.SeenInPit(i, now)
 end
 
 -- On its out-lap after a pit stop or a rejoin (until the tyres are warm).
+-- Front tyres measurably under temperature (any session, any lap: the opening lap after a slow
+-- formation lap too). False when warm or when the car does not report temperatures.
+function M.TyresCold(car)
+  return tyresWarm(car) == false
+end
+
 function M.IsOutLap(i, now)
   local s = cars[i]
   return s ~= nil and (s.pitSeen or s.outLapUntil > now)

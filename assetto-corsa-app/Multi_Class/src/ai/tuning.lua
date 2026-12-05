@@ -31,6 +31,7 @@ local Human = require("src/ai/human")
 local Racecraft = require("src/ai/racecraft")
 local Strategy = require("src/ai/strategy")
 local Launch = require("src/ai/launch")
+local Danger = require("src/ai/danger")
 local SessionTimeUp = require("src/session_time_up")
 
 local sFormat = string.format
@@ -318,6 +319,10 @@ local function tune(i, car, applyDt)
 
   -- Enhanced AI: personality + human behaviour + racecraft, on top of the situation modifiers.
   local haiAggression, throttle, flat = 0.0, 1.0, false
+  -- Safe driving: a corner where cars keep going off (ai/danger.lua) and cold tyres. Both mean
+  -- braking earlier and going in gentler, and no throttle boosts.
+  local danger = (hai and fd) and Danger.Ahead(i, fd) or 0
+  local cold = hai and Human.TyresCold(car)
   if hai then
     local per = Persona.Get(i)
     local busy = offLine or (fd and fd.sbs ~= nil) or Racecraft.IsDefending(i) or Racecraft.IsYielding(i)
@@ -349,16 +354,18 @@ local function tune(i, car, applyDt)
       haiAggression = haiAggression + rm.aggression
       if rm.throttle then throttle = rm.throttle end
     end
+    haiCaution = haiCaution + C.DANGER_CAUTION * danger + (cold and C.HAI_COLD_CAUTION or 0)
     -- An emergency keeps all of its caution: nothing may talk it down.
     if m.spike and haiCaution < 0 then haiCaution = 0 end
   end
 
   local caution = clamp(p.caution + (m.aiCaution or 0) + haiCaution, 0.0, 3.0)
   local grip = clamp(p.grip + (m.aiGrip or 0), 0.1, 2.0)
-  local brake = clamp(b.brake * p.brake + (m.brakehint or 0), 0.05, 2.0)
+  local brake = clamp(b.brake * p.brake + (m.brakehint or 0) - C.DANGER_BRAKE * danger
+      - (cold and C.HAI_COLD_BRAKE or 0), 0.05, 2.0)
   local aggression = clamp(b.aggression + p.aggression + (m.aggression or 0) + haiAggression, 0.05, 1.0)
   local lookahead = clamp(b.lookahead * p.lookahead + (m.lookaheadBase or 0), 1, 100)
-  local tyre = clamp(b.tyre + (m.tyreHint or 0), 0.1, 2.0)
+  local tyre = clamp(b.tyre + (m.tyreHint or 0) - C.DANGER_TYRE * danger - (cold and C.HAI_COLD_TYRE or 0), 0.1, 2.0)
   local steerMul = clamp(b.steer * p.steer, 0.1, 10)
 
   -- More caution / more grip (an emergency) is taken at once; everything else eases in.
@@ -379,6 +386,9 @@ local function tune(i, car, applyDt)
 
   -- A crash ahead: slow down in time (every race, not during the pack start).
   local cap = raceMode and fd and not packStart() and Racecraft.HazardCap(i, fd) or nil
+  -- Safe following (every session, the start too: it only bites when closing hard).
+  local follow = hai and fd and Racecraft.FollowCap(i, fd) or nil
+  if follow and (not cap or follow < cap) then cap = follow end
   send(i, "top", cap or NO_TOP_SPEED, physics.setAITopSpeed, 1.0)
 
   if hai and b.level and Launch.Owns(i) then
@@ -388,9 +398,10 @@ local function tune(i, car, applyDt)
     local level = clamp(b.level * (1.0 + haiLevel), 0.3, math.max(b.level, 1.0))
     -- Racing the player down a straight: full throttle (the level is the throttle cap), back to its
     -- own level before the braking zone. A radar lift (throttle limit below) still applies.
-    if flat then
+    local boostOk = danger < C.DANGER_NO_BOOST and not cold
+    if flat and boostOk then
       level = max(level, C.HAI_PLAYER_FLAT_LEVEL)
-    elseif fd and not shy and b.level < C.HAI_EXIT_LEVEL and throttleZone(car, fd) then
+    elseif fd and boostOk and not shy and b.level < C.HAI_EXIT_LEVEL and throttleZone(car, fd) then
       -- Corner exit / straight: lift the throttle cap by the gap between its level and EXIT_LEVEL,
       -- keeping its personality / lapse offsets (a 0.95 car gets 100% gas, a weaker driver a bit less).
       level = min(1.0, level + (C.HAI_EXIT_LEVEL - b.level))
@@ -489,6 +500,7 @@ function M.Update(sim, dt)
     Human.Reset()
     Strategy.Reset()
     Launch.Reset()
+    Danger.Reset()
   end
   Launch.Update(sim, dt, Sess.IsRaceMode(sim))
   if not shouldRun(sim) and qualiPracticeStuckCheck(sim) then
@@ -513,6 +525,7 @@ function M.Update(sim, dt)
   local applyDt = max(dt, C.AI_APPLY_SECONDS)
   nextApplyAt = clock + C.AI_APPLY_SECONDS
   local hai = S.enhancedAIEnabled
+  if hai then Danger.Update(applyDt) end
   if hai and raceMode then updateFinalLaps() else finalLaps = false end
   Passing.Tick(applyDt, startCalm())
   if raceMode and S.fcy == "green" and lastFcy ~= nil and lastFcy ~= "green" then

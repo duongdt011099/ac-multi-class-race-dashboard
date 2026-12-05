@@ -22,13 +22,16 @@ local Draw = require("src/leaderboard/draw")
 
 local CARD_MARGIN = 24      -- gap between the window edge and the cards (the panel padding)
 local CARD_PAD_TOP = 34     -- room for the section title inside a card
--- Dashboard palette: near-black surfaces, hairline borders and a single red accent.
-local ACCENT_BLUE = rgbm(1.0, 0.18, 0.14, 1)   -- the dashboard red (name kept; it is the main accent)
-local SURFACE = rgbm(0.067, 0.067, 0.082, 0.8)
-local SURFACE_BORDER = rgbm(0.165, 0.165, 0.196, 1)
-local TITLE_TEXT = rgbm(0.78, 0.78, 0.81, 1)
--- The panel and the cards are 80% opaque so the game shows through.
-local PANEL_BG = rgbm(0.027, 0.027, 0.031, 0.8)
+-- Motorsport broadcast palette: near-black surfaces, hairline borders, small rounded corners, red
+-- accent bars and a single red highlight colour.
+local ACCENT_BLUE = rgbm(0.93, 0.16, 0.20, 1)   -- the dashboard red (name kept; it is the main accent)
+local SURFACE = rgbm(0.06, 0.062, 0.075, 0.85)
+local SURFACE_BORDER = rgbm(0.17, 0.17, 0.20, 1)
+local HEADER_BAND = rgbm(1, 1, 1, 0.035)
+local TITLE_TEXT = rgbm(0.92, 0.93, 0.96, 1)
+-- The panel and the cards are mostly opaque so the game still shows through a little.
+local PANEL_BG = rgbm(0.022, 0.022, 0.028, 0.88)
+local HEADER_BG = rgbm(0.075, 0.075, 0.09, 0.95)
 
 -- Card heights measured on the previous frame (a card is drawn before its content, so it needs
 -- last frame's height; the one-frame lag is not visible).
@@ -39,26 +42,37 @@ local function drawBackgroundAndTitle(w, h)
   ui.drawRectFilled(vec2(6, 6), vec2(w - 6, h - 6), PANEL_BG, 0)
   ui.drawRect(vec2(6, 6), vec2(w - 6, h - 6), SURFACE_BORDER, 0, nil, 1)
 
-  -- The app's name stays as it is in every language.
+  -- Measure the title block first so the header band can be drawn behind it.
+  local titleText = "MULTIPLE CLASS RACE"   -- the app's name stays as it is in every language
   ui.pushFont(ui.Font.Title)
-  local titleText = "Multiple Class Race"
   local titleSize = ui.measureText(titleText)
-  local titleX = (w - titleSize.x) / 2
-  ui.setCursor(vec2(titleX, 26))
+  ui.popFont()
+  UT.PushFont("small")
+  local subText = T.Upper(T.t("cfg.subtitle"))
+  local subSize = UT.Measure(subText)
+  UT.PopFont()
+
+  local titleY = 20
+  local subY = titleY + titleSize.y + 2
+  local headerBottom = subY + subSize.y + 14
+
+  -- Header band: a red bar beside the title and a thin red base line.
+  ui.drawRectFilled(vec2(7, 7), vec2(w - 7, headerBottom), HEADER_BG, 0)
+  Draw.DrawBar(24, titleY + 2, 28, subY + subSize.y - 1, ACCENT_BLUE, nil, 2)
+  ui.drawRectFilled(vec2(7, headerBottom), vec2(w - 7, headerBottom + 2), ACCENT_BLUE, 0)
+
+  local textX = 38
+  ui.pushFont(ui.Font.Title)
+  ui.setCursor(vec2(textX, titleY))
   ui.text(titleText)
   ui.popFont()
 
-  local subY = ui.getCursor().y + 2
   UT.PushFont("small")
-  local subText = T.t("cfg.subtitle")
-  local subSize = UT.Measure(subText)
-  ui.setCursor(vec2((w - subSize.x) / 2, subY))
-  UT.Text(subText, Draw.WithAlpha(ACCENT_BLUE, 0.9))
+  ui.setCursor(vec2(textX + 1, subY))
+  UT.Text(subText, Draw.WithAlpha(ACCENT_BLUE, 1))
   UT.PopFont()
 
-  local barY = ui.getCursor().y + 8
-  ui.drawRectFilled(vec2(w / 2 - 24, barY), vec2(w / 2 + 24, barY + 3), ACCENT_BLUE, 2)
-  return barY + 20
+  return headerBottom + 18
 end
 
 -- Column layout for the current frame: every card has a column (sec.col) and the cards of a column
@@ -78,21 +92,23 @@ end
 local function drawSection(sec, x1, y0, height)
   local x2 = x1 + layout.cardW
   Draw.DrawCard(x1, y0, x2, y0 + height, SURFACE)
-  ui.drawRect(vec2(x1, y0), vec2(x2, y0 + height), SURFACE_BORDER, 6, nil, 1)
-  -- Accent strip across the top edge, like the dashboard cards.
-  ui.drawRectFilled(vec2(x1, y0), vec2(x2, y0 + 3), ACCENT_BLUE, 6, ui.CornerFlags and ui.CornerFlags.Top)
+  ui.drawRect(vec2(x1, y0), vec2(x2, y0 + height), SURFACE_BORDER, 4, nil, 1)
+  -- Header band with a small red marker before the title, like a timing-graphics label.
+  ui.drawRectFilled(vec2(x1 + 1, y0 + 1), vec2(x2 - 1, y0 + 30), HEADER_BAND, 4, ui.CornerFlags and ui.CornerFlags.Top)
+  ui.drawLine(vec2(x1, y0 + 30), vec2(x2, y0 + 30), SURFACE_BORDER, 1)
 
   colX = x1 + 12
   UT.PushFont("small")
   local secTitle = T.Upper(sec.title)
   if T.IsRightToLeft() then
-    ui.setCursor(vec2(x2 - 14 - UT.Measure(secTitle).x, y0 + 12))
+    Draw.DrawBar(x2 - 15, y0 + 8, x2 - 12, y0 + 23, ACCENT_BLUE, nil, 1.5)
+    ui.setCursor(vec2(x2 - 22 - UT.Measure(secTitle).x, y0 + 8))
   else
-    ui.setCursor(vec2(colX + 2, y0 + 12))
+    Draw.DrawBar(x1 + 12, y0 + 8, x1 + 15, y0 + 23, ACCENT_BLUE, nil, 1.5)
+    ui.setCursor(vec2(colX + 10, y0 + 8))
   end
   UT.Text(secTitle, TITLE_TEXT)
   UT.PopFont()
-  ui.drawLine(vec2(x1 + 12, y0 + 31), vec2(x2 - 12, y0 + 31), SURFACE_BORDER, 1)
 
   -- Line breaks inside the card return to the indent, so move it to this column.
   local indent = colX - layout.baseX
@@ -202,12 +218,13 @@ end
 -- Rounded, softly coloured widgets. Returns how many colours / vars were pushed.
 local function pushModernStyle()
   local colours = {
-    { "FrameBg", rgbm(1, 1, 1, 0.06) }, { "FrameBgHovered", rgbm(1, 1, 1, 0.12) },
-    { "FrameBgActive", rgbm(1, 1, 1, 0.16) },
-    { "Button", rgbm(1.0, 0.18, 0.14, 0.30) }, { "ButtonHovered", rgbm(1.0, 0.18, 0.14, 0.55) },
-    { "ButtonActive", rgbm(1.0, 0.18, 0.14, 0.80) },
+    { "FrameBg", rgbm(1, 1, 1, 0.07) }, { "FrameBgHovered", rgbm(1, 1, 1, 0.13) },
+    { "FrameBgActive", rgbm(1, 1, 1, 0.18) },
+    { "Button", rgbm(0.93, 0.16, 0.20, 0.30) }, { "ButtonHovered", rgbm(0.93, 0.16, 0.20, 0.60) },
+    { "ButtonActive", rgbm(0.93, 0.16, 0.20, 0.85) },
     { "CheckMark", ACCENT_BLUE },
-    { "Header", rgbm(1.0, 0.18, 0.14, 0.25) }, { "HeaderHovered", rgbm(1.0, 0.18, 0.14, 0.40) },
+    { "SliderGrab", ACCENT_BLUE }, { "SliderGrabActive", rgbm(1.0, 0.35, 0.38, 1) },
+    { "Header", rgbm(0.93, 0.16, 0.20, 0.25) }, { "HeaderHovered", rgbm(0.93, 0.16, 0.20, 0.40) },
   }
   local pushed = 0
   for _, entry in ipairs(colours) do
@@ -217,7 +234,7 @@ local function pushModernStyle()
       pushed = pushed + 1
     end
   end
-  ui.pushStyleVar(ui.StyleVar.FrameRounding, 8)
+  ui.pushStyleVar(ui.StyleVar.FrameRounding, 2)
   return pushed
 end
 

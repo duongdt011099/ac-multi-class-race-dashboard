@@ -432,6 +432,26 @@ function M.HazardCap(i, d)
   return cap
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Safe following: never close on the car ahead on the same line faster than the car can take the
+-- difference off before it gets there. With the car ahead at vA and the gap g, the top speed is
+-- vA + sqrt(2 * FOLLOW_DECEL * (g - FOLLOW_MARGIN_M)). It only bites while closing hard (a queue
+-- behind a car slowing for a wreck, a hypercar arriving on a GT3 in its braking zone): the game's AI
+-- and the radar lift came too late for those (car 15 hit car 13 at 212 vs 78 km/h, both on the same
+-- avoidance line). Returns the cap (km/h) or nil.
+function M.FollowCap(i, d)
+  if not C.HAI_FOLLOW_ENABLED or d.carAhead < 0 or d.gapAhead > C.HAI_FOLLOW_RANGE_M then return nil end
+  local ad = Field.Get(d.carAhead)
+  if not ad then return nil end
+  local closing = d.speed - ad.speed
+  if closing < C.HAI_FOLLOW_MIN_CLOSING_KMH then return nil end
+  local vA = ad.speed / 3.6
+  local room = max(0, d.gapAhead - C.HAI_FOLLOW_MARGIN_M)
+  local cap = (vA + sqrt(2 * C.HAI_FOLLOW_DECEL * room)) * 3.6
+  if cap >= d.speed + 5 then return nil end   -- not binding
+  return max(cap, ad.speed)
+end
+
 function M.Release(i)
   avoiding[i], yielding[i], defending[i], tow[i], hazardSeen[i], waiting[i] = nil, nil, nil, nil, nil, nil
 end

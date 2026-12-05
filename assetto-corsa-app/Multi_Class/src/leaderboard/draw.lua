@@ -20,6 +20,7 @@ local hasDWrite = (type(ui.pushDWriteFont) == "function" and type(ui.dwriteText)
 local FONTS = {
   num = "Bahnschrift;Weight=SemiBold",
   label = "Segoe UI;Weight=SemiBold",
+  head = "Bahnschrift;Weight=Bold",
   clock = "Technology:./fonts",
 }
 
@@ -193,13 +194,16 @@ local function fitBigSize(layout, bigText)
   return bigSize
 end
 
--- Leaderboard cards use a "smoked glass" look: a see-through dark body (opacity set in the config
--- window), a faint light sheen on the top half and a thin light rim. Cards drawn with an explicit
--- fill (flag colours, config window, banners) stay solid.
-local CARD_RADIUS = 8
-local DIM_TEXT = rgbm(0.66, 0.70, 0.78, 1)
-local GLASS_TINT = { r = 0.04, g = 0.05, b = 0.08 }
-local GLASS_RIM = rgbm(1, 1, 1, 0.10)
+-- Leaderboard cards follow a TV timing-graphics look (WEC / IMSA style): dark panels with small
+-- rounded corners (opacity set in the config window), a thin hairline rim, accent bars and label tabs.
+-- Only rounded rectangles and lines are used: CSP draws them anti-aliased, while filled quads come
+-- out with jagged edges.
+-- Cards drawn with an explicit fill (flag colours, config window, banners) stay solid.
+local CARD_RADIUS = 4
+local DIM_TEXT = rgbm(0.62, 0.66, 0.74, 1)
+local GLASS_TINT = { r = 0.025, g = 0.028, b = 0.04 }
+local GLASS_RIM = rgbm(1, 1, 1, 0.08)
+local TAB_TEXT = rgbm(0.04, 0.04, 0.06, 1)
 local hasGradient = type(ui.drawRectFilledMultiColor) == "function"
 
 -- Vertical gradient (top colour to bottom colour). Both top corners share a colour and both bottom
@@ -221,11 +225,8 @@ local function drawCard(x1, y1, x2, y2, fill, border)
   else
     local a = S.leaderboardOpacity or 0.55
     ui.drawRectFilled(vec2(x1, y1), vec2(x2, y2), glassFill(), CARD_RADIUS)
-    -- Sheen: light at the top fading out by the middle of the card (inset to stay inside the corners).
-    local mid = y1 + (y2 - y1) * 0.5
-    drawVGradient(x1 + 3, y1 + 3, x2 - 3, mid, rgbm(1, 1, 1, 0.025 + 0.06 * a), rgbm(1, 1, 1, 0))
-    -- Slightly darker toward the bottom for depth.
-    drawVGradient(x1 + 3, mid, x2 - 3, y2 - 3, rgbm(0, 0, 0, 0), rgbm(0, 0, 0, 0.10 * a))
+    -- A little darker toward the bottom for depth.
+    drawVGradient(x1 + 1, y1 + (y2 - y1) * 0.4, x2 - 1, y2 - 1, rgbm(0, 0, 0, 0), rgbm(0, 0, 0, 0.18 * a))
     ui.drawRect(vec2(x1, y1), vec2(x2, y2), GLASS_RIM, CARD_RADIUS, nil, 1)
   end
   if border then
@@ -233,14 +234,38 @@ local function drawCard(x1, y1, x2, y2, fill, border)
   end
 end
 
--- Accent strip across the top edge of a card with a soft glow bleeding down into it.
+-- Flat accent bar across the top edge of a card.
 local function drawAccentTop(x1, y1, x2, accent)
   ui.drawRectFilled(vec2(x1, y1), vec2(x2, y1 + 3), accent, CARD_RADIUS, ui.CornerFlags and ui.CornerFlags.Top)
-  drawVGradient(x1 + 1, y1 + 3, x2 - 1, y1 + 18, rgbm(accent.r, accent.g, accent.b, 0.22), rgbm(accent.r, accent.g, accent.b, 0))
 end
 
 local function withAlpha(color, a)
   return rgbm(color.r, color.g, color.b, a)
+end
+
+-- Accent bar (a rounded rectangle). corners: optional ui.CornerFlags value, all corners by default.
+local function drawBar(x1, y1, x2, y2, color, corners, radius)
+  ui.drawRectFilled(vec2(x1, y1), vec2(x2, y2), color, radius or CARD_RADIUS, corners)
+end
+local LEFT_CORNERS = ui.CornerFlags and ui.CornerFlags.Left
+
+-- Dark text on light colours, white on dark ones.
+local function textOn(color)
+  local lum = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b
+  return lum > 0.55 and TAB_TEXT or rgbm(1, 1, 1, 1)
+end
+
+-- A rounded label tab (x, y = top-left corner, height th) filled with fill, holding text. Returns
+-- its width.
+local function drawTab(x, y, th, text, fontSize, fill)
+  local m = M.MeasureBoldText(text, fontSize, "head")
+  local w = m.x + 18
+  drawBar(x, y, x + w, y + th, fill)
+  local wasShadow = shadowOn
+  shadowOn = false
+  M.DrawBoldText(text, x + 9 + m.x / 2, y + th / 2, fontSize, textOn(fill), "head")
+  shadowOn = wasShadow
+  return w
 end
 
 -- Shared with the configuration window so both use the same card styling.
@@ -248,6 +273,11 @@ M.DrawCard = drawCard
 M.WithAlpha = withAlpha
 M.DrawAccentTop = drawAccentTop
 M.DrawVGradient = drawVGradient
+M.DrawBar = drawBar
+M.DrawTab = drawTab
+M.TextOn = textOn
+
+local TAB_H = 22
 
 local function drawPanel(layout, x, title, bigText, totalText, color, accent)
   local panelW, panelTop, panelH, columnBottom = layout.panelW, layout.panelTop, layout.panelH, layout.columnBottom
@@ -255,19 +285,21 @@ local function drawPanel(layout, x, title, bigText, totalText, color, accent)
   accent = accent or color
 
   drawCard(x, panelTop, x + panelW, columnBottom)
-  drawAccentTop(x, panelTop, x + panelW, accent)
+  -- Header: tab in the accent colour with the title, a hairline under it.
+  ui.drawRectFilled(vec2(x + 1, panelTop + 1), vec2(x + panelW - 1, panelTop + TAB_H), rgbm(1, 1, 1, 0.04))
+  drawTab(x + 4, panelTop + 3, TAB_H - 6, title, 11, accent)
+  ui.drawLine(vec2(x, panelTop + TAB_H), vec2(x + panelW, panelTop + TAB_H), withAlpha(accent, 0.55), 1)
 
-  DrawBoldText(title, cx, panelTop + 20 + MeasureBoldText(title, 12, "label").y / 2, 12, accent, "label")
-
-  local bigCy = panelTop + panelH * 0.50
+  local bodyTop = panelTop + TAB_H
+  local bigCy = bodyTop + (columnBottom - bodyTop) * 0.45
   local bigSize = fitBigSize(layout, bigText)
   local drawnBigH = DrawBoldText(bigText, cx, bigCy, bigSize, color)
 
   if totalText then
-    local label = totalText
-    local totalSize = MeasureBoldText(label, 15, "label")
-    local totalCy = math.min(bigCy + drawnBigH / 2 + 10 + totalSize.y / 2, columnBottom - totalSize.y / 2 - 8)
-    DrawBoldText(label, cx, totalCy, 15, DIM_TEXT, "label")
+    local label = "/ " .. totalText
+    local totalSize = MeasureBoldText(label, 14)
+    local totalCy = math.min(bigCy + drawnBigH / 2 + 6 + totalSize.y / 2, columnBottom - totalSize.y / 2 - 6)
+    DrawBoldText(label, cx, totalCy, 14, DIM_TEXT)
   end
 end
 
@@ -359,8 +391,7 @@ local function drawBottomPanelBox(layout, flag)
   drawCard(layout.padX, top, gapPanelRight, bottom, fill, border)
   if not flag then
     -- Flat accent strip on the left edge for the neutral state.
-    ui.drawRectFilled(vec2(layout.padX, top), vec2(layout.padX + 3, bottom), rgbm(0.40, 0.68, 1.0, 1),
-        CARD_RADIUS, ui.CornerFlags and ui.CornerFlags.Left)
+    drawBar(layout.padX, top, layout.padX + 4, bottom, rgbm(0.40, 0.68, 1.0, 1), LEFT_CORNERS)
   end
 end
 
@@ -481,9 +512,10 @@ end
 local function drawTimePanel(layout, sim)
   local x1, x2 = layout.padX, layout.w - layout.padX
   local y1, y2 = 8, 8 + layout.timePanelH
-  local accent = rgbm(0.95, 0.40, 0.40, 1)
+  local accent = rgbm(0.93, 0.16, 0.20, 1)
   drawCard(x1, y1, x2, y2)
-  drawAccentTop(x1, y1, x2, accent)
+  -- Red bar on the left edge, like the session clock of a TV timing tower.
+  drawBar(x1, y1, x1 + 4, y2, accent, LEFT_CORNERS)
 
   local text, color = timePanelText(sim)
   local cy = (y1 + y2) / 2 + 1
@@ -566,7 +598,8 @@ function M.Leaderboard(dt)
     local msg = rollingText and { text = rollingText, color = rollingColor, flag = flagFor(rollingKey, rollingActive) } or nil
     shadowOn = true
     Extended.Draw({ DrawCard = drawCard, FormatGap = formatGapSeconds, DrawClock = M.DrawClock, DrawMessage = drawMessageBand,
-        DrawAccentTop = drawAccentTop, DrawVGradient = drawVGradient }, sim,
+        DrawAccentTop = drawAccentTop, DrawVGradient = drawVGradient, DrawBar = drawBar, DrawTab = drawTab,
+        TextOn = textOn }, sim,
         qualiMode, layout.w, 8, layout.h - 8, clockText, clockColor, msg)
     shadowOn = false
     return

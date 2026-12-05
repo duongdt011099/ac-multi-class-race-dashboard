@@ -95,14 +95,23 @@ local function collectCars(race)
   for i = 0, total - 1 do
     local car = ac.getCar(i)
     if car and car.isConnected and i ~= S.safetyCarIndex then
-      local best = LapValidity.BestLapMs(i, car)
-      cars[#cars + 1] = {
-        index = i, car = car, info = Roster.byIndex[i],
-        key = race and (RaceOrder.Position(i, car) or 999) or ((best and best > 0) and best or 1e12 + i),
-      }
+      local key
+      if race then
+        -- Like the leaderboard: once the race is finished the engine rewrites racePosition, so a
+        -- car's frozen finishing position wins over the live order.
+        local p = S.finishedRacePositions[i] or RaceOrder.Position(i, car)
+        key = (type(p) == "number" and p > 0) and p or (1e6 + i)
+      else
+        local best = LapValidity.BestLapMs(i, car)
+        key = (best and best > 0) and best or (1e12 + i)
+      end
+      cars[#cars + 1] = { index = i, car = car, info = Roster.byIndex[i], key = key }
     end
   end
-  table.sort(cars, function(a, b) return a.key < b.key end)
+  table.sort(cars, function(a, b)
+    if a.key ~= b.key then return a.key < b.key end
+    return a.index < b.index
+  end)
 
   local perClass = {}
   for rank, c in ipairs(cars) do
