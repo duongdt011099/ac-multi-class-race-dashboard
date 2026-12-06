@@ -1,12 +1,13 @@
 -- Driver name tags: a label above every car with its class (in the class colour) and the driver's
--- name. Drawn on the HUD layer (ui.onExclusiveHUD, called before the other apps, so the leaderboard
--- and map stay on top), positioned by projecting a point just above each car's roof to the screen.
+-- name. Drawn on the shared HUD layer (src/hud.lua: ui.onExclusiveHUD, called before the other apps,
+-- so the leaderboard and map stay on top), positioned by projecting a point just above each car's roof to the screen.
 -- Switched by S.showDriverNameTags (config window, "General").
 local S = require("src/state")
 local U = require("src/util")
 local Roster = require("src/map/roster")
 local Sess = require("src/session")
 local TrackMap = require("src/map/trackmap")
+local Hud = require("src/hud")
 
 local Nametags = {}
 
@@ -165,24 +166,12 @@ local function draw()
   if hasDWrite then ui.popDWriteFont() end
 end
 
-local registered = false
-
--- Registers the HUD callback once. Needs a CSP build with ui.onExclusiveHUD; without it the setting
--- simply has no effect.
+-- Adds the tags to the shared HUD layer (src/hud.lua) once.
+local added = false
 function Nametags.Init()
-  if registered or type(ui.onExclusiveHUD) ~= "function" then return end
-  local ok, err = pcall(ui.onExclusiveHUD, function(mode)
-    if mode == "game" or mode == "replay" then
-      local okDraw, drawErr = pcall(draw)
-      if not okDraw and not Nametags.errorLogged then
-        Nametags.errorLogged = true
-        U.Log("NAMETAGS: draw failed: " .. tostring(drawErr))
-      end
-    end
-    -- Return nothing: the rest of the HUD and the other apps draw as usual.
-  end)
-  registered = ok
-  if not ok then U.Log("NAMETAGS: failed to register HUD callback: " .. tostring(err)) end
+  if added then return end
+  added = true
+  Hud.Add("nametags", draw)
 end
 
 return Nametags

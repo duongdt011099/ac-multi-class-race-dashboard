@@ -185,15 +185,35 @@ C.ROLLING_START_PHASE1_BRAKE_DECEL   = 3.0
 -- centre-to-centre gap drops below GUARD_GAP, matching that car's speed at HOLD_GAP (about a car
 -- length plus margin) and slowing GAIN km/h per metre closer, so a car never drives into the back
 -- of another one even if the field arrives at the formation point out of order.
-C.ROLLING_START_LANE_GUARD_GAP      = 8.0
-C.ROLLING_START_LANE_GUARD_HOLD_GAP = 5.5
+-- It was 8 m / 5.5 m (under a metre bumper to bumper): a column closing up after the double-file
+-- point (Monza: GT3 pairing up through Ascari, the tail catching up on the back straight) only
+-- reacted inside 8 m and ran into itself. Now it matches the proximity guard's 10 m following gap.
+-- AI caution in double file (CSP: the distance the AI keeps from the car in front on its own). It was
+-- 0.7, which keeps a bigger gap than the ~9-12 m rows the guards hold: every car braked on its own
+-- with throttle and top speed still open, the one behind braked harder, and the column concertinaed
+-- down the lane until the tail stopped, swerved out (the "peeking") and touched (Monza, every class,
+-- where it finished closing up after Ascari). At 0 the AI keeps no gap of its own: the speed guards
+-- (lane guard, proximity guard) do all the spacing.
+C.ROLLING_START_DF_CAUTION          = 0.0
+-- ... except in an emergency (rolling/formation.lua EmergencyCaution): inside CAUTION_GAP_M (centre to
+-- centre) of the car in front, or closing on it with under CAUTION_TTC_S to contact, caution is
+-- CAUTION_CLOSE so the AI brakes hard itself (at 0 it punted the car ahead: Monza GT3, autopilot car).
+C.ROLLING_START_DF_CAUTION_CLOSE    = 1.0
+C.ROLLING_START_DF_CAUTION_GAP_M    = 8.0
+C.ROLLING_START_DF_CAUTION_TTC_S    = 2.5
+-- The front row's wait target comes down at most this fast (km/h per second, ~2.2 m/s^2).
+C.ROLLING_START_DF_FRONT_EASE_KMHS  = 8.0
+C.ROLLING_START_LANE_GUARD_GAP      = 14.0
+C.ROLLING_START_LANE_GUARD_HOLD_GAP = 9.0
 C.ROLLING_START_LANE_GUARD_GAIN_KMH = 4.0
 -- Beyond GUARD_GAP the lane guard also caps the speed to what braking at BRAKE_DECEL (m/s^2) can
 -- shed before HOLD_GAP, out to BRAKE_RANGE_M. The far catch-up runs a strung-out car at up to 1.7x
 -- the double-file speed on distance alone, so when the car ahead braked (front row waiting, the
 -- autopilot car lifting) a follower closing at 60 km/h only reacted 8 m out and rear-ended it.
-C.ROLLING_START_LANE_GUARD_BRAKE_RANGE_M = 90.0
-C.ROLLING_START_LANE_GUARD_BRAKE_DECEL   = 3.0
+-- DECEL was 3.0, but an AI whose top speed drops only lifts (~1-1.5 m/s^2 in the logs), so the cap
+-- came too late: a tail car arriving at ~100 km/h on a column doing 40 needs ~220 m at that rate.
+C.ROLLING_START_LANE_GUARD_BRAKE_RANGE_M = 250.0
+C.ROLLING_START_LANE_GUARD_BRAKE_DECEL   = 1.5
 -- Class guard: every car also watches the previous class's cars. Inside CLASS_GUARD_GAP metres it
 -- is capped to that car's speed plus (gap - CLASS_HOLD_GAP) * GAIN km/h, so a class arriving at 100
 -- km/h never runs into the previous class's tail after that tail slows to the double-file speed,
@@ -230,6 +250,23 @@ C.ROLLING_START_PROX_HOLD_GAP        = 10.0   -- target following distance
 C.ROLLING_START_PROX_STOP_GAP        = 7.0    -- closer than this: stop pushing and brake
 C.ROLLING_START_PROX_GAIN_KMH        = 5.0    -- km/h of speed difference per metre of error
 C.ROLLING_START_PROX_LATERAL_M       = 2.2    -- how far sideways still counts as "in front"
+-- Formation gap guide (src/rolling/gap_guide.lua): a strip painted on the track in front of the
+-- human car in double file, coloured by the centre-to-centre gap to the car ahead in the same
+-- lane. Closer than LANE_MIN_M is red (inside the AI lane guard), up to LANE_MAX_M green (the AI
+-- settles at ~10-12 m), beyond that yellow (close up; past GREEN_MAX_ROW_GAP_M the class cannot
+-- take green). A front-row car has no car ahead in its lane: it is guided to the previous class's
+-- last car with the double-file class gap (DF_CLASS_GAP_M, plus its band) as the window.
+C.GAP_GUIDE_LANE_MIN_M       = 8.0
+C.GAP_GUIDE_LANE_MAX_M       = 16.0
+C.GAP_GUIDE_CLASS_MIN_M      = 50.0
+C.GAP_GUIDE_CLASS_MAX_M      = 90.0
+C.GAP_GUIDE_CLASS_RANGE_M    = 250.0  -- previous-class car farther ahead than this: no guide
+C.GAP_GUIDE_MAX_LENGTH_M     = 70.0   -- the strip is never drawn longer than this
+C.GAP_GUIDE_WIDTH_M          = 1.9
+C.GAP_GUIDE_STEP_M           = 2.0    -- strip segment length (follows the track's curve)
+C.GAP_GUIDE_LIFT_M           = 0.04   -- drawn this far above the road so it never flickers into it
+C.GAP_GUIDE_ALPHA            = 0.55
+C.GAP_GUIDE_FADE_SECONDS     = 0.35   -- colour change / show / hide blend time
 -- Release cadence: the class leaves strictly in grid order, one car every CAR_SECONDS, so the
 -- run-up is a true single file and the double-file rows pair P1+P2, P3+P4, ... Each class starts
 -- CLASS_GAP_SECONDS after the previous class's final car, so the classes never bunch on the run-up.
@@ -472,7 +509,7 @@ C.AI_ELASTICAUTION_RANGE_M   = 85
 -- A slower-class car with a faster-class car within YIELD_RANGE_M behind it (or beside it) gives way:
 -- its aggression drops by YIELD_AGGRESSION and its caution rises by YIELD_CAUTION, and it takes no
 -- defending / clear-road boosts.
-C.AI_YIELD_RANGE_M           = 70
+C.AI_YIELD_RANGE_M           = 25     -- was 70: lapped cars raced with less aggression most of the lap
 C.AI_YIELD_AGGRESSION        = -0.12
 C.AI_YIELD_CAUTION           = 0.0   -- no extra caution: a slower car braking early in front of a hypercar gets rear-ended
 -- Closing safety: on a car ahead on the same line within CLOSE_RANGE_M, caution rises from 0 (at
@@ -556,11 +593,11 @@ C.AI_PASS_MAKE_ROOM_RATE_MPS = 0.8
 -- Making way (ai/passing.lua MakeWay): a slower-class car with a faster-class car within RANGE_M
 -- behind, closing by CLOSING_KMH (or within CLOSE_M), moves EARLY_M to one side (picked away from a
 -- real turn within TURN_M); once the faster car pulls out to pass, it moves MAKE_WAY_M away from it.
-C.AI_MAKE_WAY_RANGE_M        = 100
+C.AI_MAKE_WAY_RANGE_M        = 60
 C.AI_MAKE_WAY_CLOSING_KMH    = 5
-C.AI_MAKE_WAY_CLOSE_M        = 40
+C.AI_MAKE_WAY_CLOSE_M        = 20
 C.AI_MAKE_WAY_TURN_M         = 100
-C.AI_MAKE_WAY_EARLY_M        = 1.2
+C.AI_MAKE_WAY_EARLY_M        = 0.8
 C.AI_MAKE_WAY_M              = 1.8
 -- A slower car with a car of its own (or a slower) class within BATTLE_M is racing it: it holds its line.
 C.AI_MAKE_WAY_BATTLE_M       = 25
@@ -744,8 +781,9 @@ C.HAI_START_OBSTACLE_SECONDS = 12
 -- Crash ahead (ai/racecraft.lua HazardCap, every race): a car under HAZARD_KMH within HAZARD_M
 -- ahead caps the top speed of a car closing on it (OBSTACLE_CLOSING_KMH) so it can brake at
 -- HAZARD_DECEL m/s2 down to HAZARD_PASS_KMH by the time it gets there.
-C.HAI_HAZARD_KMH             = 30
-C.HAI_HAZARD_M               = 350
+C.HAI_HAZARD_KMH             = 15     -- was 30: cars crawling through a chicane queue slowed the field
+C.HAI_HAZARD_M               = 150    -- was 350: the whole field lifted for every off, like a local yellow
+C.HAI_HAZARD_LAT             = 0.5    -- hazard within this much of the car's lateral position (-1..1 across the track)
 C.HAI_HAZARD_DECEL           = 7.0
 C.HAI_HAZARD_PASS_KMH        = 60
 -- A car in trouble (ai/field.lua) also counts as a hazard, from the moment the crash starts: the

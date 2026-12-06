@@ -83,7 +83,8 @@ local function baseFor(i, car)
     lookahead = iniNumber(cfg, "LOOKAHEAD", "BASE", 12),
     steer = iniNumber(cfg, "STEER", "STEER_GAIN", 1.0),
     tyre = iniNumber(cfg, "TYRES", "HINT", 1.0),
-    aggression = (type(car.aiAggression) == "number" and car.aiAggression) or 0.3,
+    -- The rolling start held it at 0: take the car's own from before it.
+    aggression = RCtl.BaseAggression(i) or (type(car.aiAggression) == "number" and car.aiAggression) or 0.3,
     -- The launch boost may have raised the level already: take the car's own from before it.
     level = Launch.BaseLevel(i) or ((type(car.aiLevel) == "number" and car.aiLevel > 0) and car.aiLevel or nil),
   }

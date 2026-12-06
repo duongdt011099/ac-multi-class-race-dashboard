@@ -27,6 +27,7 @@ S.storedSettings = ac.storage({
   leaderboardOpacity = 0.55,
   enhancedAIEnabled = true,
   showDriverNameTags = true,
+  showFormationGuide = true,
 })
 
 -- Grid / session tracking
@@ -77,6 +78,8 @@ S.mapFollowMode       = S.storedSettings.mapFollowMode == true
 S.showLeaderboard     = S.storedSettings.showLeaderboard ~= false
 -- Driver name tags above the cars (src/nametags.lua). On by default.
 S.showDriverNameTags  = S.storedSettings.showDriverNameTags ~= false
+-- Formation gap guide painted on the track in double file (src/rolling/gap_guide.lua). On by default.
+S.showFormationGuide  = S.storedSettings.showFormationGuide ~= false
 -- Colour of the human car on the track map (hex); nil = use the class colour.
 S.humanCarColor = nil
 do

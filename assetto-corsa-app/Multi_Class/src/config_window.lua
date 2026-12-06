@@ -434,6 +434,13 @@ local function drawGeneralSection(w)
   if ui.itemHovered() then
     UT.Tooltip(T.t("cfg.nameTags.tip"))
   end
+  if checkRow(T.t("cfg.formationGuide"), S.showFormationGuide) then
+    S.showFormationGuide = not S.showFormationGuide
+    S.storedSettings.showFormationGuide = S.showFormationGuide
+  end
+  if ui.itemHovered() then
+    UT.Tooltip(T.t("cfg.formationGuide.tip"))
+  end
   ui.dummy(vec2(0, 8))
 end
 

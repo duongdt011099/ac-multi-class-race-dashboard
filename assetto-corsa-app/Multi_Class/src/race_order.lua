@@ -40,8 +40,13 @@ end
 
 local function progressOf(i, car)
   local lc, sp = car.lapCount or 0, car.splinePosition or 0
-  local raw = lc + sp
   local t = cars[i]
+  -- At the line AC raises the lap count a frame before the spline wraps (lap 1, spline 1.000): that
+  -- frame is a whole lap too far on. Read it as the line itself. On first sight (tracking starts at
+  -- the green, with the rolling start's cars crossing) the same frame would credit the car a lap
+  -- (Monza GT3: the class leader ranked behind P2).
+  if sp > 0.999 and lc >= 1 and (not t or lc > t.lc) then sp = 0.0 end
+  local raw = lc + sp
   -- First sight of the car, or its lap count went backwards (session restarted): start over.
   if not t or lc < t.lc - 1 then
     -- On lap 0 just short of the line (the grid / the rolling start, tracking starts at the green):
@@ -59,6 +64,12 @@ local function progressOf(i, car)
     else
       t.preLine = false
       U.Log(sFormat("ORDER: car %d crossed the start line (lap %d, spline %.3f)", i, lc, sp))
+      if lc >= 1 then
+        -- AC counted this crossing as a lap (a rolling start: it ends the formation lap), like it
+        -- did for the cars that crossed before tracking began: carry on from lc + sp, the same scale
+        -- as theirs, instead of one lap behind (or a jump read as a teleport).
+        t.last, t.prev = raw, raw + t.offset
+      end
     end
   end
   t.lc = lc

@@ -665,13 +665,15 @@ function M.MakeWay(i, d)
   end
 
   -- Warned: a faster class coming up behind.
+  -- Warned only: never off the racing line into a braking zone or through a turn (that is what made
+  -- a lapped car lose seconds a lap). It keeps racing there; the faster car finds its own way by.
+  local turnSoon = d.turnDist < C.AI_MAKE_WAY_TURN_M and abs(d.turnAngle) > 25
   local j = myRank and fasterBehind(i, d, myRank)
   if not j then
     if mw and clock - mw.lastSeen > 2.0 then makeWay[i] = nil; mw = nil end
-    if not mw then return 0, 0 end
+    if not mw or turnSoon then return 0, 0 end
     return mw.side, wayRoom(i, d, mw.side, C.AI_MAKE_WAY_EARLY_M)
   end
-  local turnSoon = d.turnDist < C.AI_MAKE_WAY_TURN_M and abs(d.turnAngle) > 25
   if mw and mw.from ~= j then
     -- The next faster car of a group: stay on the side already taken (crossing back over now is what
     -- puts the slower car into the path of the cars following through), and let it pass there too.
@@ -698,6 +700,7 @@ function M.MakeWay(i, d)
         i, tostring(S.driverClass[i]), j, tostring(S.driverClass[j]), s))
   end
   mw.lastSeen = clock
+  if turnSoon then return 0, 0 end
   return mw.side, wayRoom(i, d, mw.side, C.AI_MAKE_WAY_EARLY_M)
 end
 

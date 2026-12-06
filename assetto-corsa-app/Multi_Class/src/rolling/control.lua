@@ -42,7 +42,39 @@ function M.ReleaseRollingPitBlock()
   end
 end
 
+-- Formation aggression: CSP's AI pulls out of line to overtake a slower car in front according to
+-- its aggression (the launcher value), and no speed cap or lane offset stops it trying: it peeks
+-- out, is held back and returns to the file. Every car the formation drives is held at 0 until
+-- it is handed back (green, abort, stall recovery). Each car's own value is kept for the session,
+-- so the AI tuning layer takes the real one as its base even if it reads the car right after the
+-- hand-back.
+local originalAggression = {}   -- [carIndex] = the car's own aggression
+local heldAggression = {}       -- [carIndex] = true while held at 0
+
+function M.HoldAggression(carIndex)
+  if heldAggression[carIndex] then return end
+  if originalAggression[carIndex] == nil then
+    local car = ac.getCar(carIndex)
+    local a = car and car.aiAggression
+    if type(a) ~= "number" then return end
+    originalAggression[carIndex] = a
+  end
+  if pcall(physics.setAIAggression, carIndex, 0.0) then heldAggression[carIndex] = true end
+end
+
+function M.RestoreAggression(carIndex)
+  if not heldAggression[carIndex] then return end
+  heldAggression[carIndex] = nil
+  pcall(physics.setAIAggression, carIndex, originalAggression[carIndex])
+end
+
+-- The car's own aggression from before the formation held it, nil if it was never held.
+function M.BaseAggression(carIndex)
+  return originalAggression[carIndex]
+end
+
 function M.RestoreAIControl(carIndex, clearOffset)
+  M.RestoreAggression(carIndex)
   pcall(setAITopSpeed, carIndex, 999999.0)
   pcall(setAIThrottleLimit, carIndex, 1.0)
   pcall(setAICaution, carIndex, 1.0)

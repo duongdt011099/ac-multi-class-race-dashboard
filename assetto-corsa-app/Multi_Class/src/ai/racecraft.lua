@@ -412,7 +412,10 @@ function M.HazardCap(i, d)
   for j = 0, S.driverCount - 1 do
     local dj = j ~= i and Field.Get(j)
     local hazard = dj and (dj.speed < C.HAI_HAZARD_KMH or dj.trouble)
-    if hazard and d.speed - dj.speed >= C.HAI_HAZARD_CLOSING_KMH then
+    -- Only a car on this car's own line counts (a crash in the gravel or across the track is the
+    -- game's local yellow, not ours: the AI races on past it). Lat is -1..1 across the track.
+    if hazard and d.speed - dj.speed >= C.HAI_HAZARD_CLOSING_KMH
+        and abs((dj.lat or 0) - (d.lat or 0)) < C.HAI_HAZARD_LAT then
       local dp = progDelta(d, dj)
       if dp > 0 and dp < 0.1 then
         local dd = dist(d, dj)

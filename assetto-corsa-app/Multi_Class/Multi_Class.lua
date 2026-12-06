@@ -9,8 +9,10 @@ local RCtl = require("src/rolling/control")
 local Exporter = require("src/export/exporter")
 local TrackMap = require("src/map/trackmap")
 local Nametags = require("src/nametags")
+local GapGuide = require("src/rolling/gap_guide")
 
 Nametags.Init()
+GapGuide.Init()
 
 function script.update(dt)
   Frame.Update(dt)

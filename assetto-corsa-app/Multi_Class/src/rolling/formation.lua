@@ -535,8 +535,56 @@ local function WaitForNextClass(state, group, car, trackLength, targetSpeed, thr
   return targetSpeed, throttleLimit
 end
 
+-- The front row's waits (stragglers, class gap, next class) used to drop its target from ~60 to 25
+-- km/h in one step, with the throttle cut, right at the Ascari exit: the column behind, still
+-- accelerating out of the corner, got emergency targets of 0 and rear-ended each other (Monza GT3:
+-- car 26 jammed into car 24's gearbox for the rest of the formation). The target now comes down no
+-- faster than DF_FRONT_EASE_KMHS, so the cars behind can follow it down.
+local function EaseFrontRow(state, car, targetSpeed, throttleLimit, baseThrottle)
+  local now = S.rollingStartSessionTime or 0.0
+  local prev, prevAt = state.dfFrontTarget, state.dfFrontTargetAt
+  -- First double-file tick: ease down from the speed the car is doing, not from the new target.
+  if not prev then prev, prevAt = car.speedKmh or targetSpeed, now end
+  local eased = targetSpeed
+  if prev and prevAt and now >= prevAt then
+    local dt = math.min(now - prevAt, 0.5)
+    eased = math.max(targetSpeed, prev - C.ROLLING_START_DF_FRONT_EASE_KMHS * dt)
+  end
+  state.dfFrontTarget, state.dfFrontTargetAt = eased, now
+  if eased > targetSpeed then
+    -- Held above the waits' own target: lift only while clearly above the eased one.
+    throttleLimit = ((car.speedKmh or 0) > eased + C.ROLLING_START_WAIT_LIFT_MARGIN_KMH) and 0.0 or baseThrottle
+  end
+  return eased, throttleLimit
+end
+
+-- With caution 0 the AI keeps no gap of its own and the guards can only lower its top speed, which it
+-- sheds at ~1.5-2 m/s^2: not enough when the car ahead brakes. Caution goes up to DF_CAUTION_CLOSE
+-- only while this car is inside DF_CAUTION_GAP_M of the car in front (in its lane or physically in
+-- its path) or closing on it with under DF_CAUTION_TTC_S to contact, so the AI brakes hard itself;
+-- the rest of the time it stays at DF_CAUTION (no self-spacing, no concertina).
+local function EmergencyCaution(carIndex, state, car, trackLength, caution)
+  if not car then return caution end
+  local v = car.speedKmh or 0
+  local function risky(gap, aheadSpeed)
+    if not gap then return false end
+    if gap < C.ROLLING_START_DF_CAUTION_GAP_M then return true end
+    local closing = (v - (aheadSpeed or 0)) / 3.6
+    return closing > 1.0 and (gap - 5.0) / closing < C.ROLLING_START_DF_CAUTION_TTC_S
+  end
+  local aheadIndex = state.laneAheadIndex
+  local aheadCar = aheadIndex and getCar(aheadIndex)
+  if aheadCar then
+    local gap = Spacing.SignedGap(aheadCar, car, trackLength)
+    if gap > 0 and risky(gap, aheadCar.speedKmh) then return C.ROLLING_START_DF_CAUTION_CLOSE end
+  end
+  local dist, aheadSpeed = Spacing.NearestAhead(carIndex, car, S.carsTotal or S.driverCount)
+  if risky(dist, aheadSpeed) then return C.ROLLING_START_DF_CAUTION_CLOSE end
+  return caution
+end
+
 local function DoubleFileTargets(carIndex, state, group, car, trackLength)
-  local cautionLevel = 0.7
+  local cautionLevel = C.ROLLING_START_DF_CAUTION
   -- Double file holds its lane: no side-to-side movement (the tyre-warming weave is single file only).
   local targetOffset = Centre.LaneOffset(state, car, trackLength)
   local targetSpeed, throttleLimit = Spacing.ApplyRollingPhaseTwoSpacing(state, group, trackLength)
@@ -545,10 +593,15 @@ local function DoubleFileTargets(carIndex, state, group, car, trackLength)
   -- spacing above; slowing them by their own distance to the stragglers made the cars at the back
   -- brake less than the ones in front of them and run into them.
   if IsFrontRow(carIndex, group) then
+    local baseThrottle = throttleLimit
     targetSpeed, throttleLimit = WaitForStragglers(group, car, trackLength, targetSpeed, throttleLimit)
     targetSpeed, throttleLimit = KeepClassGap(state, car, trackLength, targetSpeed, throttleLimit)
     targetSpeed, throttleLimit = WaitForNextClass(state, group, car, trackLength, targetSpeed, throttleLimit)
+    targetSpeed, throttleLimit = EaseFrontRow(state, car, targetSpeed, throttleLimit, baseThrottle)
+  else
+    state.dfFrontTarget = nil
   end
+  cautionLevel = EmergencyCaution(carIndex, state, car, trackLength, cautionLevel)
   return targetSpeed, targetOffset, cautionLevel, throttleLimit
 end
 
@@ -704,10 +757,20 @@ local function CommandFormationAI(carIndex, state, group, car, trackLength, maxL
   state.currentSplineOffset = applied
 
   state.lastTargetSpeed, state.lastThrottleLimit = targetSpeed, throttleLimit
+  -- No overtaking attempts in formation (see RCtl.HoldAggression); handed back at green.
+  RCtl.HoldAggression(carIndex)
   setAITopSpeed(carIndex, targetSpeed)
   setAICaution(carIndex, cautionLevel)
   setAIThrottleLimit(carIndex, throttleLimit)
-  setAISplineAbsoluteOffset(carIndex, applied, false)
+  -- Override the AI's own awareness for the whole formation, single and double file, so the car
+  -- sticks to its commanded line. With it, CSP's AI steers out to pass whenever it closes on the car
+  -- ahead, the speed cap stops it and the lane offset pulls it back in: the cars kept peeking out of
+  -- the file. It is never handed back before green, not even when a car gets close (that is exactly
+  -- when it wanted to pass: giving it back inside 6.5 m made ~1 in 10 same-lane pairs peek). Spacing
+  -- is the speed guards' job (lane guard, proximity guard with its hard stop), stalled cars the
+  -- stall watcher's. At green the offsets are eased out with awareness back on
+  -- (EaseOutLaneOffset, update.lua's EasePostGreenOffsets).
+  setAISplineAbsoluteOffset(carIndex, applied, true)
   physics.setAIStopCounter(carIndex, 0.0)
 end
 
@@ -1039,8 +1102,23 @@ local function ProbeLaneSide()
   end
 end
 
+-- Actual sideways position of a car from the AI line (metres, along a horizontal vector square to
+-- the line), for comparing with the commanded offset in the log: a car peeking out of its file
+-- shows lat drifting away from the rest of its lane while off stays put. nil when unknown.
+local function ActualLateral(car, trackLength)
+  local toWorld = ac.trackProgressToWorldCoordinate
+  if not (toWorld and car and car.position and type(car.splinePosition) == "number") then return nil end
+  local ok, a = pcall(toWorld, car.splinePosition % 1.0)
+  local okB, b = pcall(toWorld, (car.splinePosition + 1.0 / trackLength) % 1.0)
+  if not (ok and okB and a and b) then return nil end
+  local fx, fz = b.x - a.x, b.z - a.z
+  local len = math.sqrt(fx * fx + fz * fz)
+  if len < 1e-4 then return nil end
+  return ((car.position.x - a.x) * -fz + (car.position.z - a.z) * fx) / len
+end
+
 -- Periodic diagnostic so the formation can be verified from the log.
-local function LogFormationDiagnostics()
+local function LogFormationDiagnostics(trackLength)
   local now = os.clock()
   if now - (S.rollingStartDiagAt or -1000) < 2.5 then return end
   S.rollingStartDiagAt = now
@@ -1049,13 +1127,14 @@ local function LogFormationDiagnostics()
     local car = getCar(carIndex)
     if state and car then
       local group = S.rollingStartGroups and S.rollingStartGroups[state.groupIndex] or nil
-      U.Log(sFormat("ROLLING: car %d cls=%s cp=%d p=%.3f v=%.1f tgt=%.1f thr=%.2f phase=%d off=%.2f rel=%s green=%s wrap=%d trav=%.2f",
+      local lat = ActualLateral(car, trackLength)
+      U.Log(sFormat("ROLLING: car %d cls=%s cp=%d p=%.4f v=%.1f tgt=%.1f thr=%.2f phase=%d off=%.2f rel=%s green=%s wrap=%d trav=%.2f lat=%s",
           carIndex, (group and group.label) or "?", state.classPosition or -1,
           U.NormalizeTrackProgress(car.splinePosition), car.speedKmh or -1,
           state.lastTargetSpeed or -1, state.lastThrottleLimit or -1,
           state.enteredPhase2 and 2 or 1, state.currentSplineOffset or 0,
           tostring(state.released), tostring(state.green), state.wrapCount or 0,
-          state.travelled or 0.0))
+          state.travelled or 0.0, lat and sFormat("%.2f", lat) or "?"))
     end
   end
 end
@@ -1080,7 +1159,7 @@ function M.MaintainRollingFormation(dt, trackLength)
   RampClassCaution(dt)
   Centre.Calibrate()
   ProbeLaneSide()
-  LogFormationDiagnostics()
+  LogFormationDiagnostics(trackLength)
 end
 
 M.RampClassCaution = RampClassCaution
