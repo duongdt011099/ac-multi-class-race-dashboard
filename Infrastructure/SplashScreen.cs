@@ -27,7 +27,7 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
     {
     }
 
-    /// <param name="visible">False starts it hidden, for a start at sign-in: it then only appears if an update is installed.</param>
+    /// <param name="visible">False starts it hidden: it then only appears if an update is installed.</param>
     public static SplashScreen Start(bool visible)
     {
         var splash = new SplashScreen();

@@ -46,8 +46,9 @@ if (!builder.Environment.IsDevelopment())
 }
 builder.Services.AddSingleton<IDesktopSettings>(desktopSettings);
 
-// Shown at once, before anything slow. A start at sign-in keeps it hidden unless an update is installed.
-using var splash = SplashScreen.Start(visible: openOnStart);
+// Shown at once, before anything slow, also at sign-in so the update check is visible. It closes once
+// the app is in the tray; only the dashboard window stays closed when nobody asked for it.
+using var splash = SplashScreen.Start(visible: true);
 
 // Added after the guard so a duplicate click does not fight over the log file.
 builder.Logging.AddProvider(new FileLoggerProvider(AppPaths.LogFilePath));
