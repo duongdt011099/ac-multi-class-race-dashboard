@@ -921,5 +921,16 @@
     "startupHeading": "启动",
     "startWithWindows": "随 Windows 启动",
     "startWithWindowsHint": "登录后在托盘中运行"
+  },
+  "report": {
+    "title": "报告问题",
+    "heading": "反馈",
+    "bug": "报告错误",
+    "bugHint": "新建一个已填好应用版本的 GitHub Issue",
+    "feature": "建议新功能",
+    "featureHint": "分享改进仪表板的想法",
+    "browse": "查看已知问题",
+    "browseHint": "看看是否已有人报告",
+    "note": "将在浏览器中打开。发帖需要一个免费的 GitHub 帐户。"
   }
 }

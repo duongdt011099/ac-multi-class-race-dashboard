@@ -929,5 +929,16 @@
     "startupHeading": "Startup",
     "startWithWindows": "Start with Windows",
     "startWithWindowsHint": "Runs in the tray when you sign in"
+  },
+  "report": {
+    "title": "Report a problem",
+    "heading": "Feedback",
+    "bug": "Report a bug",
+    "bugHint": "Opens a new GitHub issue with your app version filled in",
+    "feature": "Suggest a feature",
+    "featureHint": "Share an idea to improve the dashboard",
+    "browse": "See known issues",
+    "browseHint": "Check whether it has already been reported",
+    "note": "Opens in your browser. A free GitHub account is needed to post."
   }
 }

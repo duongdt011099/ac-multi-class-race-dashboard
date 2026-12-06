@@ -930,5 +930,16 @@
     "startupHeading": "Inicialização",
     "startWithWindows": "Iniciar com o Windows",
     "startWithWindowsHint": "Roda na bandeja ao entrar no Windows"
+  },
+  "report": {
+    "title": "Relatar um problema",
+    "heading": "Feedback",
+    "bug": "Relatar um bug",
+    "bugHint": "Abre uma nova issue no GitHub com a versão do app já preenchida",
+    "feature": "Sugerir um recurso",
+    "featureHint": "Compartilhe uma ideia para melhorar o painel",
+    "browse": "Ver problemas conhecidos",
+    "browseHint": "Verifique se já foi relatado",
+    "note": "Abre no seu navegador. É preciso uma conta gratuita do GitHub para publicar."
   }
 }

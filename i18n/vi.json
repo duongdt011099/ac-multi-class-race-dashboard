@@ -921,5 +921,16 @@
     "startupHeading": "Khởi động",
     "startWithWindows": "Khởi động cùng Windows",
     "startWithWindowsHint": "Chạy trong khay khi bạn đăng nhập"
+  },
+  "report": {
+    "title": "Báo lỗi",
+    "heading": "Góp ý",
+    "bug": "Báo lỗi",
+    "bugHint": "Mở một issue mới trên GitHub, đã điền sẵn phiên bản ứng dụng",
+    "feature": "Đề xuất tính năng",
+    "featureHint": "Chia sẻ ý tưởng để cải thiện dashboard",
+    "browse": "Xem các lỗi đã biết",
+    "browseHint": "Kiểm tra xem lỗi đã được báo cáo chưa",
+    "note": "Mở trong trình duyệt. Cần tài khoản GitHub miễn phí để đăng."
   }
 }

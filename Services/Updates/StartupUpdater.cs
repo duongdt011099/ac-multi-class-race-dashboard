@@ -54,6 +54,12 @@ public sealed class StartupUpdater
     /// <summary>The pause after a message the user should be able to read. Zero in tests.</summary>
     internal TimeSpan Pause { get; init; } = MessagePause;
 
+    /// <summary>How long a start at sign-in keeps retrying while GitHub cannot be reached.</summary>
+    internal TimeSpan OfflineRetryWindow { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>The wait between those retries.</summary>
+    internal TimeSpan OfflineRetryDelay { get; init; } = TimeSpan.FromSeconds(5);
+
     /// <summary>
     /// Plays the splash screen's update steps with a made-up release and download, so the screen can be
     /// seen without a newer release on GitHub (start the app with --update-demo). Nothing is downloaded
@@ -97,11 +103,31 @@ public sealed class StartupUpdater
         try
         {
             await _checker.CheckNowAsync(cancellationToken);
+
+            // A start at sign-in runs a few seconds after logon, usually before the network is up, and
+            // nobody is waiting for the window yet: keep asking for a while instead of giving up at once.
+            // A start the user asked for opens without waiting.
+            if (!openDashboard && _state.Current is { CouldNotConnect: true })
+            {
+                _logger.LogInformation("GitHub is not reachable yet after sign-in; retrying the update check for up to {Window}.", OfflineRetryWindow);
+                var giveUpAt = DateTimeOffset.UtcNow + OfflineRetryWindow;
+
+                while (_state.Current is { CouldNotConnect: true } && DateTimeOffset.UtcNow < giveUpAt)
+                {
+                    await Task.Delay(OfflineRetryDelay, cancellationToken);
+                    await _checker.CheckNowAsync(cancellationToken);
+                }
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarning(ex, "The startup update check failed; starting the current version.");
             return false;
+        }
+
+        if (_state.Current is { CouldNotConnect: true })
+        {
+            _logger.LogInformation("GitHub could not be reached at startup; starting the current version.");
         }
 
         if (_state.Current is not { IsUpdateAvailable: true, Installer: not null, LatestVersion: { } version } update)

@@ -930,5 +930,16 @@
     "startupHeading": "Démarrage",
     "startWithWindows": "Démarrer avec Windows",
     "startWithWindowsHint": "S'exécute dans la zone de notification à l'ouverture de session"
+  },
+  "report": {
+    "title": "Signaler un problème",
+    "heading": "Retour",
+    "bug": "Signaler un bug",
+    "bugHint": "Ouvre un nouvel issue GitHub avec la version de l’application déjà remplie",
+    "feature": "Proposer une fonctionnalité",
+    "featureHint": "Partagez une idée pour améliorer le tableau de bord",
+    "browse": "Voir les problèmes connus",
+    "browseHint": "Vérifier s’il a déjà été signalé",
+    "note": "S’ouvre dans votre navigateur. Un compte GitHub gratuit est nécessaire pour publier."
   }
 }

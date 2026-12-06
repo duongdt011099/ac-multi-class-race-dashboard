@@ -1,0 +1,85 @@
+.wec-report {
+    position: relative;
+}
+
+.wec-report__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+}
+
+.wec-report__panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    inset-inline-end: 0;
+    z-index: 2;
+    width: 290px;
+    padding: 12px;
+    border: 1px solid var(--wec-border);
+    border-radius: 12px;
+    background: var(--wec-surface);
+    box-shadow: var(--wec-shadow-pop);
+    animation: wec-pop 0.22s var(--wec-ease) both;
+}
+
+.wec-report__heading {
+    margin: 4px 2px 8px;
+    color: var(--wec-muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.wec-report__options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wec-report__option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 6px;
+    color: var(--wec-text-2);
+    font-size: 0.875rem;
+    text-decoration: none;
+}
+
+.wec-report__option:hover,
+.wec-report__option:focus-visible {
+    background: var(--wec-surface-3);
+    color: var(--wec-text);
+}
+
+.wec-report__option > i {
+    flex: none;
+    color: var(--wec-muted);
+}
+
+.wec-report__option:hover > i {
+    color: var(--wec-red-hot);
+}
+
+.wec-report__label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.wec-report__hint {
+    color: var(--wec-muted);
+    font-size: 0.74rem;
+}
+
+.wec-report__note {
+    margin: 10px 2px 2px;
+    padding-top: 10px;
+    border-top: 1px solid var(--wec-border);
+    color: var(--wec-muted);
+    font-size: 0.74rem;
+}

@@ -17,6 +17,12 @@ public sealed record UpdateCheckResult(
 {
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
+    /// <summary>
+    /// GitHub could not be reached at all (no network, name lookup failed, timed out), as opposed to an
+    /// answer GitHub gave. Worth asking again shortly: right after sign-in the network is often not up yet.
+    /// </summary>
+    public bool CouldNotConnect { get; init; }
+
     public static UpdateCheckResult UpToDate(
         string currentVersion,
         string latestVersion,

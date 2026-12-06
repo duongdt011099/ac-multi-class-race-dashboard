@@ -242,6 +242,51 @@ public sealed class UpdateInstallerServiceTests : IDisposable
         Assert.Null(_environment.LaunchedPath);
     }
 
+    [Fact]
+    public async Task StartupUpdate_AtSignIn_RetriesUntilGitHubIsReachable()
+    {
+        var progress = new FakeProgress();
+        var checker = CreateStartupUpdater(Update(Hash(Payload)), offlineChecks: 3, out var calls);
+
+        Assert.True(await checker.RunAsync(progress, openDashboard: false));
+        Assert.Equal(4, calls());
+        Assert.NotNull(_environment.LaunchedPath);
+        Assert.True(progress.Revealed);
+    }
+
+    [Fact]
+    public async Task StartupUpdate_AtSignIn_GivesUpWhenStillOfflineAfterTheWindow()
+    {
+        var checker = CreateStartupUpdater(Update(Hash(Payload)), offlineChecks: int.MaxValue, out var calls,
+            retryWindow: TimeSpan.FromMilliseconds(50));
+
+        Assert.False(await checker.RunAsync(new FakeProgress(), openDashboard: false));
+        Assert.True(calls() > 1);
+        Assert.Null(_environment.LaunchedPath);
+    }
+
+    [Fact]
+    public async Task StartupUpdate_OpenedByTheUser_DoesNotWaitForTheNetwork()
+    {
+        var checker = CreateStartupUpdater(Update(Hash(Payload)), offlineChecks: 3, out var calls);
+
+        Assert.False(await checker.RunAsync(new FakeProgress(), openDashboard: true));
+        Assert.Equal(1, calls());
+        Assert.Null(_environment.LaunchedPath);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ConnectionFailure_IsOnlyARequestThatGotNoAnswer(bool connectionLevel)
+    {
+        var ex = connectionLevel
+            ? new HttpRequestException("No such host is known.")
+            : new HttpRequestException("Forbidden", null, HttpStatusCode.Forbidden);
+
+        Assert.Equal(connectionLevel, UpdateCheckWorker.IsConnectionFailure(ex));
+    }
+
     private StartupUpdater CreateStartupUpdater(UpdateCheckResult result)
     {
         var state = new UpdateStateService();
@@ -266,6 +311,47 @@ public sealed class UpdateInstallerServiceTests : IDisposable
         {
             Pause = TimeSpan.Zero
         };
+    }
+
+    private StartupUpdater CreateStartupUpdater(UpdateCheckResult result, int offlineChecks, out Func<int> calls,
+        TimeSpan? retryWindow = null)
+    {
+        var state = new UpdateStateService();
+        var installer = new UpdateInstallerService(
+            new FakeHttpClientFactory(Payload, HttpStatusCode.OK),
+            Options.Create(_options),
+            state,
+            new AppVersionProvider(),
+            _environment,
+            _lifetime,
+            NullLogger<UpdateInstallerService>.Instance,
+            _work,
+            @"C:\Apps\Race");
+        var checker = new OfflineThenResultChecker(state, result, offlineChecks, Options.Create(_options));
+        calls = () => checker.Calls;
+
+        return new StartupUpdater(checker, state, installer, _environment, Options.Create(_options), NullLogger<StartupUpdater>.Instance)
+        {
+            Pause = TimeSpan.Zero,
+            OfflineRetryDelay = TimeSpan.FromMilliseconds(1),
+            OfflineRetryWindow = retryWindow ?? TimeSpan.FromSeconds(30)
+        };
+    }
+
+    private sealed class OfflineThenResultChecker(
+        UpdateStateService state, UpdateCheckResult result, int offlineChecks, IOptions<UpdateCheckOptions> options)
+        : UpdateCheckWorker(null!, options, state, new AppVersionProvider(), null!, NullLogger<UpdateCheckWorker>.Instance)
+    {
+        public int Calls { get; private set; }
+
+        public override Task CheckNowAsync(CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            state.Set(Calls <= offlineChecks
+                ? UpdateCheckResult.Failed("1.0.0", DateTimeOffset.UtcNow, "No such host is known.", null) with { CouldNotConnect = true }
+                : result);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FixedResultChecker(UpdateStateService state, UpdateCheckResult result, IOptions<UpdateCheckOptions> options)

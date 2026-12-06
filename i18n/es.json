@@ -929,5 +929,16 @@
     "startupHeading": "Inicio",
     "startWithWindows": "Iniciar con Windows",
     "startWithWindowsHint": "Se ejecuta en la bandeja al iniciar sesión"
+  },
+  "report": {
+    "title": "Informar de un problema",
+    "heading": "Comentarios",
+    "bug": "Informar de un error",
+    "bugHint": "Abre un nuevo issue en GitHub con la versión de la app ya rellenada",
+    "feature": "Sugerir una función",
+    "featureHint": "Comparte una idea para mejorar el panel",
+    "browse": "Ver problemas conocidos",
+    "browseHint": "Comprueba si ya se ha informado",
+    "note": "Se abre en tu navegador. Necesitas una cuenta gratuita de GitHub para publicar."
   }
 }

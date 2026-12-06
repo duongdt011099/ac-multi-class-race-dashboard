@@ -1,0 +1,80 @@
+@rendermode Interactive
+@using Microsoft.Extensions.Options
+@using MulticlassRace.Configuration
+@using MulticlassRace.Services.Updates
+@inject IOptions<UpdateCheckOptions> UpdateOptions
+@inject AppVersionProvider VersionProvider
+@inject IPreferencesStore Preferences
+
+@* Report a problem or suggest an idea, beside the window buttons. Each item opens the project's GitHub
+   issues in the user's own browser (the window sends every outside link there); a bug report comes with
+   the app version, Windows version and language already filled in. *@
+@if (issuesUrl is not null)
+{
+    <div class="wec-report">
+        <button type="button" class="wec-window-btn wec-report__toggle" title="@L["report.title"]"
+                aria-label="@L["report.title"]" aria-haspopup="menu" aria-expanded="@(isOpen ? "true" : "false")"
+                @onclick="Toggle">
+            <i class="bi bi-bug" aria-hidden="true"></i>
+        </button>
+
+        @if (isOpen)
+        {
+            <div class="wec-report__scrim" @onclick="Close"></div>
+            <div class="wec-report__panel" role="menu">
+                <div class="wec-report__heading">@L["report.heading"]</div>
+                <ul class="wec-report__options">
+                    <li>
+                        <a role="menuitem" class="wec-report__option" href="@bugUrl" target="_blank" rel="noopener" @onclick="Close">
+                            <i class="bi bi-bug" aria-hidden="true"></i>
+                            <span class="wec-report__label">
+                                <span>@L["report.bug"]</span>
+                                <span class="wec-report__hint">@L["report.bugHint"]</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a role="menuitem" class="wec-report__option" href="@featureUrl" target="_blank" rel="noopener" @onclick="Close">
+                            <i class="bi bi-lightbulb" aria-hidden="true"></i>
+                            <span class="wec-report__label">
+                                <span>@L["report.feature"]</span>
+                                <span class="wec-report__hint">@L["report.featureHint"]</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a role="menuitem" class="wec-report__option" href="@issuesUrl" target="_blank" rel="noopener" @onclick="Close">
+                            <i class="bi bi-list-ul" aria-hidden="true"></i>
+                            <span class="wec-report__label">
+                                <span>@L["report.browse"]</span>
+                                <span class="wec-report__hint">@L["report.browseHint"]</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+                <div class="wec-report__note">@L["report.note"]</div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private bool isOpen;
+    private string? issuesUrl;
+    private string? bugUrl;
+    private string? featureUrl;
+
+    protected override void OnInitialized()
+    {
+        var options = UpdateOptions.Value;
+        var version = VersionProvider.CurrentVersion;
+
+        issuesUrl = IssueLinks.Issues(options);
+        bugUrl = IssueLinks.NewBugReport(options, version, Preferences.Language.Code);
+        featureUrl = IssueLinks.NewFeatureRequest(options, version);
+    }
+
+    private void Toggle() => isOpen = !isOpen;
+
+    private void Close() => isOpen = false;
+}

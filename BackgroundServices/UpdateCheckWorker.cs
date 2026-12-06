@@ -123,9 +123,16 @@ public class UpdateCheckWorker : BackgroundService
                 currentVersion,
                 checkedAt,
                 ex.Message,
-                _stateService.Current));
+                _stateService.Current) with
+            {
+                CouldNotConnect = IsConnectionFailure(ex)
+            });
         }
     }
+
+    // No HTTP status means the request never got an answer: offline, DNS not ready, refused or timed out.
+    internal static bool IsConnectionFailure(Exception ex) =>
+        ex is HttpRequestException { StatusCode: null } or TaskCanceledException or TimeoutException;
 
     private async Task<GithubRelease?> FetchLatestReleaseAsync(CancellationToken cancellationToken)
     {

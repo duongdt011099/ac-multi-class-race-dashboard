@@ -921,5 +921,16 @@
     "startupHeading": "시작",
     "startWithWindows": "Windows 시작 시 실행",
     "startWithWindowsHint": "로그인하면 트레이에서 실행됩니다"
+  },
+  "report": {
+    "title": "문제 신고",
+    "heading": "피드백",
+    "bug": "버그 신고",
+    "bugHint": "앱 버전이 미리 입력된 새 GitHub 이슈를 엽니다",
+    "feature": "기능 제안",
+    "featureHint": "대시보드 개선 아이디어 공유",
+    "browse": "알려진 문제 보기",
+    "browseHint": "이미 신고되었는지 확인",
+    "note": "브라우저에서 열립니다. 게시하려면 무료 GitHub 계정이 필요합니다."
   }
 }

@@ -921,5 +921,16 @@
     "startupHeading": "スタートアップ",
     "startWithWindows": "Windows と同時に起動",
     "startWithWindowsHint": "サインイン時にトレイで実行します"
+  },
+  "report": {
+    "title": "問題を報告",
+    "heading": "フィードバック",
+    "bug": "バグを報告",
+    "bugHint": "アプリのバージョンを記入済みの GitHub Issue を新規作成します",
+    "feature": "機能を提案",
+    "featureHint": "ダッシュボードを改善するアイデアを共有",
+    "browse": "既知の問題を見る",
+    "browseHint": "すでに報告されていないか確認",
+    "note": "ブラウザーで開きます。投稿には無料の GitHub アカウントが必要です。"
   }
 }

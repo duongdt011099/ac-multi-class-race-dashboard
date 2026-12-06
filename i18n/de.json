@@ -927,5 +927,16 @@
     "startupHeading": "Autostart",
     "startWithWindows": "Mit Windows starten",
     "startWithWindowsHint": "Läuft nach der Anmeldung im Infobereich"
+  },
+  "report": {
+    "title": "Problem melden",
+    "heading": "Feedback",
+    "bug": "Fehler melden",
+    "bugHint": "Öffnet ein neues GitHub-Issue mit bereits eingetragener App-Version",
+    "feature": "Funktion vorschlagen",
+    "featureHint": "Teile eine Idee zur Verbesserung des Dashboards",
+    "browse": "Bekannte Probleme ansehen",
+    "browseHint": "Prüfen, ob es bereits gemeldet wurde",
+    "note": "Öffnet sich im Browser. Zum Posten ist ein kostenloses GitHub-Konto nötig."
   }
 }
