@@ -853,6 +853,13 @@ C.HAI_START_OBSTACLE_KMH     = 10
 C.HAI_OBSTACLE_CLOSING_KMH   = 40
 C.HAI_OBSTACLE_M             = 150
 C.HAI_OBSTACLE_LAT           = 0.35
+-- A slow car (not stopped, not in trouble) within CORNER_M of a turn sharper than CORNER_DEG, or
+-- within QUEUE_M of another slow car, is corner traffic and not avoided. An avoid move is not started
+-- towards a car within ALONGSIDE_M on that side.
+C.HAI_OBSTACLE_CORNER_M      = 60
+C.HAI_OBSTACLE_CORNER_DEG    = 25
+C.HAI_OBSTACLE_QUEUE_M       = 30
+C.HAI_AVOID_ALONGSIDE_M      = 10
 C.HAI_AVOID_OFFSET_M         = 3.5    -- offset when the track has no side data
 -- With side data the offset is worked out from where the wreck sits: AVOID_CLEAR_M centre to centre
 -- past it (a car sideways is ~4.5 m long), at least AVOID_MIN_M, at most AVOID_MAX_M, never closer than

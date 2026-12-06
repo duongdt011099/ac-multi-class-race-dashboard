@@ -115,6 +115,35 @@ local function avoidPlan(d, od, preferred, keep)
   return bestSide, bestMeters
 end
 
+-- A car crawling round a slow corner, or in a queue of slow cars, is traffic, not a wreck: the cars
+-- behind brake for it as for the corner. (Monza, lap 1: a Hypercar at 25 km/h in the first chicane
+-- sent the whole GT3 pack 3.4 m sideways under braking, into each other.) A stopped car or one in
+-- trouble is always a wreck.
+local function crawlingInTraffic(j, dj)
+  if dj.trouble or dj.speed < C.HAI_OBSTACLE_STOPPED_KMH then return false end
+  if dj.turnDist < C.HAI_OBSTACLE_CORNER_M and abs(dj.turnAngle) > C.HAI_OBSTACLE_CORNER_DEG then
+    return true
+  end
+  for k = 0, S.driverCount - 1 do
+    local dk = k ~= j and Field.Get(k)
+    if dk and dk.speed < C.HAI_OBSTACLE_KMH + 15 and dist(dj, dk) < C.HAI_OBSTACLE_QUEUE_M then
+      return true
+    end
+  end
+  return false
+end
+
+-- A car beside car i on that side: moving over would put it into that car (a pack under braking).
+local function carAlongside(i, d, side)
+  for k = 0, S.driverCount - 1 do
+    local dk = k ~= i and Field.Get(k)
+    if dk and side * (dk.lat - d.lat) > 0.1 and dist(d, dk) < C.HAI_AVOID_ALONGSIDE_M then
+      return true
+    end
+  end
+  return false
+end
+
 function M.Avoid(i, car, d, calm)
   local a = avoiding[i]
   if a then
@@ -159,7 +188,8 @@ function M.Avoid(i, car, d, calm)
       else
         obstacle = j == waitedOn
             or (dj.speed < slowKmh and (closing >= C.HAI_OBSTACLE_CLOSING_KMH
-                or (dj.speed < C.HAI_OBSTACLE_STOPPED_KMH and closing > 3)))
+                or (dj.speed < C.HAI_OBSTACLE_STOPPED_KMH and closing > 3))
+                and not crawlingInTraffic(j, dj))
             or (dj.trouble and closing > C.HAI_AVOID_TROUBLE_CLOSING_KMH)
       end
       if obstacle then
@@ -181,6 +211,8 @@ function M.Avoid(i, car, d, calm)
     if other.obstacle == best then preferred = other.side; break end
   end
   local side, meters = avoidPlan(d, od, preferred)
+  -- Not into a car alongside: stay in line (HazardCap slows the car) and look again next tick.
+  if carAlongside(i, d, side) then return 0, 0, 0 end
   avoiding[i] = { obstacle = best, side = side }
   waiting[i] = nil
   U.Log(sFormat("HAI: car %d avoids car %d (%.0f km/h%s, %.0f m ahead, own %.0f km/h), side %d, %.1f m",
