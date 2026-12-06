@@ -221,6 +221,11 @@ C.ROLLING_START_LANE_GUARD_BRAKE_DECEL   = 1.5
 C.ROLLING_START_CLASS_GUARD_GAP     = 70.0
 C.ROLLING_START_CLASS_HOLD_GAP      = 30.0
 C.ROLLING_START_CLASS_GUARD_GAIN_KMH = 2.5
+-- Within CLASS_GUARD_BRAKE_RANGE_M the car is also capped to the speed from which it can brake at
+-- CLASS_GUARD_BRAKE_DECEL m/s2 to that car's speed by CLASS_HOLD_GAP (a hairpin ahead: it starts
+-- slowing when the previous class's tail does, not when it is already on top of it).
+C.ROLLING_START_CLASS_GUARD_BRAKE_RANGE_M = 250.0
+C.ROLLING_START_CLASS_GUARD_BRAKE_DECEL   = 1.5
 -- Class gap in double file (KeepClassGap in rolling/formation.lua): the front row of every class
 -- after the first keeps DF_CLASS_GAP_M behind the last car of the class ahead until that class goes
 -- green. Inside GAP + BAND it is capped to that car's speed plus GAIN km/h per metre of gap error

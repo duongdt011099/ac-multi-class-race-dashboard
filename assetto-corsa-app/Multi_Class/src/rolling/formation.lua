@@ -405,7 +405,21 @@ end
 -- Keep a gap to the nearest car of the previous class that is physically ahead (see CLASS_GUARD constants).
 local function ApplyClassGuard(state, car, trackLength, targetSpeed, throttleLimit)
   local nearestGap, nearestSpeed = NearestPrevClassCar(state, car, trackLength)
-  if not nearestGap or nearestGap >= C.ROLLING_START_CLASS_GUARD_GAP then return targetSpeed, throttleLimit end
+  if not nearestGap then return targetSpeed, throttleLimit end
+  -- Braking-distance cap: arrive at HOLD_GAP no faster than that car is going, lifting fully while
+  -- well above it. Without it a class leader 70 m behind the previous class's tail at 100 km/h kept
+  -- its speed while that tail braked for a hairpin, closed to 9 m, then got a 5 km/h cap and stopped
+  -- in the corner, and its class ran into it (Imola, Tosa).
+  if nearestGap >= C.ROLLING_START_CLASS_HOLD_GAP and nearestGap < C.ROLLING_START_CLASS_GUARD_BRAKE_RANGE_M then
+    local v = math.max(0.0, nearestSpeed or 0) / 3.6
+    local room = nearestGap - C.ROLLING_START_CLASS_HOLD_GAP
+    local brakeCap = math.sqrt(v * v + 2.0 * C.ROLLING_START_CLASS_GUARD_BRAKE_DECEL * room) * 3.6
+    if brakeCap < targetSpeed then
+      targetSpeed = brakeCap
+      if (car.speedKmh or 0) > brakeCap + C.ROLLING_START_WAIT_LIFT_MARGIN_KMH then throttleLimit = 0.0 end
+    end
+  end
+  if nearestGap >= C.ROLLING_START_CLASS_GUARD_GAP then return targetSpeed, throttleLimit end
   local cap = nearestSpeed + (nearestGap - C.ROLLING_START_CLASS_HOLD_GAP) * C.ROLLING_START_CLASS_GUARD_GAIN_KMH
   if cap < targetSpeed then
     targetSpeed = math.max(0.0, cap)
