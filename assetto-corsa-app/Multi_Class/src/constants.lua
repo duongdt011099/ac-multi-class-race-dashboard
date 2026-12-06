@@ -259,13 +259,9 @@ C.ROLLING_START_PROX_LATERAL_M       = 2.2    -- how far sideways still counts a
 -- human car in double file, coloured by the centre-to-centre gap to the car ahead in the same
 -- lane. Closer than LANE_MIN_M is red (inside the AI lane guard), up to LANE_MAX_M green (the AI
 -- settles at ~10-12 m), beyond that yellow (close up; past GREEN_MAX_ROW_GAP_M the class cannot
--- take green). A front-row car has no car ahead in its lane: it is guided to the previous class's
--- last car with the double-file class gap (DF_CLASS_GAP_M, plus its band) as the window.
+-- take green). A front-row car has no car ahead in its lane and gets no guide.
 C.GAP_GUIDE_LANE_MIN_M       = 8.0
 C.GAP_GUIDE_LANE_MAX_M       = 16.0
-C.GAP_GUIDE_CLASS_MIN_M      = 50.0
-C.GAP_GUIDE_CLASS_MAX_M      = 90.0
-C.GAP_GUIDE_CLASS_RANGE_M    = 250.0  -- previous-class car farther ahead than this: no guide
 C.GAP_GUIDE_MAX_LENGTH_M     = 70.0   -- the strip is never drawn longer than this
 C.GAP_GUIDE_WIDTH_M          = 1.9
 C.GAP_GUIDE_STEP_M           = 2.0    -- strip segment length (follows the track's curve)

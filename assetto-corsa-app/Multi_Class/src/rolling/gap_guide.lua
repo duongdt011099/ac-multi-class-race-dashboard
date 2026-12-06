@@ -10,8 +10,8 @@
 -- it. Under the car ahead a small readout gives the gap in metres and the hint.
 --
 -- The car followed is the one physically ahead in the player's own lane (formation.lua's
--- BuildLaneOrder). A front-row car has none: it follows the previous class's nearest car with the
--- double-file class gap as the window. The overall front row gets no guide (it sets the pace).
+-- BuildLaneOrder). A front-row car of its class has none and gets no guide: the banner is only for
+-- holding the slot behind the car ahead in the same class, never the gap to the previous class.
 -- Gaps are centre to centre along the track, the same measure the AI spacing uses (constants
 -- GAP_GUIDE_*). Switched by S.showFormationGuide (config window, "General").
 local C = require("src/constants")
@@ -39,7 +39,6 @@ local FONT = "Segoe UI;Weight=Bold"
 local guide = {
   active = false,
   aheadIndex = nil,
-  laneMode = true,  -- following the car ahead in the own lane (false: the previous class)
   gap = 0,          -- centre-to-centre metres to the car followed
   minGap = 0, maxGap = 0,
   state = "green",  -- "red" | "green" | "yellow"
@@ -57,24 +56,6 @@ local function halfLength(car)
   local size = car and car.aabbSize
   if size and U.IsFinite(size.z) and size.z > 2.0 and size.z < 8.0 then return size.z * 0.5 end
   return DEFAULT_HALF_LENGTH
-end
-
--- Nearest car of the previous class physically ahead of the player (within CLASS_RANGE_M).
-local function previousClassCar(st, car, trackLength)
-  local prev = S.rollingStartGroups and S.rollingStartGroups[(st.groupIndex or 1) - 1]
-  if not (prev and prev.cars) or prev.green then return nil end
-  local bestIndex, bestGap
-  for _, idx in ipairs(prev.cars) do
-    local other = S.rollingStartCars[idx]
-    local otherCar = other and not other.dropped and getCar(idx)
-    if otherCar and type(otherCar.splinePosition) == "number" then
-      local g = wrap(otherCar.splinePosition - car.splinePosition) * trackLength
-      if g > 0 and g < C.GAP_GUIDE_CLASS_RANGE_M and (not bestGap or g < bestGap) then
-        bestIndex, bestGap = idx, g
-      end
-    end
-  end
-  return bestIndex, bestGap
 end
 
 local function shouldShow(sim, st)
@@ -103,24 +84,22 @@ local function Refresh()
   local car = getCar(0)
   local want = trackLength > 0 and car and type(car.splinePosition) == "number" and shouldShow(sim, st)
 
-  local aheadIndex, gap, minGap, maxGap, laneMode
+  -- Only a car with a car ahead in its own lane (second row or further back) is guided; a front-row
+  -- car has no laneAheadIndex and shows nothing.
+  local aheadIndex, gap
+  local minGap, maxGap = C.GAP_GUIDE_LANE_MIN_M, C.GAP_GUIDE_LANE_MAX_M
   if want then
     aheadIndex = st.laneAheadIndex
     local aheadCar = aheadIndex and getCar(aheadIndex)
     if aheadCar and type(aheadCar.splinePosition) == "number" then
       gap = wrap(aheadCar.splinePosition - car.splinePosition) * trackLength
-      minGap, maxGap, laneMode = C.GAP_GUIDE_LANE_MIN_M, C.GAP_GUIDE_LANE_MAX_M, true
-    else
-      aheadIndex, gap = previousClassCar(st, car, trackLength)
-      minGap, maxGap, laneMode = C.GAP_GUIDE_CLASS_MIN_M, C.GAP_GUIDE_CLASS_MAX_M, false
     end
-    if not aheadIndex or not gap or gap <= 0 then aheadIndex = nil end
+    if not gap or gap <= 0 then aheadIndex = nil end
   end
 
   local fade = dt / C.GAP_GUIDE_FADE_SECONDS
   if aheadIndex then
     guide.aheadIndex, guide.gap, guide.minGap, guide.maxGap = aheadIndex, gap, minGap, maxGap
-    guide.laneMode = laneMode
     guide.state = gap < minGap and "red" or (gap <= maxGap and "green" or "yellow")
     if not guide.active then
       -- Appearing: start in the right colour instead of blending from the last one.
@@ -222,13 +201,9 @@ local function drawStrip()
   local length = min(fullLength, C.GAP_GUIDE_MAX_LENGTH_M)
   if length < 0.5 then return end
 
-  -- Lane mode: run from the player's line to the car ahead's line (it is in the same lane). Class
-  -- mode: the car followed may be in the other lane, so the strip stays on the player's line.
+  -- Run from the player's line to the car ahead's line (it is in the same lane).
   local offFrom = lateralOffset(car, trackLength)
-  local offTo = offFrom
-  if guide.laneMode then
-    offTo = lateralOffset(aheadCar, trackLength)
-  end
+  local offTo = lateralOffset(aheadCar, trackLength)
   -- The far end of a clipped strip is not the car's line yet: interpolate only part of the way.
   if fullLength > length then offTo = offFrom + (offTo - offFrom) * (length / fullLength) end
 
