@@ -559,7 +559,8 @@ function M.Update(dt)
       duration = DEFAULT_DURATION
       if not player:hasAudio() then return end  -- still loading
     end
-    local marker = math.max(1.0, duration - C.ROLLING_MUSIC_END_LEAD_SECONDS)
+    local marker = math.max(1.0, math.min(C.ROLLING_MUSIC_GREEN_AT_SECONDS,
+        duration - C.ROLLING_MUSIC_END_LEAD_SECONDS))
 
     local distance = EstimateTimeToGreen(dt)
     if not distance then return end

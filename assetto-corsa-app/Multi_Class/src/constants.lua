@@ -28,7 +28,7 @@ C.EXPORT_RETRY_SECONDS   = 2
 -- into two columns for the start. The only addition is a per-class time gap so the classes stay
 -- separated. Speeds are the reference defaults.
 C.ROLLING_START_FORMATION_SPEED_KMH = 100
-C.ROLLING_START_SPEED_KMH           = 70
+C.ROLLING_START_SPEED_KMH           = 80
 -- Percentage of track progress where a car that has already crossed the line stacks into two
 -- columns (double file) for the rolling start.
 C.ROLLING_START_FORMATION_POINT     = 0.67
@@ -277,6 +277,10 @@ C.ROLLING_START_CAR_SECONDS         = 0.7
 -- the crossing, covering the wait for the class to close up before green), and the largest
 -- playback-rate trim used to stay in sync.
 C.ROLLING_MUSIC_END_LEAD_SECONDS = 6.0
+-- Seconds into the song at which the first class's leader should cross the line. The music starts
+-- this long before the estimated green (rolling.mp3 is 53.8 s, so the rest plays after the green
+-- until the player's class goes green and it fades out). Capped at the song length minus END_LEAD.
+C.ROLLING_MUSIC_GREEN_AT_SECONDS = 30.0
 C.ROLLING_MUSIC_RATE_RANGE       = 0.04
 -- When the music has to start part-way through (a short double file, e.g. Long Beach), it fades in
 -- over this many seconds instead of starting at full volume mid-song. A start from the beginning
