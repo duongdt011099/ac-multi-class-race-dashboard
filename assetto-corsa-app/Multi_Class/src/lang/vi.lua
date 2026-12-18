@@ -42,6 +42,8 @@ return {
   ["cfg.flagSounds"] = "Phát âm thanh cờ vàng / xanh lá",
   ["cfg.enhancedAI"] = "Tay đua AI nâng cao",
   ["cfg.enhancedAI.tip"] = "Giúp AI lái giống người hơn: mỗi tay đua một tính cách, lơ đãng và mắc lỗi, mệt mỏi, vượt xe cùng hạng, phòng thủ, hút gió, khí nhiễu, đua tay đôi ở vòng cuối, nhả ga trước va chạm, tránh xe đứng yên, nhường đường khi chạy thử / phân hạng và chiến thuật vào pit riêng. Tắt: AI gốc của trò chơi, chỉ có phần nhường đường giữa các hạng của ứng dụng này.",
+  ["cfg.ghostQuali"] = "Xe AI tàng hình trong phân hạng",
+  ["cfg.ghostQuali.tip"] = "Trong phân hạng, xe AI vẫn chạy lấy thời gian nhưng bạn không thấy và không va chạm với chúng, nên giao thông không làm hỏng vòng chạy của bạn. Chúng vẫn hiện trên bảng xếp hạng và bản đồ đường đua.",
   ["cfg.cars"] = "%d xe",
   ["cfg.carNumber"] = "Xe %d",
   ["cfg.noClasses"] = "Chưa tải hạng xe nào. Hãy bắt đầu phiên từ bảng điều khiển để nó gửi xe và hạng xe.",

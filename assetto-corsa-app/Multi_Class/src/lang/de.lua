@@ -42,6 +42,8 @@ return {
   ["cfg.flagSounds"] = "Gelbe / grüne Flaggen-Sounds abspielen",
   ["cfg.enhancedAI"] = "Verbesserte KI-Fahrer",
   ["cfg.enhancedAI.tip"] = "Lässt die KI menschlicher fahren: eine Persönlichkeit pro Fahrer, Unaufmerksamkeit und Fehler, Ermüdung, Überholen in der eigenen Klasse, Verteidigen, Windschatten, Dirty Air, Duelle in der letzten Runde, Lupfen vor einer Berührung, Ausweichen um stehende Autos, Platzmachen in Training / Qualifying und eine eigene Boxenstrategie. Aus: die KI des Spiels, nur mit dem Klassen-Überholen dieser App.",
+  ["cfg.ghostQuali"] = "KI-Autos im Qualifying als Geister",
+  ["cfg.ghostQuali.tip"] = "Im Qualifying fahren die KI-Autos weiter ihre Runden, aber du siehst und berührst sie nicht, damit Verkehr deine Runde nie ruiniert. Sie erscheinen weiterhin in der Rangliste und auf der Streckenkarte.",
   ["cfg.cars"] = "%d Autos",
   ["cfg.cars_one"] = "%d Auto",
   ["cfg.carNumber"] = "Auto %d",

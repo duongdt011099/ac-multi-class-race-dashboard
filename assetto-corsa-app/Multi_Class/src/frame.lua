@@ -24,6 +24,7 @@ local T = require("src/i18n")
 local TimedRace = require("src/timed_race")
 local DevConfig = require("src/dev/config")
 local DevRecovery = require("src/dev/recovery")
+local GhostQuali = require("src/ghost_quali")
 
 local Frame = {}
 
@@ -430,6 +431,7 @@ function Frame.Update(dt)
       end
       stopAllFeatures(sim, true, true)
     end
+    pcall(GhostQuali.Reset)
     ac.setWindowOpen("cl_config", false)
     -- Not Sess.AppDisabled(): a replay opened from Content Manager is never a dashboard launch, and
     -- the blue flag lights should still follow it.
@@ -457,6 +459,7 @@ function Frame.Update(dt)
   -- enable checkbox remains in the config window.
   if Sess.AppDisabled() then
     stopAllFeatures(sim)
+    pcall(GhostQuali.Reset)
     if sim.isInMainMenu == true then
       ac.setWindowOpen("cl_config", true)
     end
@@ -488,6 +491,12 @@ function Frame.Update(dt)
   -- Before the rolling start too, so releasing the held AI on a new session never undoes its hold.
   local tuOk, tuErr = pcall(SessionTimeUp.Update, sim, dt)
   if not tuOk then U.Log("SESSION: time-up update failed: " .. tostring(tuErr)) end
+  -- Before the validity check too: it decides from the live session type on its own.
+  local ghOk, ghErr = pcall(GhostQuali.Update, sim)
+  if not ghOk then
+    U.Log("GHOST: update failed: " .. tostring(ghErr))
+    pcall(GhostQuali.Reset)
+  end
   prepareRollingIfNeeded(sim, valid)
 
   if sim.isInMainMenu == true then
@@ -522,6 +531,7 @@ function Frame.OnSessionStart(sessionIndex, restarted)
   pcall(LapValidity.Reset)
   pcall(RaceOrder.Reset)
   pcall(SessionTimeUp.Reset)
+  pcall(GhostQuali.Reset)
 
   if restarted == true then
     -- Keep the grid capture and the class ordering that was built from it: the cars are

@@ -473,6 +473,14 @@ local function drawAISection(w)
   if ui.itemHovered() then
     UT.Tooltip(T.t("cfg.enhancedAI.tip"))
   end
+  if checkRow(T.t("cfg.ghostQuali"), S.ghostAIInQualifying) then
+    S.ghostAIInQualifying = not S.ghostAIInQualifying
+    S.storedSettings.ghostAIInQualifying = S.ghostAIInQualifying
+    U.Log("GHOST: ghost AI in qualifying " .. (S.ghostAIInQualifying and "on" or "off"))
+  end
+  if ui.itemHovered() then
+    UT.Tooltip(T.t("cfg.ghostQuali.tip"))
+  end
   ui.dummy(vec2(0, 8))
 end
 

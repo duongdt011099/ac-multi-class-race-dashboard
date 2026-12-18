@@ -43,9 +43,9 @@ local function drawText(text, size, pos, color)
 end
 
 local function driverName(i, info)
-  if info and type(info.driver) == "string" and info.driver ~= "" then return info.driver end
+  if info and type(info.driver) == "string" and info.driver ~= "" then return U.ShortDriverName(info.driver) end
   local ok, name = pcall(ac.getDriverName, i)
-  return (ok and type(name) == "string") and name or ""
+  return (ok and type(name) == "string") and U.ShortDriverName(name) or ""
 end
 
 -- Dark text on light class colours, white on dark ones.

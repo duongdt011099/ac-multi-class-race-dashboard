@@ -43,6 +43,8 @@ return {
   ["cfg.flagSounds"] = "Play yellow / green flag sounds",
   ["cfg.enhancedAI"] = "Enhanced AI drivers",
   ["cfg.enhancedAI.tip"] = "Makes the AI drive more like people: a personality per driver, lapses and mistakes, fatigue, same-class overtakes, defending, slipstream, dirty air, final-lap battles, lifting before contact, going round stopped cars, yielding in practice / qualifying, and their own pit strategy. Off: the game's AI with this app's class passing only.",
+  ["cfg.ghostQuali"] = "Ghost AI cars in qualifying",
+  ["cfg.ghostQuali.tip"] = "In qualifying the AI cars still set their laps, but you can't see or hit them, so traffic never spoils your lap. They still show on the leaderboard and track map.",
   ["cfg.cars"] = "%d cars",
   ["cfg.cars_one"] = "%d car",
   ["cfg.carNumber"] = "Car %d",

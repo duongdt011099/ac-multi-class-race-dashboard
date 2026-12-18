@@ -28,6 +28,7 @@ S.storedSettings = ac.storage({
   enhancedAIEnabled = true,
   showDriverNameTags = true,
   showFormationGuide = true,
+  ghostAIInQualifying = true,
 })
 
 -- Grid / session tracking
@@ -80,6 +81,8 @@ S.showLeaderboard     = S.storedSettings.showLeaderboard ~= false
 S.showDriverNameTags  = S.storedSettings.showDriverNameTags ~= false
 -- Formation gap guide painted on the track in double file (src/rolling/gap_guide.lua). On by default.
 S.showFormationGuide  = S.storedSettings.showFormationGuide ~= false
+-- AI cars invisible and without collisions for the human in qualifying (src/ghost_quali.lua). On by default.
+S.ghostAIInQualifying = S.storedSettings.ghostAIInQualifying ~= false
 -- Colour of the human car on the track map (hex); nil = use the class colour.
 S.humanCarColor = nil
 do

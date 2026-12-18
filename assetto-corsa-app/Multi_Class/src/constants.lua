@@ -3,6 +3,16 @@ local C = {}
 
 C.DEBUG_ENABLED = true
 
+-- Pass trace (ai/pass_trace.lua): while a faster-class car is within PASS_TRACE_RANGE_M behind a
+-- slower-class car (or up to PASS_TRACE_PAST_M past it), one CSV row per pair every
+-- PASS_TRACE_EVERY_S goes to pass_trace.csv next to debug.log: both cars' positions, the track
+-- edges, what the AI layer asked for and what it set. Rewritten on every game start; capped in size.
+C.PASS_TRACE_ENABLED   = true
+C.PASS_TRACE_EVERY_S   = 0.2
+C.PASS_TRACE_RANGE_M   = 200
+C.PASS_TRACE_PAST_M    = 30
+C.PASS_TRACE_MAX_BYTES = 60 * 1024 * 1024
+
 -- ui.MediaPlayer:setVolume only accepts 0..1 (values above 1 are not amplification), so 1.0 is the loudest.
 C.AUDIO_VOLUME = 1.0
 

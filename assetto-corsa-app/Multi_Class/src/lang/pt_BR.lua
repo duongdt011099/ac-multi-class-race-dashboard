@@ -42,6 +42,8 @@ return {
   ["cfg.flagSounds"] = "Tocar sons de bandeira amarela / verde",
   ["cfg.enhancedAI"] = "IA aprimorada",
   ["cfg.enhancedAI.tip"] = "Faz a IA pilotar mais como pessoas: personalidade própria, distrações e erros, cansaço, ultrapassagens na mesma classe, defesa, vácuo, ar sujo, disputas na última volta, aliviar antes do contato, desviar de carros parados, dar passagem no treino / classificação e sua própria estratégia de pit stop. Desligada: a IA do jogo, apenas com as ultrapassagens entre classes deste app.",
+  ["cfg.ghostQuali"] = "Carros da IA fantasmas na classificação",
+  ["cfg.ghostQuali.tip"] = "Na classificação os carros da IA continuam fazendo suas voltas, mas você não os vê nem bate neles, então o tráfego nunca estraga sua volta. Eles continuam aparecendo na classificação e no mapa da pista.",
   ["cfg.cars"] = "%d carros",
   ["cfg.cars_one"] = "%d carro",
   ["cfg.carNumber"] = "Carro %d",

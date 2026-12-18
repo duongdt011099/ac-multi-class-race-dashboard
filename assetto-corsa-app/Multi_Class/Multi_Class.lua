@@ -52,6 +52,7 @@ local function registerReleaseCallbacks()
     RCtl.RestoreRollingStartControls(false)
     pcall(require("src/yellow/yellow").Reset)
     pcall(require("src/race_control/blue_flag").Reset)
+    pcall(require("src/ghost_quali").Reset)
   end)
   if not okRolling then
     U.Log("ROLLING: failed to register cleanup callback: " .. tostring(rollingErr))

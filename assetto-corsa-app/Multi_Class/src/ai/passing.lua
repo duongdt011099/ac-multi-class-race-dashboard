@@ -39,6 +39,7 @@ local classHeld = {}  -- [i] = { behind = car index, t = seconds stuck behind a 
 local diagAt = {}     -- [i] = clock before which no "why no pass" line is logged for car i
 local makeWay = {}   -- [i] = { from = faster car, side, lastSeen } (MakeWay, below)
 local retryAt = {}    -- [i] = clock before which no same-class try is drawn
+local reason = {}     -- [i] = what Want() decided for car i on its last call (pass trace)
 local clock = 0.0
 local calm = false    -- the start: no same-class tries
 -- Where the drivable track really ends, in Field's lat units. lat +/-1 are the edges of the AI
@@ -288,14 +289,33 @@ local function openSide(i, d, j, ad, strict, laneCheck)
   return 0
 end
 
-local function forget(i)
+local function forget(i, why)
   local st = state[i]
-  if st then lastSide[i] = { target = st.target, side = st.side, untilClock = clock + C.AI_PASS_SIDE_MEMORY_S } end
+  if st then
+    lastSide[i] = { target = st.target, side = st.side, untilClock = clock + C.AI_PASS_SIDE_MEMORY_S }
+    if why then
+      -- Outcome of the pass: where the cars are when it ends, to tell a pass that came off from one
+      -- given up (and why).
+      local d, td = Field.Get(i), Field.Get(st.target)
+      local where = "target gone"
+      if d and td then
+        local dp = td.prog - d.prog
+        if dp > 0.5 then dp = dp - 1.0 elseif dp < -0.5 then dp = dp + 1.0 end
+        local dx, dy, dz = d.px - td.px, d.py - td.py, d.pz - td.pz
+        local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+        where = sFormat("%s %.0f m, %.0f vs %.0f km/h, lat %.2f vs %.2f, offset %.1f",
+            dp < 0 and "ahead by" or "behind by", dist, d.speed, td.speed, d.lat, td.lat, Lateral.Offset(i))
+      end
+      U.Log(sFormat("AI: car %d %s pass on car %d ends after %.1f s (%s): %s",
+          i, st.sameClass and "same-class" or "class", st.target, st.age, why, where))
+    end
+  end
   state[i] = nil
 end
 
 function M.Release(i)
-  forget(i)
+  forget(i, state[i] and "released (car controlled elsewhere)" or nil)
+  reason[i] = nil
   held[i] = nil
   classHeld[i] = nil
   makeWay[i] = nil
@@ -305,6 +325,7 @@ function M.Reset()
   state, held, retryAt, lastSide, classHeld = {}, {}, {}, {}, {}
   edgeHist, edgeCount, edgeLat, edgeNextAt = {}, 0, 1.0, 0.0
   diagAt = {}
+  reason = {}
   makeWay = {}
   clock = 0.0
 end
@@ -450,10 +471,18 @@ function M.Want(i, car, d, dt)
         U.Log(sFormat("AI: car %d calls off its pass on car %d: no room on side %d (%.1f m)", i, st.target, st.side, meters))
       end
       if not behindClear and not noRoom and (alongside or (not turnSoon and not timeUp and not stalled)) then
+        reason[i] = sFormat("passing %d side %d", st.target, st.side)
         return st.side, not st.sameClass, st.meters
       end
+      local why = behindClear and "DONE" or noRoom and "no room" or turnSoon and "turn soon"
+          or timeUp and "time up" or stalled and "stalled (not gaining)" or "?"
+      forget(i, why)
+      reason[i] = "ended: " .. why
+      return 0, false
     end
-    forget(i)
+    local why = td and "too long" or "target gone"
+    forget(i, why)
+    reason[i] = "ended: " .. why
     return 0, false
   end
 
@@ -465,6 +494,7 @@ function M.Want(i, car, d, dt)
       state[i] = { side = ts, target = tx, age = 0.0, sameClass = false, meters = math.max(tm, 0.5), train = lead }
       U.Log(sFormat("AI: car %d (%s) follows car %d through past slower-class car %d: side %d, offset %.1f m",
           i, tostring(S.driverClass[i]), lead, tx, ts, tm))
+      reason[i] = "start: train"
       return ts, true, state[i].meters
     end
   end
@@ -479,14 +509,16 @@ function M.Want(i, car, d, dt)
   if d.carAhead < 0 or d.gapAhead >= attackM then
     held[i] = nil
     classHeld[i] = nil
+    reason[i] = d.carAhead < 0 and "no car ahead on line" or sFormat("out of attack range (%.0f m)", attackM)
     return 0, false
   end
   if d.gapAhead <= 6.0 then
     held[i] = nil
+    reason[i] = "within 6 m"
     return 0, false
   end
   local ad = Field.Get(d.carAhead)
-  if not ad then return 0, false end
+  if not ad then reason[i] = "no data on car ahead"; return 0, false end
 
   local theirRank = classRank(d.carAhead)
   local closingKmh = d.speed - ad.speed
@@ -506,12 +538,13 @@ function M.Want(i, car, d, dt)
   -- A faster class behind a slower one and not passing: say why (once every DIAG_EVERY_S per car).
   local ch = classHeld[i]
   local fits, need = passFits(d, d.gapAhead, closingKmh)
-  local function why(reason)
+  local function why(r)
+    reason[i] = r
     if slowerClass and clock >= (diagAt[i] or 0) then
       diagAt[i] = clock + C.AI_PASS_DIAG_EVERY_S
       U.Log(sFormat("AI: car %d no pass on slower-class car %d (%.0f m, %.0f vs %.0f km/h, %s, turn %.0f m %.0f deg, needs %.0f m): %s",
           i, d.carAhead, d.gapAhead, d.speed, ad.speed, ch and sFormat("stuck %.1f s", ch.t) or "closing",
-          d.turnDist, d.turnAngle, need, reason))
+          d.turnDist, d.turnAngle, need, r))
     end
   end
 
@@ -524,10 +557,18 @@ function M.Want(i, car, d, dt)
   local sameClass = false
   if not classPass then
     local turnSoon = d.turnDist < 80 and abs(d.turnAngle) > 25
-    if turnSoon then return 0, false end
+    if turnSoon then reason[i] = "turn soon (no class pass yet)"; return 0, false end
     sameClass = sameClassTry(i, d, ad, myRank, theirRank, dt)
   end
-  if not (classPass or sameClass) then return 0, false end
+  if not (classPass or sameClass) then
+    if slowerClass then
+      reason[i] = sFormat("class: closing %.0f < %d km/h, held %.1f s (gap %.0f m)", closingKmh,
+          C.AI_PASS_CLASS_CLOSING_KMH, ch and ch.t or 0, d.gapAhead)
+    else
+      reason[i] = "same class: no try"
+    end
+    return 0, false
+  end
   -- Too late to get out of line before reaching it: leave it to the brakes (front radar, caution).
   if closingKmh > 0 and math.max(d.gapAhead - 5.0, 0.0) / (closingKmh / 3.6) < C.AI_PASS_START_TTC_S then
     why("too close to pull out")
@@ -539,12 +580,19 @@ function M.Want(i, car, d, dt)
   if side == 0 then why("no side with room (track edge or traffic beside, ahead or behind)"); return 0, false end
   classHeld[i] = nil
   state[i] = { side = side, target = d.carAhead, age = 0.0, sameClass = sameClass, meters = meters }
+  reason[i] = "start"
   U.Log(sFormat("AI: car %d (%s) %s car %d: %.0f m ahead, closing %.0f km/h, side %d, offset %.1f m",
       i, tostring(S.driverClass[i]),
       fromBehind and "pulls out from behind slower-class" or (classPass and "passes slower-class" or "goes for a pass on"),
       d.carAhead, d.gapAhead, d.speed - ad.speed, side, meters))
   return side, classPass == true, meters
 end
+
+-- What Want() decided for car i on its last call, and its pass now (nil when none): pass trace.
+function M.Reason(i) return reason[i] end
+function M.State(i) return state[i] end
+M.LineAt = lineAt
+function M.EdgeLat() return edgeLat end
 
 -- The car i is being passed by right now (another car latched on it as a target), or nil.
 function M.AttackerOf(i)

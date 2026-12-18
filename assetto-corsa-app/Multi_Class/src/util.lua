@@ -94,6 +94,48 @@ function U.Trim(s)
   return trimmed
 end
 
+-- Driver name shortened to first initial + surname: "John Smith" -> "J. Smith",
+-- "John Paul Smith" -> "J. Smith". Surname particles stay with the surname, in lower case
+-- ("Paul Di Resta" -> "P. di Resta", "Giedo van der Garde" -> "G. van der Garde") and so does a
+-- suffix ("Carlos Sainz Jr." -> "C. Sainz Jr."). A single-word name is returned as it is. UTF-8
+-- safe: the initial is the whole first character, so "Élodie Martin" -> "É. Martin".
+local NAME_PARTICLES = {
+  da = true, das = true, de = true, del = true, della = true, der = true, des = true, di = true,
+  ["do"] = true, dos = true, du = true, la = true, le = true, van = true, von = true, den = true,
+  ten = true, ter = true, af = true, av = true, zu = true, bin = true, ibn = true, al = true,
+}
+local NAME_SUFFIXES = { jr = true, sr = true, ii = true, iii = true, iv = true }
+local shortNameCache = {}
+function U.ShortDriverName(name)
+  if type(name) ~= "string" or name == "" then return name or "" end
+  local cached = shortNameCache[name]
+  if cached then return cached end
+  local words = {}
+  for w in name:gmatch("%S+") do words[#words + 1] = w end
+  local short = name
+  if #words >= 2 then
+    local last = #words
+    local suffix = nil
+    if last >= 3 and NAME_SUFFIXES[words[last]:lower():gsub("%.$", "")] then
+      suffix = words[last]
+      last = last - 1
+    end
+    -- The surname starts at its last word and takes in any particles in front of it.
+    local first = last
+    while first > 2 and NAME_PARTICLES[words[first - 1]:lower()] do first = first - 1 end
+    local parts = {}
+    for k = first, last do
+      local w = words[k]
+      parts[#parts + 1] = (k < last and NAME_PARTICLES[w:lower()]) and w:lower() or w
+    end
+    if suffix then parts[#parts + 1] = suffix end
+    local initial = words[1]:match("^[%z\1-\127\194-\244][\128-\191]*") or words[1]:sub(1, 1)
+    short = initial .. ". " .. table.concat(parts, " ")
+  end
+  shortNameCache[name] = short
+  return short
+end
+
 -- Backslashes to forward slashes. Returns exactly one value.
 function U.NormalizePath(p)
   if type(p) ~= "string" or p == "" then return p or "" end

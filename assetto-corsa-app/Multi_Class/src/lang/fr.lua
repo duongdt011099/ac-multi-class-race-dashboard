@@ -42,6 +42,8 @@ return {
   ["cfg.flagSounds"] = "Jouer les sons des drapeaux jaune / vert",
   ["cfg.enhancedAI"] = "IA améliorée",
   ["cfg.enhancedAI.tip"] = "Fait conduire l'IA plus comme des humains : une personnalité par pilote, des inattentions et des erreurs, la fatigue, les dépassements dans la même catégorie, la défense, l'aspiration, l'air turbulent, les duels du dernier tour, lever le pied avant un contact, contourner les voitures arrêtées, céder le passage en essais / qualifications et sa propre stratégie d'arrêts. Désactivée : l'IA du jeu, avec seulement la gestion des dépassements entre catégories de cette app.",
+  ["cfg.ghostQuali"] = "Voitures IA fantômes en qualifications",
+  ["cfg.ghostQuali.tip"] = "En qualifications, les voitures IA continuent leurs tours, mais vous ne les voyez pas et ne pouvez pas les toucher : le trafic ne gâche jamais votre tour. Elles restent visibles au classement et sur la carte du circuit.",
   ["cfg.cars"] = "%d voitures",
   ["cfg.cars_one"] = "%d voiture",
   ["cfg.carNumber"] = "Voiture %d",

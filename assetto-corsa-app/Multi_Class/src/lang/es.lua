@@ -42,6 +42,8 @@ return {
   ["cfg.flagSounds"] = "Reproducir sonidos de bandera amarilla / verde",
   ["cfg.enhancedAI"] = "IA mejorada",
   ["cfg.enhancedAI.tip"] = "Hace que la IA conduzca más como personas: personalidad propia, despistes y errores, fatiga, adelantamientos en la misma clase, defensa, rebufo, aire sucio, duelos en la última vuelta, levantar antes del contacto, esquivar coches parados, ceder el paso en práctica / clasificación y su propia estrategia de boxes. Desactivada: la IA del juego solo con los adelantamientos entre clases de esta app.",
+  ["cfg.ghostQuali"] = "Coches IA fantasma en clasificación",
+  ["cfg.ghostQuali.tip"] = "En clasificación los coches IA siguen marcando sus vueltas, pero no los ves ni puedes chocar con ellos, así que el tráfico nunca arruina tu vuelta. Siguen apareciendo en la tabla y en el mapa del circuito.",
   ["cfg.cars"] = "%d coches",
   ["cfg.cars_one"] = "%d coche",
   ["cfg.carNumber"] = "Coche %d",

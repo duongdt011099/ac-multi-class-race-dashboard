@@ -65,7 +65,7 @@ local function collect(qualiMode)
           local p = S.finishedRacePositions[i] or RaceOrder.Position(i, car)
           key = (type(p) == "number" and p > 0) and p or (1e6 + i)
         end
-        list[#list + 1] = { idx = i, car = car, name = name, key = key }
+        list[#list + 1] = { idx = i, car = car, name = U.ShortDriverName(name), key = key }
       end
     end
   end
