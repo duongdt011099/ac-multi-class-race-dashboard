@@ -17,6 +17,30 @@
         </div>
     }
 
+    @if (!IsReadOnly && !isLoading && context.PlayerProblem is { } problem)
+    {
+        <div class="wec-season-banner wec-season-banner--warn wec-player-problem" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span class="wec-player-problem__text">@problem.Message</span>
+            <button type="button" class="wec-player-problem__fix" @onclick="() => FixPlayerProblem(problem)">
+                @(problem.HasTeam ? L["sessions.assignClass"] : L["sessions.chooseTeam"])
+                <i class="bi bi-arrow-right"></i>
+            </button>
+        </div>
+    }
+
+    @if (!IsReadOnly && !isLoading && context.PlayerNotEnteredMessage is { } notEntered)
+    {
+        <div class="wec-season-banner wec-season-banner--warn wec-player-problem" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span class="wec-player-problem__text">@notEntered</span>
+            <button type="button" class="wec-player-problem__fix" disabled="@isSavingTeams" @onclick="EnterPlayerAsync">
+                <i class="bi bi-plus-lg"></i>
+                @L["sessions.enterPlayer"]
+            </button>
+        </div>
+    }
+
     <div class="wec-tabs">
         <button type="button"
                 class="wec-tab @(selectedTab == RacePopupTab.Teams ? "wec-tab--active" : "") @(context.HasSessionData ? "wec-tab--disabled" : "")"

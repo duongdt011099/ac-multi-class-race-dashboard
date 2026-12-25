@@ -722,6 +722,12 @@
     "practiceDisabled": "本场比赛的练习赛时长为 0 分钟，因此已禁用。",
     "needTeam": "开始环节前，请至少报名一个车队。",
     "needQualifying": "开始正赛前，请先进行排位赛并导入成绩。",
+    "playerNoClass": "{0} 无法参赛：车队 {1} 在组别设置“{2}”中没有组别。请先分配组别再开始赛段。",
+    "playerNoTeam": "{0} 没有车队，无法参赛。请先选择车队再开始赛段。",
+    "assignClass": "分配组别",
+    "chooseTeam": "选择车队",
+    "playerNotEntered": "{0} 未报名本场比赛。请先报名再开始赛段。",
+    "enterPlayer": "报名参赛",
     "hasDataPractice": "练习赛环节已有数据。",
     "hasDataQualifying": "排位赛环节已有数据。",
     "hasDataRace": "正赛环节已有数据。"

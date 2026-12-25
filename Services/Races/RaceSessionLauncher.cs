@@ -1,8 +1,10 @@
 using MulticlassRace.Services.Championships;
 using MulticlassRace.Builders;
+using MulticlassRace.Mapping;
 using MulticlassRace.Models;
 using MulticlassRace.Repositories.Abstractions;
 using MulticlassRace.Services.AssettoCorsa;
+using MulticlassRace.ViewModels;
 
 namespace MulticlassRace.Services.Races;
 
@@ -51,6 +53,13 @@ public class RaceSessionLauncher : IRaceSessionLauncher
         }
 
         SeasonRules.EnsureOpen(race.Season);
+
+        var player = (await _raceRepository.GetHumanDriverAsync())?.ToModel(gamePath: null);
+
+        if (PlayerClassProblem.Find(player, race.ClassSettingId, race.ClassSetting?.ClassSettingName) is { } problem)
+        {
+            throw new InvalidOperationException(problem.Message);
+        }
 
         if (_steamStatus is { } steam && !steam.IsRunning())
         {
@@ -118,6 +127,11 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             .ToList();
 
         var human = drivers.FirstOrDefault(d => d.IsHuman);
+
+        if (player is not null && human is null)
+        {
+            throw new InvalidOperationException(AppText.Get("sessions.playerNotEntered", player.DriverName));
+        }
 
         var playerStartPosition = 1;
 

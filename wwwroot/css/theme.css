@@ -503,9 +503,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 .wec-folder-picker__list .wec-folder-picker__row--selected:hover { background: rgba(225, 6, 0, 0.3); }
 
 .wec-track-preview__img { border-color: var(--wec-border); }
-.wec-track-preview__label, .wec-race-track__layout { color: var(--wec-muted); }
-.wec-race-track__thumb { border-color: var(--wec-border); background: var(--wec-surface-3); transition: transform 0.25s var(--wec-ease); }
-tr:hover .wec-race-track__thumb { transform: scale(1.06); }
+.wec-track-preview__label { color: var(--wec-muted); }
 
 /* ---------- Config cards ---------- */
 
@@ -1049,7 +1047,7 @@ tr:hover .wec-race-track__thumb { transform: scale(1.06); }
 /* While an image is still on its way, a dark shimmer with a red glint sweeps across its box. */
 .wec-table__logo:not(.wec-table__logo--fallback), .wec-podium__logo:not(.wec-podium__logo--fallback),
 .wec-drivers__livery, .wec-drivers__car-img,
-.wec-race-track__thumb, .wec-nav-human__car-img, .wec-nav-human__logo,
+.wec-nav-human__car-img, .wec-nav-human__logo,
 .wec-image-viewer__img, .wec-track-preview__img, .wec-form-field__preview,
 .wec-skin-preview__img {
     background-color: var(--wec-surface-3);
@@ -1063,7 +1061,6 @@ tr:hover .wec-race-track__thumb { transform: scale(1.06); }
 .wec-podium__logo:not(.wec-podium__logo--fallback):not(.is-loaded):not(.is-error),
 .wec-drivers__livery:not(.is-loaded):not(.is-error),
 .wec-drivers__car-img:not(.is-loaded):not(.is-error),
-.wec-race-track__thumb:not(.is-loaded):not(.is-error),
 .wec-nav-human__car-img:not(.is-loaded):not(.is-error),
 .wec-nav-human__logo:not(.is-loaded):not(.is-error),
 .wec-image-viewer__img:not(.is-loaded):not(.is-error),
@@ -1083,7 +1080,7 @@ tr:hover .wec-race-track__thumb { transform: scale(1.06); }
     background-color: #fff;
     animation: wec-img-reveal 0.5s var(--wec-ease) backwards;
 }
-.wec-drivers__livery.is-loaded, .wec-drivers__car-img.is-loaded, .wec-race-track__thumb.is-loaded,
+.wec-drivers__livery.is-loaded, .wec-drivers__car-img.is-loaded,
 .wec-nav-human__car-img.is-loaded, .wec-image-viewer__img.is-loaded, .wec-track-preview__img.is-loaded,
 .wec-form-field__preview.is-loaded, .wec-skin-preview__img.is-loaded {
     background-image: none;
@@ -1931,6 +1928,23 @@ img.is-error {
 
 .wec-season-banner--warn { border-color: rgba(255, 200, 61, 0.55); background: rgba(255, 200, 61, 0.1); color: #ffd96b; }
 
+/* The player's own team cannot race: the banner carries the button that opens its editor. */
+.wec-player-problem__text { flex: 1; }
+.wec-player-problem__fix {
+    flex-shrink: 0;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid #ffc83d;
+    border-radius: 6px;
+    background: #ffc83d;
+    color: #1a1400;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color 0.2s ease;
+}
+.wec-player-problem__fix:hover { background: #ffdb7d; }
+[dir="rtl"] .wec-player-problem__fix i { display: inline-block; transform: scaleX(-1); }
+
 /* Green for go: the button that starts a session, so it stands out from the red ones beside it. */
 .wec-toolbar__btn.wec-toolbar__btn--go {
     background: linear-gradient(180deg, #2fc463, #15913f 55%, #0f7331);
@@ -2272,4 +2286,194 @@ html, body, * { scroll-behavior: smooth; }
 .wec-race-teams__drivers-empty {
     font-size: 0.85rem;
     color: var(--wec-muted);
+}
+
+/* ---------- Races page: one tall banner per race ---------- */
+
+/* The track photo fills the first cell and fades into the row; the track map sits beside it. */
+.wec-race-row {
+    --race-accent: #55555f;
+    height: 12.5rem;
+}
+.wec-race-row--inprogress { --race-accent: #fbbf24; }
+.wec-race-row--finished { --race-accent: #22c55e; }
+
+.wec-table--races tbody td { font-size: 0.95rem; border-bottom: 2px solid var(--wec-bg); }
+
+.wec-table tbody td.wec-race-hero {
+    position: relative;
+    width: 42%;
+    min-width: 24rem;
+    padding: 0;
+    overflow: hidden;
+    vertical-align: bottom;
+}
+
+/* Status colour along the start edge, above the photo. */
+.wec-race-hero::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 2;
+    width: 5px;
+    background: var(--race-accent);
+}
+
+/* Shade that keeps the text readable; it fades out sideways together with the photo. */
+.wec-race-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(7, 7, 8, 0.92), rgba(7, 7, 8, 0.5) 50%, transparent 85%);
+    pointer-events: none;
+}
+
+.wec-race-hero { --race-fade: to right; }
+[dir="rtl"] .wec-race-hero { --race-fade: to left; }
+
+.wec-race-hero::after, .wec-race-hero__photo {
+    -webkit-mask-image: linear-gradient(var(--race-fade), #000 45%, transparent);
+    mask-image: linear-gradient(var(--race-fade), #000 45%, transparent);
+}
+
+.wec-race-hero__photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.5s ease, transform 0.6s var(--wec-ease);
+}
+.wec-race-hero__photo.is-loaded { opacity: 0.85; }
+.wec-race-row:hover .wec-race-hero__photo.is-loaded { opacity: 1; transform: scale(1.05); }
+/* No photo on disk: the plain row looks better than a stretched placeholder. */
+.wec-race-hero__photo.is-error { visibility: hidden; }
+
+.wec-race-hero__text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    min-height: 12.5rem;
+    padding: 1.25rem 1.5rem;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+.wec-race-hero__country {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--wec-text-2);
+}
+
+.wec-race-hero__name {
+    font-family: var(--wec-font-racing);
+    font-size: 2rem;
+    line-height: 1.1;
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+
+.wec-race-hero__track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--wec-text-2);
+}
+.wec-race-hero__track > i { color: var(--wec-red-hot); }
+.wec-race-hero__layout { font-weight: 400; color: #a9a9b5; }
+
+.wec-race-map { min-width: 17rem; text-align: center; }
+
+.wec-race-map__img {
+    width: 16rem;
+    height: 10rem;
+    object-fit: contain;
+    opacity: 0;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+    transition: opacity 0.5s ease, transform 0.4s var(--wec-ease), filter 0.3s ease;
+}
+.wec-race-map__img.is-loaded { opacity: 1; }
+.wec-race-map__img.is-error { width: 5rem; height: 3.75rem; opacity: 0.45; }
+.wec-race-row:hover .wec-race-map__img.is-loaded {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 12px var(--wec-red-glow));
+}
+
+.wec-race-length { white-space: nowrap; }
+.wec-race-length__value {
+    display: block;
+    font-family: var(--wec-font-racing);
+    font-size: 1.8rem;
+    line-height: 1.1;
+    color: #fff;
+}
+.wec-race-length__unit {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--wec-muted);
+}
+
+/* Status pill with the class and point settings listed under it. */
+.wec-race-info { min-width: 15rem; }
+.wec-race-info__status {
+    padding: 0.4rem 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--race-accent) 50%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--race-accent) 14%, transparent);
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.wec-race-info__list {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.4rem 0.9rem;
+    margin: 0.9rem 0 0;
+}
+.wec-race-info__list dt {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--wec-muted);
+}
+.wec-race-info__list dd {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--wec-text);
+    overflow-wrap: anywhere;
+}
+
+.wec-race-row .wec-row-actions .wec-btn { width: 2.5rem; height: 2.5rem; font-size: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    .wec-race-hero__photo, .wec-race-map__img { transition: none; }
+    .wec-race-row:hover .wec-race-hero__photo.is-loaded,
+    .wec-race-row:hover .wec-race-map__img.is-loaded { transform: none; }
+}
+
+/* Smaller windows: tighter photo and map, so the action buttons stay in view. */
+@media (max-width: 1500px) {
+    .wec-race-row { height: 10.5rem; }
+    .wec-table tbody td.wec-race-hero { width: auto; min-width: 16rem; }
+    .wec-race-hero__text { min-height: 10.5rem; padding: 1rem 1.1rem; }
+    .wec-race-hero__name { font-size: 1.5rem; }
+    .wec-race-map { min-width: 0; }
+    .wec-race-map__img { width: 10.5rem; height: 7.5rem; }
+    .wec-race-length__value { font-size: 1.4rem; }
+    .wec-table--races thead th { letter-spacing: 0.06em; }
+    .wec-table--races thead th, .wec-table--races tbody td:not(.wec-race-hero) { padding-inline: 0.6rem; }
 }

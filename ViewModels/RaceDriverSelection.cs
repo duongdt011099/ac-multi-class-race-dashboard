@@ -40,7 +40,10 @@ public sealed class RaceDriverSelection
     }
 
     public bool IsDriverSelected(TeamModel team, Guid driverId)
-        => _teamIds.Contains(team.TeamId) && !_excludedDriverIds.Contains(driverId);
+        => IsDriverSelected(team.TeamId, driverId);
+
+    public bool IsDriverSelected(Guid teamId, Guid driverId)
+        => _teamIds.Contains(teamId) && !_excludedDriverIds.Contains(driverId);
 
     public int SelectedDriverCount(TeamModel team)
         => _teamIds.Contains(team.TeamId) ? DriversOf(team).Count(d => !_excludedDriverIds.Contains(d.DriverId)) : 0;
@@ -122,6 +125,17 @@ public sealed class RaceDriverSelection
         {
             RemoveTeam(team);
         }
+    }
+
+    /// <summary>Enters the driver, with the rest of the team when the team is not in the race yet.</summary>
+    public void EnterDriver(TeamModel team, Guid driverId)
+    {
+        if (!_teamIds.Contains(team.TeamId))
+        {
+            AddTeam(team);
+        }
+
+        _excludedDriverIds.Remove(driverId);
     }
 
     /// <summary>The unticked drivers of the selected teams, which is what gets saved.</summary>

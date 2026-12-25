@@ -923,6 +923,8 @@
 
 .wec-modal__body--loading-host {
     position: relative;
+    /* Short content keeps its own height instead of stretching to fill the dialog. */
+    align-content: start;
 }
 
 .wec-modal__body.wec-modal__body--loading {
@@ -2177,44 +2179,6 @@ a.wec-modal__btn {
 
 .wec-podium__step--third {
     background: linear-gradient(180deg, #c98a4b, #a9662f);
-}
-
-.wec-race-track {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-width: 0;
-}
-
-.wec-race-track__thumb {
-    width: 56px;
-    height: 34px;
-    object-fit: cover;
-    border-radius: 4px;
-    border: 1px solid #d4d4d8;
-    flex-shrink: 0;
-    background: #e4e4e7;
-}
-
-.wec-race-track__meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0.05rem;
-    min-width: 0;
-}
-
-.wec-race-track__name {
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 180px;
-}
-
-.wec-race-track__layout {
-    font-size: 0.75rem;
-    color: #a1a1aa;
-    font-style: italic;
 }
 
 .wec-track-preview {

@@ -111,6 +111,16 @@ public class RaceRepository : GenericRepository<Race>, IRaceRepository
             .ToListAsync();
     }
 
+    public async Task<Driver?> GetHumanDriverAsync()
+    {
+        return await _context.Driver
+            .AsNoTracking()
+            .Include(d => d.Team)
+                .ThenInclude(t => t!.ClassSettingItems)
+                    .ThenInclude(i => i.ClassSetting)
+            .FirstOrDefaultAsync(d => d.IsActive && d.IsHuman);
+    }
+
     public async Task<IReadOnlySet<Guid>> GetExcludedDriverIdsAsync(Guid raceId)
     {
         var ids = await _context.Races

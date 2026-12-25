@@ -722,6 +722,12 @@
     "practiceDisabled": "Chạy thử bị tắt cho chặng này vì thời lượng là 0 phút.",
     "needTeam": "Hãy đăng ký ít nhất một đội trước khi bắt đầu phiên.",
     "needQualifying": "Hãy chạy phân hạng và nhập kết quả trước khi bắt đầu đua.",
+    "playerNoClass": "{0} không thể đua: đội {1} chưa có hạng xe trong cài đặt hạng xe \"{2}\". Hãy gán hạng xe trước khi bắt đầu phiên.",
+    "playerNoTeam": "{0} không thể đua khi chưa có đội. Hãy chọn đội trước khi bắt đầu phiên.",
+    "assignClass": "Gán hạng xe",
+    "chooseTeam": "Chọn đội",
+    "playerNotEntered": "{0} chưa được đăng ký vào cuộc đua này. Hãy đăng ký trước khi bắt đầu phiên.",
+    "enterPlayer": "Đăng ký đua",
     "hasDataPractice": "Phiên chạy thử đã có dữ liệu.",
     "hasDataQualifying": "Phiên phân hạng đã có dữ liệu.",
     "hasDataRace": "Phiên đua chính đã có dữ liệu."

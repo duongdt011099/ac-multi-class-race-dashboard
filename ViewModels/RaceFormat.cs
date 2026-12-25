@@ -21,6 +21,13 @@ public static class RaceFormat
         _ => "wec-status--finished"
     };
 
+    public static string RowClass(RaceStatus status) => status switch
+    {
+        RaceStatus.NotStarted => "wec-race-row--notstarted",
+        RaceStatus.InProgress => "wec-race-row--inprogress",
+        _ => "wec-race-row--finished"
+    };
+
     public static string SessionTypeLabel(SessionType type) => type switch
     {
         SessionType.Practice => AppText.Get("session.practice"),

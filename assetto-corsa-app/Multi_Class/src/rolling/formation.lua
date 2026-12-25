@@ -551,6 +551,41 @@ local function WaitForNextClass(state, group, car, trackLength, targetSpeed, thr
   return targetSpeed, throttleLimit
 end
 
+-- The other car of the class's front row (see IsFrontRow), nil when it is not in double file.
+local function FrontRowPartner(carIndex, group)
+  local seen = 0
+  for _, memberIndex in ipairs(group and group.cars or {}) do
+    local member = S.rollingStartCars[memberIndex]
+    if member and not member.dropped then
+      seen = seen + 1
+      if seen > 2 then return nil end
+      if memberIndex ~= carIndex then
+        return member.enteredPhase2 and not member.green and memberIndex or nil
+      end
+    end
+  end
+  return nil
+end
+
+-- The front-row car behind its partner does not wait, it closes up. Both used to wait on their own:
+-- the pole car (25 km/h) for P2, 70 m back, and P2 (30 km/h) for the next class, so P2 never drew
+-- level and its whole lane queued up behind it for 40 s (Imola, Hypercar).
+-- spacingTarget / spacingThrottle: the car's targets before the waits.
+local function CloseUpOnPartner(carIndex, group, car, trackLength, targetSpeed, throttleLimit, spacingTarget, spacingThrottle)
+  local partnerIndex = FrontRowPartner(carIndex, group)
+  local partner = partnerIndex and getCar(partnerIndex)
+  if not (partner and car) then return targetSpeed, throttleLimit end
+  local gap = Spacing.SignedGap(partner, car, trackLength)
+  local human = partnerIndex == 0 and S.playerAutopilotOn ~= true
+  local range = human and C.ROLLING_START_GREEN_RUNAWAY_GAP_M or C.ROLLING_START_PARTNER_RANGE_M
+  if gap <= 0 or gap > range then return targetSpeed, throttleLimit end
+  local closing = math.min(spacingTarget, math.max(0.0, partner.speedKmh or 0)
+      + math.min(C.ROLLING_START_PARTNER_MAX_KMH, gap * C.ROLLING_START_PARTNER_GAIN_KMH))
+  if closing <= targetSpeed then return targetSpeed, throttleLimit end
+  if (car.speedKmh or 0) > closing + C.ROLLING_START_WAIT_LIFT_MARGIN_KMH then return closing, 0.0 end
+  return closing, spacingThrottle
+end
+
 -- The front row's waits (stragglers, class gap, next class) used to drop its target from ~60 to 25
 -- km/h in one step, with the throttle cut, right at the Ascari exit: the column behind, still
 -- accelerating out of the corner, got emergency targets of 0 and rear-ended each other (Monza GT3:
@@ -609,10 +644,12 @@ local function DoubleFileTargets(carIndex, state, group, car, trackLength)
   -- spacing above; slowing them by their own distance to the stragglers made the cars at the back
   -- brake less than the ones in front of them and run into them.
   if IsFrontRow(carIndex, group) then
-    local baseThrottle = throttleLimit
+    local baseTarget, baseThrottle = targetSpeed, throttleLimit
     targetSpeed, throttleLimit = WaitForStragglers(group, car, trackLength, targetSpeed, throttleLimit)
     targetSpeed, throttleLimit = KeepClassGap(state, car, trackLength, targetSpeed, throttleLimit)
     targetSpeed, throttleLimit = WaitForNextClass(state, group, car, trackLength, targetSpeed, throttleLimit)
+    targetSpeed, throttleLimit = CloseUpOnPartner(carIndex, group, car, trackLength, targetSpeed, throttleLimit,
+        baseTarget, baseThrottle)
     targetSpeed, throttleLimit = EaseFrontRow(state, car, targetSpeed, throttleLimit, baseThrottle)
   else
     state.dfFrontTarget = nil

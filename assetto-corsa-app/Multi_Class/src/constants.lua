@@ -143,6 +143,13 @@ C.ROLLING_START_WAIT_MAX_RANGE_M      = 1200.0
 C.ROLLING_START_WAIT_MIN_SPEED_KMH    = 25.0
 -- The front row lifts off completely while it is more than this above its wait speed.
 C.ROLLING_START_WAIT_LIFT_MARGIN_KMH = 8.0
+-- Only the front-row car that is ahead waits. The one trailing it closes up first, at the other's
+-- speed plus PARTNER_GAIN_KMH per metre of gap, at most PARTNER_MAX_KMH more. Kept gentle: its whole
+-- lane follows it, and AI cars only shed ~1 m/s^2 when their top speed drops. A partner further
+-- ahead than PARTNER_RANGE_M is not chased (a human driver: GREEN_RUNAWAY_GAP_M).
+C.ROLLING_START_PARTNER_MAX_KMH     = 12.0
+C.ROLLING_START_PARTNER_GAIN_KMH    = 0.4
+C.ROLLING_START_PARTNER_RANGE_M     = 150.0
 C.ROLLING_START_GREEN_HOLD_MAX_SECONDS = 15.0
 -- Catch-up multiplier used by the phase-two spacing (reference GetLinearMultiplier default).
 C.ROLLING_START_CATCHUP_LIMIT       = 1.5

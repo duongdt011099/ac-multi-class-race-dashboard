@@ -128,12 +128,29 @@ public class RacesPageTests : PageTestContext
         RaceService.AddRace(seasonId, "Beta");
         var cut = RenderSelected();
 
-        IEnumerable<string> Names() => cut.FindAll("tbody tr td:first-child").Select(td => td.TextContent);
+        IEnumerable<string> Names() => cut.FindAll("tbody .wec-race-hero__name").Select(name => name.TextContent);
         Assert.Equal(new[] { "Alpha", "Beta" }, Names());
 
         cut.Find("th .wec-table__sort").Click();
 
         Assert.Equal(new[] { "Beta", "Alpha" }, Names());
+    }
+
+    [Fact]
+    public async Task Row_ShowsTrackPhotoMapAndLength()
+    {
+        await SeedSeasonAsync();
+        var race = RaceService.AddRace(seasonId, "Spa 6h");
+        race.TrackName = "spa";
+        race.TrackLayout = "gp";
+        race.TimedRaceMinutes = 360;
+        var cut = RenderSelected();
+
+        Assert.Equal("/track-image?track=spa&type=preview&layout=gp", cut.Find(".wec-race-hero__photo").GetAttribute("src"));
+        Assert.Equal("/track-image?track=spa&type=outline&layout=gp", cut.Find(".wec-race-map__img").GetAttribute("src"));
+        Assert.Equal("6h 00m", cut.Find(".wec-race-length__value").TextContent);
+        Assert.Equal("Not started", cut.Find(".wec-race-info__status").TextContent.Trim(), ignoreCase: true);
+        Assert.Equal(new[] { "WEC", "Standard" }, cut.FindAll(".wec-race-info__list dd").Select(dd => dd.TextContent));
     }
 
     [Fact]
@@ -272,6 +289,92 @@ public class RacesPageTests : PageTestContext
             Assert.False(cut.FindAll(".wec-tab")[2].HasAttribute("disabled"));
         });
         Assert.True(cut.FindAll(".wec-tab")[3].HasAttribute("disabled"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PlayerWithoutClass_IsWarnedCannotStartAndCanOpenTheFix(bool hasTeam)
+    {
+        await SeedSeasonAsync();
+        var enteredId = await SeedTeamAsync("Ferrari");
+        var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { enteredId };
+        var driver = new DriverModel
+        {
+            DriverId = Guid.NewGuid(), DriverName = "Me", Car = "c", CarDisplayName = "c", Skin = "s", IsHuman = true,
+            TeamId = hasTeam ? Guid.NewGuid() : null, TeamName = hasTeam ? "My Team" : null
+        };
+        DriverService.Drivers.Add(driver);
+        var cut = RenderSelected();
+        cut.Find("tbody tr").Click();
+
+        var warning = cut.WaitForElement(".wec-player-problem");
+        Assert.Contains(hasTeam ? "My Team" : "without a team", warning.TextContent);
+        Assert.True(cut.Find(".bi-play-fill").ParentElement!.HasAttribute("disabled"));
+
+        cut.Find(".wec-player-problem__fix").Click();
+
+        Assert.EndsWith(hasTeam ? $"teams?edit={driver.TeamId}" : $"drivers?edit={driver.DriverId}",
+            Services.GetRequiredService<FakeNavigationManager>().Uri);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PlayerNotEntered_CannotStartUntilEnteredFromTheWarning(bool teamEntered)
+    {
+        await SeedSeasonAsync();
+        var rivalId = await SeedTeamAsync("Ferrari");
+        var (mineId, drivers) = await SeedTeamWithDriversAsync("My Team", "Me", "Mate");
+        var me = drivers[1];
+        var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        RaceService.TeamsByRace[race.RaceId] = teamEntered ? new HashSet<Guid> { rivalId, mineId } : new HashSet<Guid> { rivalId };
+        RaceService.ExcludedDriversByRace[race.RaceId] = teamEntered ? new HashSet<Guid> { me } : new HashSet<Guid>();
+        // Practice results lock the Teams tab, so the warning is the only way in.
+        RaceService.SessionsByRace[race.RaceId] = new List<SessionModel>
+        {
+            new() { SessionType = SessionType.Practice, DriverStandings = { new DriverStandingModel { DriverName = "Bob", TeamName = "Ferrari", TeamClassName = "Hypercar" } } }
+        };
+        DriverService.Drivers.Add(new DriverModel
+        {
+            DriverId = me, DriverName = "Me", Car = "c", CarDisplayName = "c", Skin = "s", IsHuman = true,
+            TeamId = mineId, TeamName = "My Team",
+            ClassTags = { new ClassTagModel { ClassSettingId = WecSetting, ItemName = "Hypercar" } }
+        });
+        var cut = RenderSelected();
+        cut.Find("tbody tr").Click();
+
+        Assert.Contains("Me is not entered", cut.WaitForElement(".wec-player-problem").TextContent);
+        Assert.True(cut.Find(".bi-play-fill").ParentElement!.HasAttribute("disabled"));
+
+        cut.Find(".wec-player-problem__fix").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-player-problem")));
+        Assert.False(cut.Find(".bi-play-fill").ParentElement!.HasAttribute("disabled"));
+        Assert.Contains(mineId, RaceService.TeamsByRace[race.RaceId]);
+        Assert.Empty(RaceService.ExcludedDriversByRace[race.RaceId]);
+    }
+
+    [Fact]
+    public async Task PlayerWithAClass_IsNotWarned()
+    {
+        await SeedSeasonAsync();
+        var enteredId = await SeedTeamAsync("Ferrari");
+        var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { enteredId };
+        DriverService.Drivers.Add(new DriverModel
+        {
+            DriverId = Guid.NewGuid(), DriverName = "Me", Car = "c", CarDisplayName = "c", Skin = "s", IsHuman = true,
+            TeamId = enteredId, TeamName = "Ferrari",
+            ClassTags = { new ClassTagModel { ClassSettingId = WecSetting, ItemName = "Hypercar" } }
+        });
+        var cut = RenderSelected();
+        cut.Find("tbody tr").Click();
+
+        cut.WaitForElement(".bi-play-fill");
+        Assert.Empty(cut.FindAll(".wec-player-problem"));
+        Assert.False(cut.Find(".bi-play-fill").ParentElement!.HasAttribute("disabled"));
     }
 
     private IRenderedComponent<Races> OpenTeamsTab()

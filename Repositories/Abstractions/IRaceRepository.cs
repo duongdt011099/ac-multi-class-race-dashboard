@@ -10,6 +10,9 @@ public interface IRaceRepository : IGenericRepository<Race>
     Task<IEnumerable<Session>> GetSessionsByRaceAsync(Guid raceId);
     Task<IEnumerable<Team>> GetEnteredTeamsAsync(Guid raceId);
     Task<IEnumerable<Team>> GetEnteredTeamsWithDriversAsync(Guid raceId);
+
+    /// <summary>The active human driver with their team and its classes, entered in a race or not.</summary>
+    Task<Driver?> GetHumanDriverAsync();
     Task<IReadOnlySet<Guid>> GetExcludedDriverIdsAsync(Guid raceId);
 
     /// <summary>

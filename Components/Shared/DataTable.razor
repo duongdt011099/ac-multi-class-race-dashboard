@@ -1,6 +1,6 @@
 <div class="wec-table-wrapper">
   <div class="wec-table-scroller">
-    <table class="wec-table">
+    <table class="wec-table @CssClass">
         <thead>
             <tr>@Header</tr>
         </thead>
@@ -28,6 +28,9 @@
 
     /// <summary>Rendered below the table inside the wrapper, typically a <see cref="Pagination"/>.</summary>
     [Parameter] public RenderFragment? Footer { get; set; }
+
+    /// <summary>Extra class for a page that styles its own rows.</summary>
+    [Parameter] public string? CssClass { get; set; }
 
     [Parameter] public bool IsEmpty { get; set; }
 

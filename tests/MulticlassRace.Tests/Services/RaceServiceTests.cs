@@ -383,6 +383,38 @@ public class RaceServiceLaunchTests : IDisposable
     }
 
     [Fact]
+    public async Task Launch_RefusesWhenThePlayerIsNotEntered()
+    {
+        var race = _fx.AddRace(_fx.AddSeason());
+        var rivals = _fx.AddTeam("Rivals", "Hypercar", ("Bob", "car_b", "b", false));
+        _fx.AddTeam("My Team", "Hypercar", ("Me", "car_a", "a", true));
+        _fx.EnterTeams(race, rivals);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _fx.SessionLauncher.LaunchSessionAsync(race.RaceId, SessionType.Practice, "1_heavy_fog", 48));
+
+        Assert.Contains("Me is not entered", error.Message);
+        Assert.Empty(_fx.Launcher.Launches);
+    }
+
+    [Fact]
+    public async Task Launch_RefusesWhenThePlayersTeamHasNoClassInTheRace()
+    {
+        var race = _fx.AddRace(_fx.AddSeason());
+        var rivals = _fx.AddTeam("Rivals", "Hypercar", ("Bob", "car_b", "b", false));
+        var mine = _fx.AddTeam("My Team", "Hypercar", ("Me", "car_a", "a", true));
+        mine.ClassSettingItems.Clear();
+        _fx.Context.SaveChanges();
+        _fx.EnterTeams(race, rivals);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _fx.SessionLauncher.LaunchSessionAsync(race.RaceId, SessionType.Practice, "1_heavy_fog", 48));
+
+        Assert.Contains("My Team", error.Message);
+        Assert.Empty(_fx.Launcher.Launches);
+    }
+
+    [Fact]
     public async Task Launch_PutsHumanFirstAndOrdersGridByClassThenTeamThenDriver()
     {
         var race = _fx.AddRace(_fx.AddSeason());

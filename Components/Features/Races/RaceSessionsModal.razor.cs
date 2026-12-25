@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using MulticlassRace.Models;
 using MulticlassRace.ViewModels;
 using MulticlassRace.Services.AssettoCorsa;
+using MulticlassRace.Services.Drivers;
 using MulticlassRace.Services.Notifications;
 using MulticlassRace.Services.Races;
 using MulticlassRace.Services.Results;
@@ -23,6 +24,10 @@ public partial class RaceSessionsModal : IDisposable
 
 
     [Inject] private ITeamService TeamService { get; set; } = default!;
+
+    [Inject] private IDriverService DriverService { get; set; } = default!;
+
+    [Inject] private NavigationManager Nav { get; set; } = default!;
 
     [Inject] private ITrackService TrackService { get; set; } = default!;
 
@@ -78,6 +83,7 @@ public partial class RaceSessionsModal : IDisposable
     private System.Threading.Timer? steamTimer;
     private int? trackPitCount;
     private int enteredCarCount;
+    private DriverModel? humanDriver;
     private ResultCelebration? celebration;
 
     private void ShowCelebration(SessionType sessionType)
@@ -100,7 +106,39 @@ public partial class RaceSessionsModal : IDisposable
         trackPitCount,
         enteredCarCount,
         selectedSessionType,
-        steamRunning);
+        steamRunning,
+        PlayerProblem,
+        IsPlayerEntered ? null : humanDriver?.DriverName);
+
+    /// <summary>Set when the player's own team cannot race here; no session can start until it is fixed.</summary>
+    private PlayerClassProblem? PlayerProblem =>
+        PlayerClassProblem.Find(humanDriver, RaceClassSetting?.ClassSettingId, RaceClassSetting?.ClassSettingName);
+
+    private bool IsPlayerEntered =>
+        humanDriver is not { TeamId: { } teamId } human || entrySelection.IsDriverSelected(teamId, human.DriverId);
+
+    /// <summary>
+    /// Enters the player from the warning itself, since the Teams tab is locked once a session has results.
+    /// </summary>
+    private async Task EnterPlayerAsync()
+    {
+        if (isSavingTeams || humanDriver is not { TeamId: { } teamId } human)
+        {
+            return;
+        }
+
+        if (FindTeam(teamId) is not { } team)
+        {
+            // The team was deactivated, so the driver needs another one.
+            Nav.NavigateTo($"drivers?edit={human.DriverId}");
+            return;
+        }
+
+        entrySelection.EnterDriver(team, human.DriverId);
+        await SaveTeamsAsync();
+    }
+
+    private void FixPlayerProblem(PlayerClassProblem problem) => Nav.NavigateTo(problem.FixUrl);
 
     private ClassSettingModel? RaceClassSetting => ClassSettings.FirstOrDefault(s => s.ClassSettingId == Race.ClassSettingId);
 
@@ -148,6 +186,7 @@ public partial class RaceSessionsModal : IDisposable
         {
             entrySelection = await LoadEntrySelectionAsync();
             availableTeams = (await TeamService.GetActiveTeamsWithDriversAsync()).ToList();
+            humanDriver = (await DriverService.GetActiveDriversAsync()).FirstOrDefault(d => d.IsHuman);
             sessionsCache = (await RaceService.GetRaceSessionsAsync(Race.RaceId)).ToList();
 
             await RefreshPitCapacityAsync();

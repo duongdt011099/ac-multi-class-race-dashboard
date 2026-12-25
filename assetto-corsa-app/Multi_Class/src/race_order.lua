@@ -24,6 +24,14 @@ local sFormat = string.format
 
 -- More progress than a car can cover in one frame: the car was teleported.
 local TELEPORT_JUMP = 0.03
+-- After a gap between two updates (a stutter, a replay) a car may also have driven this fast all along.
+local MAX_DRIVE_MPS = 110.0
+-- A lap started less than this long ago, with the spline still at the end of the lap: the lap count
+-- went up before the spline wrapped.
+local LAP_JUST_STARTED_MS = 10000
+
+local lastTimeLeft = nil    -- sim.sessionTimeLeft (ms) at the last update
+local forwardLimit = TELEPORT_JUMP  -- most progress a car can have made since then
 
 local sessionIndex = nil
 local cars = {}     -- car index -> { lc, last, prev, frozen, offset }
@@ -37,6 +45,27 @@ local lastPlayerRank = nil
 function M.Reset()
   sessionIndex, cars, ranks, progress, active, lastPlayerRank = nil, {}, {}, {}, false, nil
   phase, lastRanks = nil, {}
+  lastTimeLeft, forwardLimit = nil, TELEPORT_JUMP
+end
+
+local function updateForwardLimit(sim)
+  forwardLimit = TELEPORT_JUMP
+  local left, length = sim.sessionTimeLeft, sim.trackLengthM
+  if type(left) ~= "number" then return end
+  local elapsed = lastTimeLeft and math.abs(lastTimeLeft - left) / 1000.0 or 0.0
+  lastTimeLeft = left
+  -- The clock reads a huge number before the start: that jump is no elapsed time.
+  if elapsed < 600.0 and type(length) == "number" and length > 0 then
+    forwardLimit = TELEPORT_JUMP + elapsed * MAX_DRIVE_MPS / length
+  end
+end
+
+-- On first sight: true when the car's lap count already includes the line it is about to reach.
+local function countedEarly(car, lc, sp)
+  if lc < 1 or sp <= 0.9 then return false end
+  local ms = car.lapTimeMs
+  if type(ms) == "number" then return ms < LAP_JUST_STARTED_MS end
+  return sp > 0.99
 end
 
 local function inPits(car)
@@ -46,11 +75,10 @@ end
 local function progressOf(i, car)
   local lc, sp = car.lapCount or 0, car.splinePosition or 0
   local t = cars[i]
-  -- At the line AC raises the lap count a frame before the spline wraps (lap 1, spline 1.000): that
-  -- frame is a whole lap too far on. Read it as the line itself. On first sight (tracking starts at
-  -- the green, with the rolling start's cars crossing) the same frame would credit the car a lap
-  -- (Monza GT3: the class leader ranked behind P2).
-  if sp > 0.999 and lc >= 1 and (not t or lc > t.lc) then sp = 0.0 end
+  -- The timing line is not exactly where the spline wraps: on Imola AC raises the lap count at
+  -- spline 0.997, so until the wrap lc + sp is a whole lap too far on. The fold below smooths that
+  -- out for a car already tracked; where tracking starts or changes scale at the line (the rolling
+  -- start) t.last must start on the right lap, or the fold keeps the extra lap for the whole race.
   local raw = lc + sp
   -- First sight of the car, or its lap count went backwards (session restarted): start over.
   if not t or lc < t.lc - 1 then
@@ -60,7 +88,7 @@ local function progressOf(i, car)
     -- with a lap, putting it a lap ahead of the cars that crossed before tracking began.
     local preLine = lc == 0 and sp > 0.9
     t = { lc = lc, last = raw, prev = raw, frozen = nil, offset = 0, preLine = preLine }
-    if preLine then t.last, t.prev = raw - 1, raw - 1 end
+    if preLine or countedEarly(car, lc, sp) then t.last, t.prev = raw - 1, raw - 1 end
     cars[i] = t
   end
   if t.preLine then
@@ -72,10 +100,17 @@ local function progressOf(i, car)
       if lc >= 1 then
         -- AC counted this crossing as a lap (a rolling start: it ends the formation lap), like it
         -- did for the cars that crossed before tracking began: carry on from lc + sp, the same scale
-        -- as theirs, instead of one lap behind (or a jump read as a teleport).
+        -- as theirs, instead of one lap behind (or a jump read as a teleport). Counted before the
+        -- spline wrapped, it is still short of the line: a lap less.
+        if sp > 0.5 then raw = raw - 1 end
         t.last, t.prev = raw, raw + t.offset
       end
     end
+  end
+  -- The other way round (the spline wraps before AC counts the lap): the car crossed on lap 0 and
+  -- the lap is counted just after the line. Same scale as above.
+  if lc == 1 and t.lc == 0 and sp < 0.5 and t.last < 0.5 then
+    t.last, t.prev = raw, raw + t.offset
   end
   t.lc = lc
   -- Lap count and spline position change on different frames at the line: fold the one-lap
@@ -86,7 +121,7 @@ local function progressOf(i, car)
   t.last = raw
 
   local adj = raw + t.offset
-  if math.abs(adj - t.prev) > TELEPORT_JUMP then
+  if adj - t.prev > forwardLimit or t.prev - adj > TELEPORT_JUMP then
     -- Teleported: keep the progress it had, whatever the teleport gained or lost.
     t.offset = t.offset + (t.prev - adj)
     U.Log(sFormat("ORDER: car %d teleported (lap %d, spline %.3f, raw %.3f); kept at %.3f, offset %.3f",
@@ -136,6 +171,7 @@ function M.Update(sim, live, formation)
   -- it) and at the green flag.
   if newPhase ~= phase then cars = {} end
   phase = newPhase
+  updateForwardLimit(sim)
   local list = {}
   for i = 0, (S.driverCount or 0) - 1 do
     local ok, car = pcall(getCar, i)

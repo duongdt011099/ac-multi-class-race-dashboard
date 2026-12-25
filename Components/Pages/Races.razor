@@ -55,15 +55,13 @@ else if (selectedSeason is not null)
     </div>
 }
 
-<DataTable IsEmpty="@(!HasSeason || races is null || !DisplayRaces.Any())" ColumnCount="7"
+<DataTable CssClass="wec-table--races" IsEmpty="@(!HasSeason || races is null || !DisplayRaces.Any())" ColumnCount="5"
            EmptyText="@(!HasSeason ? L["races.selectToView"] : races is null ? L["races.loading"] : L["races.none"])">
     <Header>
         <SortableHeader TColumn="SortColumn" Column="SortColumn.Race" Current="sort.Column"
                         Descending="sort.Descending" OnSort="sort.Toggle">@L["races.race"]</SortableHeader>
-        <th>@L["common.country"]</th>
-        <th>@L["common.track"]</th>
-        <th>@L["races.pointSetting"]</th>
-        <th>@L["races.classSetting"]</th>
+        <th>@L["raceEdit.trackMap"]</th>
+        <th>@L["raceEdit.length"]</th>
         <SortableHeader TColumn="SortColumn" Column="SortColumn.Status" Current="sort.Column"
                         Descending="sort.Descending" OnSort="sort.Toggle">@L["common.status"]</SortableHeader>
         <th class="wec-table__actions">@L["common.actions"]</th>
@@ -72,42 +70,71 @@ else if (selectedSeason is not null)
         @foreach (var race in DisplayRaces)
         {
             var countryFlag = Countries.GetFlag(race.Country);
-            <tr class="wec-row-clickable" title="@L["races.viewSessions"]" @onclick="() => viewingSessionsFor = race">
-                <td>@race.RaceName</td>
-                <td>
-                    @if (!string.IsNullOrEmpty(countryFlag))
+            var hasTrack = !string.IsNullOrWhiteSpace(race.TrackName);
+            <tr @key="race.RaceId" class="wec-row-clickable wec-race-row @RaceFormat.RowClass(race.Status)" title="@L["races.viewSessions"]" @onclick="() => viewingSessionsFor = race">
+                <td class="wec-race-hero">
+                    @if (hasTrack)
                     {
-                        <span class="wec-race-flag-emoji">@countryFlag</span>
+                        <img class="wec-race-hero__photo" src="@RaceFormat.TrackImageUrl(race.TrackName!, race.TrackLayout, "preview")" alt="" />
                     }
-                    @(string.IsNullOrWhiteSpace(race.Country) ? "—" : race.Country)
+                    <div class="wec-race-hero__text">
+                        <span class="wec-race-hero__country">
+                            @if (!string.IsNullOrEmpty(countryFlag))
+                            {
+                                <span class="wec-race-flag-emoji">@countryFlag</span>
+                            }
+                            @(string.IsNullOrWhiteSpace(race.Country) ? "—" : race.Country)
+                        </span>
+                        <span class="wec-race-hero__name" dir="auto">@race.RaceName</span>
+                        @if (hasTrack)
+                        {
+                            <span class="wec-race-hero__track">
+                                <i class="bi bi-geo-alt-fill"></i>
+                                <span>@race.TrackName</span>
+                                @if (!string.IsNullOrWhiteSpace(race.TrackLayout))
+                                {
+                                    <span class="wec-race-hero__layout">@race.TrackLayout</span>
+                                }
+                            </span>
+                        }
+                    </div>
                 </td>
-                <td>
-                    @if (string.IsNullOrWhiteSpace(race.TrackName))
+                <td class="wec-race-map">
+                    @if (hasTrack)
                     {
-                        <span>—</span>
+                        <img class="wec-race-map__img" src="@RaceFormat.TrackImageUrl(race.TrackName!, race.TrackLayout, "outline")" alt="@L["raceEdit.trackMap"]" />
                     }
                     else
                     {
-                        <div class="wec-race-track">
-                            <img class="wec-race-track__thumb" src="@RaceFormat.TrackImageUrl(race.TrackName, race.TrackLayout, "preview")" alt="@L["races.trackPreview"]" />
-                            <div class="wec-race-track__meta">
-                                <span class="wec-race-track__name">@race.TrackName</span>
-                                @if (!string.IsNullOrWhiteSpace(race.TrackLayout))
-                                {
-                                    <span class="wec-race-track__layout">@race.TrackLayout</span>
-                                }
-                            </div>
-                        </div>
+                        <span>—</span>
                     }
                 </td>
-                <td>@(string.IsNullOrWhiteSpace(race.PointSettingName) ? "—" : race.PointSettingName)</td>
-                <td>
-                    <span class="wec-badge wec-badge--default">@(string.IsNullOrWhiteSpace(race.ClassSettingName) ? L["common.notSet"] : race.ClassSettingName)</span>
+                <td class="wec-race-length">
+                    @if (race.TimedRaceMinutes is > 0)
+                    {
+                        <span class="wec-race-length__value">@RaceFormat.FormatDuration(race.TimedRaceMinutes.Value * 60)</span>
+                        <span class="wec-race-length__unit">@L["raceEdit.time"]</span>
+                    }
+                    else if (race.NumberOfLaps is > 0)
+                    {
+                        <span class="wec-race-length__value">@race.NumberOfLaps</span>
+                        <span class="wec-race-length__unit">@L["raceEdit.laps"]</span>
+                    }
+                    else
+                    {
+                        <span>—</span>
+                    }
                 </td>
-                <td>
-                    <span class="wec-status @RaceFormat.StatusClass(race.Status)">
+                <td class="wec-race-info">
+                    <span class="wec-status wec-race-info__status @RaceFormat.StatusClass(race.Status)">
                         @RaceFormat.StatusLabel(race.Status)
                     </span>
+                    <dl class="wec-race-info__list">
+                        <dt>@L["races.classSetting"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(race.ClassSettingName) ? L["common.notSet"] : race.ClassSettingName)</dd>
+                        <dt>@L["races.pointSetting"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(race.PointSettingName) ? "—" : race.PointSettingName)</dd>
+                    </dl>
                 </td>
                 <td class="wec-table__actions">
                     <div class="wec-row-actions">

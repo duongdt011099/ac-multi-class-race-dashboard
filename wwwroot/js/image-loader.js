@@ -4,7 +4,7 @@
 (function () {
     var SELECTOR = [
         '.wec-table__logo', '.wec-podium__logo', '.wec-drivers__livery', '.wec-drivers__car-img',
-        '.wec-race-track__thumb', '.wec-nav-human__car-img', '.wec-nav-human__logo',
+        '.wec-race-hero__photo', '.wec-race-map__img', '.wec-nav-human__car-img', '.wec-nav-human__logo',
         '.wec-image-viewer__img', '.wec-track-preview__img', '.wec-form-field__preview',
         '.wec-skin-preview__img', 'img.wec-imgselect__img', '.wec-navbar-brand__logo',
         'img.wec-qr-row__img', 'img.wec-qr-picker__img'
