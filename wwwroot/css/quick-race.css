@@ -93,9 +93,16 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Under the toolbar: the drag hint, with the car count at the end of the line. */
+.wec-qr-gridinfo { display: flex; align-items: baseline; gap: 1.5rem; }
+.wec-qr-gridinfo .wec-qr-mode__summary { flex: none; }
+
+.wec-qr-start__note.wec-qr-running { margin-bottom: 0.75rem; }
+
 /* Presets: a load dropdown and a split Save / Save As button, top right of the Drivers tab. */
 .wec-qr-presets {
     display: inline-flex;
+    margin-inline-start: auto;
     align-items: center;
     gap: 0.5rem;
 }
@@ -461,7 +468,7 @@
 .wec-qr-start__btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.03); box-shadow: 0 0 36px var(--wec-red-glow); }
 .wec-qr-start__btn:disabled { filter: grayscale(1) brightness(0.6); box-shadow: none; cursor: not-allowed; }
 
-.wec-qr-start__note { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--wec-text-2); }
+.wec-qr-start__note { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--wec-text-2); }
 
 .wec-qr-result__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 

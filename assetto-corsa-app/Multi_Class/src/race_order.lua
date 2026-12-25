@@ -12,8 +12,10 @@
 --   * a car in the pit lane is held at the progress it had when it entered it;
 --   * the moment around the start/finish line, where AC's lap count and spline position are briefly
 --     out of step (a one-lap jump either way), is smoothed out.
+-- It ranks the formation lap too: racePosition is wrong while the app hides cars (car_visibility.lua).
 local S = require("src/state")
 local U = require("src/util")
+local Visibility = require("src/car_visibility")
 
 local M = {}
 
@@ -27,11 +29,14 @@ local sessionIndex = nil
 local cars = {}     -- car index -> { lc, last, prev, frozen, offset }
 local ranks = {}    -- car index -> 1-based race position
 local progress = {} -- car index -> corrected progress
-local active = false
+local active = false       -- the race is live (green flag given)
+local phase = nil          -- "formation", "live" or nil (not ranking)
+local lastRanks = {}       -- the last ranking of this session, kept after it stopped being updated
 local lastPlayerRank = nil
 
 function M.Reset()
   sessionIndex, cars, ranks, progress, active, lastPlayerRank = nil, {}, {}, {}, false, nil
+  phase, lastRanks = nil, {}
 end
 
 local function inPits(car)
@@ -119,15 +124,18 @@ local function logPlayerRankChange(list)
   lastPlayerRank = r
 end
 
--- Called every live frame. live: the race is under way (green flag given, formation over); before
--- that AC's grid order is used.
-function M.Update(sim, live)
+-- Called every live frame. live: the race is under way (green flag given, formation over);
+-- formation: the field is on its formation lap. Before both, the starting grid is the order.
+function M.Update(sim, live, formation)
   if sessionIndex ~= sim.currentSessionIndex then
     M.Reset()
     sessionIndex = sim.currentSessionIndex
   end
-  -- Start tracking afresh at the green flag: the grid set-up moves cars around before it.
-  if live == true and not active then cars = {} end
+  local newPhase = (live and "live") or (formation and "formation") or nil
+  -- Start tracking afresh at the start of the formation lap (the grid set-up moves cars around before
+  -- it) and at the green flag.
+  if newPhase ~= phase then cars = {} end
+  phase = newPhase
   local list = {}
   for i = 0, (S.driverCount or 0) - 1 do
     local ok, car = pcall(getCar, i)
@@ -136,8 +144,8 @@ function M.Update(sim, live)
       if okP then list[#list + 1] = { idx = i, prog = p } end
     end
   end
-  active = live == true
-  if not active then
+  active = phase == "live"
+  if not phase then
     ranks, progress, lastPlayerRank = {}, {}, nil
     return
   end
@@ -147,14 +155,19 @@ function M.Update(sim, live)
   end)
   local r, p = {}, {}
   for rank, c in ipairs(list) do r[c.idx] = rank; p[c.idx] = c.prog end
-  ranks, progress = r, p
+  ranks, progress, lastRanks = r, p, r
   pcall(logPlayerRankChange, list)
 end
 
--- Race position of car idx: this module's order while the race is live, AC's racePosition
--- otherwise. nil when neither is known.
+-- Race position of car idx: this module's order on the formation lap and in the live race, AC's
+-- racePosition otherwise (or the last known order while hidden cars make that one wrong). nil when neither is known.
 function M.Position(idx, car)
-  if active and ranks[idx] then return ranks[idx] end
+  if ranks[idx] then return ranks[idx] end
+  -- Waiting on the starting grid: the recorded grid slots are the order.
+  if S.rollingStartState == "staged" and S.rollingStartGridPositions[idx] then
+    return S.rollingStartGridPositions[idx]
+  end
+  if lastRanks[idx] and Visibility.UpsetsRanking() then return lastRanks[idx] end
   if not car then
     local ok, c = pcall(getCar, idx)
     if not ok or not c then return nil end

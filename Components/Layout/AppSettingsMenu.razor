@@ -1,9 +1,12 @@
 @rendermode Interactive
+@using MulticlassRace.BackgroundServices
 @using MulticlassRace.Infrastructure
 @inject IDesktopSettings DesktopSettings
+@inject UpdateCheckWorker UpdateWorker
 
-@* How the app behaves on the desktop, beside the window buttons: what the close button does, and whether
-   the app starts when you sign in to Windows. Both apply at once; nothing needs a restart. *@
+@* How the app behaves on the desktop, beside the window buttons: what the close button does, whether
+   the app starts when you sign in to Windows, and whether updates include pre-releases. All apply at
+   once; nothing needs a restart. *@
 <div class="wec-settings">
     <button type="button" class="wec-window-btn wec-settings__toggle" title="@L["settings.title"]"
             aria-label="@L["settings.title"]" aria-haspopup="menu" aria-expanded="@(isOpen ? "true" : "false")"
@@ -57,6 +60,17 @@
                 </span>
                 <span class="wec-settings__switch @(startWithWindows ? "is-on" : "")" aria-hidden="true"></span>
             </button>
+
+            <div class="wec-settings__divider"></div>
+            <div class="wec-settings__heading">@L["settings.updatesHeading"]</div>
+            <button type="button" role="menuitemcheckbox" aria-checked="@(allowPreRelease ? "true" : "false")"
+                    class="wec-settings__option wec-settings__switch-row" @onclick="ToggleAllowPreRelease">
+                <span class="wec-settings__label">
+                    <span>@L["settings.allowPreRelease"]</span>
+                    <span class="wec-settings__hint">@L["settings.allowPreReleaseHint"]</span>
+                </span>
+                <span class="wec-settings__switch @(allowPreRelease ? "is-on" : "")" aria-hidden="true"></span>
+            </button>
         </div>
     }
 </div>
@@ -65,6 +79,7 @@
     private bool isOpen;
     private bool closeToTray;
     private bool startWithWindows;
+    private bool allowPreRelease;
 
     private void Toggle()
     {
@@ -75,6 +90,7 @@
             // Read each time: another window or the next start may have changed them.
             closeToTray = DesktopSettings.CloseToTray;
             startWithWindows = DesktopSettings.StartWithWindows;
+            allowPreRelease = DesktopSettings.AllowPreRelease;
         }
     }
 
@@ -90,5 +106,14 @@
     {
         startWithWindows = !startWithWindows;
         DesktopSettings.StartWithWindows = startWithWindows;
+    }
+
+    private void ToggleAllowPreRelease()
+    {
+        allowPreRelease = !allowPreRelease;
+        DesktopSettings.AllowPreRelease = allowPreRelease;
+
+        // Checks again in the background, so a pre-release is offered, or no longer offered, straight away.
+        _ = UpdateWorker.CheckNowAsync();
     }
 }

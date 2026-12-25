@@ -23,12 +23,15 @@ S.storedSettings = ac.storage({
   mapFollowMode = false,
   showLeaderboard = true,
   humanCarColor = "",
-  leaderboardExtended = true,
+  leaderboardExtended = true,   -- before leaderboardStyle existed; only read when that is empty
+  leaderboardStyle = "",
   leaderboardOpacity = 0.55,
   enhancedAIEnabled = true,
   showDriverNameTags = true,
   showFormationGuide = true,
   ghostAIInQualifying = true,
+  limitVisibleCars = true,
+  visibleCarCount = C.VISIBLE_CARS_MIN,
 })
 
 -- Grid / session tracking
@@ -83,6 +86,9 @@ S.showDriverNameTags  = S.storedSettings.showDriverNameTags ~= false
 S.showFormationGuide  = S.storedSettings.showFormationGuide ~= false
 -- AI cars invisible and without collisions for the human in qualifying (src/ghost_quali.lua). On by default.
 S.ghostAIInQualifying = S.storedSettings.ghostAIInQualifying ~= false
+-- Only draw the cars nearest to the player (src/visible_cars.lua), and how many. On by default.
+S.limitVisibleCars = S.storedSettings.limitVisibleCars ~= false
+S.visibleCarCount = math.max(C.VISIBLE_CARS_MIN, math.floor(tonumber(S.storedSettings.visibleCarCount) or 0))
 -- Colour of the human car on the track map (hex); nil = use the class colour.
 S.humanCarColor = nil
 do
@@ -92,7 +98,11 @@ do
     S.humanCarColor = rgbm(tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255, 1)
   end
 end
-S.leaderboardExtended = S.storedSettings.leaderboardExtended ~= false
+-- Leaderboard style: "simple" (Position cards), "extended" (Class table) or "row" (Bottom bar).
+S.leaderboardStyle = S.storedSettings.leaderboardStyle
+if S.leaderboardStyle ~= "simple" and S.leaderboardStyle ~= "extended" and S.leaderboardStyle ~= "row" then
+  S.leaderboardStyle = S.storedSettings.leaderboardExtended ~= false and "extended" or "simple"
+end
 -- Opacity of the leaderboard's glass background (0 = fully see-through, 1 = solid).
 S.leaderboardOpacity = tonumber(S.storedSettings.leaderboardOpacity) or 0.55
 S.leaderboardOpacity = math.max(0, math.min(1, S.leaderboardOpacity))
@@ -127,6 +137,7 @@ S.yellowPlayerActive  = false
 S.yellowClock         = 0.0
 S.crashStrikes        = {}   -- AI car -> times it crashed into the pits
 S.crashLocked         = {}   -- AI car -> locked in the pits for the rest of the race
+S.crashHeldUntil      = {}   -- AI car -> crash guard clock at which its repair in the pits ends
 S.crashPitEvents      = {}   -- AI car -> seconds it was a hazard before reaching the pits (set by yellow.lua)
 S.yellowSlowKmh       = nil
 S.yellowGreenUntil    = 0.0

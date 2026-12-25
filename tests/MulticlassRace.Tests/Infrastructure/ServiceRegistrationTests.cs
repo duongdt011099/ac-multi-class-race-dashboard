@@ -75,6 +75,7 @@ public class ServiceRegistrationTests
         services.AddSingleton<IWebHostEnvironment>(new TestEnvironment());
         services.AddSingleton<IJSRuntime, NullJsRuntime>();
         services.AddSingleton<IHostApplicationLifetime, NullLifetime>();
+        services.AddSingleton<MulticlassRace.Infrastructure.IDesktopSettings, MulticlassRace.Tests.Support.FakeDesktopSettings>();
         services.RegisterDbContext(configuration, Path.GetTempPath());
         services.RegisterRepositories();
         services.RegisterServices(configuration);

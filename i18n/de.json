@@ -209,6 +209,7 @@
     "startingDownload": "Download wird gestartet...",
     "titleAvailable": "Update verfügbar",
     "titleStatus": "Update-Status",
+    "whatsNewTitle": "Neu in Version {0}",
     "titleUpToDate": "Aktuell"
   },
   "guide": {
@@ -926,7 +927,10 @@
     "closeExitHint": "Schließt das Dashboard vollständig",
     "startupHeading": "Autostart",
     "startWithWindows": "Mit Windows starten",
-    "startWithWindowsHint": "Läuft nach der Anmeldung im Infobereich"
+    "startWithWindowsHint": "Öffnet das Dashboard nach der Anmeldung",
+    "updatesHeading": "Updates",
+    "allowPreRelease": "Vorabversionen zulassen",
+    "allowPreReleaseHint": "Aktualisiert auch auf Release Candidates, die instabil sein können"
   },
   "report": {
     "title": "Problem melden",

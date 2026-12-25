@@ -16,7 +16,7 @@ namespace MulticlassRace.Infrastructure;
 /// By default closing the window only hides it: the web app keeps running in the tray, and the Blazor
 /// circuit and page state survive until the window is shown again. Exit from the tray is what really
 /// closes it, unless the user chose in the settings menu that closing the window exits the app.
-/// The browser engine is not started until the window is first shown, so signing in stays cheap.
+/// The browser engine is started when the window is first shown.
 /// </summary>
 internal sealed class DashboardWindow : Form
 {

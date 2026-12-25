@@ -4,8 +4,8 @@
 -- flag limit, the safety car, the rolling start, a crash-guard pit lock, the pits) are left alone and
 -- re-tuned as soon as they are free again.
 -- Also: stuck cars. A car that crawls under STUCK_KMH for STUCK_SECONDS with nothing slow ahead of
--- it to explain it is sent to the pits (the crash guard repairs it there) and held for
--- STUCK_FREEZE_SECONDS. It only goes back out when CSP's AI rejoin setting is on (or in developer
+-- it to explain it is sent to the pits (the crash guard holds and repairs it there; in
+-- practice / qualifying it is just held for STUCK_FREEZE_SECONDS). It only goes back out when CSP's AI rejoin setting is on (or in developer
 -- mode); otherwise it stays retired in the pits. In practice / qualifying the stuck check runs too
 -- (with or without the enhanced AI) and the car always goes back out; once the session clock has run
 -- out session_time_up.lua takes over and keeps the cars in the pits instead.
@@ -32,9 +32,12 @@ local Racecraft = require("src/ai/racecraft")
 local Strategy = require("src/ai/strategy")
 local Launch = require("src/ai/launch")
 local Danger = require("src/ai/danger")
+local Slide = require("src/ai/slide")
+local OffLine = require("src/ai/offline")
 local SessionTimeUp = require("src/session_time_up")
 local PassTrace = require("src/ai/pass_trace")
 local GhostQuali = require("src/ghost_quali")
+local CrashGuard = require("src/crashguard/crashguard")
 
 local sFormat = string.format
 local getCar = ac.getCar
@@ -102,7 +105,8 @@ local function profileFor(i)
 end
 
 -- Cars another feature is steering right now. The second value is "yellow" for a car the yellow
--- flag only slows down (it may still steer round an obstacle) and "pit" for a car in the pit lane.
+-- flag only slows down (it may still steer round an obstacle), "hazard" for one that has stopped on
+-- track (often just queued behind the wreck: it steers round it too) and "pit" for a car in the pit lane.
 local function controlled(i, car)
   if i == 0 or i == S.safetyCarIndex or S.crashLocked[i] then return true end
   if inPit(car) then return true, "pit" end
@@ -111,8 +115,8 @@ local function controlled(i, car)
   -- here snapped caution straight to 1+ and the whole class lifted at the line.
   if S.rollingStartState == "complete" and Formation.CautionRamping(i) then return true, "ramp" end
   local y = S.yellowCars[i]
-  if y and y.hazard then return true end
   if y and (y.limited or y.releasing) then return true, "yellow" end
+  if y and y.hazard then return true, "hazard" end
   return false
 end
 
@@ -120,7 +124,7 @@ local function restoreBase(i)
   local b = base[i]
   if not b then return end
   pcall(physics.setAICaution, i, 1.0)
-  pcall(physics.setExtraAIGrip, i, 1.0)
+  Slide.SetGrip(i, C.AI_BASE_GRIP)
   pcall(physics.setAIBrakeHint, i, b.brake)
   pcall(physics.setAIAggression, i, b.aggression)
   pcall(physics.setAILookaheadBase, i, b.lookahead)
@@ -142,8 +146,11 @@ end
 local function updateStuck(dt)
   for i = 1, S.driverCount - 1 do
     local car = getCar(i)
-    if car and i ~= S.safetyCarIndex and not S.crashLocked[i] then
+    if S.crashHeldUntil[i] then
+      frozen[i], stuck[i], slowT[i], slowLogged[i] = nil, nil, nil, nil   -- the crash guard has it
+    elseif car and i ~= S.safetyCarIndex and not S.crashLocked[i] then
       local froze = frozen[i]
+      if froze and raceMode and inPit(car) then CrashGuard.HoldForRepair(i) end
       if froze then
         -- Teleported: hold the car still in the pits for a while, then give it back.
         if inPit(car) then
@@ -274,23 +281,37 @@ local function throttleZone(car, fd)
   return fd.turnDist > reach
 end
 
+local function openLaneOk(i)
+  return clock >= C.HAI_START_CALM_SECONDS and not timid(i)
+end
+
 -- Picks who moves the car off its line this tick (avoidance > practice / qualifying yield > passing
 -- > defending) and drives the offset. Returns attack, extra caution, level offset.
 local function steer(i, car, fd, applyDt, hai, safe, shy)
   local side, meters, rate, attack = 0, 0, C.AI_PASS_RETURN_MPS, false
   local caution, level = 0.0, 0.0
-  local src = "none"
+  local src, rejoinCap = "none", nil
   if hai then
     local s, c, am = Racecraft.Avoid(i, car, fd, packStart())
     if s ~= 0 then side, meters, rate, caution, src = s, am or C.HAI_AVOID_OFFSET_M, C.HAI_AVOID_RATE_MPS, c, "avoid" end
+    if side == 0 and C.REJOIN_ENABLED then
+      -- Ran off the track with cars coming: stay on that side until they are by.
+      local rs, rm, rc = OffLine.Rejoin(i, car, fd)
+      if rs ~= 0 then
+        side, meters, rate, src, rejoinCap = rs, rm, C.REJOIN_RATE_MPS, "rejoin", rc
+        Passing.Release(i)
+      end
+    end
     if side == 0 and not raceMode then
       local ys, yl = Racecraft.Yield(i, car, fd, applyDt)
       if ys ~= 0 then side, meters, rate, level, src = ys, C.HAI_YIELD_OFFSET_M, C.HAI_YIELD_RATE_MPS, yl, "yield" end
     end
   end
   if side == 0 and raceMode and safe then src = "careful (no passing)" end
-  if side == 0 and raceMode and not safe then
-    local ps, pa, pm = Passing.Want(i, car, fd, applyDt)
+  -- Careful but not timid (the opening lap once it has settled): only past a car that leaves the
+  -- racing line free.
+  if side == 0 and raceMode and (not safe or openLaneOk(i)) then
+    local ps, pa, pm = Passing.Want(i, car, fd, applyDt, safe)
     if ps ~= 0 then side, meters, rate, attack, src = ps, pm or C.AI_PASS_OFFSET_M, C.AI_PASS_RATE_MPS, pa, "pass" end
   end
   -- Defending: against everyone outside the careful phase; against the player already on the
@@ -306,7 +327,40 @@ local function steer(i, car, fd, applyDt, hai, safe, shy)
   end
   steerInfo[i] = { src = src, side = side, meters = meters }
   Lateral.Drive(i, fd, side, meters, rate, applyDt)
-  return attack, caution, level, side ~= 0
+  return attack, caution, level, side ~= 0, rejoinCap
+end
+
+-- Pace log: one line per car and lap (the player's too) with the lap time and the share of the lap the
+-- AI spent on cold-tyre settings, in a danger zone, and close behind another car: why it was slow.
+local pace = {}   -- [i] = { lap, t, cold, danger, follow }
+local function notePace(i, fd, danger, cold, dt)
+  local p = pace[i]
+  if not p then return end
+  p.t = p.t + dt
+  if cold then p.cold = p.cold + dt end
+  p.danger = p.danger + danger * dt
+  if fd and fd.carAhead >= 0 and fd.gapAhead < 40 then p.follow = p.follow + dt end
+end
+
+local function logPace()
+  for i = 0, S.driverCount - 1 do
+    local car = getCar(i)
+    if car and i ~= S.safetyCarIndex then
+      local lap, p = car.lapCount or 0, pace[i]
+      if p and lap > p.lap then
+        local ms = car.previousLapTimeMs
+        if type(ms) == "number" and ms > 0 then
+          local t = max(p.t, 0.1)
+          local a = applied[i] or {}
+          U.Log(sFormat("PACE: car %d (%s) lap %d: %.1f s, track grip %.1f%%%s", i, tostring(ac.getCarID(i)), lap, ms / 1000,
+              (tonumber(ac.getSim().roadGrip) or 0) * 100,
+              i == 0 and " (player)" or sFormat(" | level %s, cold tyres %.0f%%, danger %.0f%%, close behind a car %.0f%% of the lap",
+                  a.level and sFormat("%.3f", a.level) or "-", p.cold / t * 100, p.danger / t * 100, p.follow / t * 100)))
+        end
+      end
+      if not p or lap ~= p.lap then pace[i] = { lap = lap, t = 0.0, cold = 0.0, danger = 0.0, follow = 0.0 } end
+    end
+  end
 end
 
 local function tune(i, car, applyDt)
@@ -314,20 +368,24 @@ local function tune(i, car, applyDt)
   local p = profileFor(i)
   local fd = Field.Get(i)
   local hai = S.enhancedAIEnabled
-  local attack, haiCaution, haiLevel, offLine = false, 0.0, 0.0, false
+  local attack, haiCaution, haiLevel, offLine, rejoinCap = false, 0.0, 0.0, false, nil
   local safe = careful(i, car)
   local shy = timid(i)
   -- Ghost in qualifying (src/ghost_quali.lua): nobody can be hit, so it drives as if alone. None of
   -- the traffic logic runs (moving off line, yielding, slipstream / dirty air, following cap).
   local ghost = GhostQuali.IsGhost(i)
-  if safe or ghost then Passing.Release(i) end
+  if (safe and not openLaneOk(i)) or ghost then Passing.Release(i) end
   if ghost then
     if Lateral.Offset(i) ~= 0 then Lateral.Release(i); GhostQuali.Pin(i) end
     Racecraft.Release(i)
     steerInfo[i] = { src = "ghost", side = 0, meters = 0 }
   elseif fd then
-    attack, haiCaution, haiLevel, offLine = steer(i, car, fd, applyDt, hai, safe, shy)
+    attack, haiCaution, haiLevel, offLine, rejoinCap = steer(i, car, fd, applyDt, hai, safe, shy)
   end
+  -- Attacking down a lane that is really clear: hold it, without the game's AI braking for the slower
+  -- car beside it.
+  local laneClear = hai and attack and Passing.LaneClear(i)
+  Lateral.SetStrict(i, laneClear and Passing.LaneSafe(i) or false)
   local m = (raceMode and Mods.Compute(i, car, clock, attack)) or {}
 
   cur[i] = cur[i] or {}
@@ -338,7 +396,8 @@ local function tune(i, car, applyDt)
   -- Safe driving: a corner where cars keep going off (ai/danger.lua) and cold tyres. Both mean
   -- braking earlier and going in gentler, and no throttle boosts.
   local danger = (hai and fd) and Danger.Ahead(i, fd) or 0
-  local cold = hai and Human.TyresCold(car)
+  local cold = hai and (not raceMode or clock < C.HAI_COLD_MAX_SECONDS or Human.IsOutLap(i, clock)) and Human.TyresCold(car)
+  notePace(i, fd, danger, cold, applyDt)
   if hai then
     local per = Persona.Get(i)
     local busy = offLine or (fd and fd.sbs ~= nil) or Racecraft.IsDefending(i) or Racecraft.IsYielding(i)
@@ -370,19 +429,31 @@ local function tune(i, car, applyDt)
       haiAggression = haiAggression + rm.aggression
       if rm.throttle then throttle = rm.throttle end
     end
-    haiCaution = haiCaution + C.DANGER_CAUTION * danger + (cold and C.HAI_COLD_CAUTION or 0)
+    -- Attacking with nothing left in its path: commit, do not sit beside it.
+    if laneClear then haiCaution = haiCaution - C.AI_LANE_CLEAR_CAUTION end
+    -- No danger-zone caution while going by on a clear lane with the turn still far off.
+    local farTurn = fd and (fd.turnDist > C.HAI_PLAYER_FLAT_TURN_M or abs(fd.turnAngle) < 12)
+    haiCaution = haiCaution + ((laneClear and farTurn) and 0 or C.DANGER_CAUTION * danger) + (cold and C.HAI_COLD_CAUTION or 0)
     -- An emergency keeps all of its caution: nothing may talk it down.
     if m.spike and haiCaution < 0 then haiCaution = 0 end
   end
 
+  -- Beside its line going into a turn: brakes earlier.
+  local tight, tightCap = 0, nil
+  if hai and fd and not ghost and C.OFFLINE_ENABLED then
+    local free = not cold and not shy and not offLine and (applied[i].top or NO_TOP_SPEED) >= NO_TOP_SPEED
+    tight, tightCap = OffLine.Corner(i, fd, free)
+  end
+
   local caution = clamp(p.caution + (m.aiCaution or 0) + haiCaution, 0.0, 3.0)
+  if attack and not m.spike then caution = max(caution, C.AI_ATTACK_MIN_CAUTION) end
   if ghost then caution = 0.0 end
-  local grip = clamp(p.grip + (m.aiGrip or 0), 0.1, 2.0)
+  local grip = clamp(C.AI_BASE_GRIP * p.grip + (m.aiGrip or 0), 0.1, 2.0)
   local brake = clamp(b.brake * p.brake + (m.brakehint or 0) - C.DANGER_BRAKE * danger
-      - (cold and C.HAI_COLD_BRAKE or 0), 0.05, 2.0)
+      - (cold and C.HAI_COLD_BRAKE or 0) - C.OFFLINE_BRAKE * tight, 0.05, 2.0)
   local aggression = clamp(b.aggression + p.aggression + (m.aggression or 0) + haiAggression, 0.05, 1.0)
   local lookahead = clamp(b.lookahead * p.lookahead + (m.lookaheadBase or 0), 1, 100)
-  local tyre = clamp(b.tyre + (m.tyreHint or 0) - C.DANGER_TYRE * danger - (cold and C.HAI_COLD_TYRE or 0), 0.1, 2.0)
+  local tyre = clamp(b.tyre + (m.tyreHint or 0) - C.DANGER_TYRE * danger - (cold and C.HAI_COLD_TYRE or 0) - C.OFFLINE_TYRE * tight, 0.1, 2.0)
   local steerMul = clamp(b.steer * p.steer, 0.1, 10)
 
   -- More caution / more grip (an emergency) is taken at once; everything else eases in.
@@ -394,7 +465,7 @@ local function tune(i, car, applyDt)
   tyre = smoothTo(i, "tyre", tyre, applyDt, false)
 
   send(i, "caution", caution, physics.setAICaution, 0.004)
-  send(i, "grip", grip, physics.setExtraAIGrip, 0.002)
+  send(i, "grip", grip, Slide.SetGrip, 0.002)
   send(i, "brake", brake, physics.setAIBrakeHint, 0.004)
   send(i, "aggression", aggression, physics.setAIAggression, 0.004)
   send(i, "lookahead", lookahead, physics.setAILookaheadBase, 0.05)
@@ -406,6 +477,8 @@ local function tune(i, car, applyDt)
   -- Safe following (every session, the start too: it only bites when closing hard).
   local follow = hai and fd and not ghost and Racecraft.FollowCap(i, fd) or nil
   if follow and (not cap or follow < cap) then cap = follow end
+  if tightCap and (not cap or tightCap < cap) then cap = tightCap end
+  if rejoinCap and (not cap or rejoinCap < cap) then cap = rejoinCap end
   send(i, "top", cap or NO_TOP_SPEED, physics.setAITopSpeed, 1.0)
 
   if hai and b.level and Launch.Owns(i) then
@@ -416,7 +489,8 @@ local function tune(i, car, applyDt)
     -- Racing the player down a straight: full throttle (the level is the throttle cap), back to its
     -- own level before the braking zone. A radar lift (throttle limit below) still applies.
     local boostOk = danger < C.DANGER_NO_BOOST and not cold
-    if flat and boostOk then
+    local straight = fd and (fd.turnDist > C.HAI_PLAYER_FLAT_TURN_M or abs(fd.turnAngle) < 12)
+    if (flat or (attack and straight)) and boostOk then
       level = max(level, C.HAI_PLAYER_FLAT_LEVEL)
     elseif fd and boostOk and not shy and b.level < C.HAI_EXIT_LEVEL and throttleZone(car, fd) then
       -- Corner exit / straight: lift the throttle cap by the gap between its level and EXIT_LEVEL,
@@ -485,12 +559,14 @@ function M.Reset()
   end
   base, cur, applied, stuck, frozen, slowT, slowLogged = {}, {}, {}, {}, {}, {}, {}
   steerInfo = {}
+  pace = {}
   clock, nextApplyAt, nextStartDiagAt = 0.0, 0.0, 0.0
   firstLap = true
   restartAt, lastFcy = -1e9, nil
   Passing.Reset()
   Lateral.Reset()
   Racecraft.Reset()
+  OffLine.Reset()
   Strategy.ReleaseAll()
   Field.Reset()
 end
@@ -524,7 +600,9 @@ function M.Update(sim, dt)
     Strategy.Reset()
     Launch.Reset()
     Danger.Reset()
+    Slide.Reset()
   end
+  if sim.isSessionStarted == true then Slide.Update(dt, S.rollingStartState == "rolling") end
   Launch.Update(sim, dt, Sess.IsRaceMode(sim))
   if not shouldRun(sim) and qualiPracticeStuckCheck(sim) then
     -- Enhanced AI off in practice / qualifying: only the stuck-car check runs, nothing is tuned.
@@ -551,6 +629,8 @@ function M.Update(sim, dt)
   if hai then Danger.Update(applyDt) end
   if hai and raceMode then updateFinalLaps() else finalLaps = false end
   Passing.Tick(applyDt, startCalm())
+  Racecraft.Tick(applyDt)
+  OffLine.Tick(applyDt)
   if raceMode and S.fcy == "green" and lastFcy ~= nil and lastFcy ~= "green" then
     restartAt = clock
     U.Log(sFormat("HAI: t=%.1f restart: no passing for %.0f s", clock, C.HAI_RESTART_CALM_SECONDS))
@@ -569,20 +649,29 @@ function M.Update(sim, dt)
         if applied[i] then
           local top = applied[i].top
           if top and top < NO_TOP_SPEED and why ~= "ramp" then pcall(physics.setAITopSpeed, i, NO_TOP_SPEED) end
+          -- Stopped behind a wreck with the emergency caution still on, it would sit there for good.
+          if why == "hazard" then restoreBase(i) end
           applied[i], cur[i] = nil, nil
         end
         Passing.Release(i)
+        Lateral.SetStrict(i, false)
         steerInfo[i] = { src = "controlled:" .. (why or "other"), side = 0, meters = 0 }
         if why == "pit" and hai then Human.SeenInPit(i, clock) end
         -- The yellow flag only slows the car: it still goes round a stopped car.
-        local fd = why == "yellow" and hai and Field.Get(i)
+        local goRound = why == "yellow" or why == "hazard"
+        local fd = goRound and hai and Field.Get(i)
         local side, _, am = 0, 0, nil
         if fd then side, _, am = Racecraft.Avoid(i, car, fd, packStart()) end
+        local rate = C.HAI_AVOID_RATE_MPS
+        if fd and side == 0 and C.REJOIN_ENABLED then
+          side, am = OffLine.Rejoin(i, car, fd)
+          rate = C.REJOIN_RATE_MPS
+        end
         if fd and side ~= 0 then
-          Lateral.Drive(i, fd, side, am or C.HAI_AVOID_OFFSET_M, C.HAI_AVOID_RATE_MPS, applyDt)
+          Lateral.Drive(i, fd, side, am or C.HAI_AVOID_OFFSET_M, rate, applyDt)
         else
           Lateral.Release(i)
-          Racecraft.Release(i)
+          Racecraft.Release(i, goRound)
         end
       elseif not frozen[i] then
         tune(i, car, applyDt)
@@ -592,6 +681,7 @@ function M.Update(sim, dt)
   if raceMode then
     pcall(PassTrace.Tick, clock, applyDt, M.TraceInfo)
     logStart(reasons)
+    pcall(logPace)
     updateStuck(applyDt)
     if hai then Strategy.Update(applyDt) end
   elseif qualiPracticeStuckCheck(sim) then

@@ -64,7 +64,7 @@ public class ChampionshipPageTests : PageTestContext
         Create(cut, "Beta");
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-modal")));
 
-        IEnumerable<string> Names() => cut.FindAll("tbody tr td:nth-child(2)").Select(td => td.TextContent);
+        IEnumerable<string> Names() => cut.FindAll("tbody tr .wec-champ__name").Select(td => td.TextContent);
         Assert.Equal(new[] { "Alpha", "Beta" }, Names());
 
         cut.Find("th .wec-table__sort").Click();

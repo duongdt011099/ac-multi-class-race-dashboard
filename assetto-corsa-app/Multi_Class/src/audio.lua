@@ -1,7 +1,7 @@
--- Rolling-start music. The track is timed so it ends as the class leader crosses the line (green):
--- it starts once the estimated time to green drops to the track length, and is seeked into when
--- the player enters double file late (then it fades in instead of cutting in mid-song). Once playing
--- it is left alone (no rate or volume changes except those fades), because touching the media
+-- Rolling-start music. The track is timed so the first class's leader crosses the line (green)
+-- C.ROLLING_MUSIC_GREEN_AT_SECONDS into the song, and it then plays on to its end. It is seeked into
+-- when the player enters double file late (then it fades in instead of cutting in mid-song). Once playing
+-- it is left alone (no rate or volume changes except that fade-in), because touching the media
 -- player every frame makes it stutter. The music is a 3D source standing at the start/finish line
 -- (C.ROLLING_MUSIC_3D), so it is heard faintly from afar and grows louder as the pack approaches.
 local C = require("src/constants")
@@ -12,18 +12,14 @@ local sFormat = string.format
 
 local M = {}
 
-local FADE_SECONDS = 2.0
-local FINISH_NATURALLY_SECONDS = 3.0
-local DEFAULT_DURATION = 48.0
+local DEFAULT_DURATION = 53.8   -- length of rolling.mp3, used while the player cannot report it
 local FILE_NAME = "sounds/rolling.mp3"
 
 local player = nil
 local is3D = false       -- the player is a positional source at the start line
 local armed = false      -- the human car has entered double file
 local started = false
-local fadeLeft = nil
 local fadeInLeft = nil   -- seconds of fade-in left when the track was started part-way through
-local finishing = false  -- green arrived near the end: let the track finish on its own
 local doubleFilePlayed = false   -- the callouts play once per attempt (reset in M.Reset)
 local autopilotOffPlayed = false
 
@@ -39,9 +35,7 @@ local function dispose()
   player = nil
   is3D = false
   started = false
-  fadeLeft = nil
   fadeInLeft = nil
-  finishing = false
 end
 
 -- Immediate stop and re-arm for the next race.
@@ -234,21 +228,6 @@ function M.IsAutopilotOffPlaying()
   if not autopilotOffPlayer then return false end
   local ok, playing = pcall(function() return autopilotOffPlayer:playing() end)
   return ok and playing == true
-end
-
--- Called when the player's class goes green.
-function M.FadeOut()
-  if not (player and started) or fadeLeft or finishing then return end
-  local ok, remaining = pcall(function() return player:duration() - player:currentTime() end)
-  if ok and type(remaining) == "number" and remaining < FINISH_NATURALLY_SECONDS and not fadeInLeft then
-    finishing = true
-  else
-    -- Still fading in: fade out from the current level, not from full volume.
-    local level = 1.0
-    if fadeInLeft then level = 1.0 - fadeInLeft / C.ROLLING_MUSIC_FADE_IN_SECONDS end
-    fadeInLeft = nil
-    fadeLeft = FADE_SECONDS * math.max(0.05, level)
-  end
 end
 
 -- Estimated metres until the player's class leader crosses the line, or nil when unknown.
@@ -529,17 +508,8 @@ function M.Update(dt)
   if not player then return end
   if is3D then pcall(function() player:tick(dt) end) end
   local ok, err = pcall(function()
-    if fadeLeft then
-      fadeLeft = fadeLeft - dt
-      if fadeLeft <= 0 then dispose() return end
-      player:setVolume(S.rollingMusicVolume * (fadeLeft / FADE_SECONDS))
-      return
-    end
-
-    if finishing then
-      if player:ended() then dispose() end
-      return
-    end
+    -- Checked before anything that depends on the formation: the song outlasts the green light.
+    if started and player:ended() then dispose() return end
 
     if fadeInLeft then
       fadeInLeft = fadeInLeft - dt
@@ -551,11 +521,10 @@ function M.Update(dt)
       end
     end
 
-    if not armed then return end
+    if started or not armed then return end
 
     local duration = player:duration()
     if type(duration) ~= "number" or duration <= 1.0 then
-      if started then return end
       duration = DEFAULT_DURATION
       if not player:hasAudio() then return end  -- still loading
     end
@@ -565,14 +534,9 @@ function M.Update(dt)
     local distance = EstimateTimeToGreen(dt)
     if not distance then return end
 
-    if not started then
-      -- S = v * t: the distance the pack covers at the double-file speed while the track plays.
-      local speed = C.ROLLING_START_SPEED_KMH / 3.6
-      if distance <= speed * marker then StartPlayback(duration, marker - distance / speed) end
-      return
-    end
-
-    if player:ended() then dispose() end
+    -- S = v * t: the distance the pack covers at the double-file speed while the track plays.
+    local speed = C.ROLLING_START_SPEED_KMH / 3.6
+    if distance <= speed * marker then StartPlayback(duration, marker - distance / speed) end
   end)
   if not ok then
     U.Log("AUDIO: update failed: " .. tostring(err))

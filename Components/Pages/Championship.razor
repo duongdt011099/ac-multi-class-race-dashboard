@@ -32,15 +32,35 @@ else
             @foreach (var championship in DisplayChampionships)
             {
                 index++;
-                <tr class="wec-row-clickable" title="@L["champ.manageSeasons"]" @onclick="() => OpenSeasons(championship)">
+                <tr class="wec-row-clickable wec-champ-row" title="@L["champ.manageSeasons"]" @onclick="() => OpenSeasons(championship)">
                     <td class="wec-table__position">@index</td>
-                    <td>@championship.ChampionshipName</td>
-                    <td>@championship.SeasonCount</td>
-                    <td><StatusBadge IsActive="championship.IsActive" /></td>
+                    <td>
+                        <div class="wec-champ">
+                            <span class="wec-champ__icon" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
+                            <span class="wec-champ__name">@championship.ChampionshipName</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="wec-champ-seasons">
+                            <span class="wec-champ-seasons__text">
+                                <strong>@L["season.summary.total", championship.SeasonCount]</strong>
+                                @if (championship.CompletedSeasonCount > 0)
+                                {
+                                    <span>@L["season.summary.completed", championship.CompletedSeasonCount]</span>
+                                }
+                            </span>
+                            @if (championship.SeasonCount > 0)
+                            {
+                                <span class="wec-champ-seasons__bar" aria-hidden="true"><span style="width: @(championship.CompletedPercent)%"></span></span>
+                            }
+                        </div>
+                    </td>
+                    <td><span class="wec-champ-status"><StatusBadge IsActive="championship.IsActive" /></span></td>
                     <td class="wec-table__actions">
                         <div class="wec-row-actions">
                             <IconButton Icon="bi-trash3-fill" Variant="danger" Title="@L["common.deleteNamed", championship.ChampionshipName]" StopPropagation="true"
                                     OnClick="() => confirmDeleteChampionship = championship" />
+                            <i class="bi bi-chevron-right wec-champ__open" aria-hidden="true"></i>
                         </div>
                     </td>
                 </tr>

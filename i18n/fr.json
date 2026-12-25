@@ -210,6 +210,7 @@
     "startingDownload": "Démarrage du téléchargement...",
     "titleAvailable": "Mise à jour disponible",
     "titleStatus": "État de la mise à jour",
+    "whatsNewTitle": "Nouveautés de la version {0}",
     "titleUpToDate": "À jour"
   },
   "guide": {
@@ -929,7 +930,10 @@
     "closeExitHint": "Ferme complètement le tableau de bord",
     "startupHeading": "Démarrage",
     "startWithWindows": "Démarrer avec Windows",
-    "startWithWindowsHint": "S'exécute dans la zone de notification à l'ouverture de session"
+    "startWithWindowsHint": "Ouvre le tableau de bord à l'ouverture de session",
+    "updatesHeading": "Mises à jour",
+    "allowPreRelease": "Autoriser les préversions",
+    "allowPreReleaseHint": "Installe aussi les versions candidates, parfois instables"
   },
   "report": {
     "title": "Signaler un problème",

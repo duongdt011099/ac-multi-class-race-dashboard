@@ -72,6 +72,9 @@ local function geo()
   return Passing
 end
 
+local clock = 0.0     -- seconds, ticked by tuning.lua
+function M.Tick(dt) clock = clock + dt end
+
 local waiting = {}    -- [i] = seconds spent crawling right behind a crawling car
 
 -- Car od sits across car i's path: measured against the racing line at the wreck when the track has
@@ -115,6 +118,14 @@ local function avoidPlan(d, od, preferred, keep)
   return bestSide, bestMeters
 end
 
+-- Metres to spare when going round car od on side s (< 0 = does not fit); nil without track data.
+local function sideMargin(od, s)
+  local P = geo()
+  local off, room = P.OffLine(od), P.RoomOn(s, od.prog)
+  if not (off and room) then return nil end
+  return room - C.HAI_AVOID_EDGE_MARGIN_M - max(C.HAI_AVOID_MIN_M, s * off + C.HAI_AVOID_CLEAR_M)
+end
+
 -- A car crawling round a slow corner, or in a queue of slow cars, is traffic, not a wreck: the cars
 -- behind brake for it as for the corner. (Monza, lap 1: a Hypercar at 25 km/h in the first chicane
 -- sent the whole GT3 pack 3.4 m sideways under braking, into each other.) A stopped car or one in
@@ -152,6 +163,16 @@ function M.Avoid(i, car, d, calm)
       local dp, dd = progDelta(d, od), dist(d, od)
       -- Held until the car is past it (its tail clear), not just level with it.
       if dd < C.HAI_OBSTACLE_M and (dp > 0 or dd < C.HAI_AVOID_PAST_M) then
+        -- The wreck slid across to the side being taken: go the other way while there is time (or
+        -- when stopped behind it). Monza, lap 1: four GT3s followed a spinning car to where it stopped.
+        if dp > 0 and (dd > C.HAI_AVOID_SWITCH_M or d.speed < C.HAI_OBSTACLE_STOPPED_KMH)
+            and clock - (a.switchedAt or -1e9) > C.HAI_AVOID_SWITCH_SECONDS then
+          local here, there = sideMargin(od, a.side), sideMargin(od, -a.side)
+          if here and there and here < 0 and there >= 0 and not carAlongside(i, d, -a.side) then
+            a.side, a.switchedAt = -a.side, clock
+            U.Log(sFormat("HAI: car %d goes round car %d on the other side (%d): it has moved across", i, a.obstacle, a.side))
+          end
+        end
         local _, meters = avoidPlan(d, od, a.side, true)
         return a.side, C.HAI_AVOID_CAUTION, meters
       end
@@ -400,6 +421,13 @@ function M.Mods(i, car, d, dt, ctx)
       m.level = m.level - C.HAI_DIRTY_LEVEL
       m.caution = m.caution + C.HAI_DIRTY_CAUTION
     end
+    -- Following into a braking zone: with less than BRAKE_GAP_S to the car ahead there is no time to
+    -- react when it brakes (Monza, first chicane: car 3 went into car 2 from behind, both out).
+    local v = d.speed / 3.6
+    if ctx.race and abs(d.turnAngle) > 25 and d.speed > C.HAI_BRAKE_GAP_MIN_KMH
+        and d.turnDist < v * v / (2 * C.HAI_EXIT_BRAKE_DECEL) and d.gapAhead < v * C.HAI_BRAKE_GAP_S then
+      m.caution = m.caution + C.HAI_BRAKE_GAP_CAUTION * (1 - d.gapAhead / (v * C.HAI_BRAKE_GAP_S))
+    end
     -- Front radar, attacking or not: the car ahead is on this car's own line, so a pass that has not
     -- got out of line yet would otherwise go straight into its back.
     if d.gapAhead < C.HAI_RADAR_RANGE_M then
@@ -487,8 +515,10 @@ function M.FollowCap(i, d)
   return max(cap, ad.speed)
 end
 
-function M.Release(i)
-  avoiding[i], yielding[i], defending[i], tow[i], hazardSeen[i], waiting[i] = nil, nil, nil, nil, nil, nil
+-- keepWaiting: the time spent stopped behind a wreck goes on counting (Avoid).
+function M.Release(i, keepWaiting)
+  avoiding[i], yielding[i], defending[i], tow[i], hazardSeen[i] = nil, nil, nil, nil, nil
+  if not keepWaiting then waiting[i] = nil end
 end
 
 function M.Reset()

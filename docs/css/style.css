@@ -33,6 +33,7 @@ nav.solid{background:rgba(7,7,8,.78);backdrop-filter:blur(16px) saturate(1.4);-w
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:24px}
 .logo{display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.1;text-transform:uppercase}
 .logo b{display:block;font-weight:400;font-size:10px;color:var(--mute);letter-spacing:.18em;margin-top:2px}
+.logo .nb{white-space:nowrap}
 .mark{display:flex;gap:4px}
 .mark i{width:6px;height:24px;transform:skewX(-18deg);border-radius:1px}
 .mark i:nth-child(1){background:var(--hyper)}.mark i:nth-child(2){background:var(--lmp2)}.mark i:nth-child(3){background:var(--gt3)}
@@ -288,6 +289,10 @@ dialog#lightbox img{max-width:100%;max-height:86vh;border-radius:12px;border:1px
   .stat:nth-child(n+3){border-top:1px solid var(--line)}
   .mini-grid,.rc-grid,.steps{grid-template-columns:1fr}
   .float-card.lb{display:none}
+  nav .wrap{gap:10px}
+  .nav-end{gap:8px}
+  nav .btn.sm{padding-inline:14px}
+  .logo{font-size:11px;gap:8px}
   .logo b{display:none}
   .gh{display:none}
 }

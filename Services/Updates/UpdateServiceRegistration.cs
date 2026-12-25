@@ -12,6 +12,7 @@ public static class UpdateServiceRegistration
 
         services.AddSingleton<AppVersionProvider>();
         services.AddSingleton<UpdateStateService>();
+        services.AddSingleton<WhatsNewService>();
 
         services.Configure<UpdateCheckOptions>(configuration.GetSection(UpdateCheckOptions.SectionName));
         services.AddHttpClient(UpdateCheckWorker.HttpClientName, client =>

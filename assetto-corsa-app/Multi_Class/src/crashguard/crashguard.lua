@@ -1,15 +1,19 @@
 -- Crash guard: an AI car that crashes and is taken to the pits (CSP's "teleport to pit on damage")
--- gets its damage repaired and one more chance. If it crashes into the pits a second time it is locked
--- in the pit lane for the rest of the race, like the safety car. With CSP's AI rejoin setting off
+-- is held there for CRASH_PIT_HOLD_SECONDS while it is repaired, then gets one more chance. If it
+-- crashes into the pits a second time it is locked in the pit lane for the rest of the race, like the safety car. With CSP's AI rejoin setting off
 -- (and developer mode off) there is no second chance: the first crash into the pits locks it there.
 --
 -- A "crash" is a yellow-flag hazard (a car stopped or slow on track) that ends with the car in the
 -- pit lane after at least CRASH_MIN_HAZARD_SECONDS; yellow.lua reports that in S.crashPitEvents.
+-- Any other teleport to the pits (CSP's own within a few seconds, the stuck-car check in
+-- ai/tuning.lua) is held for the repair as well, but does not count as a crash. A normal pit stop is
+-- driven in, so it is never held.
 local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
 local Sess = require("src/session")
 local CspSettings = require("src/csp_settings")
+local RCtl = require("src/rolling/control")
 
 local M = {}
 
@@ -19,7 +23,8 @@ local getCar = ac.getCar
 local clock = 0.0
 local nextScanAt = 0.0
 local fullLife = {}       -- the engine life each car started with (the "fixed" value)
-local lastTeleportAt = {} -- locked car -> clock of its last forced teleport
+local lastTeleportAt = {} -- locked / held car -> clock of its last forced teleport
+local lastSeen = {}       -- AI car -> { x, z, pit } at the previous scan
 
 local function inPit(car)
   return car.isInPitlane == true or car.isInPit == true
@@ -32,6 +37,27 @@ local function hold(i)
   pcall(physics.setAIStopCounter, i, C.ROLLING_START_STOP_COUNTER_HELD)
 end
 
+-- Keeps car i in the pits for the repair. Does nothing for a car already held (the timer is not
+-- restarted) or locked, or when CSP's rejoin setting is off (such a car does not go back out at all).
+function M.HoldForRepair(i)
+  if not C.CRASH_GUARD_ENABLED or S.crashLocked[i] or S.crashHeldUntil[i] then return end
+  if not CspSettings.AIRejoinAllowed() then return end
+  S.crashHeldUntil[i] = clock + C.CRASH_PIT_HOLD_SECONDS
+  hold(i)
+  U.Log(sFormat("CRASH: car %d is held in the pits for repairs for %.0f s", i, C.CRASH_PIT_HOLD_SECONDS))
+end
+
+-- True when car i has just been teleported into the pits (it did not drive in).
+local function teleportedToPits(i, car)
+  local pos = car.position
+  if not pos then return false end
+  local was, pit = lastSeen[i], inPit(car)
+  lastSeen[i] = { x = pos.x, z = pos.z, pit = pit }
+  if not was or was.pit or not pit then return false end
+  local dx, dz = pos.x - was.x, pos.z - was.z
+  return dx * dx + dz * dz >= C.CRASH_TELEPORT_M * C.CRASH_TELEPORT_M
+end
+
 -- Gives the car back full body and engine health. Which calls this CSP build honours is logged.
 local function repair(i, car)
   local before = U.SafeGet(car, "engineLifeLeft")
@@ -41,11 +67,23 @@ local function repair(i, car)
   if fullLife[i] and type(physics.setCarEngineLife) == "function" then
     okEngine = pcall(physics.setCarEngineLife, i, fullLife[i])
   end
-  pcall(physics.setAITopSpeed, i, 1000000.0)
-  pcall(physics.setAIThrottleLimit, i, 1.0)
   U.Log(sFormat("CRASH: car %d repaired in the pits (body=%s engine=%s, engine life %s -> %s of %s)",
       i, tostring(okBody), tostring(okEngine), tostring(before),
       tostring(U.SafeGet(car, "engineLifeLeft")), tostring(fullLife[i])))
+end
+
+-- The repair time is over: fixes the car and sends it back out.
+local function release(i, car)
+  S.crashHeldUntil[i] = nil
+  if not CspSettings.AIRejoinAllowed() then
+    -- CSP's rejoin setting was switched off meanwhile.
+    S.crashLocked[i] = true
+    U.Log(sFormat("CRASH: car %d stays in the pits after its repair (CSP rejoin off)", i))
+    return
+  end
+  repair(i, car)
+  RCtl.RestoreAIControl(i, false)
+  U.Log(sFormat("CRASH: car %d rejoins the race", i))
 end
 
 local function shouldRun(sim)
@@ -58,14 +96,17 @@ local function shouldRun(sim)
 end
 
 function M.Reset()
+  for i in pairs(S.crashHeldUntil) do RCtl.RestoreAIControl(i, false) end
   clock, nextScanAt = 0.0, 0.0
-  fullLife, lastTeleportAt = {}, {}
+  fullLife, lastTeleportAt, lastSeen = {}, {}, {}
+  S.crashHeldUntil = {}
   S.crashStrikes, S.crashLocked, S.crashPitEvents = {}, {}, {}
 end
 
 function M.Update(sim, dt)
   if not shouldRun(sim) then
     S.crashPitEvents = {}
+    lastSeen = {}
     return
   end
   clock = clock + dt
@@ -77,6 +118,8 @@ function M.Update(sim, dt)
     if car then
       local life = U.SafeGet(car, "engineLifeLeft")
       if type(life) == "number" and life > (fullLife[i] or 0) then fullLife[i] = life end
+
+      if teleportedToPits(i, car) then M.HoldForRepair(i) end
 
       local held = S.crashPitEvents[i]
       if held then
@@ -95,18 +138,24 @@ function M.Update(sim, dt)
                 i, strikes, held))
           else
             U.Log(sFormat("CRASH: car %d crashed and went to the pits (strike %d, stopped %.0f s)", i, strikes, held))
-            repair(i, car)
+            M.HoldForRepair(i)
           end
         end
       end
 
       if S.crashLocked[i] then
+        S.crashHeldUntil[i] = nil
+      elseif S.crashHeldUntil[i] and clock >= S.crashHeldUntil[i] then
+        release(i, car)
+      end
+
+      if S.crashLocked[i] or S.crashHeldUntil[i] then
         hold(i)
         if not inPit(car) and physics.teleportCarTo and ac.SpawnSet
             and clock - (lastTeleportAt[i] or -1000.0) >= 2.0 then
           lastTeleportAt[i] = clock
           pcall(physics.teleportCarTo, i, ac.SpawnSet.Pits)
-          U.Log(sFormat("CRASH: locked car %d was back on track; sent to the pits again", i))
+          U.Log(sFormat("CRASH: car %d was back on track; sent to the pits again", i))
         end
       end
     end

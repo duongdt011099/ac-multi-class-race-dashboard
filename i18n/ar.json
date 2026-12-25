@@ -211,6 +211,7 @@
     "startingDownload": "جارٍ بدء التنزيل...",
     "titleAvailable": "يتوفر تحديث",
     "titleStatus": "حالة التحديث",
+    "whatsNewTitle": "ما الجديد في الإصدار {0}",
     "titleUpToDate": "محدث"
   },
   "guide": {
@@ -930,7 +931,10 @@
     "closeExitHint": "يغلق لوحة التحكم بالكامل",
     "startupHeading": "بدء التشغيل",
     "startWithWindows": "البدء مع Windows",
-    "startWithWindowsHint": "يعمل في علبة النظام عند تسجيل الدخول"
+    "startWithWindowsHint": "يفتح لوحة التحكم عند تسجيل الدخول",
+    "updatesHeading": "التحديثات",
+    "allowPreRelease": "السماح بالإصدارات التجريبية",
+    "allowPreReleaseHint": "يحدّث أيضًا إلى الإصدارات المرشحة، وقد تكون غير مستقرة"
   },
   "report": {
     "title": "الإبلاغ عن مشكلة",

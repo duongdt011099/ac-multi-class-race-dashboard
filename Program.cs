@@ -14,11 +14,10 @@ using multi_class_race_dashboard.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// A shortcut carries --open-dashboard so that starting the app from one shows the window. The sign-in
-// entry deliberately does not pass it: starting in the background should not steal focus every time
-// the machine boots. A copy that lost the startup race already asked the running copy to show its
-// window before it exited, so this only concerns the copy that actually started.
-var openOnStart = args.Any(argument => string.Equals(argument, "--open-dashboard", StringComparison.OrdinalIgnoreCase));
+// Every start opens the dashboard window, also the one at sign-in. Shortcuts carry --open-dashboard and
+// the sign-in entry does not, which only tells the two apart: right after sign-in the network is often
+// not up yet, so that start gives the update check a little longer.
+var startedAtSignIn = !args.Any(argument => string.Equals(argument, "--open-dashboard", StringComparison.OrdinalIgnoreCase));
 
 // The app also starts when you sign in, so a shortcut click is usually a second copy. It asks the
 // running copy to show its window and steps aside. Checked before the host is built, so a duplicate
@@ -47,7 +46,7 @@ if (!builder.Environment.IsDevelopment())
 builder.Services.AddSingleton<IDesktopSettings>(desktopSettings);
 
 // Shown at once, before anything slow, also at sign-in so the update check is visible. It closes once
-// the app is in the tray; only the dashboard window stays closed when nobody asked for it.
+// the dashboard window opens.
 using var splash = SplashScreen.Start(visible: true);
 
 // Added after the guard so a duplicate click does not fight over the log file.
@@ -74,7 +73,14 @@ splash.Report(AppText.Get("startup.loading"));
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var isFirstRun = !(await db.Database.GetAppliedMigrationsAsync()).Any();
     await db.Database.MigrateAsync();
+
+    if (isFirstRun)
+    {
+        // A new install has no earlier version to compare with, so "What's new" waits for the first update.
+        await app.Services.GetRequiredService<WhatsNewService>().MarkSeenAsync();
+    }
 
     // The Lua app always saves results to the default folder now, so a folder chosen in older versions is dropped.
     await db.AssettoCorsaGameConfigs.Where(c => c.LuaResultPath != "")
@@ -92,7 +98,7 @@ else if (!app.Environment.IsDevelopment())
 {
     var updater = app.Services.GetRequiredService<StartupUpdater>();
 
-    if (await updater.RunAsync(splash, openOnStart))
+    if (await updater.RunAsync(splash, waitForNetwork: startedAtSignIn))
     {
         // The installer is running and starts the new version when it is done.
         return;
@@ -131,7 +137,6 @@ try
         app.Lifetime,
         dashboardUrl,
         accessToken,
-        openOnStart,
         desktopSettings);
 
     if (tray is null)
@@ -143,7 +148,7 @@ try
     // delivered, rather than dropped before there is a window to show.
     instance.ListenForShowRequests(tray.ShowDashboard);
 
-    // The dashboard window, if it was asked for, is open now.
+    // The dashboard window is open now.
     splash.Dispose();
 
     await app.WaitForShutdownAsync();

@@ -31,6 +31,7 @@
 --   ahead_i gap_i  the car on car i's line ahead (Field), and how far
 --   caution aggr level base_level throttle top  AI values sent to car i (top = top-speed cap)
 --   gas brake   car i's pedals            turn_d turn_a  next turn: distance (m), angle (deg)
+--   lane_held   1 while the game's own avoidance is off (ai/lateral.lua SetStrict)
 --   x/z         world positions           contact  the car car i touched this frame (-1 none)
 local C = require("src/constants")
 local S = require("src/state")
@@ -46,7 +47,7 @@ local M = {}
 local HEADER = "t,lap_i,i,cls_i,j,cls_j,along_m,dist_m,v_i,v_j,lat_i,lat_j,line_lat,half_w,side_a,side_b,"
     .. "edge_lat,off_i,off_j,room_pos,room_neg,latoff_i,latoff_j,src_i,side_i,m_i,src_j,side_j,m_j,"
     .. "pass_target,pass_side,pass_age,why_i,ahead_i,gap_i,caution,aggr,level,base_level,throttle,top,"
-    .. "gas,brake,turn_d,turn_a,x_i,z_i,x_j,z_j,contact"
+    .. "gas,brake,turn_d,turn_a,x_i,z_i,x_j,z_j,contact,lane_held"
 
 local file = nil
 local failed = false
@@ -118,7 +119,8 @@ local function row(clock, i, d, j, dj, along, len, info)
   local roomP, roomN = Passing.RoomOn(1, d.prog), Passing.RoomOn(-1, d.prog)
   local st = Passing.State(i)
   local dx, dy, dz = d.px - dj.px, d.py - dj.py, d.pz - dj.pz
-  local contact = car and car.collidedWith
+  -- collidedWith is the car index plus one (0 = the track).
+  local contact = car and type(car.collidedWith) == "number" and car.collidedWith > 0 and car.collidedWith - 1 or -1
   return concat({
     num(clock, "%.1f"), str(car and car.lapCount), i, str(S.driverClass[i]), j, str(S.driverClass[j]),
     num(along, "%.1f"), num(math.sqrt(dx * dx + dy * dy + dz * dz), "%.1f"),
@@ -134,7 +136,7 @@ local function row(clock, i, d, j, dj, along, len, info)
     num(ap.top and ap.top < 9999 and ap.top or nil, "%.0f"),
     num(car and car.gas), num(car and car.brake), num(d.turnDist, "%.0f"), num(d.turnAngle, "%.0f"),
     num(d.px, "%.1f"), num(d.pz, "%.1f"), num(dj.px, "%.1f"), num(dj.pz, "%.1f"),
-    str(type(contact) == "number" and contact or -1),
+    str(type(contact) == "number" and contact or -1), Lateral.IsStrict(i) and 1 or 0,
   }, ",")
 end
 
@@ -159,7 +161,8 @@ function M.Tick(clock, dt, info)
       for j = 0, S.driverCount - 1 do
         local dj = j ~= i and j ~= S.safetyCarIndex and Field.Get(j)
         local rj = dj and classRank(j)
-        if rj and rj > ri then
+        -- Slower classes, and the player in the car's own class.
+        if rj and (rj > ri or (j == 0 and rj == ri)) then
           local dp = dj.prog - d.prog
           if dp > 0.5 then dp = dp - 1.0 elseif dp < -0.5 then dp = dp + 1.0 end
           local along = dp * len

@@ -207,6 +207,7 @@
     "startingDownload": "Đang bắt đầu tải...",
     "titleAvailable": "Có bản cập nhật",
     "titleStatus": "Trạng thái cập nhật",
+    "whatsNewTitle": "Có gì mới trong phiên bản {0}",
     "titleUpToDate": "Đã mới nhất"
   },
   "guide": {
@@ -920,7 +921,10 @@
     "closeExitHint": "Đóng hoàn toàn bảng điều khiển",
     "startupHeading": "Khởi động",
     "startWithWindows": "Khởi động cùng Windows",
-    "startWithWindowsHint": "Chạy trong khay khi bạn đăng nhập"
+    "startWithWindowsHint": "Mở bảng điều khiển khi bạn đăng nhập",
+    "updatesHeading": "Cập nhật",
+    "allowPreRelease": "Cho phép bản phát hành thử",
+    "allowPreReleaseHint": "Cập nhật cả các bản thử nghiệm (RC), có thể chưa ổn định"
   },
   "report": {
     "title": "Báo lỗi",

@@ -135,7 +135,7 @@ public class QuickRacePageTests : PageTestContext
 
         Assert.True(cut.FindAll(".wec-qr-tabs .wec-tab").Last().HasAttribute("disabled"));
 
-        cut.FindAll(".wec-qr-next .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
+        cut.FindAll(".wec-qr-mode .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
 
         cut.WaitForAssertion(() => Assert.Equal(1, launcher.Launches));
         Assert.Contains("The race is running", cut.Markup);
@@ -154,7 +154,7 @@ public class QuickRacePageTests : PageTestContext
         cut.FindAll(".wec-qr-picker .wec-modal__btn--primary").Single().Click();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".wec-qr-col .wec-qr-row").Count));
 
-        cut.FindAll(".wec-qr-next .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
+        cut.FindAll(".wec-qr-mode .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
         return cut;
     }
 
@@ -191,7 +191,7 @@ public class QuickRacePageTests : PageTestContext
         cut.WaitForAssertion(() => cut.Find(".wec-sc-warning__no").Click());
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-sc-warning__no")));
 
-        cut.FindAll(".wec-qr-next .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
+        cut.FindAll(".wec-qr-mode .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wec-sc-warning__yes")));
         Assert.Empty(cut.FindAll(".wec-sc-warning__never"));
@@ -365,7 +365,7 @@ public class QuickRaceQualifyingPageTests : PageTestContext
 
         Assert.Contains("You must qualify first", cut.Find(".wec-qr-qualhint").TextContent);
 
-        var start = cut.FindAll(".wec-qr-next .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Qualifying"));
+        var start = cut.FindAll(".wec-qr-mode .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Qualifying"));
         start.Click();
 
         cut.WaitForAssertion(() => Assert.Equal(new[] { SessionType.Qualifying }, launcher.Sessions));
@@ -404,7 +404,7 @@ public class QuickRaceRunningNoteTests : PageTestContext
         cut.FindAll(".wec-qr-picker .wec-modal__btn--primary").Single().Click();
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".wec-qr-col .wec-qr-row").Count));
 
-        cut.FindAll(".wec-qr-next .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
+        cut.FindAll(".wec-qr-mode .wec-toolbar__btn").Single(b => b.TextContent.Contains("Start Session")).Click();
         cut.WaitForAssertion(() => Assert.Contains("The race is running", cut.Markup));
 
         Services.GetRequiredService<LuaResultImportState>()

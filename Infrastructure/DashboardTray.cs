@@ -28,7 +28,6 @@ internal sealed class DashboardTray : IDisposable
     private readonly IHostApplicationLifetime _lifetime;
     private readonly string _dashboardUrl;
     private readonly AppAccessToken _token;
-    private readonly bool _showOnStart;
     private readonly IDesktopSettings _settings;
     private readonly ManualResetEventSlim _started = new(false);
 
@@ -37,22 +36,21 @@ internal sealed class DashboardTray : IDisposable
     private DashboardWindow? _window;
     private bool _startFailed;
 
-    private DashboardTray(ILogger logger, IHostApplicationLifetime lifetime, string dashboardUrl, AppAccessToken token, bool showOnStart, IDesktopSettings settings)
+    private DashboardTray(ILogger logger, IHostApplicationLifetime lifetime, string dashboardUrl, AppAccessToken token, IDesktopSettings settings)
     {
         _settings = settings;
         _logger = logger;
         _lifetime = lifetime;
         _dashboardUrl = dashboardUrl;
         _token = token;
-        _showOnStart = showOnStart;
     }
 
     /// <summary>Brings the dashboard window to the front. Safe to call from any thread.</summary>
     public void ShowDashboard() => _window?.ShowDashboard();
 
-    public static DashboardTray? Start(ILogger logger, IHostApplicationLifetime lifetime, string dashboardUrl, AppAccessToken token, bool showOnStart, IDesktopSettings settings)
+    public static DashboardTray? Start(ILogger logger, IHostApplicationLifetime lifetime, string dashboardUrl, AppAccessToken token, IDesktopSettings settings)
     {
-        var tray = new DashboardTray(logger, lifetime, dashboardUrl, token, showOnStart, settings);
+        var tray = new DashboardTray(logger, lifetime, dashboardUrl, token, settings);
 
         try
         {
@@ -118,10 +116,7 @@ internal sealed class DashboardTray : IDisposable
 
             _logger.LogInformation("Tray icon ready at {Url}.", _dashboardUrl);
 
-            if (_showOnStart)
-            {
-                _window.ShowDashboard();
-            }
+            _window.ShowDashboard();
 
             Application.Run(context);
         }

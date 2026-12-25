@@ -13,6 +13,7 @@ local abs, min, max = math.abs, math.min, math.max
 local M = {}
 
 local state = {}      -- [i] = { off, sent, lat0, checkAt, checked, age }
+local strict = {}     -- [i] = true while the game's own avoidance is switched off for car i
 local signFlip = 1
 local signKnown = false
 local wrongMoves = 0
@@ -20,7 +21,7 @@ local wrongMoves = 0
 local function send(i, st, value)
   if abs(value - (st.sent or 0)) > 0.03 then
     st.sent = value
-    pcall(physics.setAISplineAbsoluteOffset, i, value * signFlip, false)
+    pcall(physics.setAISplineAbsoluteOffset, i, value * signFlip, strict[i] == true)
   end
 end
 
@@ -38,8 +39,10 @@ function M.Drive(i, d, side, meters, rate, dt)
   st.off = st.off + max(-rate * dt, min(rate * dt, target - st.off))
   send(i, st, st.off)
 
+  -- Sent to the other side halfway: that move says nothing about the sign, measure again.
+  if st.lat0 and side ~= 0 and side ~= st.dir then st.lat0, st.checkAt = nil, nil end
   if target ~= 0 and not st.checked and not signKnown and d then
-    if abs(st.off) > 1.0 and not st.lat0 then st.lat0, st.checkAt, st.dir = d.lat, st.age + 1.2, side end
+    if st.off * side > 1.0 and not st.lat0 then st.lat0, st.checkAt, st.dir = d.lat, st.age + 1.2, side end
     if st.lat0 and st.age >= st.checkAt then
       st.checked = true
       local moved = (d.lat - st.lat0) * st.dir
@@ -64,6 +67,16 @@ function M.Drive(i, d, side, meters, rate, dt)
   return st.off
 end
 
+-- on: car i holds its lane and the game's own avoidance stops reacting to the cars around it (it
+-- brakes for a slow car beside a clear lane). Only for a lane passing.lua has checked, renewed every tick.
+function M.SetStrict(i, on)
+  if (strict[i] == true) == on then return end
+  strict[i] = on or nil
+  local st = state[i]
+  pcall(physics.setAISplineAbsoluteOffset, i, (st and st.sent or 0.0) * signFlip, on)
+end
+function M.IsStrict(i) return strict[i] == true end
+
 -- Current offset of car i (side terms), 0 when the layer does not move it.
 function M.Offset(i)
   local st = state[i]
@@ -71,7 +84,8 @@ function M.Offset(i)
 end
 
 function M.Release(i)
-  if state[i] then
+  if state[i] or strict[i] then
+    strict[i] = nil
     pcall(physics.setAISplineAbsoluteOffset, i, 0.0, false)
     state[i] = nil
   end
@@ -79,6 +93,7 @@ end
 
 function M.Reset()
   for i in pairs(state) do M.Release(i) end
+  for i in pairs(strict) do M.Release(i) end
   state = {}
 end
 

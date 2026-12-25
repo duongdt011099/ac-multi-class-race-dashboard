@@ -209,6 +209,7 @@
     "startingDownload": "Starting download...",
     "titleAvailable": "Update Available",
     "titleStatus": "Update Status",
+    "whatsNewTitle": "What's new in version {0}",
     "titleUpToDate": "Up To Date"
   },
   "guide": {
@@ -928,7 +929,10 @@
     "closeExitHint": "Closes the dashboard completely",
     "startupHeading": "Startup",
     "startWithWindows": "Start with Windows",
-    "startWithWindowsHint": "Runs in the tray when you sign in"
+    "startWithWindowsHint": "Opens the dashboard when you sign in",
+    "updatesHeading": "Updates",
+    "allowPreRelease": "Allow pre-release versions",
+    "allowPreReleaseHint": "Also updates to release candidates, which may be unstable"
   },
   "report": {
     "title": "Report a problem",

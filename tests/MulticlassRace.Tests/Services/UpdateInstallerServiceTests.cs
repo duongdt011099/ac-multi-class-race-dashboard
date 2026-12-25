@@ -164,20 +164,12 @@ public sealed class UpdateInstallerServiceTests : IDisposable
     }
 
     [Fact]
-    public void BuildInstallerArguments_KeepsBackgroundStartInTray()
-    {
-        var args = UpdateInstallerService.BuildInstallerArguments(@"C:\Apps\Race", null, openDashboard: false);
-
-        Assert.Contains("/OPEN=0", args);
-    }
-
-    [Fact]
     public async Task TryLaunchInstaller_LaunchesWithoutStoppingApp()
     {
         var service = Create(Payload);
         await service.DownloadAsync(Update(Hash(Payload)));
 
-        Assert.True(service.TryLaunchInstaller(openDashboard: false, out var error), error);
+        Assert.True(service.TryLaunchInstaller(out var error), error);
         Assert.False(_lifetime.StopRequested);
     }
 
@@ -206,11 +198,11 @@ public sealed class UpdateInstallerServiceTests : IDisposable
     {
         var progress = new FakeProgress();
 
-        var installing = await CreateStartupUpdater(Update(Hash(Payload))).RunAsync(progress, openDashboard: false);
+        var installing = await CreateStartupUpdater(Update(Hash(Payload))).RunAsync(progress, waitForNetwork: true);
 
         Assert.True(installing);
         Assert.NotNull(_environment.LaunchedPath);
-        Assert.Contains("/OPEN=0", _environment.LaunchedArguments);
+        Assert.DoesNotContain("/OPEN=0", _environment.LaunchedArguments);
         Assert.True(progress.Revealed);
         Assert.False(_lifetime.StopRequested);
     }
@@ -221,7 +213,7 @@ public sealed class UpdateInstallerServiceTests : IDisposable
         var progress = new FakeProgress();
         var upToDate = UpdateCheckResult.UpToDate("2.0.0", "2.0.0", DateTimeOffset.UtcNow);
 
-        Assert.False(await CreateStartupUpdater(upToDate).RunAsync(progress, openDashboard: false));
+        Assert.False(await CreateStartupUpdater(upToDate).RunAsync(progress, waitForNetwork: true));
         Assert.Null(_environment.LaunchedPath);
         Assert.False(progress.Revealed);
     }
@@ -229,7 +221,7 @@ public sealed class UpdateInstallerServiceTests : IDisposable
     [Fact]
     public async Task StartupUpdate_WithBadChecksum_StartsCurrentVersion()
     {
-        Assert.False(await CreateStartupUpdater(Update(Hash([9, 9]))).RunAsync(new FakeProgress(), openDashboard: true));
+        Assert.False(await CreateStartupUpdater(Update(Hash([9, 9]))).RunAsync(new FakeProgress(), waitForNetwork: false));
         Assert.Null(_environment.LaunchedPath);
     }
 
@@ -238,7 +230,7 @@ public sealed class UpdateInstallerServiceTests : IDisposable
     {
         _environment.GameRunning = true;
 
-        Assert.False(await CreateStartupUpdater(Update(Hash(Payload))).RunAsync(new FakeProgress(), openDashboard: true));
+        Assert.False(await CreateStartupUpdater(Update(Hash(Payload))).RunAsync(new FakeProgress(), waitForNetwork: false));
         Assert.Null(_environment.LaunchedPath);
     }
 
@@ -248,7 +240,7 @@ public sealed class UpdateInstallerServiceTests : IDisposable
         var progress = new FakeProgress();
         var checker = CreateStartupUpdater(Update(Hash(Payload)), offlineChecks: 3, out var calls);
 
-        Assert.True(await checker.RunAsync(progress, openDashboard: false));
+        Assert.True(await checker.RunAsync(progress, waitForNetwork: true));
         Assert.Equal(4, calls());
         Assert.NotNull(_environment.LaunchedPath);
         Assert.True(progress.Revealed);
@@ -260,7 +252,7 @@ public sealed class UpdateInstallerServiceTests : IDisposable
         var checker = CreateStartupUpdater(Update(Hash(Payload)), offlineChecks: int.MaxValue, out var calls,
             retryWindow: TimeSpan.FromMilliseconds(50));
 
-        Assert.False(await checker.RunAsync(new FakeProgress(), openDashboard: false));
+        Assert.False(await checker.RunAsync(new FakeProgress(), waitForNetwork: true));
         Assert.True(calls() > 1);
         Assert.Null(_environment.LaunchedPath);
     }
@@ -270,7 +262,7 @@ public sealed class UpdateInstallerServiceTests : IDisposable
     {
         var checker = CreateStartupUpdater(Update(Hash(Payload)), offlineChecks: 3, out var calls);
 
-        Assert.False(await checker.RunAsync(new FakeProgress(), openDashboard: true));
+        Assert.False(await checker.RunAsync(new FakeProgress(), waitForNetwork: false));
         Assert.Equal(1, calls());
         Assert.Null(_environment.LaunchedPath);
     }
@@ -340,7 +332,7 @@ public sealed class UpdateInstallerServiceTests : IDisposable
 
     private sealed class OfflineThenResultChecker(
         UpdateStateService state, UpdateCheckResult result, int offlineChecks, IOptions<UpdateCheckOptions> options)
-        : UpdateCheckWorker(null!, options, state, new AppVersionProvider(), null!, NullLogger<UpdateCheckWorker>.Instance)
+        : UpdateCheckWorker(null!, options, state, new AppVersionProvider(), null!, null!, NullLogger<UpdateCheckWorker>.Instance)
     {
         public int Calls { get; private set; }
 
@@ -355,7 +347,7 @@ public sealed class UpdateInstallerServiceTests : IDisposable
     }
 
     private sealed class FixedResultChecker(UpdateStateService state, UpdateCheckResult result, IOptions<UpdateCheckOptions> options)
-        : UpdateCheckWorker(null!, options, state, new AppVersionProvider(), null!, NullLogger<UpdateCheckWorker>.Instance)
+        : UpdateCheckWorker(null!, options, state, new AppVersionProvider(), null!, null!, NullLogger<UpdateCheckWorker>.Instance)
     {
         public override Task CheckNowAsync(CancellationToken cancellationToken = default)
         {

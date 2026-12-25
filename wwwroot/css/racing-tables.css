@@ -1421,7 +1421,7 @@ a.wec-modal__btn {
 .wec-update__notes pre code { padding: 0; background: none; }
 .wec-update__notes blockquote { margin: 0 0 0.5rem; padding-inline-start: 0.75rem; border-inline-start: 3px solid; }
 .wec-update__notes hr { margin: 0.75rem 0; border: 0; border-top: 1px solid; }
-.wec-update__notes img { max-width: 100%; height: auto; }
+.wec-update__notes img { max-width: 100%; height: auto; margin: 0.35rem 0; border-radius: 6px; }
 .wec-update__notes table { margin: 0 0 0.5rem; border-collapse: collapse; }
 .wec-update__notes th, .wec-update__notes td { padding: 0.25rem 0.5rem; border: 1px solid; text-align: start; }
 

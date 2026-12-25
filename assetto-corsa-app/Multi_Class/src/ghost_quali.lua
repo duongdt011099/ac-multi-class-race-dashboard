@@ -1,7 +1,6 @@
 -- Ghost AI in qualifying: the AI cars keep driving their qualifying laps, but the human driver
 -- neither sees nor touches them, so a flying lap is never ruined by traffic.
---   * the car's scene node is hidden (body, driver, wheels, shadows, mirrors),
---   * its name label is hidden (also skips it in src/nametags.lua, which reads isHidingLabels),
+--   * the car is hidden (src/car_visibility.lua) and so is its name label,
 --   * its collisions are off (physics.disableCarCollisions; this marks the AI's own lap invalid in
 --     AC, but the app only judges lap validity for the player, see src/lap_validity.lua).
 --   * it drives as if alone: caution 0 (no gap kept to the car ahead) and held on its racing line
@@ -14,10 +13,12 @@ local S = require("src/state")
 local U = require("src/util")
 local C = require("src/constants")
 local Sess = require("src/session")
+local Visibility = require("src/car_visibility")
 
 local M = {}
 
-local ghosted = {}   -- car index -> { node = ac.SceneReference, hidden = bool }
+local REASON = "ghost"
+local ghosted = {}   -- car index -> true
 local active = false
 local nextPinAt = 0.0
 local PIN_EVERY_SECONDS = 1.0   -- re-sent now and then in case another feature reset them
@@ -38,14 +39,8 @@ function M.Pin(i)
   if ghosted[i] then pin(i) end
 end
 
-local function setHidden(i, entry, hidden)
-  if entry.hidden == hidden then return end
-  entry.hidden = hidden
-  if entry.node then pcall(entry.node.setVisible, entry.node, not hidden) end
-end
-
-local function restoreCar(i, entry)
-  setHidden(i, entry, false)
+local function restoreCar(i)
+  Visibility.SetHidden(i, REASON, false)
   pcall(physics.disableCarCollisions, i, false)
   pcall(ac.hideCarLabels, i, false)
   pcall(physics.setAISplineAbsoluteOffset, i, 0.0, false)
@@ -55,7 +50,7 @@ end
 -- Gives every ghosted car back its look, label and collisions.
 function M.Reset()
   if not active and next(ghosted) == nil then return end
-  for i, entry in pairs(ghosted) do restoreCar(i, entry) end
+  for i in pairs(ghosted) do restoreCar(i) end
   ghosted = {}
   nextPinAt = 0.0
   if active then U.Log("GHOST: qualifying ghost AI off, cars restored") end
@@ -69,15 +64,10 @@ local function wanted(sim)
 end
 
 local function ghostCar(i)
-  local node = nil
-  local okNode, ref = pcall(ac.findNodes, "carRoot:" .. i)
-  if okNode and ref then node = ref end
-  local entry = { node = node, hidden = false }
-  ghosted[i] = entry
+  ghosted[i] = true
   pcall(physics.disableCarCollisions, i, true)
   pcall(ac.hideCarLabels, i, true)
   pin(i)
-  return entry
 end
 
 function M.Update(sim)
@@ -96,14 +86,13 @@ function M.Update(sim)
   for i = 0, sim.carsCount - 1 do
     local car = ac.getCar(i)
     local isGhost = car ~= nil and car.isAIControlled == true and i ~= S.safetyCarIndex
-    local entry = ghosted[i]
     if isGhost then
-      entry = entry or ghostCar(i)
-      setHidden(i, entry, i ~= focused)
+      if not ghosted[i] then ghostCar(i) end
+      Visibility.SetHidden(i, REASON, i ~= focused)
       if repin then pin(i) end
-    elseif entry then
+    elseif ghosted[i] then
       -- The car was taken over (or became the safety car): hand it back as a normal car.
-      restoreCar(i, entry)
+      restoreCar(i)
       ghosted[i] = nil
     end
   end

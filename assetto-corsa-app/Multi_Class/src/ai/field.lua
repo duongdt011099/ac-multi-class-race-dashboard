@@ -32,6 +32,22 @@ function F.Reset()
   clock = 0.0
 end
 
+-- Half the track width (m) at lap fraction p, to turn lat differences into metres.
+local function halfWidth(p)
+  if not ac.getTrackAISplineSides then return nil end
+  local ok, s = pcall(ac.getTrackAISplineSides, p % 1.0)
+  if ok and s and type(s.x) == "number" and type(s.y) == "number" and s.x + s.y >= 4 then return (s.x + s.y) * 0.5 end
+  return nil
+end
+
+-- On the same line: the cars would touch if one ran up to the other. 0.3 of lat is only 1.1-1.5 m on
+-- a normal track, less than a car's width, so the gap is measured in metres where it can be.
+local function sameLine(da, db, latDiff)
+  if latDiff < 0.3 then return true end
+  local half = da.half or db.half
+  return half ~= nil and latDiff * half < C.AI_SAME_LINE_M
+end
+
 local function fresh(d)
   d.carAhead, d.gapAhead = -1, 999.0
   d.carBehind, d.gapBehind = -1, 999.0
@@ -58,6 +74,7 @@ function F.Update(dt)
       if ok and coords then
         d.valid = true
         d.prog, d.lat = coords.z, coords.x
+        d.half = halfWidth(d.prog)
         d.px, d.py, d.pz = car.position.x, car.position.y, car.position.z
         d.speed = car.speedKmh or 0
         d.accel = (car.acceleration and car.acceleration.z) or 0
@@ -102,7 +119,7 @@ function F.Update(dt)
             local latDiff = abs(da.lat - db.lat)
             if dist < da.nearest then da.nearest = dist end
             if dist < db.nearest then db.nearest = dist end
-            if latDiff < 0.3 then
+            if sameLine(da, db, latDiff) then
               if dp > 0 then   -- b is ahead of a
                 if dist < da.gapAhead then da.carAhead, da.gapAhead = b, dist end
                 if dist < db.gapBehind then db.carBehind, db.gapBehind = a, dist end

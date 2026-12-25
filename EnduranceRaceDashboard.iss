@@ -76,6 +76,8 @@ Source: "{#MyLuaAppDir}\fonts\*.ttf"; DestDir: "{code:LuaAppDestDir}\fonts"; Fla
 ; Banner pictures: the lights at the top, the rest one folder per language (banners\<language>\*.png,
 ; made by assetto-corsa-app\banner-source\make-banners.ps1). The clips audio.lua plays.
 Source: "{#MyLuaAppDir}\banners\*.png"; DestDir: "{code:LuaAppDestDir}\banners"; Flags: ignoreversion recursesubdirs uninsneveruninstall
+; Pictures of the leaderboard styles, shown in the app's settings.
+Source: "{#MyLuaAppDir}\previews\*.png"; DestDir: "{code:LuaAppDestDir}\previews"; Flags: ignoreversion uninsneveruninstall
 Source: "{#MyLuaAppDir}\sounds\*.mp3"; DestDir: "{code:LuaAppDestDir}\sounds"; Flags: ignoreversion uninsneveruninstall
 
 ; The splash an update shows while it installs (see BuildUpdateSplash): its background with the logo,
@@ -139,22 +141,14 @@ Filename: "{sys}\sc.exe"; Parameters: "delete {#MyLegacyServiceName}"; Flags: ru
 Filename: "{sys}\sc.exe"; Parameters: "stop {#MyLegacyServiceName}"; Flags: runhidden waituntilterminated skipifdoesntexist; Check: IsAdminInstallMode
 Filename: "{sys}\sc.exe"; Parameters: "delete {#MyLegacyServiceName}"; Flags: runhidden waituntilterminated skipifdoesntexist; Check: IsAdminInstallMode
 ; An update runs this setup silently with /RELAUNCH=1 and has already shut the app down, so the setup is
-; what brings it back. With its window open, unless /OPEN=0 says the app was started in the background
-; at sign-in. A normal install is left alone: the user starts it from the shortcut.
-Filename: "{app}\{#MyAppExeName}"; Parameters: "{code:RelaunchParameters}"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
+; what brings it back, with its window open. (2.0.7.2 and older may also pass /OPEN=0, which is ignored.)
+; A normal install is left alone: the user starts it from the shortcut.
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--open-dashboard"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
 
 [Code]
 function ShouldRelaunch: Boolean;
 begin
   Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
-end;
-
-function RelaunchParameters(Param: String): String;
-begin
-  if ExpandConstant('{param:OPEN|1}') = '0' then
-    Result := ''
-  else
-    Result := '--open-dashboard';
 end;
 
 { ---- Update splash -------------------------------------------------------------------------------

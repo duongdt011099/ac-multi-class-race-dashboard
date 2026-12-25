@@ -8,7 +8,6 @@ local Prepare = require("src/rolling/prepare")
 local Formation = require("src/rolling/formation")
 local Green = require("src/rolling/green")
 local TrackShape = require("src/rolling/track_shape")
-local Audio = require("src/audio")
 
 local getCar = ac.getCar
 
@@ -231,7 +230,6 @@ local function CompleteRollingStart()
     state.currentSplineOffset = 0.0
   end
   RCtl.ReleaseRollingPitBlock()
-  Audio.FadeOut()
   S.rollingStartState = "complete"
   S.rollingStartStatus = "GREEN â€” GO"
   S.raceDisplayPending = nil

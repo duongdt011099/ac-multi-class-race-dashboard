@@ -12,7 +12,7 @@ local Prepare = require("src/rolling/prepare")
 local RUpdate = require("src/rolling/update")
 local Audio = require("src/audio")
 local Yellow = require("src/yellow/yellow")
-local BlueFlag = require("src/race_control/blue_flag")
+local FlagLights = require("src/race_control/flag_lights")
 local CrashGuard = require("src/crashguard/crashguard")
 local AITuning = require("src/ai/tuning")
 local SafetyCar = require("src/safetycar/safetycar")
@@ -25,6 +25,9 @@ local TimedRace = require("src/timed_race")
 local DevConfig = require("src/dev/config")
 local DevRecovery = require("src/dev/recovery")
 local GhostQuali = require("src/ghost_quali")
+local VisibleCars = require("src/visible_cars")
+local Visibility = require("src/car_visibility")
+local PitStop = require("src/pit/pit_stop")
 
 local Frame = {}
 
@@ -131,11 +134,12 @@ end
 local function resetAttemptState()
   RCtl.RestoreRollingStartControls(false)
   pcall(Yellow.Reset)
-  pcall(BlueFlag.Reset)
+  pcall(FlagLights.Reset)
   pcall(CrashGuard.Reset)
   pcall(DevRecovery.Reset)
   pcall(AITuning.Reset)
   pcall(SafetyCar.Reset)
+  pcall(PitStop.Reset)
   pcall(Audio.ResetAll)
   pcall(TimedRace.OnSessionStart)
   S.rollingStartState = "idle"
@@ -244,8 +248,15 @@ local function firstFrameGridSetup(sim)
   end
 end
 
+-- The starting grid is read from the engine's ranking, which is wrong for a moment after cars hidden
+-- in the previous session (visible car limit, qualifying ghosts) are shown again: wait it out.
+local function gridNotReadable(sim)
+  return Sess.IsRaceMode(sim) and not S.rollingStartGridCaptured and sim.isSessionStarted ~= true
+      and Visibility.UpsetsRanking()
+end
+
 local function handleFirstFrame(sim)
-  if not S.firstFrame then return end
+  if not S.firstFrame or gridNotReadable(sim) then return end
   -- Cleared before the work runs: if anything below throws, the flag stays false so a
   -- single failure cannot turn into a per-frame infinite loop.
   S.firstFrame = false
@@ -290,6 +301,7 @@ local function prepareRollingIfNeeded(sim, valid)
   if valid and Sess.IsRaceMode(sim) and S.rollingStartState == "idle" and S.driverCount > 0
       and (S.rollingRestartPending or not Sess.IsSessionFinished(sim)) then
     if not S.gridReordered then
+      if gridNotReadable(sim) then return end
       recordAndReorderGrid(sim)
     end
     local okRolling, rollingResult = pcall(Prepare.PrepareRollingStart, sim)
@@ -322,10 +334,10 @@ local function updateRolling(sim, dt)
     U.Log("YELLOW: update failed: " .. tostring(yellowErr))
     pcall(Yellow.Reset)
   end
-  local blueOk, blueErr = pcall(BlueFlag.Update, sim, dt)
-  if not blueOk then
-    U.Log("BLUE: update failed: " .. tostring(blueErr))
-    pcall(BlueFlag.Reset)
+  local lightsOk, lightsErr = pcall(FlagLights.Update, sim, dt)
+  if not lightsOk then
+    U.Log("LIGHTS: update failed: " .. tostring(lightsErr))
+    pcall(FlagLights.Reset)
   end
   local cgOk, cgErr = pcall(CrashGuard.Update, sim, dt)
   if not cgOk then U.Log("CRASH: update failed: " .. tostring(cgErr)) end
@@ -343,6 +355,11 @@ local function updateRolling(sim, dt)
     U.Log("SAFETY: update failed: " .. tostring(scErr))
     pcall(SafetyCar.Reset)
   end
+  local pitOk, pitErr = pcall(PitStop.Update, sim, dt)
+  if not pitOk then
+    U.Log("PIT: update failed: " .. tostring(pitErr))
+    pcall(PitStop.Reset)
+  end
 end
 
 -- Closes the in-race windows. leaderboardOpened is cleared with them, so Frame.Update opens them
@@ -354,13 +371,14 @@ local function closeRaceWindows()
   ac.setWindowOpen("cl_trackmap", false)
 end
 
-local function stopAllFeatures(sim, keepRaceState, keepBlueFlag)
+local function stopAllFeatures(sim, keepRaceState, keepFlagLights)
   RCtl.SetPlayerAutopilot(false)
   RCtl.RestoreRollingStartControls(false)
   pcall(Yellow.Reset)
-  if not keepBlueFlag then pcall(BlueFlag.Reset) end
+  if not keepFlagLights then pcall(FlagLights.Reset) end
   pcall(AITuning.Reset)
   pcall(SafetyCar.Reset)
+  pcall(PitStop.Reset)
   -- A race that is already under way keeps its "complete" / "unavailable" state through a replay:
   -- the race clock only runs in those states, and nothing re-stages a race that has started.
   if not (keepRaceState and (S.rollingStartState == "complete" or S.rollingStartState == "unavailable")) then
@@ -384,7 +402,7 @@ function Frame.Update(dt)
 
   -- Paused from the in-game menu: the whole app stands still (no session tracking, rolling start,
   -- flags, timers or exports) with its audio held, and carries on from the same spot on resume.
-  -- (Not during a replay: only the blue flag lights run then, and they must keep following it.)
+  -- (Not during a replay: only the flag lights run then, and they must keep following it.)
   if sim.isPaused == true and sim.isInMainMenu ~= true and not U.IsReplayActive(sim) then
     if not pausedAt then pausedAt = os.clock() end
     pcall(Audio.Suspend)
@@ -406,7 +424,7 @@ function Frame.Update(dt)
   -- A long hitch must never advance the flag and race clocks by more than a moment either.
   dt = math.min(dt or 0.016, 0.25)
 
-  -- Replay: the app is disabled while a replay is being watched, except the blue flag lights on
+  -- Replay: the app is disabled while a replay is being watched, except the flag lights on
   -- the track's boards, and no session result may be auto-saved from replay data. The auto-save
   -- preference itself is left untouched, so it comes back as soon as the replay ends.
   if U.IsReplayActive(sim) then
@@ -432,17 +450,18 @@ function Frame.Update(dt)
       stopAllFeatures(sim, true, true)
     end
     pcall(GhostQuali.Reset)
+    pcall(VisibleCars.Reset)
     ac.setWindowOpen("cl_config", false)
     -- Not Sess.AppDisabled(): a replay opened from Content Manager is never a dashboard launch, and
-    -- the blue flag lights should still follow it.
+    -- the flag lights should still follow it.
     if S.enduranceEnabled then
-      local blueOk, blueErr = pcall(BlueFlag.Update, sim, dt, true)
-      if not blueOk then
-        U.Log("BLUE: replay update failed: " .. tostring(blueErr))
-        pcall(BlueFlag.Reset)
+      local lightsOk, lightsErr = pcall(FlagLights.Update, sim, dt, true)
+      if not lightsOk then
+        U.Log("LIGHTS: replay update failed: " .. tostring(lightsErr))
+        pcall(FlagLights.Reset)
       end
     else
-      pcall(BlueFlag.Reset)
+      pcall(FlagLights.Reset)
     end
     return
   end
@@ -460,6 +479,7 @@ function Frame.Update(dt)
   if Sess.AppDisabled() then
     stopAllFeatures(sim)
     pcall(GhostQuali.Reset)
+    pcall(VisibleCars.Reset)
     if sim.isInMainMenu == true then
       ac.setWindowOpen("cl_config", true)
     end
@@ -479,7 +499,8 @@ function Frame.Update(dt)
   logUpdateEntry(sim)
   pcall(LapValidity.Update, sim)
   pcall(RaceOrder.Update, sim, Sess.IsRaceMode(sim) and sim.isSessionStarted == true
-      and S.rollingStartState ~= "staged" and S.rollingStartState ~= "rolling")
+      and S.rollingStartState ~= "staged" and S.rollingStartState ~= "rolling",
+      Sess.IsRaceMode(sim) and sim.isSessionStarted == true and S.rollingStartState == "rolling")
   detectSessionEnded(sim)
   handleSessionChange(runExportFrame(sim))
   pcall(Exporter.UpdateAutoExit)
@@ -497,6 +518,11 @@ function Frame.Update(dt)
     U.Log("GHOST: update failed: " .. tostring(ghErr))
     pcall(GhostQuali.Reset)
   end
+  local vcOk, vcErr = pcall(VisibleCars.Update, sim)
+  if not vcOk then
+    U.Log("VISIBLE: update failed: " .. tostring(vcErr))
+    pcall(VisibleCars.Reset)
+  end
   prepareRollingIfNeeded(sim, valid)
 
   if sim.isInMainMenu == true then
@@ -509,7 +535,8 @@ function Frame.Update(dt)
   end
 
   if not S.leaderboardOpened and sim.isInMainMenu ~= true then
-    if S.showLeaderboard then ac.setWindowOpen("cl_leaderboard", true) end
+    -- The single row style needs no window: an empty one would only catch mouse clicks.
+    if S.showLeaderboard then ac.setWindowOpen("cl_leaderboard", S.leaderboardStyle ~= "row") end
     ac.setWindowOpen("cl_greenlights", true)
     if S.showMap then ac.setWindowOpen("cl_trackmap", true) end
     S.leaderboardOpened = true
@@ -532,6 +559,7 @@ function Frame.OnSessionStart(sessionIndex, restarted)
   pcall(RaceOrder.Reset)
   pcall(SessionTimeUp.Reset)
   pcall(GhostQuali.Reset)
+  pcall(VisibleCars.Reset)
 
   if restarted == true then
     -- Keep the grid capture and the class ordering that was built from it: the cars are

@@ -93,16 +93,18 @@ end
 
 local TOOLTIP_WIDTH = 420
 
-function UT.Tooltip(text)
-  if not dwrite() or type(ui.beginTooltip) ~= "function" then
+-- image, imageSize: optional picture shown above the text, which then wraps to the picture's width.
+function UT.Tooltip(text, image, imageSize)
+  if type(ui.beginTooltip) ~= "function" or not (image or dwrite()) then
     ui.setTooltip(text)
     return
   end
   ui.beginTooltip()
-  local lines = UT.WrapLines(text, TOOLTIP_WIDTH)
+  if image then ui.image(image, imageSize) end
+  local lines = UT.WrapLines(text, image and imageSize.x or TOOLTIP_WIDTH)
   if T.IsRightToLeft() then
     -- Right-to-left: every line ends at the same right edge.
-    local widest = 0
+    local widest = image and imageSize.x or 0
     for _, l in ipairs(lines) do widest = math.max(widest, UT.Measure(l).x) end
     local x0 = ui.getCursor().x
     for _, l in ipairs(lines) do

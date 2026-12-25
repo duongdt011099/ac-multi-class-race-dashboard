@@ -8,6 +8,7 @@ local Roster = require("src/map/roster")
 local Sess = require("src/session")
 local TrackMap = require("src/map/trackmap")
 local Hud = require("src/hud")
+local Visibility = require("src/car_visibility")
 
 local Nametags = {}
 
@@ -132,7 +133,8 @@ local function draw()
   local count = 0
   for i = 0, sim.carsCount - 1 do
     local car = ac.getCar(i)
-    if car and i ~= sim.focusedCar and i ~= S.safetyCarIndex and car.isActive and not car.isHidingLabels then
+    if car and i ~= sim.focusedCar and i ~= S.safetyCarIndex and car.isActive and not car.isHidingLabels
+        and not Visibility.IsHidden(i) then
       local dist = car.distanceToCamera
       local near = car.position:distance(origin)
       if dist and dist > 1 and dist < MAX_DISTANCE and near < SHOW_DISTANCE then

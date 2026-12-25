@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using MulticlassRace.Configuration;
+using MulticlassRace.Infrastructure;
 using MulticlassRace.Services.Updates;
 
 namespace MulticlassRace.BackgroundServices;
@@ -22,7 +23,11 @@ public class UpdateCheckWorker : BackgroundService
     private readonly UpdateStateService _stateService;
     private readonly AppVersionProvider _versionProvider;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IDesktopSettings _settings;
     private readonly ILogger<UpdateCheckWorker> _logger;
+
+    // One check at a time, so that after the pre-release setting changes the last answer is the one for its new value.
+    private readonly SemaphoreSlim _checkLock = new(1, 1);
 
     public UpdateCheckWorker(
         IHttpClientFactory httpClientFactory,
@@ -30,6 +35,7 @@ public class UpdateCheckWorker : BackgroundService
         UpdateStateService stateService,
         AppVersionProvider versionProvider,
         IServiceScopeFactory scopeFactory,
+        IDesktopSettings settings,
         ILogger<UpdateCheckWorker> logger)
     {
         _httpClientFactory = httpClientFactory;
@@ -37,6 +43,7 @@ public class UpdateCheckWorker : BackgroundService
         _stateService = stateService;
         _versionProvider = versionProvider;
         _scopeFactory = scopeFactory;
+        _settings = settings;
         _logger = logger;
     }
 
@@ -84,14 +91,28 @@ public class UpdateCheckWorker : BackgroundService
 
     private async Task CheckAsync(CancellationToken cancellationToken)
     {
+        await _checkLock.WaitAsync(cancellationToken);
+
+        try
+        {
+            await CheckCoreAsync(cancellationToken);
+        }
+        finally
+        {
+            _checkLock.Release();
+        }
+    }
+
+    private async Task CheckCoreAsync(CancellationToken cancellationToken)
+    {
         var checkedAt = DateTimeOffset.UtcNow;
         var currentVersion = _versionProvider.CurrentVersion;
 
         try
         {
-            var release = await FetchLatestReleaseAsync(cancellationToken);
+            var releases = await FetchReleasesAsync(cancellationToken);
 
-            if (release is null)
+            if (releases is null)
             {
                 _stateService.Set(UpdateCheckResult.Failed(
                     currentVersion,
@@ -103,7 +124,10 @@ public class UpdateCheckWorker : BackgroundService
 
             await MarkCheckedAsync();
 
-            var result = BuildResult(release, currentVersion, checkedAt);
+            var release = SelectLatest(releases, _settings.AllowPreRelease);
+            var result = release is null
+                ? UpdateCheckResult.UpToDate(currentVersion, currentVersion, checkedAt)
+                : BuildResult(release, currentVersion, checkedAt);
 
             if (result.HasError)
             {
@@ -134,10 +158,12 @@ public class UpdateCheckWorker : BackgroundService
     internal static bool IsConnectionFailure(Exception ex) =>
         ex is HttpRequestException { StatusCode: null } or TaskCanceledException or TimeoutException;
 
-    private async Task<GithubRelease?> FetchLatestReleaseAsync(CancellationToken cancellationToken)
+    // The whole list rather than /releases/latest: that one never returns a pre-release, and would return
+    // an "-rc" release that was published without GitHub's pre-release box ticked.
+    private async Task<List<GithubRelease>?> FetchReleasesAsync(CancellationToken cancellationToken)
     {
         var options = _options.Value;
-        var url = $"{ApiBaseUrl}/repos/{options.Owner.Trim()}/{options.Repository.Trim()}/releases/latest";
+        var url = $"{ApiBaseUrl}/repos/{options.Owner.Trim()}/{options.Repository.Trim()}/releases?per_page=100";
 
         var httpClient = _httpClientFactory.CreateClient(HttpClientName);
 
@@ -153,7 +179,23 @@ public class UpdateCheckWorker : BackgroundService
             return null;
         }
 
-        return await response.Content.ReadFromJsonAsync<GithubRelease>(_jsonOptions, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<List<GithubRelease>>(_jsonOptions, cancellationToken);
+    }
+
+    /// <summary>
+    /// The highest version among the releases the user wants, or null when there is none. A release counts
+    /// as a pre-release when its tag says so (v1.0.0-rc1) or when it is marked as one on GitHub.
+    /// </summary>
+    private static GithubRelease? SelectLatest(List<GithubRelease> releases, bool allowPreRelease)
+    {
+        // Tags that are not versions sort last, and are only picked, and reported, when there is nothing else.
+        return releases
+            .Where(r => !r.Draft)
+            .Select(r => (Release: r, Version: ReleaseVersion.Parse(r.TagName)))
+            .Where(r => allowPreRelease || !(r.Release.PreRelease || r.Version is { IsPreRelease: true }))
+            .OrderByDescending(r => r.Version)
+            .Select(r => r.Release)
+            .FirstOrDefault();
     }
 
     private UpdateCheckResult BuildResult(GithubRelease release, string currentVersionText, DateTimeOffset checkedAt)
@@ -167,8 +209,8 @@ public class UpdateCheckWorker : BackgroundService
                 _stateService.Current);
         }
 
-        var currentVersion = ParseVersion(currentVersionText);
-        var latestVersion = ParseVersion(release.TagName);
+        var currentVersion = ReleaseVersion.Parse(currentVersionText);
+        var latestVersion = ReleaseVersion.Parse(release.TagName);
 
         if (currentVersion is null || latestVersion is null)
         {
@@ -184,9 +226,9 @@ public class UpdateCheckWorker : BackgroundService
                 _stateService.Current);
         }
 
-        if (latestVersion <= currentVersion)
+        if (latestVersion.CompareTo(currentVersion) <= 0)
         {
-            return UpdateCheckResult.UpToDate(currentVersionText, FormatVersion(latestVersion), checkedAt);
+            return UpdateCheckResult.UpToDate(currentVersionText, latestVersion.ToString(), checkedAt);
         }
 
         var options = _options.Value;
@@ -196,7 +238,7 @@ public class UpdateCheckWorker : BackgroundService
 
         return new UpdateCheckResult(
             currentVersionText,
-            FormatVersion(latestVersion),
+            latestVersion.ToString(),
             release.TagName,
             releaseUrl,
             release.Body,
@@ -262,49 +304,16 @@ public class UpdateCheckWorker : BackgroundService
         }
     }
 
-    private static Version? ParseVersion(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        var trimmed = value.Trim();
-
-        if (trimmed.Length > 0 && (trimmed[0] == 'v' || trimmed[0] == 'V'))
-        {
-            trimmed = trimmed[1..];
-        }
-
-        var dashIndex = trimmed.IndexOf('-');
-        if (dashIndex >= 0)
-        {
-            trimmed = trimmed[..dashIndex];
-        }
-
-        if (!Version.TryParse(trimmed, out var version))
-        {
-            return null;
-        }
-
-        return new Version(
-            version.Major,
-            version.Minor,
-            version.Build < 0 ? 0 : version.Build,
-            version.Revision < 0 ? 0 : version.Revision);
-    }
-
-    private static string FormatVersion(Version version)
-    {
-        return version.Revision > 0
-            ? version.ToString()
-            : new Version(version.Major, version.Minor, version.Build).ToString();
-    }
-
     private sealed class GithubRelease
     {
         [JsonPropertyName("tag_name")]
         public string? TagName { get; set; }
+
+        [JsonPropertyName("prerelease")]
+        public bool PreRelease { get; set; }
+
+        [JsonPropertyName("draft")]
+        public bool Draft { get; set; }
 
         [JsonPropertyName("html_url")]
         public string? HtmlUrl { get; set; }
@@ -313,7 +322,7 @@ public class UpdateCheckWorker : BackgroundService
         public string? Body { get; set; }
 
         [JsonPropertyName("published_at")]
-        public DateTimeOffset PublishedAt { get; set; }
+        public DateTimeOffset? PublishedAt { get; set; }
 
         [JsonPropertyName("assets")]
         public List<GithubReleaseAsset>? Assets { get; set; }

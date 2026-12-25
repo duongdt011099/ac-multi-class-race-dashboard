@@ -3,6 +3,7 @@ local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
 local Audio = require("src/audio")
+local Slide = require("src/ai/slide")
 
 local sFormat = string.format
 local setAITopSpeed = physics.setAITopSpeed
@@ -117,6 +118,7 @@ function M.RestoreRollingStartControls()
   for carIndex in pairs(S.rollingStartCars) do
     if carIndex ~= 0 then
       M.RestoreAIControl(carIndex, true)
+      Slide.SetGrip(carIndex, C.AI_BASE_GRIP)
     end
   end
 

@@ -4,6 +4,8 @@
 --   stuck        a faster-class car that has slowed to the speed of the slower car ahead (no closing
 --                speed left) goes for it after AI_PASS_HELD_SECONDS, when the straight ahead is long
 --                enough for the pass at its speed and the passing side is clear ahead, beside and behind
+--   open lane    the car ahead is off the racing line and leaves it free (the player moving over, a
+--                car running wide): the car behind keeps its line and drives by, at full attack
 --   same class   with the enhanced AI on: a car held up behind a car of its own (or a faster) class
 --                for HAI_PASS_HELD_SECONDS, or closing clearly, goes for it with its personality's
 --                bravery; a try that does not come off waits HAI_PASS_RETRY_SECONDS
@@ -16,7 +18,8 @@
 -- AI_PASS_SIDE_MEMORY_S keeps the side of the last one.
 -- A class pass needs a real speed advantage and time to get out of line, and is not dropped for a
 -- corner or the time limit while the cars are still alongside. The car being passed edges the other
--- way (RoomFor). Want() returns the side (-1/+1, 0 = none) and true while the car is attacking, so the
+-- way (RoomFor). A pass is paused before a fast corner (ai/fast_corner.lua): the car takes it on its
+-- line, unless it is already alongside, and carries on after it. Want() returns the side (-1/+1, 0 = none) and true while the car is attacking, so the
 -- modifiers can make it more committed (less caution, more aggression). ai/lateral.lua moves it.
 local C = require("src/constants")
 local S = require("src/state")
@@ -25,6 +28,7 @@ local Field = require("src/ai/field")
 local Persona = require("src/ai/persona")
 local Lateral = require("src/ai/lateral")
 local Racecraft = require("src/ai/racecraft")
+local FastCorner = require("src/ai/fast_corner")
 
 local sFormat = string.format
 local abs = math.abs
@@ -39,6 +43,8 @@ local classHeld = {}  -- [i] = { behind = car index, t = seconds stuck behind a 
 local diagAt = {}     -- [i] = clock before which no "why no pass" line is logged for car i
 local makeWay = {}   -- [i] = { from = faster car, side, lastSeen } (MakeWay, below)
 local retryAt = {}    -- [i] = clock before which no same-class try is drawn
+local openSeen = {}   -- [i] = { target, t }: how long the lane past that car has been open
+local lastContact = {}   -- [i] = { j, at }
 local reason = {}     -- [i] = what Want() decided for car i on its last call (pass trace)
 local clock = 0.0
 local calm = false    -- the start: no same-class tries
@@ -104,13 +110,13 @@ end
 
 -- Room (m) to move to side s (-1/+1, lat terms) away from the racing line, the smallest over the
 -- stretch from the car being passed to PASS_ROOM_AHEAD_M beyond it. nil without track side data.
-local function roomOn(s, prog)
+local function roomOn(s, prog, reach)
   local len = ac.getSim().trackLengthM
   if not (type(len) == "number" and len > 100) then return nil end
   local best = nil
   local steps = 4
   for k = 0, steps do
-    local ln = lineAt(prog + C.AI_PASS_ROOM_AHEAD_M * k / steps / len)
+    local ln = lineAt(prog + (reach or C.AI_PASS_ROOM_AHEAD_M) * k / steps / len)
     if ln then
       local room = (edgeLat - s * ln.lat) * ln.half
       if not best or room < best then best = room end
@@ -129,7 +135,13 @@ end
 
 -- Offset (m) car i can take on side s to pass car j, and the gap it leaves to j; nil without data.
 local function fit(j, ad, s)
-  local room = roomOn(s, ad.prog)
+  -- Only the road up to the next turn counts: the pass is over, or alongside, by then. Looking through
+  -- the turn (the line swings from edge to edge there) found "no room" on every straight's end.
+  local reach = C.AI_PASS_ROOM_AHEAD_M
+  if abs(ad.turnAngle or 0) > 25 then
+    reach = math.max(C.AI_PASS_ROOM_MIN_M, math.min(reach, (ad.turnDist or 999) - C.AI_PASS_ROOM_MIN_M))
+  end
+  local room = roomOn(s, ad.prog, reach)
   if not room then return nil end
   local meters = math.min(C.AI_PASS_OFFSET_M, room - C.AI_PASS_EDGE_MARGIN_M)
   -- Car j off the line towards s cuts the gap; it is assumed to keep that distance from the line.
@@ -267,10 +279,15 @@ local function openSide(i, d, j, ad, strict, laneCheck)
     return s, meters, sep
   end
   local ls = lastSide[i]
-  if ls and ls.target == j and clock < ls.untilClock then
-    -- Same car again: same side or nothing (switching sides on it is how cars get hit).
+  if ls and ls.target == j and clock < ls.untilClock and abs(Lateral.Offset(i)) > C.AI_PASS_SIDE_FREE_M then
+    -- Same car again while still out of line: same side or nothing (switching sides on it is how cars
+    -- get hit). Back on its line it may pick either side.
     local s, m = try(ls.side)
     return s or 0, m
+  end
+  if ls and clock - ls.at < C.AI_PASS_SIDE_KEEP_S then
+    local s, m = try(ls.side)
+    if s then return s, m end
   end
   local aS, aM, aSep = try(1)
   local bS, bM, bSep = try(-1)
@@ -292,7 +309,7 @@ end
 local function forget(i, why)
   local st = state[i]
   if st then
-    lastSide[i] = { target = st.target, side = st.side, untilClock = clock + C.AI_PASS_SIDE_MEMORY_S }
+    lastSide[i] = { target = st.target, side = st.side, at = clock, untilClock = clock + C.AI_PASS_SIDE_MEMORY_S }
     if why then
       -- Outcome of the pass: where the cars are when it ends, to tell a pass that came off from one
       -- given up (and why).
@@ -307,7 +324,7 @@ local function forget(i, why)
             dp < 0 and "ahead by" or "behind by", dist, d.speed, td.speed, d.lat, td.lat, Lateral.Offset(i))
       end
       U.Log(sFormat("AI: car %d %s pass on car %d ends after %.1f s (%s): %s",
-          i, st.sameClass and "same-class" or "class", st.target, st.age, why, where))
+          i, (st.open and "open-lane " or "") .. (st.sameClass and "same-class" or "class"), st.target, st.age, why, where))
     end
   end
   state[i] = nil
@@ -319,6 +336,7 @@ function M.Release(i)
   held[i] = nil
   classHeld[i] = nil
   makeWay[i] = nil
+  openSeen[i] = nil
 end
 
 function M.Reset()
@@ -327,6 +345,8 @@ function M.Reset()
   diagAt = {}
   reason = {}
   makeWay = {}
+  openSeen = {}
+  lastContact = {}
   clock = 0.0
 end
 
@@ -392,21 +412,29 @@ local function sameClassTry(i, d, ad, myRank, theirRank, dt)
     h = nil
   end
   local heldUp = h and h.t >= C.HAI_PASS_HELD_SECONDS
+  -- Enough road left before the braking zone: a try started into it never came off, the car ahead was
+  -- only "slower" because it braked first.
+  if abs(d.turnAngle) > 25 then
+    local v = math.max(d.speed, 30) / 3.6
+    if d.turnDist - v * v / (2 * C.HAI_PASS_BRAKE_DECEL) < v * C.HAI_PASS_MIN_STRAIGHT_S then return false end
+  end
   local closing = d.gapAhead < C.HAI_PASS_RANGE_M and d.speed > ad.speed + C.HAI_PASS_CLOSING_KMH
   if not (heldUp or closing) then return false end
   if clock < (retryAt[i] or 0) then return false end
-  retryAt[i] = clock + C.HAI_PASS_RETRY_SECONDS
-  held[i] = nil
-  return random() < Persona.Get(i).bravery
+  -- A driver who hesitates looks again soon; one who goes waits longer before the next try.
+  local go = random() < Persona.Get(i).bravery
+  retryAt[i] = clock + (go and C.HAI_PASS_RETRY_SECONDS or C.HAI_PASS_HESITATE_SECONDS)
+  if go then held[i] = nil end
+  return go
 end
 
 -- Contact between two AI cars: one line with what both were doing, to see who hit whom and why.
-local lastContact = {}   -- [i] = { j, at }
 local function logContacts()
   for i = 1, S.driverCount - 1 do
     local car = ac.getCar(i)
-    local j = car and car.collidedWith
-    if type(j) == "number" and j >= 0 and j ~= i then
+    -- collidedWith: 0 = the track, else the car index PLUS ONE, -1 = nothing.
+    local j = car and type(car.collidedWith) == "number" and car.collidedWith - 1 or -1
+    if j >= 0 and j ~= i then
       local lc = lastContact[i]
       if not (lc and lc.j == j and clock - lc.at < 3.0) then
         lastContact[i] = { j = j, at = clock }
@@ -439,11 +467,148 @@ function M.Tick(dt, startCalm)
   pcall(feedEdge)
 end
 
+-- Open lane: the nearest car ahead sits clear of car i's path (the racing line). Returns it, its data,
+-- the side to lean to (away from it) and the metres needed for a full car's width between them.
+local function openLane(i, d, only)
+  local best, bd, bestDist = nil, nil, C.AI_OPEN_LANE_MAX_M
+  for j = 0, S.driverCount - 1 do
+    local dj = j ~= i and j ~= S.safetyCarIndex and (not only or j == only) and Field.Get(j)
+    if dj then
+      local dp, dist = targetStatus(d, dj)
+      if dp > 0 and dp < 0.1 and dist < bestDist then best, bd, bestDist = j, dj, dist end
+    end
+  end
+  if not best then return nil end
+  -- Looks further ahead the faster it closes: the game's AI brakes long before 70 m.
+  if not only and bestDist > math.max(C.AI_OPEN_LANE_M, (d.speed - bd.speed) / 3.6 * C.AI_OPEN_LANE_TTC_S) then
+    return nil
+  end
+  local off = offLine(bd)
+  if not off or abs(off) < (only and C.AI_OPEN_LANE_KEEP_M or C.AI_OPEN_LANE_OFF_M) then return nil end
+  local side = off > 0 and -1 or 1
+  local meters = math.max(0, C.AI_PASS_MIN_SEP_M - abs(off))
+  local room = roomOn(side, bd.prog, C.AI_PASS_ROOM_MIN_M)
+  if room then meters = math.max(0, math.min(meters, room - C.AI_PASS_EDGE_MARGIN_M)) end
+  return best, bd, side, meters, bestDist
+end
+
+local function openLaneTry(i, d, myRank, dt)
+  local j, dj, side, meters, dist = openLane(i, d)
+  local ok = j ~= nil and not dj.trouble
+      and (dj.speed > C.AI_OPEN_LANE_MIN_KMH or abs(offLine(dj) or 0) >= C.AI_OPEN_LANE_STOPPED_OFF_M)
+      and d.speed > dj.speed - C.AI_OPEN_LANE_SLOWER_KMH
+      and not (d.turnDist < 60 and abs(d.turnAngle) > 25)
+  if ok then
+    local r = classRank(j)
+    if r and myRank and r < myRank and d.speed < dj.speed + 10 then ok = false end   -- a faster class
+  end
+  -- Its own car must be on the line (not still coming back from the other side of the target).
+  if ok then
+    local mine = offLine(d)
+    if mine and (mine - offLine(dj)) * side < C.AI_SAME_LINE_M then ok = false end
+  end
+  if not ok then openSeen[i] = nil; return nil end
+  local seen = openSeen[i]
+  if not seen or seen.target ~= j then seen = { target = j, t = 0.0 }; openSeen[i] = seen end
+  seen.t = seen.t + dt
+  if seen.t < C.AI_OPEN_LANE_SECONDS then return nil end
+  openSeen[i] = nil
+  local r = classRank(j)
+  state[i] = { side = side, target = j, age = 0.0, open = true, meters = meters,
+      sameClass = not (r and myRank and r > myRank) }
+  reason[i] = "start: open lane"
+  U.Log(sFormat("AI: car %d (%s) has an open lane past car %d (%.1f m off the line): %.0f m ahead, closing %.0f km/h, side %d, offset %.1f m",
+      i, tostring(S.driverClass[i]), j, abs(offLine(dj) or 0), dist, d.speed - dj.speed, side, meters))
+  return side, true, meters
+end
+
+-- Car i is attacking and already clear of its target's path: nothing in front to be careful for.
+function M.LaneClear(i)
+  local st, d = state[i], Field.Get(i)
+  local td = st and Field.Get(st.target)
+  if not (d and td) or d.carAhead == st.target then return false end
+  if d.carAhead < 0 then return true end
+  local ad = Field.Get(d.carAhead)
+  local closing = ad and (d.speed - ad.speed) / 3.6 or 0
+  return d.gapAhead > math.max(C.HAI_PLAYER_CLEAR_AHEAD_M, closing * C.AI_LANE_CLEAR_TTC_S)
+end
+
+-- ...and there is a full car's width to EVERY car near it, measured now, with no corner close: the
+-- game's own avoidance may be switched off (Lateral.SetStrict). A car moving back into the lane ends it
+-- on the next tick.
+function M.LaneSafe(i)
+  local d = Field.Get(i)
+  if not d or not d.half or not M.LaneClear(i) then return false end
+  if d.turnDist < C.AI_LANE_SAFE_TURN_M and abs(d.turnAngle) > 25 then return false end
+  for j = 0, S.driverCount - 1 do
+    local dj = j ~= i and Field.Get(j)
+    if dj then
+      local dp, dist = targetStatus(d, dj)
+      if dp < 0.1 and dp > -0.1 and dist < C.AI_LANE_SAFE_NEAR_M and (dp > 0 or dist < C.AI_PASS_HOLD_OVERLAP_M)
+          and abs(dj.lat - d.lat) * d.half < C.AI_OPEN_LANE_OFF_M then
+        return false
+      end
+    end
+  end
+  return true
+end
+
+-- Behind the player and not passing: say why, every AI_PASS_DIAG_EVERY_S per car.
+local function playerDiag(i, d)
+  local pd = Field.Get(0)
+  if not pd or state[i] or clock < (diagAt[i] or 0) then return end
+  local dp, dist = targetStatus(d, pd)
+  if dp <= 0 or dist > C.AI_PLAYER_DIAG_M then return end
+  diagAt[i] = clock + C.AI_PASS_DIAG_EVERY_S
+  U.Log(sFormat("AI: car %d behind the player (%.0f m, %.0f vs %.0f km/h, player %.1f m off the line, turn %.0f m %.0f deg), no pass: %s",
+      i, dist, d.speed, pd.speed, offLine(pd) or 0, d.turnDist, d.turnAngle, tostring(reason[i])))
+end
+
 -- Called every apply tick for a free AI car in a race. Returns side (0 = leave the line) and true
--- while the car is attacking.
-function M.Want(i, car, d, dt)
+-- while the car is attacking. openOnly (the careful opening lap): only past a car that leaves the
+-- racing line free, never pulling out.
+local want
+function M.Want(i, car, d, dt, openOnly)
+  local side, attack, meters = want(i, car, d, dt, openOnly)
+  if side == 0 then playerDiag(i, d) end
+  return side, attack, meters
+end
+
+function want(i, car, d, dt, openOnly)
+  if openOnly and state[i] and not state[i].open then forget(i, "careful phase") end
   local st = state[i]
   local myRank = classRank(i)
+
+  if st and st.open then
+    st.age = st.age + dt
+    local td = Field.Get(st.target)
+    local dp, dist = 0, 0
+    if td then dp, dist = targetStatus(d, td) end
+    local why
+    if not td then why = "target gone"
+    elseif dp < 0 and dist > C.AI_PASS_CLEAR_M then why = "DONE"
+    elseif dist < C.AI_PASS_HOLD_OVERLAP_M then
+      reason[i] = sFormat("passing %d on the open lane", st.target)
+      return st.side, true, st.meters   -- alongside: hold
+    elseif dp > 0 then
+      local j, _, side, meters = openLane(i, d, st.target)
+      if j and side == st.side then
+        st.closedT, st.meters = nil, meters
+      else
+        st.closedT = (st.closedT or 0) + dt
+      end
+      if (st.closedT or 0) > C.AI_PASS_ABORT_SECONDS then why = "lane closed"
+      elseif dist > C.AI_OPEN_LANE_MAX_M then why = "out of reach"
+      elseif d.turnDist < 60 and abs(d.turnAngle) > 25 then why = "turn soon" end
+    end
+    if not why then
+      reason[i] = sFormat("passing %d on the open lane", st.target)
+      return st.side, st.closedT == nil, st.meters
+    end
+    forget(i, why)
+    reason[i] = "ended: " .. why
+    return 0, false
+  end
 
   if st then
     -- Latched: keep the side until the target is clearly behind, the turn is near, or time is up
@@ -459,20 +624,35 @@ function M.Want(i, car, d, dt)
       local turnSoon = d.turnDist < 60 and abs(d.turnAngle) > 25
       -- A class pass on a straight keeps going: the faster car gets by before the next turn.
       local straightClass = not st.sameClass and onStraight(d)
-      local timeUp = st.age >= C.AI_PASS_MAX_SECONDS and not straightClass
+      -- So does any pass that is still gaining there.
+      local gaining = onStraight(d) and d.speed > td.speed + C.AI_PASS_GAINING_KMH
+      local timeUp = st.age >= C.AI_PASS_MAX_SECONDS and not straightClass and not gaining
       -- A try that is not gaining (still behind, not alongside) is given up after half the time.
       local stalled = st.age > C.AI_PASS_MAX_SECONDS * 0.5 and dp > 0 and dist > 10 and not straightClass
+          and not gaining
       -- The side has to keep its room: the racing line swings towards that edge (a corner coming),
       -- so call the pass off while still behind rather than squeeze into the car being passed.
       local meters, sep = fit(st.target, td, st.side)
       if meters then st.meters = math.max(meters, 0.5) end
-      local noRoom = sep ~= nil and sep < C.AI_PASS_MIN_SEP_M and not alongside and dp > 0
+      -- Below the starting gap by a margin, and for a moment: a try used to end 0.1 s after it began.
+      local tight = sep ~= nil and sep < C.AI_PASS_ABORT_SEP_M and not alongside and dp > 0
+      st.tightT = tight and (st.tightT or 0) + dt or 0
+      local noRoom = tight and st.tightT >= C.AI_PASS_ABORT_SECONDS
       if noRoom then
         U.Log(sFormat("AI: car %d calls off its pass on car %d: no room on side %d (%.1f m)", i, st.target, st.side, meters))
       end
+      -- A fast corner coming and still behind: back to the line for it, the pass goes on after it.
+      if dp > 0 and not alongside and not noRoom then
+        if FastCorner.Ahead(d) then st.pausedUntil = clock + C.FAST_CORNER_AFTER_SECONDS end
+        if clock < (st.pausedUntil or -1) then
+          st.age = st.age - dt
+          reason[i] = sFormat("passing %d: on the line for a fast corner", st.target)
+          return st.side, false, 0
+        end
+      end
       if not behindClear and not noRoom and (alongside or (not turnSoon and not timeUp and not stalled)) then
         reason[i] = sFormat("passing %d side %d", st.target, st.side)
-        return st.side, not st.sameClass, st.meters
+        return st.side, true, st.meters
       end
       local why = behindClear and "DONE" or noRoom and "no room" or turnSoon and "turn soon"
           or timeUp and "time up" or stalled and "stalled (not gaining)" or "?"
@@ -483,6 +663,19 @@ function M.Want(i, car, d, dt)
     local why = td and "too long" or "target gone"
     forget(i, why)
     reason[i] = "ended: " .. why
+    return 0, false
+  end
+
+  -- The car ahead leaves the racing line free: no need to pull out, just go by.
+  do
+    local os, oa, om = openLaneTry(i, d, myRank, dt)
+    if os then return os, oa, om end
+  end
+  if openOnly then reason[i] = "careful phase: only past a car off the line"; return 0, false end
+
+  -- Not off the line into a fast corner: look again after it.
+  if d.carAhead >= 0 and d.gapAhead < C.AI_PASS_ATTACK_MAX_M and FastCorner.Ahead(d) then
+    reason[i] = "fast corner ahead"
     return 0, false
   end
 
@@ -585,7 +778,7 @@ function M.Want(i, car, d, dt)
       i, tostring(S.driverClass[i]),
       fromBehind and "pulls out from behind slower-class" or (classPass and "passes slower-class" or "goes for a pass on"),
       d.carAhead, d.gapAhead, d.speed - ad.speed, side, meters))
-  return side, classPass == true, meters
+  return side, true, meters
 end
 
 -- What Want() decided for car i on its last call, and its pass now (nil when none): pass trace.

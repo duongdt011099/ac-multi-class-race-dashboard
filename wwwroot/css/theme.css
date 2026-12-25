@@ -1931,6 +1931,70 @@ img.is-error {
 
 .wec-season-banner--warn { border-color: rgba(255, 200, 61, 0.55); background: rgba(255, 200, 61, 0.1); color: #ffd96b; }
 
+/* Green for go: the button that starts a session, so it stands out from the red ones beside it. */
+.wec-toolbar__btn.wec-toolbar__btn--go {
+    background: linear-gradient(180deg, #2fc463, #15913f 55%, #0f7331);
+    border-color: #45d97a;
+    box-shadow: 0 6px 18px rgba(34, 197, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.wec-toolbar__btn.wec-toolbar__btn--go:hover:not(:disabled) {
+    background: linear-gradient(180deg, #45d97a, #1fa94d 55%, #15913f);
+    border-color: #6ee79a;
+    box-shadow: 0 10px 26px rgba(34, 197, 94, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.wec-toolbar__btn.wec-toolbar__btn--go:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
+
+/* ---------- Championship list ---------- */
+
+.wec-table tbody .wec-champ-row > td { padding-block: 0.95rem; }
+.wec-champ-row .wec-table__position { color: var(--wec-muted); }
+
+.wec-champ { display: flex; align-items: center; gap: 0.9rem; }
+.wec-champ__icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 1px solid rgba(255, 200, 61, 0.35);
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(255, 200, 61, 0.2), rgba(255, 200, 61, 0.04));
+    color: #ffc83d;
+    font-size: 1.1rem;
+}
+.wec-champ__name { font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+
+.wec-champ-seasons { display: flex; flex-direction: column; gap: 0.4rem; min-width: 11rem; max-width: 16rem; }
+.wec-champ-seasons__text {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: var(--wec-muted);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+.wec-champ-seasons__text strong { color: var(--wec-text-2); }
+.wec-champ-seasons__bar { display: block; height: 5px; border-radius: 999px; background: var(--wec-surface-3); overflow: hidden; }
+.wec-champ-seasons__bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3d86ee, #74e0ff); }
+
+.wec-champ-status .wec-status {
+    padding: 0.3rem 0.75rem;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.1);
+    color: #4ade80;
+    font-size: 0.72rem;
+}
+.wec-champ-status .wec-status--inactive { border-color: var(--wec-border); background: var(--wec-surface-3); color: var(--wec-muted); }
+
+/* Points into the row: clicking it opens the seasons. */
+.wec-champ__open { color: var(--wec-muted); transform: scaleX(var(--wec-dir, 1)); transition: color 0.2s ease; }
+.wec-champ-row:hover .wec-champ__open { color: var(--wec-red-hot); }
+
+/* The What's new popup is all notes, so they get the room and the dialog does the scrolling. */
+.wec-modal--whats-new .wec-update__notes { max-height: none; font-size: 0.875rem; }
+
 /* ---------- Championship popup: toolbar and compact season table ---------- */
 
 .wec-seasons__toolbar {

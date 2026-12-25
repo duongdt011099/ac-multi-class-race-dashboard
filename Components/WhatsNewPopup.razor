@@ -1,0 +1,53 @@
+@rendermode Interactive
+@using System.Globalization
+@using MulticlassRace.Services.Updates
+@inject WhatsNewService WhatsNew
+
+@* Opens once after an update, with the release notes of the version now running. *@
+@if (notes is not null)
+{
+    <Modal Title="@L["update.whatsNewTitle", notes.Version]" Size="ModalSize.Wide" ModalClass="wec-modal--whats-new" OnClose="CloseAsync">
+        <ChildContent>
+            @if (notes.PublishedAt is { } publishedAt)
+            {
+                <p class="wec-update__published">
+                    @L["update.published", publishedAt.ToLocalTime().ToString("D", CultureInfo.CurrentUICulture)]
+                </p>
+            }
+            <div class="wec-update__notes">@((MarkupString)ReleaseNotesMarkdown.ToHtml(notes.Markdown))</div>
+        </ChildContent>
+        <Footer>
+            @if (!string.IsNullOrWhiteSpace(notes.ReleaseUrl))
+            {
+                <a class="wec-modal__btn wec-modal__btn--secondary" href="@notes.ReleaseUrl" target="_blank" rel="noopener">
+                    @L["update.viewRelease"]
+                </a>
+            }
+            <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="CloseAsync">@L["common.close"]</button>
+        </Footer>
+    </Modal>
+}
+
+@code {
+    private WhatsNewNotes? notes;
+
+    // After the first render, so waiting for GitHub never holds up the page.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            notes = await WhatsNew.GetUnseenAsync();
+
+            if (notes is not null)
+            {
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        notes = null;
+        await WhatsNew.MarkSeenAsync();
+    }
+}

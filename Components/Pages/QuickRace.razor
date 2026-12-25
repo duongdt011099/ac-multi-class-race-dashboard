@@ -35,7 +35,28 @@ else
         case QuickRaceTab.Drivers:
             <QuickRaceDriversTab Setup="setup" Human="human" ClassSettings="classSettings" Drivers="allDrivers" Cars="cars"
                                  QualifyingEnabled="setup.Settings.QualifyingEnabled" QualifyingCompleted="setup.QualifyingCompleted"
-                                 OnChanged="HandleGridChangedAsync" />
+                                 OnChanged="HandleGridChangedAsync">
+                <Actions>
+                    <span class="wec-btn-title" title="@StartHint">
+                        <ToolbarButton Icon="bi-play-fill" class="wec-toolbar__btn wec-toolbar__btn--go" Disabled="@(!CanStart || isStarting)" OnClick="StartAsync">
+                            @(isStarting ? L["quickRace.starting"] : StartLabel)
+                        </ToolbarButton>
+                    </span>
+                    @if (setup.QualifyingCompleted)
+                    {
+                        <ToolbarButton Icon="bi-arrow-counterclockwise" class="wec-toolbar__btn wec-toolbar__btn--ghost" OnClick="RedoQualifyingAsync">@L["quickRace.redoQualifying"]</ToolbarButton>
+                    }
+                </Actions>
+                <Status>
+                    @if (awaitingResult)
+                    {
+                        <p class="wec-qr-start__note wec-qr-running" role="status">
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            @(NextSession == SessionType.Race ? L["quickRace.raceRunning"] : L["quickRace.qualifyingRunning"])
+                        </p>
+                    }
+                </Status>
+            </QuickRaceDriversTab>
             break;
 
         default:
@@ -45,33 +66,10 @@ else
             break;
     }
 
-    @if (tab != QuickRaceTab.Result)
+    @if (tab == QuickRaceTab.Settings)
     {
         <div class="wec-qr-next">
-            @if (awaitingResult && tab == QuickRaceTab.Drivers)
-            {
-                <span class="wec-qr-start__note" role="status">
-                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    @(NextSession == SessionType.Race ? L["quickRace.raceRunning"] : L["quickRace.qualifyingRunning"])
-                </span>
-            }
-
-            @if (tab == QuickRaceTab.Settings)
-            {
-                <ToolbarButton Icon="bi-arrow-right" OnClick="GoNext">@L["quickRace.next"]</ToolbarButton>
-            }
-            else
-            {
-                @if (setup.QualifyingCompleted)
-                {
-                    <ToolbarButton Icon="bi-arrow-counterclockwise" OnClick="RedoQualifyingAsync">@L["quickRace.redoQualifying"]</ToolbarButton>
-                }
-                <span class="wec-btn-title" title="@StartHint">
-                    <ToolbarButton Icon="bi-play-fill" Disabled="@(!CanStart || isStarting)" OnClick="StartAsync">
-                        @(isStarting ? L["quickRace.starting"] : StartLabel)
-                    </ToolbarButton>
-                </span>
-            }
+            <ToolbarButton Icon="bi-arrow-right" OnClick="GoNext">@L["quickRace.next"]</ToolbarButton>
         </div>
     }
 }

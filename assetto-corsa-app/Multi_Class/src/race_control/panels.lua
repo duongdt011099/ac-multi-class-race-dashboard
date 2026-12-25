@@ -9,6 +9,7 @@
 --   track_config.lua          which meshes are flag boards, read from the track's CSP config
 --   methods/<name>.lua        how one kind of board is lit (one file per kind, see methods/base.lua)
 --   panels.lua (this file)    finds the board meshes and picks each one's method
+local C = require("src/constants")
 local U = require("src/util")
 local TrackConfig = require("src/race_control/track_config")
 
@@ -110,6 +111,18 @@ end
 function M.GroupContains(panel, pos)
   local a, b = panel.min, panel.max
   return pos.x >= a.x and pos.x <= b.x and pos.y >= a.y and pos.y <= b.y and pos.z >= a.z and pos.z <= b.z
+end
+
+-- How far ahead (m) the stretch from lap progress p0 first enters a group of boards, or nil. The
+-- stretch is sampled every C.BLUE_GROUP_STEP_M along the AI spline.
+function M.GroupAhead(panel, p0, fromM, toM, trackLength)
+  local m = fromM
+  while m <= toM do
+    local pos = ac.trackProgressToWorldCoordinate((p0 + m / trackLength) % 1.0)
+    if pos and M.GroupContains(panel, pos) then return m end
+    m = m + C.BLUE_GROUP_STEP_M
+  end
+  return nil
 end
 
 function M.List()

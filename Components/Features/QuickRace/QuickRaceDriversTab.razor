@@ -48,14 +48,19 @@
             <ToolbarButton Icon="bi-plus-lg" OnClick="AddClassAsync">@L["classSettings.addClass"]</ToolbarButton>
         }
 
-        <span class="wec-qr-mode__summary">@L["quickRace.gridSummary", CarCount, Setup.ActiveClasses.Count]</span>
+        @Actions
 
         <QuickRacePresetBar Setup="Setup" ClassSettings="ClassSettings" OnChanged="HandlePresetChangedAsync" />
     </div>
 
-    <p class="wec-text-muted wec-qr-hint">
-        @(Setup.Mode == QuickRaceGridMode.Custom ? L["quickRace.gridHintCustom"] : L["quickRace.gridHint"])
-    </p>
+    @Status
+
+    <div class="wec-qr-gridinfo">
+        <p class="wec-text-muted wec-qr-hint">
+            @(Setup.Mode == QuickRaceGridMode.Custom ? L["quickRace.gridHintCustom"] : L["quickRace.gridHint"])
+        </p>
+        <span class="wec-qr-mode__summary">@L["quickRace.gridSummary", CarCount, Setup.ActiveClasses.Count]</span>
+    </div>
 
     @if (Setup.Mode == QuickRaceGridMode.ExistingClasses && Setup.ActiveClasses.Count == 0)
     {
@@ -211,6 +216,12 @@
     [Parameter] public bool QualifyingEnabled { get; set; }
 
     [Parameter] public bool QualifyingCompleted { get; set; }
+
+    /// <summary>The page's own buttons, shown beside Add Class: starting the session.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>What is running right now, on its own line so it never pushes the buttons off the toolbar.</summary>
+    [Parameter] public RenderFragment? Status { get; set; }
 
     /// <summary>Raised after the grid changed; the page saves it.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }

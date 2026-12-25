@@ -207,6 +207,7 @@
     "startingDownload": "ダウンロードを開始しています...",
     "titleAvailable": "アップデートがあります",
     "titleStatus": "アップデートの状態",
+    "whatsNewTitle": "バージョン {0} の新機能",
     "titleUpToDate": "最新です"
   },
   "guide": {
@@ -920,7 +921,10 @@
     "closeExitHint": "ダッシュボードを完全に閉じます",
     "startupHeading": "スタートアップ",
     "startWithWindows": "Windows と同時に起動",
-    "startWithWindowsHint": "サインイン時にトレイで実行します"
+    "startWithWindowsHint": "サインイン時にダッシュボードを開きます",
+    "updatesHeading": "アップデート",
+    "allowPreRelease": "プレリリース版を許可",
+    "allowPreReleaseHint": "不安定な場合があるリリース候補版にも更新します"
   },
   "report": {
     "title": "問題を報告",

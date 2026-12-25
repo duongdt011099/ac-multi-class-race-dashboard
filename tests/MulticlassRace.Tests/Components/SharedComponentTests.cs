@@ -374,3 +374,31 @@ public class SharedComponentTests : LocalizedTestContext
         Assert.Contains("wec-toolbar__btn--disabled", cut.Find("button").ClassList);
     }
 }
+
+public class ImageSelectTests : LocalizedTestContext
+{
+    private static readonly MulticlassRace.Common.SelectOption[] Layouts = [new("", "Monza (Default)"), new("wec_2023", "Monza WEC 2023")];
+
+    [Theory]
+    [InlineData("", "Monza (Default)")]
+    [InlineData(null, "Monza (Default)")]
+    [InlineData("wec_2023", "Monza WEC 2023")]
+    public void Trigger_ShowsTheSelectedEntry_AlsoWhenItsValueIsEmpty(string? value, string expected)
+    {
+        var cut = RenderComponent<ImageSelect>(p => p.Add(s => s.Value, value).Add(s => s.Options, Layouts).Add(s => s.ShowImages, false));
+
+        var text = cut.Find(".wec-imgselect__trigger .wec-imgselect__text");
+        Assert.Equal(expected, text.TextContent);
+        Assert.DoesNotContain("wec-imgselect__text--placeholder", text.ClassList);
+    }
+
+    [Fact]
+    public void Trigger_WithoutASelection_ShowsTheEmptyLabel()
+    {
+        var cut = RenderComponent<ImageSelect>(p => p.Add(s => s.Value, "").Add(s => s.Options, [Layouts[1]]).Add(s => s.EmptyLabel, "Select a layout"));
+
+        var text = cut.Find(".wec-imgselect__trigger .wec-imgselect__text");
+        Assert.Equal("Select a layout", text.TextContent);
+        Assert.Contains("wec-imgselect__text--placeholder", text.ClassList);
+    }
+}

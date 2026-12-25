@@ -2,6 +2,7 @@
 local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
+local RaceOrder = require("src/race_order")
 local RCtl = require("src/rolling/control")
 local PoleSide = require("src/rolling/pole_side")
 local RGroups = require("src/rolling/groups")
@@ -9,6 +10,7 @@ local Spacing = require("src/rolling/spacing")
 local Centre = require("src/rolling/centre")
 local TrackShape = require("src/rolling/track_shape")
 local Audio = require("src/audio")
+local Slide = require("src/ai/slide")
 
 local sFormat = string.format
 local getCar = ac.getCar
@@ -622,9 +624,26 @@ end
 -- 0..1 progress through the post-release launch ramp (1 once finished).
 local function LaunchProgress(state)
   if not state.releasedAt or state.skipLaunchRamp then return 1.0 end
-  local t = (S.rollingStartSessionTime - state.releasedAt) / C.ROLLING_START_LAUNCH_RAMP_SECONDS
+  local t = (S.rollingStartSessionTime - (state.launchAt or state.releasedAt)) / C.ROLLING_START_LAUNCH_RAMP_SECONDS
   if t < 0 then return 0.0 elseif t > 1 then return 1.0 end
   return t * t * (3 - 2 * t)
+end
+
+-- Told to wait by the spacing guards on the last tick (crawling behind the car ahead).
+local function IsHeldBack(state)
+  return (state.lastTargetSpeed or math.huge) < C.ROLLING_START_STALL_HELD_TARGET_KMH
+      or (state.lastThrottleLimit or 1.0) < 0.05
+end
+
+-- Single-file throttle limit for the car's speed (see THROTTLE constants).
+local function ThrottleCeiling(carIndex, state, car)
+  if Slide.Catching(carIndex) then return C.ROLLING_START_THROTTLE_SLIDING end
+  if state.enteredPhase2 then return 1.0 end
+  local start = C.ROLLING_START_THROTTLE_START
+  local t = math.min(1.0, (car and car.speedKmh or 0) / C.ROLLING_START_THROTTLE_FULL_KMH)
+  local ceiling = start + (1.0 - start) * t
+  if (state.recoveryStage or 0) >= 1 then ceiling = math.max(ceiling, C.ROLLING_START_THROTTLE_STALLED) end
+  return ceiling
 end
 
 -- Hard no-overtake guard for the human car while the autopilot drives it. The soft spacing above
@@ -672,6 +691,21 @@ local function ApplyNoOvertakeGuard(state, group, car, trackLength, targetSpeed,
   return targetSpeed, throttleLimit
 end
 
+-- Actual sideways position of a car from the AI line (metres, along a horizontal vector square to
+-- the line), for comparing with the commanded offset in the log: a car peeking out of its file
+-- shows lat drifting away from the rest of its lane while off stays put. nil when unknown.
+local function ActualLateral(car, trackLength)
+  local toWorld = ac.trackProgressToWorldCoordinate
+  if not (toWorld and car and car.position and type(car.splinePosition) == "number") then return nil end
+  local ok, a = pcall(toWorld, car.splinePosition % 1.0)
+  local okB, b = pcall(toWorld, (car.splinePosition + 1.0 / trackLength) % 1.0)
+  if not (ok and okB and a and b) then return nil end
+  local fx, fz = b.x - a.x, b.z - a.z
+  local len = math.sqrt(fx * fx + fz * fz)
+  if len < 1e-4 then return nil end
+  return ((car.position.x - a.x) * -fz + (car.position.z - a.z) * fx) / len
+end
+
 -- True while the car is still within the straight run after its release. The first call after the
 -- release records where it started.
 local function IsInStraightRun(state, car, trackLength)
@@ -680,8 +714,12 @@ local function IsInStraightRun(state, car, trackLength)
     return false
   end
   if not state.straightOffset then
-    -- A car already in double file holds the lane it is in (track centre), not the racing-line lane.
+    -- Where the car really stands on its grid slot: an assumed +/-LANE_METERS was up to 3 m off it, and
+    -- the car launched with the steering turned. (Offset and lateral position are the same scale and
+    -- sign, see the "off" / "lat" columns of the formation log.) A car already in double file holds the
+    -- lane it is in.
     state.straightOffset = state.enteredPhase2 and state.currentSplineOffset
+      or ActualLateral(car, trackLength)
       or (state.startSide or 1) * C.ROLLING_START_LANE_METERS
     state.straightStartSpline = car.splinePosition
     state.straightStartTime = S.rollingStartSessionTime or 0
@@ -708,6 +746,7 @@ local function CornerCap(carIndex, state, targetSpeed, throttleLimit)
   local ok, turn = pcall(ac.getTrackUpcomingTurn, carIndex)
   if ok and turn then
     local dist, angle = turn.x or 999, math.abs(turn.y or 0)
+    state.cornerNear = angle >= C.ROLLING_START_CORNER_MIN_DEG and dist < 80
     if angle >= C.ROLLING_START_CORNER_MIN_DEG then
       local t = math.min(1.0, (angle - C.ROLLING_START_CORNER_MIN_DEG)
           / math.max(1, C.ROLLING_START_CORNER_SLOW_DEG - C.ROLLING_START_CORNER_MIN_DEG))
@@ -725,7 +764,7 @@ local function CornerCap(carIndex, state, targetSpeed, throttleLimit)
   return targetSpeed, throttleLimit
 end
 
-local function CommandFormationAI(carIndex, state, group, car, trackLength, maxLaneMove)
+local function CommandFormationAI(carIndex, state, group, car, trackLength, maxLaneMove, dt)
   local targetSpeed, targetOffset, cautionLevel, throttleLimit
   if state.enteredPhase2 then
     targetSpeed, targetOffset, cautionLevel, throttleLimit = DoubleFileTargets(carIndex, state, group, car, trackLength)
@@ -744,7 +783,19 @@ local function CommandFormationAI(carIndex, state, group, car, trackLength, maxL
     targetSpeed, throttleLimit = ApplyNoOvertakeGuard(state, group, car, trackLength, targetSpeed, throttleLimit)
   end
 
+  -- The launch starts when the car is let go, not while it still waits behind the car ahead.
+  if state.releasedAt and not state.launched then
+    if (car and car.speedKmh or 0) < C.ROLLING_START_STALL_SPEED_KMH and targetSpeed < C.ROLLING_START_STALL_HELD_TARGET_KMH then
+      state.launchAt = S.rollingStartSessionTime
+    elseif (car and car.speedKmh or 0) >= C.ROLLING_START_STALL_SPEED_KMH then
+      state.launched = true
+    end
+  end
+  throttleLimit = math.min(throttleLimit, ThrottleCeiling(carIndex, state, car))
   local launch = LaunchProgress(state)
+  if carIndex ~= 0 then
+    Slide.SetGrip(carIndex, C.AI_BASE_GRIP * (1.0 + (C.ROLLING_START_LAUNCH_GRIP - 1.0) * (1.0 - launch)))
+  end
   if launch < 1.0 then
     local startThrottle = C.ROLLING_START_LAUNCH_THROTTLE_START
     throttleLimit = math.min(throttleLimit, startThrottle + (1.0 - startThrottle) * launch)
@@ -753,9 +804,22 @@ local function CommandFormationAI(carIndex, state, group, car, trackLength, maxL
     maxLaneMove = maxLaneMove * (C.ROLLING_START_LAUNCH_LANE_SCALE + (1.0 - C.ROLLING_START_LAUNCH_LANE_SCALE) * launch)
   end
 
-  if not state.enteredPhase2 then maxLaneMove = maxLaneMove * C.ROLLING_START_WEAVE_LANE_RATE_SCALE end
-
   local applied = state.currentSplineOffset or 0.0
+  -- From the grid slot to the racing line: a shallow angle, no weaving yet. The full lane rate at
+  -- 35 km/h was a 20 degree swerve on the throttle, and that is where cars spun.
+  if state.enteredPhase2 or (state.straightDone and math.abs(applied) < 0.3) then state.merged = true end
+  if not state.merged then
+    targetOffset = 0.0
+    maxLaneMove = math.min(maxLaneMove, dt * math.max(C.ROLLING_START_MERGE_MIN_MPS,
+        (car and car.speedKmh or 0) / 3.6 * C.ROLLING_START_MERGE_SLOPE))
+  elseif not state.enteredPhase2 then
+    if state.cornerNear or state.cornerHoldUntil and (S.rollingStartSessionTime or 0) < state.cornerHoldUntil then
+      targetOffset = 0.0   -- no tyre warming in a corner
+    end
+    maxLaneMove = math.min(maxLaneMove * C.ROLLING_START_WEAVE_LANE_RATE_SCALE,
+        dt * (car and car.speedKmh or 0) / 3.6 * C.ROLLING_START_WEAVE_SLOPE)
+  end
+
   -- Straight run: right after release keep the lane the car physically sits in (its grid side)
   -- so it does not steer toward the racing line while it is still launching.
   if IsInStraightRun(state, car, trackLength) then
@@ -872,7 +936,9 @@ local function NudgeCarForward(carIndex, car, speedMps)
       end
     end
     if fwd and clear and physics.setCarPosition and car.position then
-      pcall(physics.setCarPosition, carIndex, car.position + vec3(0, 0.1, 0), fwd)
+      -- setCarPosition's direction points out of the back of the car (the safety car's placement found
+      -- the same): passing fwd put every turned car on the track backwards.
+      pcall(physics.setCarPosition, carIndex, car.position + vec3(0, 0.1, 0), fwd * -1)
       if physics.setCarVelocity then pcall(physics.setCarVelocity, carIndex, fwd * speedMps) end
       U.Log(sFormat("ROLLING: car %d faced the wrong way (heading cos %.2f); turned to the track and pushed on",
           carIndex, cos))
@@ -888,16 +954,6 @@ local function NudgeCarForward(carIndex, car, speedMps)
   end
 end
 
--- Last resort: move the car a little further along its own heading and give it forward speed.
-local function TeleportCarForward(carIndex, car, meters)
-  local look, pos = car.look, car.position
-  if not (look and pos and physics.setCarPosition) then return end
-  local target = vec3(pos.x + look.x * meters, pos.y, pos.z + look.z * meters)
-  pcall(physics.setCarPosition, carIndex, target, look)
-  NudgeCarForward(carIndex, car, 8.0)
-  U.Log(sFormat("ROLLING: car %d recovery stage 3: moved %.0f m forward", carIndex, meters))
-end
-
 -- A released AI car that sits still (or ends up in the pit lane) must not hold the rest of its
 -- class up: nudge it first, then drop it from the spacing chains until it moves again.
 local function WatchForStalledCar(carIndex, state, car, dt)
@@ -908,7 +964,18 @@ local function WatchForStalledCar(carIndex, state, car, dt)
   local inPit = not isPlayer and (car.isInPitlane == true or car.isInPit == true)
   local launched = state.releasedAt and
       (S.rollingStartSessionTime - state.releasedAt) > C.ROLLING_START_STALL_GRACE_SECONDS
-  local still = launched and (car.speedKmh or 0) < C.ROLLING_START_STALL_SPEED_KMH and not state.enteredPhase2
+  local now, v = S.rollingStartSessionTime, car.speedKmh or 0
+  local crawling = v < C.ROLLING_START_STALL_SPEED_KMH
+  if not crawling then
+    state.stallPeak, state.heldTime = 0.0, 0.0
+  elseif v > (state.stallPeak or 0.0) + C.ROLLING_START_STALL_GAIN_KMH then
+    state.stallPeak, state.stallGainAt = v, now
+  end
+  local gaining = now - (state.stallGainAt or -1000) < C.ROLLING_START_STALL_GAIN_SECONDS
+  local held = crawling and IsHeldBack(state)
+  if held then state.heldTime = (state.heldTime or 0.0) + dt end
+  local waiting = held and (state.heldTime or 0.0) < C.ROLLING_START_STALL_HELD_MAX_SECONDS
+  local still = launched and crawling and not gaining and not waiting and not state.enteredPhase2
   if still or inPit then
     state.stillTime = (state.stillTime or 0.0) + dt
   else
@@ -924,6 +991,14 @@ local function WatchForStalledCar(carIndex, state, car, dt)
   end
 
   local stage = state.recoveryStage or 0
+  -- Never push a car the guards are still holding: it would go into the car ahead.
+  if held and not inPit then
+    if state.stillTime > 17.5 and not isPlayer and not state.dropped then
+      state.dropped = true
+      U.Log(sFormat("ROLLING: car %d dropped from formation spacing (held too long)", carIndex))
+    end
+    return
+  end
   if state.stillTime > C.ROLLING_START_STALL_STAGE1_SECONDS and stage < 1 then
     state.recoveryStage = 1
     state.recoveryTried = true
@@ -939,7 +1014,7 @@ local function WatchForStalledCar(carIndex, state, car, dt)
     -- Keep nudging every 2 s. No teleport: moving a wedged car 12 m along its heading dropped it
     -- off the track / onto other cars and CSP then sent it to the pits.
     state.lastNudgeStill = state.stillTime
-    NudgeCarForward(carIndex, car, C.ROLLING_START_STALL_NUDGE_MPS * 2)
+    NudgeCarForward(carIndex, car, C.ROLLING_START_STALL_NUDGE_MPS)
   end
   if isPlayer then return end
   if (state.stillTime > 17.5 or inPit) and not state.dropped then
@@ -1046,7 +1121,7 @@ local function MaintainCar(carIndex, state, trackLength, moves)
   if state.green then
     EaseOutLaneOffset(carIndex, state, isAI or (autopiloted and RCtl.DevAutopilotActive()), moves.greenLaneMove)
   elseif isAI or autopiloted then
-    CommandFormationAI(carIndex, state, group, car, trackLength, moves.maxLaneMove)
+    CommandFormationAI(carIndex, state, group, car, trackLength, moves.maxLaneMove, moves.dt)
   end
 end
 
@@ -1116,21 +1191,6 @@ local function ProbeLaneSide()
   end
 end
 
--- Actual sideways position of a car from the AI line (metres, along a horizontal vector square to
--- the line), for comparing with the commanded offset in the log: a car peeking out of its file
--- shows lat drifting away from the rest of its lane while off stays put. nil when unknown.
-local function ActualLateral(car, trackLength)
-  local toWorld = ac.trackProgressToWorldCoordinate
-  if not (toWorld and car and car.position and type(car.splinePosition) == "number") then return nil end
-  local ok, a = pcall(toWorld, car.splinePosition % 1.0)
-  local okB, b = pcall(toWorld, (car.splinePosition + 1.0 / trackLength) % 1.0)
-  if not (ok and okB and a and b) then return nil end
-  local fx, fz = b.x - a.x, b.z - a.z
-  local len = math.sqrt(fx * fx + fz * fz)
-  if len < 1e-4 then return nil end
-  return ((car.position.x - a.x) * -fz + (car.position.z - a.z) * fx) / len
-end
-
 -- Periodic diagnostic so the formation can be verified from the log.
 local function LogFormationDiagnostics(trackLength)
   local now = os.clock()
@@ -1142,13 +1202,14 @@ local function LogFormationDiagnostics(trackLength)
     if state and car then
       local group = S.rollingStartGroups and S.rollingStartGroups[state.groupIndex] or nil
       local lat = ActualLateral(car, trackLength)
-      U.Log(sFormat("ROLLING: car %d cls=%s cp=%d p=%.4f v=%.1f tgt=%.1f thr=%.2f phase=%d off=%.2f rel=%s green=%s wrap=%d trav=%.2f lat=%s",
+      U.Log(sFormat("ROLLING: car %d cls=%s cp=%d p=%.4f v=%.1f tgt=%.1f thr=%.2f phase=%d off=%.2f rel=%s green=%s wrap=%d trav=%.2f lat=%s rp=%s order=%s active=%s",
           carIndex, (group and group.label) or "?", state.classPosition or -1,
           U.NormalizeTrackProgress(car.splinePosition), car.speedKmh or -1,
           state.lastTargetSpeed or -1, state.lastThrottleLimit or -1,
           state.enteredPhase2 and 2 or 1, state.currentSplineOffset or 0,
           tostring(state.released), tostring(state.green), state.wrapCount or 0,
-          state.travelled or 0.0, lat and sFormat("%.2f", lat) or "?"))
+          state.travelled or 0.0, lat and sFormat("%.2f", lat) or "?", tostring(car.racePosition),
+          tostring(RaceOrder.Position(carIndex, car)), tostring(car.isActive)))
     end
   end
 end

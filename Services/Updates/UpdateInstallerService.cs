@@ -301,7 +301,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
             return false;
         }
 
-        if (!TryLaunchInstaller(openDashboard: true, out error))
+        if (!TryLaunchInstaller(out error))
         {
             return false;
         }
@@ -316,8 +316,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
     /// Starts the downloaded installer, silently: it shows a splash screen with its progress instead of
     /// the setup wizard, and starts the app again when it is done. The caller is responsible for exiting.
     /// </summary>
-    /// <param name="openDashboard">Whether the restarted app opens its window, or stays in the tray.</param>
-    public bool TryLaunchInstaller(bool openDashboard, out string? error)
+    public bool TryLaunchInstaller(out string? error)
     {
         string path;
 
@@ -340,7 +339,7 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
 
         try
         {
-            _environment.Launch(path, BuildInstallerArguments(_installDirectory, _gamePath, openDashboard));
+            _environment.Launch(path, BuildInstallerArguments(_installDirectory, _gamePath));
         }
         catch (Exception ex)
         {
@@ -379,12 +378,12 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
         return null;
     }
 
-    internal static string BuildInstallerArguments(string installDirectory, string? gamePath, bool openDashboard = true)
+    internal static string BuildInstallerArguments(string installDirectory, string? gamePath)
     {
         // /SILENT rather than /VERYSILENT: a silent setup shows only its progress window, which the setup
         // script turns into the same splash screen the app shows. /RELAUNCH=1 is what asks for that splash
-        // and for the app to be started again afterwards; /OPEN=0 keeps the restarted app in the tray.
-        // Versions before the splash screen pass the same switches, minus /OPEN, so they get it too.
+        // and for the app to be started again afterwards. Versions before the splash screen pass the same
+        // switches, so they get it too.
         // /DIR is needed because the installer deliberately forgets the previous folder
         // (UsePreviousAppDir=no), which would otherwise move a custom install to the default one.
         var args = new List<string>
@@ -396,11 +395,6 @@ public sealed class UpdateInstallerService : IHostedService, IDisposable
             "/RELAUNCH=1",
             $"/DIR={Quote(installDirectory)}"
         };
-
-        if (!openDashboard)
-        {
-            args.Add("/OPEN=0");
-        }
 
         if (!string.IsNullOrWhiteSpace(gamePath))
         {

@@ -300,6 +300,34 @@ end
 
 local mapPickerColor = rgbm(1, 1, 1, 1)
 
+-- Slider with its label inside, for a row indented by 18. The slider draws its text with the game's
+-- font, so in a language that font cannot show the label goes above it and the slider shows the
+-- number only. Returns the value and whether it changed, like ui.slider.
+local function sliderRow(w, id, label, value, min, max, numberFormat)
+  local format = label:gsub("%%", "%%%%") .. ": " .. numberFormat
+  if T.NeedsDWrite() then
+    if rtl() then textRight(label) else UT.Text(label) end
+    format = numberFormat
+  end
+  -- The slider spans the card less the indent, which in right-to-left is on the right.
+  if rtl() then ui.setCursor(vec2(colX, ui.getCursor().y)) end
+  if ui.setNextItemWidth then ui.setNextItemWidth(math.max(160, w - 48 - 18)) end
+  return ui.slider(id, value, min, max, format)
+end
+
+local LEADERBOARD_STYLES = {
+  { id = "simple", label = "cfg.simple", preview = "previews/simple.png" },
+  { id = "extended", label = "cfg.extended", preview = "previews/extended.png" },
+  { id = "row", label = "cfg.singleRow", preview = "previews/row.png" },
+}
+local PREVIEW_SIZE = vec2(480, 270)   -- in the popup shown while the mouse is over an option
+
+-- The single row style is drawn on the screen itself, so it needs no window.
+local function updateLeaderboardWindow()
+  ac.setWindowOpen("cl_leaderboard", S.showLeaderboard and S.leaderboardStyle ~= "row"
+      and not ac.getSim().isInMainMenu)
+end
+
 local function drawGeneralSection(w)
   if checkRow(T.t("cfg.autoExit"), S.autoExitAfterRace) then
     S.autoExitAfterRace = not S.autoExitAfterRace
@@ -312,35 +340,23 @@ local function drawGeneralSection(w)
   if checkRow(T.t("cfg.leaderboard"), S.showLeaderboard) then
     S.showLeaderboard = not S.showLeaderboard
     S.storedSettings.showLeaderboard = S.showLeaderboard
-    ac.setWindowOpen("cl_leaderboard", S.showLeaderboard and not ac.getSim().isInMainMenu)
+    updateLeaderboardWindow()
   end
   if S.showLeaderboard then
     indentIn(18)
-    if radioRow(T.t("cfg.extended"), S.leaderboardExtended, "lbExtended") then
-      S.leaderboardExtended = true
-      S.storedSettings.leaderboardExtended = true
+    for _, style in ipairs(LEADERBOARD_STYLES) do
+      if radioRow(T.t(style.label), S.leaderboardStyle == style.id, "lbStyle_" .. style.id) then
+        S.leaderboardStyle = style.id
+        S.storedSettings.leaderboardStyle = style.id
+        updateLeaderboardWindow()
+      end
+      if ui.itemHovered() then
+        UT.Tooltip(T.t(style.label .. ".tip"), style.preview, PREVIEW_SIZE)
+      end
     end
-    if ui.itemHovered() then
-      UT.Tooltip(T.t("cfg.extended.tip"))
-    end
-    if radioRow(T.t("cfg.simple"), not S.leaderboardExtended, "lbSimple") then
-      S.leaderboardExtended = false
-      S.storedSettings.leaderboardExtended = false
-    end
-    if ui.itemHovered() then
-      UT.Tooltip(T.t("cfg.simple.tip"))
-    end
-    -- The slider draws its text with the game's font, so in a language that font cannot show the
-    -- label goes above the slider and the slider shows the number only.
-    local opacityFormat = T.t("cfg.opacity"):gsub("%%", "%%%%") .. ": %.0f%%"
-    if T.NeedsDWrite() then
-      if rtl() then textRight(T.t("cfg.opacity")) else UT.Text(T.t("cfg.opacity")) end
-      opacityFormat = "%.0f%%"
-    end
-    -- The slider spans the card less the indent, which in right-to-left is on the right.
-    if rtl() then ui.setCursor(vec2(colX, ui.getCursor().y)) end
-    if ui.setNextItemWidth then ui.setNextItemWidth(math.max(160, w - 48 - 18)) end
-    local opacity, opacityChanged = ui.slider("##lbOpacity", S.leaderboardOpacity * 100, 0, 100, opacityFormat)
+    ui.dummy(vec2(0, 8))
+    local opacity, opacityChanged = sliderRow(w, "##lbOpacity", T.t("cfg.opacity"),
+        S.leaderboardOpacity * 100, 0, 100, "%.0f%%")
     if opacityChanged then
       S.leaderboardOpacity = math.max(0, math.min(1, opacity / 100))
       S.storedSettings.leaderboardOpacity = S.leaderboardOpacity
@@ -348,7 +364,7 @@ local function drawGeneralSection(w)
     if ui.itemHovered() then
       UT.Tooltip(T.t("cfg.opacity.tip"))
     end
-    if not S.leaderboardExtended then
+    if S.leaderboardStyle == "simple" then
       if checkRow(T.t("cfg.positionLap"), S.showPositionLap) then
         S.showPositionLap = not S.showPositionLap
         S.storedSettings.showPositionLap = S.showPositionLap
@@ -440,6 +456,29 @@ local function drawGeneralSection(w)
   end
   if ui.itemHovered() then
     UT.Tooltip(T.t("cfg.formationGuide.tip"))
+  end
+  if checkRow(T.t("cfg.visibleCars"), S.limitVisibleCars) then
+    S.limitVisibleCars = not S.limitVisibleCars
+    S.storedSettings.limitVisibleCars = S.limitVisibleCars
+  end
+  if ui.itemHovered() then
+    UT.Tooltip(T.t("cfg.visibleCars.tip"))
+  end
+  -- No slider on a grid no larger than the minimum: there is nothing to choose.
+  if S.limitVisibleCars and S.driverCount > C.VISIBLE_CARS_MIN then
+    indentIn(18)
+    ui.dummy(vec2(0, 8))
+    -- On a grid smaller than the stored number the slider shows the grid; the setting is kept.
+    local count, countChanged = sliderRow(w, "##visibleCars", T.t("cfg.visibleCars.count"),
+        math.min(S.visibleCarCount, S.driverCount), C.VISIBLE_CARS_MIN, S.driverCount, "%.0f")
+    if countChanged then
+      S.visibleCarCount = math.max(C.VISIBLE_CARS_MIN, math.min(S.driverCount, math.floor(count + 0.5)))
+      S.storedSettings.visibleCarCount = S.visibleCarCount
+    end
+    if ui.itemHovered() then
+      UT.Tooltip(T.t("cfg.visibleCars.tip"))
+    end
+    indentOut(18)
   end
   ui.dummy(vec2(0, 8))
 end

@@ -7,6 +7,8 @@ local Positions = require("src/leaderboard/positions")
 local TimedRace = require("src/timed_race")
 local SessionTimeUp = require("src/session_time_up")
 local Extended = require("src/leaderboard/extended")
+local SingleRow = require("src/leaderboard/single_row")
+local Hud = require("src/hud")
 local T = require("src/i18n")
 
 local M = {}
@@ -590,9 +592,10 @@ function M.Leaderboard(dt)
   end
 
   -- "Show leaderboard" unchecked: the window stays empty.
-  if not S.showLeaderboard then return end
+  -- The single row style is drawn on the screen itself (drawSingleRow), not in this window.
+  if not S.showLeaderboard or S.leaderboardStyle == "row" then return end
 
-  if S.leaderboardExtended then
+  if S.leaderboardStyle == "extended" then
     -- One panel: race clock, the class table and the flag / rolling-start message.
     local clockText, clockColor = timePanelText(sim)
     local msg = rollingText and { text = rollingText, color = rollingColor, flag = flagFor(rollingKey, rollingActive) } or nil
@@ -629,6 +632,28 @@ function M.DrawSimple(layout, sim, data, qualiMode, rollingText, rollingColor, r
   elseif data.classTotal > 1 then
     drawGapPanel(layout, sim, data)
   end
+end
+
+-- Single row style, on the shared HUD layer. S.leaderboardOpened is only set while a valid live session
+-- runs, so it follows the same rules as the leaderboard window.
+local function drawSingleRow(mode)
+  if mode ~= "game" or not S.showLeaderboard or S.leaderboardStyle ~= "row" then return end
+  if not S.leaderboardOpened or Sess.AppDisabled() then return end
+  local sim = ac.getSim()
+  if sim.isInMainMenu then return end
+  local text, color, key = M.GetRollingStartDisplay(sim)
+  local rollingActive = S.rollingStartState == "staged" or S.rollingStartState == "rolling"
+  local msg = text and { text = text, color = color, flag = flagFor(key, rollingActive), blinkOn = yellowBlinkOn() } or nil
+  local clockText, clockColor = timePanelText(sim)
+  SingleRow.Draw({ FormatGap = formatGapSeconds, TextOn = textOn }, sim,
+      Sess.IsQualiPracticeMode(), clockText, clockColor, msg)
+end
+
+local hudAdded = false
+function M.Init()
+  if hudAdded then return end
+  hudAdded = true
+  Hud.Add("single row leaderboard", drawSingleRow)
 end
 
 return M

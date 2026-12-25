@@ -7,7 +7,8 @@
 --             never looks like an impact), records an incident at that point of the lap: weight 1 with no car within
 --             DANGER_SOLO_M (it lost it on its own), DANGER_CONTACT_WEIGHT with cars around it. Incidents
 --             within DANGER_MERGE_M of a zone of the same class build that zone up (at most DANGER_MAX_WEIGHT).
---   memory    zones are saved in danger_zones.txt next to the app, one line per zone (track, class,
+--   memory    zones are saved in danger_zones_2.txt (the first file was learned while the AI
+--             had too little grip, and is no longer read) next to the app, one line per zone (track, class,
 --             lap fraction, weight); every session that loads them fades them by DANGER_FADE, so a
 --             corner that stops catching cars is forgotten after a while.
 --   driving   Ahead(i) is 0..1 from DANGER_BEFORE_M before a zone to DANGER_AFTER_M past it: full at
@@ -17,6 +18,7 @@ local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
 local Field = require("src/ai/field")
+local Slide = require("src/ai/slide")
 
 local sFormat = string.format
 local abs, min, max = math.abs, math.min, math.max
@@ -33,8 +35,8 @@ local lastAt = {}      -- [i] = clock of its last recorded incident
 local clock = 0.0
 
 local function filePath()
-  if type(ac.dirname) == "function" then return ac.dirname() .. "/danger_zones.txt" end
-  return "danger_zones.txt"
+  if type(ac.dirname) == "function" then return ac.dirname() .. "/danger_zones_2.txt" end
+  return "danger_zones_2.txt"
 end
 
 local function currentTrackKey()
@@ -95,29 +97,34 @@ local function aheadM(a, b, len)
   return dp * len
 end
 
-local function record(i, d, weight)
+-- prog: where it lost the car (the start of its slide when one was seen, else where it is now).
+local function record(i, d, weight, prog)
+  if weight <= 0 then return end
   local len = trackLength()
   if not len then return end
   local cls = S.driverClass[i] or "?"
   for _, z in ipairs(zones) do
     if z.class == cls then
-      local m = min(aheadM(z.prog, d.prog, len), aheadM(d.prog, z.prog, len))
+      local m = min(aheadM(z.prog, prog, len), aheadM(prog, z.prog, len))
       if m < C.DANGER_MERGE_M then
+        -- Ran into the crash that is already there: not another loss of control.
+        if weight < 1 and clock - (z.lastAt or -1e9) < C.DANGER_PILEUP_SECONDS then return end
+        z.lastAt = clock
         -- Pulled towards where this one happened, by its share of the weight.
-        local dp = d.prog - z.prog
+        local dp = prog - z.prog
         if dp > 0.5 then dp = dp - 1.0 elseif dp < -0.5 then dp = dp + 1.0 end
         z.prog = (z.prog + dp * weight / (z.weight + weight)) % 1.0
         z.weight = min(C.DANGER_MAX_WEIGHT, z.weight + weight)
         U.Log(sFormat("DANGER: car %d (%s) lost control at %.3f, %.0f km/h%s; zone %.3f now weight %.2f",
-            i, cls, d.prog, d.speed, weight < 1 and " (cars around)" or " (alone)", z.prog, z.weight))
+            i, cls, prog, d.speed, weight < 1 and " (cars around)" or " (alone)", z.prog, z.weight))
         save()
         return
       end
     end
   end
-  zones[#zones + 1] = { prog = d.prog, weight = weight, class = cls }
+  zones[#zones + 1] = { prog = prog, weight = weight, class = cls, lastAt = clock }
   U.Log(sFormat("DANGER: car %d (%s) lost control at %.3f, %.0f km/h%s; new zone, weight %.2f",
-      i, cls, d.prog, d.speed, weight < 1 and " (cars around)" or " (alone)", weight))
+      i, cls, prog, d.speed, weight < 1 and " (cars around)" or " (alone)", weight))
   save()
 end
 
@@ -138,7 +145,8 @@ function M.Update(dt)
       local car = getCar(i)
       if car and car.isInPitlane ~= true and car.isInPit ~= true then
         lastAt[i] = clock
-        record(i, d, d.nearest > C.DANGER_SOLO_M and 1.0 or C.DANGER_CONTACT_WEIGHT)
+        record(i, d, d.nearest > C.DANGER_SOLO_M and 1.0 or C.DANGER_CONTACT_WEIGHT,
+            Slide.OnsetProg(i) or d.prog)
       end
     end
     troubleWas[i], hazardWas[i] = now, hz

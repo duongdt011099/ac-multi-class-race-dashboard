@@ -10,6 +10,7 @@
 local C = require("src/constants")
 local U = require("src/util")
 local Persona = require("src/ai/persona")
+local Slide = require("src/ai/slide")
 
 local sFormat = string.format
 local random = math.random
@@ -80,6 +81,7 @@ local function fireMistake(i, car, s, p, now, kind, cause)
     ok = type(physics.setAITractionMistake) == "function"
         and pcall(physics.setAITractionMistake, i, t, C.HAI_MISTAKE_TRACTION_SEV)
   end
+  Slide.Suspend(i, C.SLIDE_MISTAKE_SECONDS)
   s.armedUntil, s.lastMistakeAt, lastMistakeAt = -1, now, now
   U.Log(sFormat("HAI: car %d makes a mistake (%s, %s) at %.0f km/h%s", i, kind, cause,
       car.speedKmh or 0, ok and "" or " -- CSP call not available"))

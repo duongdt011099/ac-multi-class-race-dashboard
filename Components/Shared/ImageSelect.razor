@@ -35,7 +35,7 @@
         {
             <span class="wec-imgselect__img wec-imgselect__img--empty" aria-hidden="true"><i class="bi @(HasValue || EmptyIcon is null ? "bi-image" : EmptyIcon)"></i></span>
         }
-        <span class="wec-imgselect__text @(HasValue ? null : "wec-imgselect__text--placeholder")">@DisplayText</span>
+        <span class="wec-imgselect__text @(HasValue || Selected is not null ? null : "wec-imgselect__text--placeholder")">@DisplayText</span>
         @if (OptionExtra is not null && Selected is { } selectedOption)
         {
             <span class="wec-imgselect__extra">@OptionExtra(selectedOption)</span>
@@ -70,8 +70,8 @@
                 @foreach (var option in Visible)
                 {
                     var current = option;
-                    <button type="button" role="option" aria-selected="@(current.Value == Value ? "true" : "false")"
-                            class="wec-imgselect__option @(current.Value == Value ? "wec-imgselect__option--selected" : null)"
+                    <button type="button" role="option" aria-selected="@(IsSelected(current) ? "true" : "false")"
+                            class="wec-imgselect__option @(IsSelected(current) ? "wec-imgselect__option--selected" : null)"
                             @onclick="() => Pick(current.Value)">
                         @if (!ShowImages)
                         {
@@ -89,7 +89,7 @@
                         {
                             <span class="wec-imgselect__extra">@OptionExtra(current)</span>
                         }
-                        @if (current.Value == Value)
+                        @if (IsSelected(current))
                         {
                             <i class="bi bi-check-lg wec-imgselect__check" aria-hidden="true"></i>
                         }
@@ -147,7 +147,10 @@
 
     private bool HasOrphan => HasValue && OrphanLabel is not null && !Options.Any(o => o.Value == Value);
 
-    private SelectOption? Selected => HasValue ? Options.FirstOrDefault(o => o.Value == Value) : null;
+    // An entry may have an empty value of its own, such as a track's default layout, so that is matched too.
+    private SelectOption? Selected => Options.FirstOrDefault(IsSelected);
+
+    private bool IsSelected(SelectOption option) => option.Value == (Value ?? string.Empty);
 
     private string DisplayText => Selected?.Label ?? (HasOrphan ? OrphanLabel! : EmptyLabel ?? string.Empty);
 

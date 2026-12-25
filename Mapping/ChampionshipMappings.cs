@@ -12,6 +12,7 @@ public static class ChampionshipMappings
             ChampionshipId = championship.ChampionshipId,
             ChampionshipName = championship.ChampionshipName,
             SeasonCount = championship.Seasons.Count,
+            CompletedSeasonCount = championship.Seasons.Count(s => s.IsFinished),
             IsActive = championship.IsActive
         };
     }

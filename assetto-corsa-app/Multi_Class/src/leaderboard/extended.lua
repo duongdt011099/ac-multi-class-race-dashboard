@@ -210,11 +210,12 @@ local function classTitle()
   return T.t("lb.class")
 end
 
-local function lapText()
+-- currentOnly: leave out the total number of laps.
+local function lapText(currentOnly)
   local ok, cur, total, _, formation = pcall(Positions.GetCurrentLapInfo)
   if not ok then return nil end
   local c = formation and "-" or sFormat("%d", math.max(1, cur or 1))
-  if (total or 0) > 0 then return T.t("lb.lapOf", c, total) end
+  if not currentOnly and (total or 0) > 0 then return T.t("lb.lapOf", c, total) end
   return T.t("lb.lapNumber", c)
 end
 
@@ -342,5 +343,15 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
   end
   ui.popDWriteFont()
 end
+
+-- Shared with the single row style (single_row.lua).
+Extended.Collect = collect
+Extended.LapText = lapText
+Extended.ClassTitle = classTitle
+Extended.GapText = gapText
+Extended.FuelPercent = fuelPercent
+Extended.FuelColor = fuelColor
+Extended.DrawChequeredFlag = drawChequeredFlag
+Extended.FLAG_W = FLAG_W
 
 return Extended

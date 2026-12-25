@@ -54,11 +54,11 @@ public sealed class StartupUpdater
     /// <summary>The pause after a message the user should be able to read. Zero in tests.</summary>
     internal TimeSpan Pause { get; init; } = MessagePause;
 
-    /// <summary>How long a start at sign-in keeps retrying while GitHub cannot be reached.</summary>
-    internal TimeSpan OfflineRetryWindow { get; init; } = TimeSpan.FromMinutes(2);
+    /// <summary>How long a start at sign-in keeps retrying while GitHub cannot be reached. Short, because the dashboard only opens afterwards.</summary>
+    internal TimeSpan OfflineRetryWindow { get; init; } = TimeSpan.FromSeconds(20);
 
     /// <summary>The wait between those retries.</summary>
-    internal TimeSpan OfflineRetryDelay { get; init; } = TimeSpan.FromSeconds(5);
+    internal TimeSpan OfflineRetryDelay { get; init; } = TimeSpan.FromSeconds(2);
 
     /// <summary>
     /// Plays the splash screen's update steps with a made-up release and download, so the screen can be
@@ -88,8 +88,9 @@ public sealed class StartupUpdater
         await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
     }
 
+    /// <param name="waitForNetwork">Keep asking for a while when GitHub cannot be reached: a start at sign-in.</param>
     /// <returns>True when the installer has been started and the app must exit to let it work.</returns>
-    public async Task<bool> RunAsync(IStartupProgress progress, bool openDashboard, CancellationToken cancellationToken = default)
+    public async Task<bool> RunAsync(IStartupProgress progress, bool waitForNetwork, CancellationToken cancellationToken = default)
     {
         var options = _options.Value;
 
@@ -104,10 +105,9 @@ public sealed class StartupUpdater
         {
             await _checker.CheckNowAsync(cancellationToken);
 
-            // A start at sign-in runs a few seconds after logon, usually before the network is up, and
-            // nobody is waiting for the window yet: keep asking for a while instead of giving up at once.
-            // A start the user asked for opens without waiting.
-            if (!openDashboard && _state.Current is { CouldNotConnect: true })
+            // A start at sign-in runs a few seconds after logon, usually before the network is up: keep
+            // asking for a moment instead of giving up at once. A start the user asked for opens without waiting.
+            if (waitForNetwork && _state.Current is { CouldNotConnect: true })
             {
                 _logger.LogInformation("GitHub is not reachable yet after sign-in; retrying the update check for up to {Window}.", OfflineRetryWindow);
                 var giveUpAt = DateTimeOffset.UtcNow + OfflineRetryWindow;
@@ -189,7 +189,7 @@ public sealed class StartupUpdater
 
         progress.Report(AppText.Get("startup.installing", version), 100);
 
-        if (!_installer.TryLaunchInstaller(openDashboard, out var error))
+        if (!_installer.TryLaunchInstaller(out var error))
         {
             await ShowAsync(progress, AppText.Get("startup.updateFailed"), cancellationToken, error);
             return false;

@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://duongdt011099.github.io/ac-multi-class-race-dashboard/">
-    <img src="docs/images/readme/banner.webp" alt="Endurance Race Dashboard: multi-class endurance championships for Assetto Corsa" width="900">
+    <img src="docs/images/readme/banner.webp" alt="Multi-Class Race: the complete multi-class endurance mod for Assetto Corsa" width="900">
   </a>
 </p>
 
@@ -21,7 +21,12 @@
 
 ---
 
-Run your own **Hypercar, LMP2 and GT3 championship** in Assetto Corsa and Content Manager. The dashboard covers everything from your entry list to the final race results and championship points: plan the season, start every session from the dashboard and race with rolling starts, a safety car and full course yellows. Results, points and trophies come back on their own.
+**Multi-Class Race** is the complete multi-class mod for Assetto Corsa and Content Manager. Run your own **Hypercar, LMP2 and GT3 championship** with two parts that install together:
+
+- **Endurance Race Dashboard**, the desktop app: plan the season, manage teams and drivers, and start every session.
+- **Multi_Class**, the in-game app: rolling starts, a safety car, full course yellows and a class leaderboard.
+
+Results, points and trophies come back on their own.
 
 <p align="center">
   <img src="docs/images/app/en/races.webp" alt="The Races page: a season calendar with track previews and each round's status" width="100%">
@@ -78,10 +83,13 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 | **Safety car** | A real car leads the field during the formation lap and keeps the AI from passing it. |
 | **Full course yellow** | A stopped or crashed car brings out a yellow. Every car slows to the yellow speed until the track is clear, then a countdown restarts the race. |
 | **Blue flag lights** | The track's own marshal panels show blue only near a car about to be lapped. They work in replays too. |
-| **Class leaderboard** | Overall and class positions with gaps, plus a compact view of your own class with fuel levels. |
+| **Chequered flag lights** | The marshal panels near the finish line blink a chequered flag while a car on its last lap approaches. Switched on and off together with the blue flag lights. |
+| **Class leaderboard** | Overall and class positions with gaps, plus a compact view of your own class with fuel levels. Or pick the bottom bar: your class in one row at the bottom of the screen. A coloured line above each car shows its fuel. |
 | **Live track map** | The track outline with one dot per car in its class color, showing class or overall position. |
+| **Visible car limit** | Draws only the cars nearest to you (10 by default, most of them ahead) for more performance on slower PCs. Hidden cars keep racing as normal. |
 | **Smarter multi-class AI** | Faster classes go around slower cars instead of queueing behind them, and cars that get stuck are freed. |
-| **Crash guard** | An AI car sent to the pits after a crash is repaired and gets one more chance. A second crash ends its race. |
+| **Crash guard** | An AI car sent to the pits after a crash stays there for 240 seconds while it is repaired, then rejoins for one more chance. A second crash ends its race. |
+| **Pit stop jacks** | A car that stops in its pit box is slowly lifted on air jacks, and stays up while it is serviced. Your car is then slowly turned about 47° towards the pit lane while still in the air, and you can drive as soon as it is dropped back on its wheels. |
 | **Timed races** | From 5 minutes to 24 hours. Assetto Corsa only knows lap races, so the app runs the clock and ends the race on the leader's final lap. |
 
 > [!IMPORTANT]
@@ -103,7 +111,7 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 - **Become World Champion**: when the last round of a season finishes and you are first in your class, a celebration popup shows the diamond cup and the class podium. Otherwise a toast tells you where you finished.
 - **Collect trophies**: the **Achievements** page is your trophy cabinet. You earn a gold cup for every race you win, silver and bronze cups for finishing second or third in a season, and a large diamond cup for a world title, each with the race or season engraved on it. Click a cup to see it on a podium with confetti.
 - **Use it in your language**: the dashboard comes in 10 languages, Arabic right-to-left included.
-- **Stay up to date**: the sidebar shows the app version and lets you check for a newer release.
+- **Stay up to date**: the sidebar shows the app version and lets you check for a newer release. Turn on **Allow pre-release versions** in the settings menu to also get release candidates (such as `v1.0.0-rc1`); it is off by default.
 
 ## 📦 Installing the app
 

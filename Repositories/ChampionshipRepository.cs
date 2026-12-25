@@ -16,7 +16,9 @@ public class ChampionshipRepository : GenericRepository<Championship>, IChampion
 
     public async Task<IEnumerable<Championship>> GetActiveChampionshipsAsync()
     {
+        // Untracked: a season's finished flag may have just been written by another scope.
         return await _context.Championships
+            .AsNoTracking()
             .Include(c => c.Seasons)
             .Where(c => c.IsActive)
             .OrderBy(c => c.ChampionshipName)

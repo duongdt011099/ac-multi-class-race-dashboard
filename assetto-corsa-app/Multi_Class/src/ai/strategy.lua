@@ -147,7 +147,7 @@ function M.Update(dt)
   local lead = leaderLaps()
   for i = 1, S.driverCount - 1 do
     local car = getCar(i)
-    if car and i ~= S.safetyCarIndex and not S.crashLocked[i] then
+    if car and i ~= S.safetyCarIndex and not S.crashLocked[i] and not S.crashHeldUntil[i] then
       local s = cars[i]
       if not s then
         s = { lap = car.lapCount or 0, fuelAt = car.fuel, wearAt = frontWear(car), perLap = 0, wearRate = 0,

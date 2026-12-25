@@ -96,10 +96,11 @@ C.ROLLING_START_CENTRE_CALIBRATION_VOTES = 30
 C.ROLLING_START_WEAVE_STRAIGHT_SECONDS = 10.0
 C.ROLLING_START_WEAVE_SECONDS          = 5.0
 C.ROLLING_START_WEAVE_AMPLITUDE_M      = 1.6
-C.ROLLING_START_WEAVE_PERIOD_SECONDS   = 2.4
+C.ROLLING_START_WEAVE_PERIOD_SECONDS   = 3.5    -- was 2.4: over 1 g sideways, on cold tyres
 -- Single-file cars may move sideways this many times faster than the normal lane ramp, so the
 -- weave keeps its shape instead of being flattened by the rate limit.
-C.ROLLING_START_WEAVE_LANE_RATE_SCALE  = 2.5
+C.ROLLING_START_WEAVE_LANE_RATE_SCALE  = 2.0
+C.ROLLING_START_WEAVE_SLOPE            = 0.10   -- sideways speed at most this share of the car's own (~6 deg)
 -- After a class goes green its lane offset eases back to the racing line at this rate, and its
 -- caution level ramps from GREEN_CAUTION_FLOOR to 1 over GREEN_WINDOW_SECONDS (reference green-flag
 -- transition). The floor was 0: at caution 0 the AI hardly brakes for the car ahead, and the pack
@@ -265,18 +266,35 @@ C.ROLLING_START_PROX_HOLD_GAP        = 10.0   -- target following distance
 C.ROLLING_START_PROX_STOP_GAP        = 7.0    -- closer than this: stop pushing and brake
 C.ROLLING_START_PROX_GAIN_KMH        = 5.0    -- km/h of speed difference per metre of error
 C.ROLLING_START_PROX_LATERAL_M       = 2.2    -- how far sideways still counts as "in front"
--- Formation gap guide (src/rolling/gap_guide.lua): a strip painted on the track in front of the
--- human car in double file, coloured by the centre-to-centre gap to the car ahead in the same
--- lane. Closer than LANE_MIN_M is red (inside the AI lane guard), up to LANE_MAX_M green (the AI
--- settles at ~10-12 m), beyond that yellow (close up; past GREEN_MAX_ROW_GAP_M the class cannot
+-- Formation gap guide (src/rolling/gap_guide.lua): the human car's slot in double file,
+-- painted on the track behind the car ahead in the same lane, coloured by the centre-to-centre gap
+-- to it. Closer than LANE_MIN_M is red (inside the AI lane guard), up to LANE_MAX_M green (the AI
+-- settles at ~10-12 m), beyond that yellow (catch up; past GREEN_MAX_ROW_GAP_M the class cannot
 -- take green). A front-row car has no car ahead in its lane and gets no guide.
 C.GAP_GUIDE_LANE_MIN_M       = 8.0
 C.GAP_GUIDE_LANE_MAX_M       = 16.0
-C.GAP_GUIDE_MAX_LENGTH_M     = 70.0   -- the strip is never drawn longer than this
-C.GAP_GUIDE_WIDTH_M          = 1.9
-C.GAP_GUIDE_STEP_M           = 2.0    -- strip segment length (follows the track's curve)
+C.GAP_GUIDE_MAX_LENGTH_M     = 70.0   -- nothing is drawn further ahead than this
+C.GAP_GUIDE_WIDTH_M          = 2.5    -- the slot box: width, corner radius, line thickness
+C.GAP_GUIDE_CORNER_M         = 0.6
+C.GAP_GUIDE_LINE_M           = 0.22
+C.GAP_GUIDE_GLOW_M           = 2.0    -- how far the glow reaches behind the front edge
+C.GAP_GUIDE_GLOW_ALPHA       = 0.85   -- its strength, relative to the outline
+C.GAP_GUIDE_RUNG_STEP_M      = 1.5    -- the lines along the whole lane: spacing, width, thickness
+C.GAP_GUIDE_RUNG_WIDTH_M     = 1.9
+C.GAP_GUIDE_RUNG_DEPTH_M     = 0.20
+C.GAP_GUIDE_RUNG_ALPHA       = 0.75
+C.GAP_GUIDE_BARRIER_WIDTH_M  = 2.4    -- the red barrier shown when too close: size, corner radius,
+C.GAP_GUIDE_BARRIER_HEIGHT_M = 1.0    -- frame thickness, strength of the fill inside the frame
+C.GAP_GUIDE_BARRIER_CORNER_M = 0.25
+C.GAP_GUIDE_BARRIER_LINE_M   = 0.07
+C.GAP_GUIDE_BARRIER_ALPHA    = 0.45
+C.GAP_GUIDE_BARRIER_FADE_SECONDS = 0.2
+C.GAP_GUIDE_STEP_M           = 0.8    -- segment length of the box's sides (follows the track's curve)
 C.GAP_GUIDE_LIFT_M           = 0.04   -- drawn this far above the road so it never flickers into it
-C.GAP_GUIDE_ALPHA            = 0.55
+C.GAP_GUIDE_CAMERA_PULL      = 0.12   -- share of the distance the paint is pulled to the camera, so that
+                                      -- a road mesh above the physics surface does not cover it
+C.GAP_GUIDE_ALPHA            = 1.0
+C.GAP_GUIDE_PANEL_Y          = 0.16   -- top of the HUD panel, as a share of the screen height
 C.GAP_GUIDE_FADE_SECONDS     = 0.35   -- colour change / show / hide blend time
 -- Release cadence: the class leaves strictly in grid order, one car every CAR_SECONDS, so the
 -- run-up is a true single file and the double-file rows pair P1+P2, P3+P4, ... Each class starts
@@ -290,7 +308,7 @@ C.ROLLING_START_CAR_SECONDS         = 0.7
 C.ROLLING_MUSIC_END_LEAD_SECONDS = 6.0
 -- Seconds into the song at which the first class's leader should cross the line. The music starts
 -- this long before the estimated green (rolling.mp3 is 53.8 s, so the rest plays after the green
--- until the player's class goes green and it fades out). Capped at the song length minus END_LEAD.
+-- to the end of the song). Capped at the song length minus END_LEAD.
 C.ROLLING_MUSIC_GREEN_AT_SECONDS = 30.0
 C.ROLLING_MUSIC_RATE_RANGE       = 0.04
 -- When the music has to start part-way through (a short double file, e.g. Long Beach), it fades in
@@ -309,7 +327,7 @@ C.ROLLING_MUSIC_MAX_DISTANCE_M  = 4000
 C.ROLLING_MUSIC_HEIGHT_M        = 8
 C.ROLLING_START_RELEASE_MOVED_METERS     = 7
 C.ROLLING_START_RELEASE_MOVED_KMH        = 15
-C.ROLLING_START_RELEASE_WAIT_TIMEOUT     = 4.0
+C.ROLLING_START_RELEASE_WAIT_TIMEOUT     = 2.2    -- was 4.0, but false stalls cut it to 2.2: same pace
 -- A reference car that has been crawling this long (stall watcher time) is skipped by the release
 -- gate, so a stalled car does not hold the whole queue behind it.
 C.ROLLING_START_RELEASE_STALL_SKIP_SECONDS = 1.0
@@ -347,10 +365,30 @@ C.ROLLING_START_CLASS_GAP_SECONDS   = 3.0
 -- velocity nudge. Without this the car sits on the grid and the cars behind drive past it.
 C.ROLLING_START_TELEPORT_JUMP_METERS     = 60.0   -- one-frame position jump that means CSP teleported the car
 C.ROLLING_START_STALL_SPEED_KMH          = 8.0
-C.ROLLING_START_STALL_GRACE_SECONDS      = 1.2
-C.ROLLING_START_STALL_STAGE1_SECONDS     = 0.4
-C.ROLLING_START_STALL_STAGE2_SECONDS     = 1.5
-C.ROLLING_START_STALL_NUDGE_MPS          = 5.0
+C.ROLLING_START_STALL_GRACE_SECONDS      = 2.5    -- was 1.2: every normal launch counted as a stall
+C.ROLLING_START_STALL_STAGE1_SECONDS     = 1.0
+C.ROLLING_START_STALL_STAGE2_SECONDS     = 3.0
+C.ROLLING_START_STALL_NUDGE_MPS          = 4.0
+-- Not a stall: a car still gaining speed (STALL_GAIN_KMH within the last STALL_GAIN_SECONDS), or one
+-- the spacing guards are holding back (told to do under STALL_HELD_TARGET_KMH, or given no throttle)
+-- for up to STALL_HELD_MAX_SECONDS. Cars waiting behind the car ahead used to be "recovered" with full
+-- throttle and a push, and spun.
+C.ROLLING_START_STALL_GAIN_KMH           = 1.0
+C.ROLLING_START_STALL_GAIN_SECONDS       = 1.0
+C.ROLLING_START_STALL_HELD_TARGET_KMH    = 15.0
+C.ROLLING_START_STALL_HELD_MAX_SECONDS   = 20.0
+-- Single-file throttle limit by speed: THROTTLE_START standing still, full at THROTTLE_FULL_KMH, so a
+-- car never gets full throttle in the low gears on cold tyres. A stalled car being recovered gets at
+-- least THROTTLE_STALLED. LAUNCH_GRIP is extra AI grip at the release, gone by the end of the ramp.
+C.ROLLING_START_THROTTLE_START           = 0.50
+C.ROLLING_START_THROTTLE_FULL_KMH        = 90.0
+C.ROLLING_START_THROTTLE_STALLED         = 0.65
+C.ROLLING_START_THROTTLE_SLIDING         = 0.30
+C.ROLLING_START_LAUNCH_GRIP              = 1.15
+-- From its grid slot to the racing line a car moves sideways at most MERGE_SLOPE of its own speed
+-- (0.05 = ~3 degrees), never slower than MERGE_MIN_MPS.
+C.ROLLING_START_MERGE_SLOPE              = 0.05
+C.ROLLING_START_MERGE_MIN_MPS            = 0.15
 -- A stalled car facing more than ~70 degrees off the track direction (cos < NUDGE_MIN_COS: spun) is
 -- turned to face the track before the push, and only with no car within TURN_CLEAR_M; a push along a
 -- spun car's heading sent it backwards into the field.
@@ -466,7 +504,7 @@ C.YELLOW_AUDIO_FALLBACK_MARGIN = 1.0
 C.YELLOW_NO_AUDIO_COUNTDOWN_SECONDS = 5.0
 C.YELLOW_GREEN_PANEL_SECONDS  = 4.0
 
--- Blue flag on the track's own flag panels (race_control/blue_flag.lua + panels.lua), never through
+-- Blue flag on the track's own flag panels (race_control/blue_flag.lua), never through
 -- AC's racing flag, so the car's own dash screen does not show blue. While a faster car is within
 -- LOOKAHEAD_M behind a car it is lapping, the nearest MAX_PANELS panels from MIN_AHEAD_M up to
 -- AHEAD_OF_LAPPED_M ahead of the lapped car blink blue (so its driver sees them coming). Once the
@@ -496,6 +534,13 @@ C.PANEL_OVERLAY_BRIGHTNESS    = 1.0    -- redrawn boards: 1 = the exact colour (
 C.PANEL_YELLOW_RGB            = { 230, 185, 20 }
 C.PANEL_GREEN_RGB             = { 30, 230, 10 }
 C.PANEL_BRIGHTNESS            = 1.1
+-- Chequered flag on the same panels (race_control/chequered_flag.lua): while a car on its last lap is within
+-- APPROACH_M of the finish line, the panels from PANELS_BEFORE_M before the line to PANELS_AFTER_M past
+-- it blink a black and white chequered pattern (same blink and hold times as the blue flag).
+C.CHEQUERED_APPROACH_M        = 500
+C.CHEQUERED_PANELS_BEFORE_M   = 500
+C.CHEQUERED_PANELS_AFTER_M    = 100
+C.PANEL_WHITE_RGB             = { 255, 255, 255 }
 -- Rolling start: the track's flag panels (which AC lights green when the session starts) are held
 -- dark through the formation, then shown green for this long when the first class gets the green.
 C.START_GREEN_PANEL_SECONDS   = 5.0
@@ -555,7 +600,7 @@ C.AI_PASS_EDGE_PERCENTILE    = 0.97
 C.AI_PASS_EDGE_MIN_SAMPLES   = 3000
 C.AI_PASS_EDGE_MAX_LAT       = 2.0
 C.AI_PASS_OFFSET_M           = 2.8
-C.AI_PASS_RATE_MPS           = 1.6
+C.AI_PASS_RATE_MPS           = 2.0
 C.AI_PASS_RETURN_MPS         = 1.2
 C.AI_PASS_CLEAR_M            = 12
 C.AI_PASS_MAX_SECONDS        = 8.0
@@ -566,6 +611,36 @@ C.AI_PASS_SIDE_CHECK_M       = 16
 C.AI_PASS_MIN_SEP_M          = 2.4
 C.AI_PASS_EDGE_MARGIN_M      = 1.3
 C.AI_PASS_ROOM_AHEAD_M       = 120
+C.AI_PASS_ROOM_MIN_M         = 30     -- the room is measured only up to the next turn, never less than this
+-- A pass that has started is only called off for room under ABORT_SEP_M for ABORT_SECONDS.
+C.AI_PASS_ABORT_SEP_M        = 2.0
+C.AI_PASS_ABORT_SECONDS      = 0.5
+-- Cars closer than this across the track are on the same line (a car is about 2 m wide).
+C.AI_SAME_LINE_M             = 2.1
+-- Open lane: the nearest car ahead within LANE_M sits OFF_M or more off the racing line for SECONDS:
+-- the car behind drives by on the line. Held while it stays KEEP_M off. Not for a car crawling under
+-- MIN_KMH (that is avoidance), nor one pulling away by SLOWER_KMH. LANE_CLEAR_CAUTION: caution taken
+-- off an attacking car with nothing in its path.
+C.AI_OPEN_LANE_M             = 70
+C.AI_OPEN_LANE_OFF_M         = 2.2
+C.AI_OPEN_LANE_KEEP_M        = 1.9
+C.AI_OPEN_LANE_SECONDS       = 0.4
+C.AI_OPEN_LANE_MIN_KMH       = 40
+C.AI_OPEN_LANE_SLOWER_KMH    = 5
+C.AI_LANE_CLEAR_CAUTION      = 0.3
+-- Closing fast, the open lane is looked for TTC_S seconds ahead (at most MAX_M). A car under MIN_KMH
+-- counts too when it is STOPPED_OFF_M off the line.
+C.AI_OPEN_LANE_TTC_S         = 6.0
+C.AI_OPEN_LANE_MAX_M         = 200
+C.AI_OPEN_LANE_STOPPED_OFF_M = 3.0
+-- The lane counts as clear when the next car in it is this many seconds away, and as safe (the game's
+-- own avoidance off) with no car within NEAR_M closer than OPEN_LANE_OFF_M sideways and no turn in TURN_M.
+C.AI_LANE_CLEAR_TTC_S        = 3.0
+C.AI_LANE_SAFE_TURN_M        = 100
+C.AI_LANE_SAFE_NEAR_M        = 80
+C.AI_PLAYER_DIAG_M           = 120
+C.AI_ATTACK_MIN_CAUTION      = 0.5    -- an attacking car never goes below this
+C.AI_PASS_GAINING_KMH        = 2      -- a pass faster than this on a straight is not given up
 -- A class pass only starts with a real speed advantage, and with time left to get out of line before
 -- reaching the car ahead (seconds to contact at the current closing speed, 5 m short of it).
 C.AI_PASS_CLASS_CLOSING_KMH  = 8
@@ -602,6 +677,9 @@ C.AI_PASS_HOLD_OVERLAP_M     = 9
 C.AI_PASS_HOLD_EXTRA_S       = 4.0
 -- A new try on the same car within SIDE_MEMORY_S goes the same side (never switches sides on it).
 C.AI_PASS_SIDE_MEMORY_S      = 8.0
+C.AI_PASS_SIDE_FREE_M        = 0.6    -- ...unless it is back within this much of its line
+-- On another car, the side of the last pass is taken again when it is free (no zig-zag through a pack).
+C.AI_PASS_SIDE_KEEP_S        = 6.0
 -- The slower-class car being passed edges this far away from the attacker's side, to leave it room.
 C.AI_PASS_MAKE_ROOM_M        = 0.8
 C.AI_PASS_MAKE_ROOM_RATE_MPS = 0.8
@@ -629,10 +707,41 @@ C.AI_LAUNCH_EASE_SECONDS     = 1.5
 C.AI_ATTACK_CAUTION          = 0.3
 C.AI_ATTACK_GRIP             = 0.02
 C.AI_CLOSE_WHILE_PASSING     = 0.35
+-- CSP's own extra AI grip (physics.setExtraAIGrip: "120% by default"). The profiles' grip multiplies it.
+-- It used to be taken as 1.0, which left every tuned AI car with a sixth less grip than the game's AI
+-- drives for: spins and offs all over the field.
+C.AI_BASE_GRIP               = 1.2
+-- Slide catching (src/ai/slide.lua).
+C.SLIDE_ENABLED              = true
+C.SLIDE_ON_DEG               = 8
+C.SLIDE_RATE_DEGS            = 40     -- still growing at least this fast
+C.SLIDE_DEEP_DEG             = 12     -- this far round, even a slowly growing slide is caught
+C.SLIDE_DEEP_RATE_DEGS       = 12
+C.SLIDE_RATE_TAU             = 0.03
+C.SLIDE_MIN_KMH              = 60
+C.SLIDE_FORMATION_MIN_KMH    = 20
+C.SLIDE_SPIN_DEG             = 60
+C.SLIDE_GRIP                 = 1.2
+C.SLIDE_HOLD_SECONDS         = 0.6
+C.SLIDE_FADE_SECONDS         = 0.6
+C.SLIDE_ONSET_MEMORY_SECONDS = 8.0
+C.SLIDE_MISTAKE_SECONDS      = 3.0    -- a deliberate mistake is not caught for this long
+-- Passing and fast corners (src/ai/fast_corner.lua): a corner of FAST_CORNER_MIN_TURN_RAD or more whose
+-- tightest radius is between MIN_RADIUS_M (tighter: a braking zone) and MAX_RADIUS_M (wider: a kink),
+-- coming within FAST_CORNER_SECONDS. A car not yet alongside goes back to its line for it.
+C.FAST_CORNER_ENABLED        = true
+C.FAST_CORNER_MIN_KMH        = 150
+C.FAST_CORNER_SECONDS        = 3.0
+C.FAST_CORNER_MIN_AHEAD_M    = 40
+C.FAST_CORNER_MIN_TURN_RAD   = 0.35
+C.FAST_CORNER_MIN_RADIUS_M   = 115
+C.FAST_CORNER_MAX_RADIUS_M   = 450
+C.FAST_CORNER_AFTER_SECONDS  = 0.5
 C.AI_PROFILE_DEFAULT         = { grip = 1.0, caution = 1.0, brake = 1.0, aggression = 0.0, lookahead = 1.0, steer = 1.0 }
 C.AI_CLASS_PROFILES          = {}
 -- Stuck cars: under STUCK_KMH for STUCK_SECONDS (after GRACE_SECONDS of racing, under green, with no
--- car under QUEUE_KMH within AHEAD_M in front of it) is sent to the pits and held FREEZE_SECONDS.
+-- car under QUEUE_KMH within AHEAD_M in front of it) is sent to the pits. In a race the crash guard
+-- then holds it (CRASH_PIT_HOLD_SECONDS); in practice / qualifying it is held FREEZE_SECONDS.
 C.AI_STUCK_KMH               = 35
 C.AI_STUCK_SECONDS           = 10.0    -- was 14: later cars ran into wrecks still sitting there (keep > CRASH_MIN_HAZARD_SECONDS)
 C.AI_STUCK_GRACE_SECONDS     = 20.0
@@ -653,7 +762,7 @@ C.AI_START_DIAG_EVERY        = 2.0
 -- Personality, rolled at random for every session: SKILL_SPREAD = the slowest driver gives up this
 -- much level (nobody is made faster than the dashboard set); AGGR/CAUTION_SPREAD = +/- offsets;
 -- DRIFT = slow pace wander amplitude over DRIFT_PERIOD_MIN..MAX seconds.
-C.HAI_SKILL_SPREAD           = 0.015
+C.HAI_SKILL_SPREAD           = 0.008   -- was 0.015: with every other penalty the chasing cars were seconds a lap off
 C.HAI_AGGR_SPREAD            = 0.08
 C.HAI_CAUTION_SPREAD         = 0.10
 C.HAI_DRIFT                  = 0.004
@@ -692,17 +801,21 @@ C.HAI_FATIGUE_LEVEL          = 0.008
 C.HAI_FATIGUE_MISTAKES       = 1.0
 -- Out-lap: after a pit stop the car runs OUTLAP_LEVEL slower until its tyres reach their working
 -- temperature (within OUTLAP_TEMP_MARGIN degrees) or OUTLAP_MAX_SECONDS have passed.
-C.HAI_OUTLAP_LEVEL           = 0.06
+C.HAI_OUTLAP_LEVEL           = 0.03    -- was 0.06
 C.HAI_OUTLAP_MAX_SECONDS     = 90
 C.HAI_OUTLAP_TEMP_MARGIN     = 5
 -- Racecraft. Same-class overtakes: held up behind a car on its line within PASS_HELD_M for
 -- PASS_HELD_SECONDS (or closing by PASS_CLOSING_KMH within PASS_RANGE_M), a driver pulls out to the
 -- open side; a failed try waits PASS_RETRY_SECONDS.
-C.HAI_PASS_HELD_M            = 25
-C.HAI_PASS_HELD_SECONDS      = 4.0
+C.HAI_PASS_HELD_M            = 35
+C.HAI_PASS_HELD_SECONDS      = 2.0
 C.HAI_PASS_CLOSING_KMH       = 12
 C.HAI_PASS_RANGE_M           = 40
-C.HAI_PASS_RETRY_SECONDS     = 6.0
+C.HAI_PASS_RETRY_SECONDS     = 4.0
+C.HAI_PASS_HESITATE_SECONDS  = 1.5
+-- A try needs MIN_STRAIGHT_S of road left before the braking zone (braking at BRAKE_DECEL m/s2).
+C.HAI_PASS_MIN_STRAIGHT_S    = 2.0
+C.HAI_PASS_BRAKE_DECEL       = 18.0
 C.HAI_PASS_SIDE_CLEAR_M      = 25
 -- Traffic behind (ai/racecraft.lua TrafficBehind): a car within REAR_CLOSE_M behind, or a faster class
 -- / a car closing by REAR_CLOSING_KMH within LAPPER_CHECK_M, blocks lapses and mistakes; the second
@@ -757,6 +870,9 @@ C.HAI_EXIT_MARGIN_M          = 30
 -- optimum; the opening lap after a slow formation lap and every out-lap): COLD_CAUTION more caution,
 -- COLD_BRAKE off the brake hint (brakes earlier), COLD_TYRE off the tyre hint (gentler corner entry),
 -- no throttle boosts. Hypercars spun alone on their cold out-lap at the same corner.
+-- Only for the first COLD_MAX_SECONDS of the race and on an out-lap: on a cold track the cores never
+-- reach the optimum, and the AI drove the whole race on its cold-tyre settings.
+C.HAI_COLD_MAX_SECONDS       = 110
 C.HAI_COLD_CAUTION           = 0.15
 C.HAI_COLD_BRAKE             = 0.04
 C.HAI_COLD_TYRE              = 0.04
@@ -768,6 +884,46 @@ C.HAI_FOLLOW_RANGE_M         = 150
 C.HAI_FOLLOW_MIN_CLOSING_KMH = 15
 C.HAI_FOLLOW_DECEL           = 7.0
 C.HAI_FOLLOW_MARGIN_M        = 9
+-- Off the racing line (ai/offline.lua). Going into a turn of TURN_DEG or more, a car FROM_M..FULL_M beside
+-- its line (x OUTSIDE on the outside) takes it up to SLOWER slower than its model does on the line and
+-- brakes that much earlier, with up to BRAKE / TYRE off its hints (all it gets until its model's normal
+-- speeds have been learned: on the line, nobody within LEARN_GAP_M ahead).
+C.OFFLINE_ENABLED            = true
+C.OFFLINE_FROM_M             = 1.0
+C.OFFLINE_FULL_M             = 3.0
+C.OFFLINE_OUTSIDE            = 0.5
+C.OFFLINE_SLOWER             = 0.10
+C.OFFLINE_BRAKE              = 0.05
+C.OFFLINE_TYRE               = 0.04
+C.OFFLINE_TURN_DEG           = 20
+C.OFFLINE_TURN_MIN_M         = 40
+C.OFFLINE_DECEL              = 12.0
+C.OFFLINE_CORNER_M           = 100
+C.OFFLINE_MIN_KMH            = 70
+C.OFFLINE_BIN_M              = 10
+C.OFFLINE_LEARN_OFF_M        = 0.8
+C.OFFLINE_LEARN_GAP_M        = 30
+-- Coming back after running off (WHEELS or more wheels outside, MIN_OFF_M from the line, BEYOND_M past the edge): while a car on
+-- the track is within BESIDE_M, less than GAP_S behind or arriving within TTC_S, the car stays OFFSET_M
+-- (OFFSET_MAX_M where the track is wide) from the line on its own side, SLOWER_KMH slower than that car.
+C.REJOIN_ENABLED             = true
+C.REJOIN_WHEELS              = 3
+C.REJOIN_MIN_OFF_M           = 2.0
+C.REJOIN_BEYOND_M            = 1.0    -- this far past the track edge: a cut kerb is not running off
+C.REJOIN_CROSSED_M           = 0.5    -- nearer the line than this: it is back, nothing left to hold
+C.REJOIN_MIN_KMH             = 5
+C.REJOIN_THREAT_KMH          = 30
+C.REJOIN_BESIDE_M            = 12
+C.REJOIN_GAP_S               = 1.0
+C.REJOIN_TTC_S               = 3.5
+C.REJOIN_OFFSET_M            = 4.0
+C.REJOIN_OFFSET_MAX_M        = 6.0
+C.REJOIN_EDGE_MARGIN_M       = 0.6
+C.REJOIN_RATE_MPS            = 10
+C.REJOIN_KMH                 = 50
+C.REJOIN_SLOWER_KMH          = 15
+C.REJOIN_MAX_SECONDS         = 6.0    -- keep under AI_STUCK_SECONDS
+
 -- Danger zones (ai/danger.lua): corners where AI cars lose control, learned and saved per track.
 -- An incident: trouble above MIN_KMH or a stop on track, at most one per car per REPEAT_SECONDS;
 -- weight 1 alone (no car within SOLO_M), CONTACT_WEIGHT with cars around. Incidents within MERGE_M
@@ -775,23 +931,27 @@ C.HAI_FOLLOW_MARGIN_M        = 9
 -- MIN_WEIGHT. From BEFORE_M before a zone to AFTER_M past it a car gets (strength 0..1, full at
 -- FULL_WEIGHT, OTHER_CLASS for the other classes) CAUTION more caution, BRAKE off the brake hint,
 -- TYRE off the tyre hint, and no throttle boosts above NO_BOOST.
+-- Kept small on purpose: with 23 zones at Monza the old values slowed every AI car on 62% of the lap.
 C.DANGER_ENABLED             = true
 C.DANGER_MIN_KMH             = 40
 C.DANGER_REPEAT_SECONDS      = 30
 C.DANGER_SOLO_M              = 15
-C.DANGER_CONTACT_WEIGHT      = 0.5
+C.DANGER_CONTACT_WEIGHT      = 0.0    -- was 0.5: a touch between cars says nothing about the corner
+-- Cars running into a crash that happened at the same place this recently add nothing: one pile-up used
+-- to fill a zone to its maximum and the class braked early there for good.
+C.DANGER_PILEUP_SECONDS      = 20
 C.DANGER_MERGE_M             = 80
-C.DANGER_MAX_WEIGHT          = 5.0
-C.DANGER_FADE                = 0.9
+C.DANGER_MAX_WEIGHT          = 3.0
+C.DANGER_FADE                = 0.7
 C.DANGER_MIN_WEIGHT          = 0.3
-C.DANGER_BEFORE_M            = 300
-C.DANGER_AFTER_M             = 80
-C.DANGER_FULL_WEIGHT         = 2.0
+C.DANGER_BEFORE_M            = 180    -- was 300
+C.DANGER_AFTER_M             = 40     -- was 80
+C.DANGER_FULL_WEIGHT         = 3.0
 C.DANGER_OTHER_CLASS         = 0.5
-C.DANGER_CAUTION             = 0.35
-C.DANGER_BRAKE               = 0.06
-C.DANGER_TYRE                = 0.06
-C.DANGER_NO_BOOST            = 0.2
+C.DANGER_CAUTION             = 0.10   -- was 0.35
+C.DANGER_BRAKE               = 0.03   -- was 0.06
+C.DANGER_TYRE                = 0.02   -- was 0.06
+C.DANGER_NO_BOOST            = 0.9
 C.HAI_START_OBSTACLE_SECONDS = 12
 -- Crash ahead (ai/racecraft.lua HazardCap, every race): a car under HAZARD_KMH within HAZARD_M
 -- ahead caps the top speed of a car closing on it (OBSTACLE_CLOSING_KMH) so it can brake at
@@ -843,7 +1003,7 @@ C.HAI_TOW_CAUTION            = 0.0    -- was 0.12: followers arrived in the brak
 C.HAI_DIRTY_GAP_M            = 20
 C.HAI_DIRTY_TURN_M           = 60
 C.HAI_DIRTY_TURN_DEG         = 20
-C.HAI_DIRTY_LEVEL            = 0.01
+C.HAI_DIRTY_LEVEL            = 0.0     -- was 0.01: slower because it follows closely = it never gets by
 C.HAI_DIRTY_CAUTION          = 0.08
 -- Final laps: in the last FINAL_LAPS laps (at most FINAL_SHARE of the race) a driver with a rival of
 -- its class within FINAL_RANGE_M gains FINAL_AGGRESSION and defends FINAL_DEFEND_MULT more often.
@@ -860,6 +1020,10 @@ C.HAI_RADAR_LIFT_TTC         = 1.2
 C.HAI_RADAR_CAUTION          = 0.3
 C.HAI_RADAR_LIFT_THROTTLE    = 0.35
 C.HAI_RADAR_RANGE_M          = 80
+-- Following into a braking zone closer than BRAKE_GAP_S: up to BRAKE_GAP_CAUTION more caution.
+C.HAI_BRAKE_GAP_S            = 0.6
+C.HAI_BRAKE_GAP_CAUTION      = 0.6
+C.HAI_BRAKE_GAP_MIN_KMH      = 120
 C.HAI_RADAR_LIFT_CLOSING_KMH = 15
 -- Obstacle avoidance: a car under OBSTACLE_KMH (START_OBSTACLE_KMH during the start calm) and at
 -- least OBSTACLE_CLOSING_KMH slower, within OBSTACLE_M ahead near the car's line, is gone round on the free side, AVOID_OFFSET_M at AVOID_RATE_MPS, with AVOID_CAUTION.
@@ -892,6 +1056,9 @@ C.HAI_OBSTACLE_STOPPED_KMH   = 8
 C.HAI_AVOID_WAIT_SECONDS     = 1.5
 C.HAI_AVOID_TROUBLE_CLOSING_KMH = 15
 C.HAI_AVOID_PAST_M           = 7
+-- A wreck that moves across is gone round on the other side while it is SWITCH_M or more away.
+C.HAI_AVOID_SWITCH_M         = 20
+C.HAI_AVOID_SWITCH_SECONDS   = 2.0
 C.HAI_AVOID_RATE_MPS         = 2.5
 C.HAI_AVOID_CAUTION          = 0.6
 -- Practice / qualifying yield: a car with a faster car closing by YIELD_CLOSING_KMH within
@@ -964,11 +1131,27 @@ C.SESSION_TYPE_RACE     = (ac.SessionType and ac.SessionType.Race) or 3
 C.SESSION_TYPE_HOTLAP   = (ac.SessionType and ac.SessionType.Hotlap) or 4
 
 
--- Crash guard (crashguard/crashguard.lua): an AI car that crashes into the pits is repaired once; the
--- second time it is locked in the pit lane for the rest of the race.
+-- Crash guard (crashguard/crashguard.lua): an AI car that crashes into the pits is held there for
+-- PIT_HOLD_SECONDS of race time, repaired and sent back out; the second crash locks it in the pit
+-- lane for the rest of the race. A car that turns up in the pits TELEPORT_M or more from where the
+-- previous scan saw it was teleported there (nothing drives that far in SCAN_SECONDS).
 C.CRASH_GUARD_ENABLED       = true
 C.CRASH_MAX_PIT_TRIPS       = 2      -- the Nth crash locks the car (1st = repaired and released)
 C.CRASH_MIN_HAZARD_SECONDS  = 8.0    -- stopped/slow this long on track before the pits = a crash, not a pit stop
 C.CRASH_SCAN_SECONDS        = 0.5
+C.CRASH_PIT_HOLD_SECONDS    = 240.0
+C.CRASH_TELEPORT_M          = 100.0
+
+-- Visible car limit (src/visible_cars.lua): the lowest number the player can choose, and the default.
+C.VISIBLE_CARS_MIN = 10
+
+-- Pit stop animation (src/pit/pit_stop.lua): the visible car goes up on its jacks while it is
+-- serviced; the player's car is then turned towards the pit lane in the air, and dropped (free fall).
+C.PIT_JACK_ENABLED      = true
+C.PIT_JACK_LIFT         = 0.15    -- m
+C.PIT_JACK_SPEED        = 0.05    -- m/s going up
+C.PIT_SERVICE_GAP       = 0.4     -- s without tyres, fuel or repairs going on = the service is over
+C.PIT_EXIT_ANGLE_DEG    = 47.0    -- nose towards the driving lane, from the direction of the box
+C.PIT_TURN_SECONDS      = 3.0
 
 return C

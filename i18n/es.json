@@ -209,6 +209,7 @@
     "startingDownload": "Iniciando la descarga...",
     "titleAvailable": "Actualización disponible",
     "titleStatus": "Estado de la actualización",
+    "whatsNewTitle": "Novedades de la versión {0}",
     "titleUpToDate": "Actualizado"
   },
   "guide": {
@@ -928,7 +929,10 @@
     "closeExitHint": "Cierra el panel por completo",
     "startupHeading": "Inicio",
     "startWithWindows": "Iniciar con Windows",
-    "startWithWindowsHint": "Se ejecuta en la bandeja al iniciar sesión"
+    "startWithWindowsHint": "Abre el panel al iniciar sesión",
+    "updatesHeading": "Actualizaciones",
+    "allowPreRelease": "Permitir versiones preliminares",
+    "allowPreReleaseHint": "También actualiza a versiones candidatas, que pueden ser inestables"
   },
   "report": {
     "title": "Informar de un problema",
