@@ -124,6 +124,13 @@ C.ROLLING_START_GREEN_MAX_SLOT_EXCESS_M = 20.0
 -- Green check, row by row: every car must be within this many metres (spline distance) of the car
 -- one row up in its own lane. A settled double file runs ~10-12 m per row (proximity guard).
 C.ROLLING_START_GREEN_MAX_ROW_GAP_M = 22.0
+-- That limit grows by this many metres per second of hold. A chicane just before the line (Le Mans)
+-- strings the class out, and the lane guard only lets a trailing car close at ~1 km/h, so its gap
+-- settled at ~23 m and a fixed 22 m limit held the green until the timeout.
+C.ROLLING_START_GREEN_ROW_GAP_RELAX_MPS = 1.0
+-- A human driver further than this ahead of every other car of the class has driven off: that car
+-- neither starts the green hold nor counts as the row ahead of the cars it left behind.
+C.ROLLING_START_GREEN_RUNAWAY_GAP_M = 40.0
 -- The front row waits for the rest of its class: while any class car is further behind than its
 -- double-file slot (a single-file car counts in full), the front row slows from full speed (excess
 -- WAIT_START_GAP_M or less) down to WAIT_MIN_SPEED_KMH (excess WAIT_FULL_GAP_M or more) so the tail
@@ -136,7 +143,7 @@ C.ROLLING_START_WAIT_MAX_RANGE_M      = 1200.0
 C.ROLLING_START_WAIT_MIN_SPEED_KMH    = 25.0
 -- The front row lifts off completely while it is more than this above its wait speed.
 C.ROLLING_START_WAIT_LIFT_MARGIN_KMH = 8.0
-C.ROLLING_START_GREEN_HOLD_MAX_SECONDS = 60.0
+C.ROLLING_START_GREEN_HOLD_MAX_SECONDS = 15.0
 -- Catch-up multiplier used by the phase-two spacing (reference GetLinearMultiplier default).
 C.ROLLING_START_CATCHUP_LIMIT       = 1.5
 -- Single-file run-up catch-up. Cars released later begin further back; the rear of the pack may

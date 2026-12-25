@@ -89,8 +89,9 @@ end
 -- Gap in metres from a double-file car to the car physically ahead of it in its own lane (the lane
 -- running order rebuilt every frame by formation.lua's BuildLaneOrder), nil for a lane leader.
 -- Measured by actual order, not grid slot: when two cars of a lane swap, the slot-based gap ran
--- through the car in between and stayed ~27 m forever, holding the class until the 60 s timeout.
-local function RowGap(st, car, trackLength)
+-- through the car in between and stayed ~27 m forever, holding the class until the hold timeout.
+local function RowGap(st, car, trackLength, runaway)
+  if st.laneAheadIndex == runaway then return nil end
   local other = st.laneAheadIndex and getCar(st.laneAheadIndex)
   if not (other and type(other.splinePosition) == "number") then return nil end
   local d = other.splinePosition - car.splinePosition
@@ -98,20 +99,42 @@ local function RowGap(st, car, trackLength)
   return d * trackLength
 end
 
--- True once every active car of the class is in double file and the tail is within
--- GREEN_MAX_TAIL_GAP_M of the class leader.
-local function ClassClosedUp(group, trackLength)
-  local lead, tail
+-- 0 when the human driver has driven off ahead of the whole class (see GREEN_RUNAWAY_GAP_M), else nil.
+local function RunawayCar(group, trackLength)
+  if S.playerAutopilotOn == true then return nil end
+  local st = S.rollingStartCars[0]
+  local player = st and not st.dropped and S.rollingStartGroups[st.groupIndex] == group and getCar(0)
+  if not (player and type(player.splinePosition) == "number") then return nil end
+  local others = false
+  for _, memberIndex in ipairs(group.cars) do
+    local member = memberIndex ~= 0 and S.rollingStartCars[memberIndex]
+    local car = member and not member.dropped and getCar(memberIndex)
+    if car and type(car.splinePosition) == "number" then
+      others = true
+      local lead = player.splinePosition - car.splinePosition
+      if lead > 0.5 then lead = lead - 1.0 elseif lead < -0.5 then lead = lead + 1.0 end
+      if lead * trackLength <= C.ROLLING_START_GREEN_RUNAWAY_GAP_M then return nil end
+    end
+  end
+  return others and 0 or nil
+end
+
+-- True once every active car of the class is in double file, the tail is within GREEN_MAX_TAIL_GAP_M
+-- of the class leader and no row trails the one ahead by more than the limit, which grows with heldFor
+-- (seconds the green has been held). A runaway human car is left out.
+local function ClassClosedUp(group, trackLength, heldFor)
+  local runaway = RunawayCar(group, trackLength)
+  local maxRowGap = C.ROLLING_START_GREEN_MAX_ROW_GAP_M + heldFor * C.ROLLING_START_GREEN_ROW_GAP_RELAX_MPS
+  local lead
   for _, memberIndex in ipairs(group.cars) do
     local st = S.rollingStartCars[memberIndex]
-    local car = st and not st.dropped and getCar(memberIndex)
+    local car = st and not st.dropped and memberIndex ~= runaway and getCar(memberIndex)
     if car and type(car.splinePosition) == "number" then
       if not st.enteredPhase2 then
         group.greenBlocker = string.format("car %d not in double file yet", memberIndex)
         return false
       end
       lead = lead or car
-      tail = car
       local ahead = lead.splinePosition - car.splinePosition
       if ahead > 0.5 then ahead = ahead - 1.0 elseif ahead < -0.5 then ahead = ahead + 1.0 end
       if ahead * trackLength > C.ROLLING_START_GREEN_MAX_TAIL_GAP_M then
@@ -122,8 +145,8 @@ local function ClassClosedUp(group, trackLength)
       -- with a row still trailing. This is checked row by row, not as a cumulative distance from the
       -- leader at ROW_M per row: the proximity guard holds same-lane cars ~10-12 m apart, so the
       -- cumulative check failed on a big class (16 cars: +22 m at the tail) and green never came.
-      local rowGap = RowGap(st, car, trackLength)
-      if rowGap and rowGap > C.ROLLING_START_GREEN_MAX_ROW_GAP_M then
+      local rowGap = RowGap(st, car, trackLength, runaway)
+      if rowGap and rowGap > maxRowGap then
         group.greenBlocker = string.format("car %d is %.0f m behind the row ahead", memberIndex, rowGap)
         return false
       end
@@ -168,7 +191,11 @@ local function CheckCarForGreen(carIndex, state, now, trackLength)
     local group = S.rollingStartGroups[state.groupIndex]
     if group and not group.green then
       -- Don't go green yet: wait for the rest of the class to close up into double file.
-      group.greenPendingAt = group.greenPendingAt or now
+      -- A human who drove off ahead of the class does not start that wait: the class would go green
+      -- far before the line. The next car over the line does.
+      if not group.greenPendingAt and RunawayCar(group, trackLength) ~= carIndex then
+        group.greenPendingAt = now
+      end
     elseif not group then
       Green.GiveRollingGreen(carIndex, state, now)
     end
@@ -190,15 +217,16 @@ local function DetectGreenCrossings(now, trackLength)
 
   for _, group in ipairs(S.rollingStartGroups or {}) do
     if group.greenPendingAt and not group.green then
-      local timedOut = now - group.greenPendingAt >= C.ROLLING_START_GREEN_HOLD_MAX_SECONDS
-      local closedUp = ClassClosedUp(group, trackLength)
+      local heldFor = now - group.greenPendingAt
+      local timedOut = heldFor >= C.ROLLING_START_GREEN_HOLD_MAX_SECONDS
+      local closedUp = ClassClosedUp(group, trackLength, heldFor)
       if not closedUp and now - (group.greenWaitLogAt or -1000) >= 5.0 then
         group.greenWaitLogAt = now
         U.Log(string.format("ROLLING: class %s green held %.0f/%.0f s: %s", tostring(group.label),
-            now - group.greenPendingAt, C.ROLLING_START_GREEN_HOLD_MAX_SECONDS, tostring(group.greenBlocker)))
+            heldFor, C.ROLLING_START_GREEN_HOLD_MAX_SECONDS, tostring(group.greenBlocker)))
       end
       if timedOut or closedUp then
-        if timedOut then U.Log("ROLLING: class green forced after hold timeout.") end
+        if not closedUp then U.Log("ROLLING: class green forced after hold timeout.") end
         GreenWholeClass(group, now)
       end
     end
