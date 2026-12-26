@@ -15,7 +15,7 @@ S.storedSettings = ac.storage({
   flagSoundVolume = C.AUDIO_VOLUME,
   yellowFlagEnabled = true,
   blueFlagEnabled = true,
-  formationLapEnabled = true,
+  formationLapEnabled = false,
   autopilotEnabled = true,
   autoExitAfterRace = true,
   showPositionLap = true,
@@ -73,8 +73,8 @@ S.flagSoundEnabled    = S.storedSettings.flagSoundEnabled ~= false
 S.flagSoundVolume     = C.AUDIO_VOLUME
 S.yellowFlagEnabled   = S.storedSettings.yellowFlagEnabled ~= false
 S.blueFlagEnabled     = S.storedSettings.blueFlagEnabled ~= false
--- Off: the field starts from the double-file point instead of driving a formation lap (rolling/short_start.lua).
-S.formationLapEnabled = S.storedSettings.formationLapEnabled ~= false
+-- Off (the default): the field starts from the double-file point instead of driving a formation lap (rolling/short_start.lua).
+S.formationLapEnabled = S.storedSettings.formationLapEnabled == true
 -- The autopilot only drives the formation lap, so it is off without one; the stored choice is kept.
 function S.StoredAutopilot()
   return S.formationLapEnabled and S.storedSettings.autopilotEnabled ~= false

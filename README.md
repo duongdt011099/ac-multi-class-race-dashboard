@@ -79,8 +79,8 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 
 | | |
 | --- | --- |
-| **Rolling start** | A formation lap behind the safety car, single file, then double file by class. The music ends at the green and five green lights mark the start. Turn off **Enable formation lap** in the app's settings to skip the lap: the cars are placed at the double-file point and leave from there one by one, without the safety car or the autopilot. A banner shows which class is leaving and how many cars go before you, and your car stays locked until your turn. |
-| **Safety car** | A real car leads the field during the formation lap and keeps the AI from passing it. |
+| **Rolling start** | The cars are placed on track at the double-file point and leave one by one, then form up in double file by class. A banner shows which class is leaving and how many cars go before you, and your car stays locked until your turn. The music ends at the green and five green lights mark the start. Turn on **Enable formation lap** in the app's settings (off by default) to drive a full lap behind the safety car first, with an optional autopilot for your car. |
+| **Safety car** | With the formation lap on, a real car leads the field during that lap and keeps the AI from passing it. |
 | **Full course yellow** | A stopped or crashed car brings out a yellow. Every car slows to the yellow speed until the track is clear, then a countdown restarts the race. |
 | **Blue flag lights** | The track's own marshal panels show blue only near a car about to be lapped. They work in replays too. |
 | **Chequered flag lights** | The marshal panels near the finish line blink a chequered flag while a car on its last lap approaches. Switched on and off together with the blue flag lights. |
