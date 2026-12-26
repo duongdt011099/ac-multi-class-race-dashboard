@@ -210,4 +210,10 @@ function U.IsReplayActive(sim)
   return false
 end
 
+-- AC lap count at which the first racing lap is done: one less when AC counted no lap before it (see
+-- rolling/short_start.lua).
+function U.OpeningLapCount()
+  return C.YELLOW_MIN_LAP_COUNT - (S.rollingLapOffset == 0 and 1 or 0)
+end
+
 return U

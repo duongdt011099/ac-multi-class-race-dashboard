@@ -250,7 +250,7 @@ end
 -- out-lap after the pits. No AI-vs-AI passing.
 local function careful(i, car)
   if not raceMode then return false end
-  return clock < C.HAI_START_CALM_SECONDS or (car.lapCount or 0) < C.YELLOW_MIN_LAP_COUNT
+  return clock < C.HAI_START_CALM_SECONDS or (car.lapCount or 0) < U.OpeningLapCount()
       or clock - restartAt < C.HAI_RESTART_CALM_SECONDS or Human.IsOutLap(i, clock)
 end
 
@@ -517,7 +517,7 @@ local function updateFinalLaps()
     if c and (c.lapCount or 0) > lead then lead = c.lapCount end
   end
   -- Same rule as the yellow flag's arming: the opening lap is over once the leader has done it.
-  firstLap = lead < C.YELLOW_MIN_LAP_COUNT
+  firstLap = lead < U.OpeningLapCount()
   if total > 0 then
     local left = total - lead
     finalLaps = left <= C.HAI_FINAL_LAPS and left <= math.max(1, math.floor(total * C.HAI_FINAL_SHARE + 0.5))

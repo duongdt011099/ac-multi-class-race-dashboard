@@ -215,6 +215,8 @@ function Snap.CaptureLiveSession(sim)
   if S.liveSessionKey ~= sessionKey then
     S.liveRollingStartLapOffset = folder == C.SUBFOLDER_RACE and Sess.ReadRollingStartLapOffset() or 0
   end
+  -- Started without a formation lap and AC did not count the first crossing: nothing to take off.
+  if S.rollingLapOffset == 0 then S.liveRollingStartLapOffset = 0 end
 
   S.liveSessionType    = folder
   S.liveSessionKey     = sessionKey

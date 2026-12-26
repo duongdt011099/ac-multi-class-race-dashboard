@@ -81,7 +81,9 @@ local function updateCar(i, car, checkValidity, now)
   elseif lc > t.lapCount then
     judgePending(i, t, car, true, checkValidity)
     -- A car crossing the line inside the pit lane is still on a pit lap.
-    t.pending = { valid = t.lapValid, inPit = t.lapInPit, prevMs = num(car.previousLapTimeMs), since = now }
+    -- Started from the double-file point: the stretch up to the line is no lap, even when AC counts it.
+    local partial = S.rollingShortStart and t.lapCount == 0 and S.rollingLapOffset ~= 0
+    t.pending = { valid = t.lapValid, inPit = t.lapInPit or partial, prevMs = num(car.previousLapTimeMs), since = now }
     t.lapCount = lc
     t.lapValid = true
     t.lapInPit = false

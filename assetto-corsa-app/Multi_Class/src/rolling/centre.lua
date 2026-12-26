@@ -59,7 +59,10 @@ end
 function M.LaneOffset(state, car, trackLength)
   local side = state.startSide or 1
   local lane = C.ROLLING_START_LANE_METERS
-  if not (C.ROLLING_START_CENTRE_ENABLED and offsetToLeft and getSides) then return side * lane end
+  -- Started from the double-file point the cars already stand in centred columns, placed with a positive
+  -- offset to the right (what every calibration so far has found).
+  local toLeft = offsetToLeft or (S.rollingShortStart and -1) or nil
+  if not (C.ROLLING_START_CENTRE_ENABLED and toLeft and getSides) then return side * lane end
   if not (car and type(car.splinePosition) == "number" and U.IsFinite(trackLength) and trackLength > 0) then
     return side * lane
   end
@@ -67,7 +70,7 @@ function M.LaneOffset(state, car, trackLength)
   if not shiftLeft then return side * lane end
   lane = max(C.ROLLING_START_CENTRE_MIN_LANE_M, min(lane, half - C.ROLLING_START_CENTRE_EDGE_MARGIN_M))
   local shift = max(-C.ROLLING_START_CENTRE_MAX_SHIFT_M, min(C.ROLLING_START_CENTRE_MAX_SHIFT_M, shiftLeft))
-  return offsetToLeft * shift + side * lane
+  return toLeft * shift + side * lane
 end
 
 -- Learns the offset direction from two double-file cars that are side by side in opposite columns.

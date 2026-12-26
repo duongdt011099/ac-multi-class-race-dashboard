@@ -118,7 +118,7 @@ local function decide(i, car, s, p, lead)
   if left <= need then return end                                -- makes it to the flag
   local critical = fuelLaps < 1.0
   if not critical then
-    if (car.lapCount or 0) < 2 or left < C.HAI_NO_STOP_LAPS then return end
+    if (car.lapCount or 0) < U.OpeningLapCount() or left < C.HAI_NO_STOP_LAPS then return end
     if S.fcy ~= "green" then return end
   end
   local due = need < 1.0 + (p.strategist == "early" and C.HAI_EARLY_LAPS or 0)

@@ -7,6 +7,7 @@ local RCtl = require("src/rolling/control")
 local PoleSide = require("src/rolling/pole_side")
 local RGroups = require("src/rolling/groups")
 local Audio = require("src/audio")
+local ShortStart = require("src/rolling/short_start")
 
 local sFormat = string.format
 local getCar = ac.getCar
@@ -172,6 +173,7 @@ function M.PrepareRollingStart(sim)
   local queue = BuildReleaseQueue(groups)
   StageCars(groups, queue)
 
+  ShortStart.Reset()
   S.rollingRestartPending = false
   S.rollingStartState = "staged"
   S.rollingAttempt = (S.rollingAttempt or 0) + 1
@@ -202,14 +204,16 @@ function M.BeginRollingStart(now)
     local state = S.rollingStartCars[carIndex]
     if state and carIndex ~= 0 then
       local car = getCar(carIndex)
-      state.lastProgress = car and car.splinePosition or state.lastProgress
+      if not S.rollingShortStart then
+        state.lastProgress = car and car.splinePosition or state.lastProgress
+      end
       RCtl.HoldRollingCar(carIndex)
     end
   end
 
   -- The autopilot takes the human car right away, and holds it on the grid like the AI cars until
   -- its release time, so the player cannot drive off early.
-  if S.autopilotEnabled then
+  if S.autopilotEnabled and (S.developerMode or not S.rollingShortStart) then
     RCtl.SetPlayerAutopilot(true)
     if S.playerAutopilotOn then RCtl.HoldRollingCar(0) end
   end

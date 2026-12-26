@@ -186,7 +186,7 @@ function M.ReleaseRollingCar(carIndex)
   state.released = true
   state.releasedAt = S.rollingStartSessionTime
   if carIndex == 0 then
-    if S.autopilotEnabled then M.SetPlayerAutopilot(true) end
+    if S.autopilotEnabled and (S.developerMode or not S.rollingShortStart) then M.SetPlayerAutopilot(true) end
     if S.playerAutopilotOn then physics.setAIStopCounter(0, 0.0) end   -- lift the grid hold
     return
   end

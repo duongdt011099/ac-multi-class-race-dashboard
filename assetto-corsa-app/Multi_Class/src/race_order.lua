@@ -86,7 +86,8 @@ local function progressOf(i, car)
     -- the car has not crossed the start line yet. Its first crossing does not add a lap (AC's lap
     -- count stays 0), so it is counted from -1 until then; otherwise the fold below would credit it
     -- with a lap, putting it a lap ahead of the cars that crossed before tracking began.
-    local preLine = lc == 0 and sp > 0.9
+    -- (Started from the double-file point, that can be well before 0.9.)
+    local preLine = lc == 0 and (sp > 0.9 or (sp > 0.5 and S.shortStartPreLine[i] == true))
     t = { lc = lc, last = raw, prev = raw, frozen = nil, offset = 0, preLine = preLine }
     if preLine or countedEarly(car, lc, sp) then t.last, t.prev = raw - 1, raw - 1 end
     cars[i] = t

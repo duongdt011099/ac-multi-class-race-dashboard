@@ -79,8 +79,9 @@ function M.GetCurrentLapInfo()
   -- total, so the panel counts racing laps only.
   local lapOffset = 0
   if RollingStartFormationLap() then
-    lapOffset = 1
-    if totalLaps > 0 then totalLaps = totalLaps - 1 end
+    -- 0 when the race started without a formation lap and AC did not count the first crossing.
+    lapOffset = S.rollingLapOffset or 1
+    if totalLaps > 0 then totalLaps = totalLaps - lapOffset end
   end
 
   local playerLapCount = 0

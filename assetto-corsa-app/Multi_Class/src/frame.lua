@@ -9,6 +9,7 @@ local Exporter = require("src/export/exporter")
 local RCtl = require("src/rolling/control")
 local PoleSide = require("src/rolling/pole_side")
 local Prepare = require("src/rolling/prepare")
+local ShortStart = require("src/rolling/short_start")
 local RUpdate = require("src/rolling/update")
 local Audio = require("src/audio")
 local Yellow = require("src/yellow/yellow")
@@ -142,6 +143,7 @@ local function resetAttemptState()
   pcall(PitStop.Reset)
   pcall(Audio.ResetAll)
   pcall(TimedRace.OnSessionStart)
+  pcall(ShortStart.Reset)
   S.rollingStartState = "idle"
   S.rollingStartStatus = ""
   -- Banners, timers and one-shot flags of the attempt that just ended.
@@ -329,6 +331,8 @@ local function updateRolling(sim, dt)
   if not rollingOk then
     RCtl.MarkRollingStartUnavailable(T.Msg("msg.rollingStoppedSafely", tostring(rollingErr)), false)
   end
+  local shortOk, shortErr = pcall(ShortStart.Update, sim)
+  if not shortOk then U.Log("SHORT: update failed: " .. tostring(shortErr)) end
   local yellowOk, yellowErr = pcall(Yellow.Update, sim, dt)
   if not yellowOk then
     U.Log("YELLOW: update failed: " .. tostring(yellowErr))
@@ -396,7 +400,7 @@ function Frame.Update(dt)
     U.Log("DEV: developer mode " .. (S.developerMode and "ENABLED" or "disabled") .. " (config.json)")
     if not S.developerMode then
       RCtl.SetPlayerAutopilot(false)
-      S.autopilotEnabled = S.storedSettings.autopilotEnabled ~= false
+      S.autopilotEnabled = S.StoredAutopilot()
     end
   end
 

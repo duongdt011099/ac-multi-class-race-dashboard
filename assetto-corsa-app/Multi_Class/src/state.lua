@@ -15,6 +15,7 @@ S.storedSettings = ac.storage({
   flagSoundVolume = C.AUDIO_VOLUME,
   yellowFlagEnabled = true,
   blueFlagEnabled = true,
+  formationLapEnabled = true,
   autopilotEnabled = true,
   autoExitAfterRace = true,
   showPositionLap = true,
@@ -72,7 +73,13 @@ S.flagSoundEnabled    = S.storedSettings.flagSoundEnabled ~= false
 S.flagSoundVolume     = C.AUDIO_VOLUME
 S.yellowFlagEnabled   = S.storedSettings.yellowFlagEnabled ~= false
 S.blueFlagEnabled     = S.storedSettings.blueFlagEnabled ~= false
-S.autopilotEnabled    = S.storedSettings.autopilotEnabled ~= false
+-- Off: the field starts from the double-file point instead of driving a formation lap (rolling/short_start.lua).
+S.formationLapEnabled = S.storedSettings.formationLapEnabled ~= false
+-- The autopilot only drives the formation lap, so it is off without one; the stored choice is kept.
+function S.StoredAutopilot()
+  return S.formationLapEnabled and S.storedSettings.autopilotEnabled ~= false
+end
+S.autopilotEnabled    = S.StoredAutopilot()
 S.autoExitAfterRace   = S.storedSettings.autoExitAfterRace ~= false
 S.showPositionLap     = S.storedSettings.showPositionLap ~= false
 S.showTimeGap         = S.storedSettings.showTimeGap ~= false
@@ -195,6 +202,12 @@ S.rollingStartSessionTime    = 0.0
 S.rollingStartLastFrame      = nil
 S.rollingStartSessionKey     = nil
 S.rollingStartDiagFrame      = 0
+-- Start without the formation lap (rolling/short_start.lua): true once it is under way in this race.
+S.rollingShortStart          = false
+-- Laps AC counted before the first racing lap: nil = not known yet (1 is assumed: the formation lap).
+S.rollingLapOffset           = nil
+S.shortStartFinishLaps       = nil   -- lap count at which the app ends a lap race whose AC limit is a lap too far
+S.shortStartPreLine          = {}    -- car index -> true until it has crossed the line for the first time
 -- Which physical side the odd-numbered grid slots occupy during the rolling-start formation.
 -- true = P1/P3/... form on the right, false = on the left (the reference app default). This is
 -- re-detected from the human car's actual grid side every session and can be overridden in the

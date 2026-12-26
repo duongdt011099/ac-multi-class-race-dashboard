@@ -135,20 +135,23 @@ C.ROLLING_START_GREEN_RUNAWAY_GAP_M = 40.0
 -- double-file slot (a single-file car counts in full), the front row slows from full speed (excess
 -- WAIT_START_GAP_M or less) down to WAIT_MIN_SPEED_KMH (excess WAIT_FULL_GAP_M or more) so the tail
 -- can close up. On short double-file zones (Long Beach: ~300 m after the hairpin) the class leaves
--- the corner 100 m+ long, so the wait has to bite hard. Cars further back than WAIT_MAX_RANGE_M are
--- ignored.
+-- the corner 100 m+ long, so the wait has to bite hard: there it goes down to WAIT_HAIRPIN_SPEED_KMH.
+-- Cars further back than WAIT_MAX_RANGE_M are ignored. MIN_SPEED was 25 everywhere: the whole class
+-- concertinaed behind a crawling front row.
 C.ROLLING_START_WAIT_START_GAP_M      = 10.0
 C.ROLLING_START_WAIT_FULL_GAP_M       = 60.0
 C.ROLLING_START_WAIT_MAX_RANGE_M      = 1200.0
-C.ROLLING_START_WAIT_MIN_SPEED_KMH    = 25.0
+C.ROLLING_START_WAIT_MIN_SPEED_KMH    = 45.0
+C.ROLLING_START_WAIT_HAIRPIN_SPEED_KMH = 25.0
 -- The front row lifts off completely while it is more than this above its wait speed.
 C.ROLLING_START_WAIT_LIFT_MARGIN_KMH = 8.0
 -- Only the front-row car that is ahead waits. The one trailing it closes up first, at the other's
--- speed plus PARTNER_GAIN_KMH per metre of gap, at most PARTNER_MAX_KMH more. Kept gentle: its whole
--- lane follows it, and AI cars only shed ~1 m/s^2 when their top speed drops. A partner further
+-- speed plus PARTNER_GAIN_KMH per metre of gap, at most PARTNER_MAX_KMH more. Not steeper than this: its
+-- whole lane follows it, and AI cars only shed ~1-1.5 m/s^2 when their top speed drops (at 0.4 / 12 it
+-- took ~20 s to draw level). A partner further
 -- ahead than PARTNER_RANGE_M is not chased (a human driver: GREEN_RUNAWAY_GAP_M).
-C.ROLLING_START_PARTNER_MAX_KMH     = 12.0
-C.ROLLING_START_PARTNER_GAIN_KMH    = 0.4
+C.ROLLING_START_PARTNER_MAX_KMH     = 16.0
+C.ROLLING_START_PARTNER_GAIN_KMH    = 1.0
 C.ROLLING_START_PARTNER_RANGE_M     = 150.0
 C.ROLLING_START_GREEN_HOLD_MAX_SECONDS = 15.0
 -- Catch-up multiplier used by the phase-two spacing (reference GetLinearMultiplier default).
@@ -181,6 +184,11 @@ C.ROLLING_START_COMPACT_FULL_GAP_M       = 70.0
 C.ROLLING_START_COMPACT_CATCHUP          = 1.5
 C.ROLLING_START_COMPACT_BEHIND_START_GAP = 25.0
 C.ROLLING_START_COMPACT_BEHIND_FULL_GAP  = 100.0
+-- The class forms up together: when its first car reaches the double-file point, every class car up to
+-- FORM_TOGETHER_M behind the point takes its lane too, so all rows close up at the same time. Each car
+-- used to switch only at the point itself, queueing in single file behind the slowing front row (~20 s
+-- for 18 GT3s at Imola). A hairpin inside that stretch is still taken in single file.
+C.ROLLING_START_FORM_TOGETHER_M          = 350.0
 -- Double file: rows are about ROW_M apart (the column spacing in rolling/spacing.lua). A car more
 -- than 22 m behind the car two rows ahead runs up to DF_FAR_CATCHUP times the double-file speed,
 -- reached at DF_FAR_CATCHUP_FULL_M behind, so a strung-out rear reaches its slot before the line.
@@ -239,6 +247,14 @@ C.ROLLING_START_LANE_GUARD_GAIN_KMH = 4.0
 -- came too late: a tail car arriving at ~100 km/h on a column doing 40 needs ~220 m at that rate.
 C.ROLLING_START_LANE_GUARD_BRAKE_RANGE_M = 250.0
 C.ROLLING_START_LANE_GUARD_BRAKE_DECEL   = 1.5
+-- Slot approach: a car runs at most the speed of the front car of its lane plus what it can shed at
+-- CLOSE_DECEL (m/s^2) before its own slot, SLOT_ROW_M per row behind that car. Following only the car
+-- directly ahead, every row reacted later and harder than the one before it, and the tail ran into the
+-- column; measured from the lane's front car all rows slow down together. A front car slower than
+-- SLOT_MIN_KMH (stopped) counts as SLOT_MIN_KMH; the lane guard handles that.
+C.ROLLING_START_SLOT_ROW_M               = 10.0
+C.ROLLING_START_SLOT_CLOSE_DECEL         = 0.5
+C.ROLLING_START_SLOT_MIN_KMH             = 20.0
 -- Class guard: every car also watches the previous class's cars. Inside CLASS_GUARD_GAP metres it
 -- is capped to that car's speed plus (gap - CLASS_HOLD_GAP) * GAIN km/h, so a class arriving at 100
 -- km/h never runs into the previous class's tail after that tail slows to the double-file speed,
@@ -310,6 +326,27 @@ C.GAP_GUIDE_CAMERA_PULL      = 0.12   -- share of the distance the paint is pull
 C.GAP_GUIDE_ALPHA            = 1.0
 C.GAP_GUIDE_PANEL_Y          = 0.16   -- top of the HUD panel, as a share of the screen height
 C.GAP_GUIDE_FADE_SECONDS     = 0.35   -- colour change / show / hide blend time
+-- Rolling start without the formation lap (rolling/short_start.lua): the first class's front row stands
+-- LEAD_M past the double-file point, the rows ROW_M apart (centre to centre, room to pull away) and the
+-- classes CLASS_GAP_M apart. A car counts as placed within TOLERANCE_M of its slot and is moved again
+-- every RETRY_SECONDS until it is; cars still not there PLACE_MAX_SECONDS after the start are given up.
+-- The human car is held on the brakes, BRAKE_SECONDS at a time, until its turn. LAP_CHECK_M past the
+-- line AC's lap count is read to see whether it counted the first crossing.
+C.SHORT_START_LEAD_M            = 5.0
+C.SHORT_START_ROW_M             = 12.0
+C.SHORT_START_CLASS_GAP_M       = 50.0
+C.SHORT_START_LIFT_M            = 0.1
+C.SHORT_START_TOLERANCE_M       = 3.0
+C.SHORT_START_RETRY_SECONDS     = 0.5
+C.SHORT_START_PLACE_MAX_SECONDS = 4.0
+C.SHORT_START_BRAKE_SECONDS     = 0.3
+C.SHORT_START_LAP_CHECK_M       = 100.0
+C.SHORT_START_GO_BANNER_SECONDS = 4.0     -- "your turn, go" banner after the human car is let go
+-- Where the field starts in single file (a hairpin is still to come), each class leader drives at most
+-- LEAD_KMH until its last car follows within the row spacing plus LEAD_SLACK_M: there is no lap to
+-- catch up on, and the double-file zone after the hairpin is short.
+C.SHORT_START_LEAD_KMH          = 40.0
+C.SHORT_START_LEAD_SLACK_M      = 40.0
 -- Release cadence: the class leaves strictly in grid order, one car every CAR_SECONDS, so the
 -- run-up is a true single file and the double-file rows pair P1+P2, P3+P4, ... Each class starts
 -- CLASS_GAP_SECONDS after the previous class's final car, so the classes never bunch on the run-up.

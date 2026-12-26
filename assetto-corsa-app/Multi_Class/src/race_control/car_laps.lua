@@ -72,6 +72,8 @@ function M.IsSettled(i)
 end
 
 function M.IsPreStart(i)
+  -- Started from the double-file point: only when AC did not count the first crossing as a lap.
+  if S.rollingShortStart then return S.rollingLapOffset == 0 and S.shortStartPreLine[i] == true end
   return preStart[i] == true
 end
 

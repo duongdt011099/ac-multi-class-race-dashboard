@@ -8,6 +8,7 @@ local Prepare = require("src/rolling/prepare")
 local Formation = require("src/rolling/formation")
 local Green = require("src/rolling/green")
 local TrackShape = require("src/rolling/track_shape")
+local ShortStart = require("src/rolling/short_start")
 
 local getCar = ac.getCar
 
@@ -32,11 +33,22 @@ local function TearDownIfSessionChanged(sim)
   return false
 end
 
+local function ClampedFrameDelta(now)
+  local dt = now - (S.rollingStartLastFrame or now)
+  if dt < 0 then dt = 0 end
+  if dt > 0.25 then dt = 0.25 end
+  S.rollingStartLastFrame = now
+  return dt
+end
+
 -- Returns true when the frame must end here.
 local function HandleStagedOrEnded(sim, now)
   if S.rollingStartState == "staged" then
-    -- Cars stay on AC's real grid until the race actually starts. Nothing is teleported.
-    if sim.isSessionStarted ~= true then return true end
+    -- Cars stay on AC's real grid until the race actually starts, unless the formation lap is off:
+    -- then they are moved to the double-file point, and the start waits until they stand there.
+    local canBegin = U.IsFinite(sim.trackLengthM) and sim.trackLengthM > C.ROLLING_START_MIN_TRACK_LENGTH_M
+    local inPlace = not canBegin or ShortStart.Stage(sim, ClampedFrameDelta(now))
+    if sim.isSessionStarted ~= true or not inPlace then return true end
 
     local startTrackLength = sim.trackLengthM
     if not U.IsFinite(startTrackLength) or startTrackLength <= C.ROLLING_START_MIN_TRACK_LENGTH_M then
@@ -265,14 +277,6 @@ local function CompleteRollingStart()
   U.Log("ROLLING: every class received green.")
 end
 
-local function ClampedFrameDelta(now)
-  local dt = now - (S.rollingStartLastFrame or now)
-  if dt < 0 then dt = 0 end
-  if dt > 0.25 then dt = 0.25 end
-  S.rollingStartLastFrame = now
-  return dt
-end
-
 -- After completion: ease the leftover lane offsets back to the racing line at the green rate.
 local function EasePostGreenOffsets(dt)
   local pending = S.rollingPostGreenOffsets
@@ -312,6 +316,7 @@ function M.UpdateRollingStart(sim)
     return
   end
 
+  ShortStart.HoldPlayer()
   Formation.MaintainRollingFormation(ClampedFrameDelta(now), trackLength)
   DetectGreenCrossings(now, trackLength)
 

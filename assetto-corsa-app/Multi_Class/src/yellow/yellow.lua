@@ -213,7 +213,7 @@ local function updateLeader()
     end
   end
   S.yellowLeaderDist = best
-  if not S.yellowArmed and bestLap >= C.YELLOW_MIN_LAP_COUNT then
+  if not S.yellowArmed and bestLap >= U.OpeningLapCount() then
     S.yellowArmed = true
     U.Log(sFormat("YELLOW: t=%.1f armed, the leader finished the first racing lap", S.yellowClock))
   end

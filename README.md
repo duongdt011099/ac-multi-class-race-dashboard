@@ -79,7 +79,7 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 
 | | |
 | --- | --- |
-| **Rolling start** | A formation lap behind the safety car, single file, then double file by class. The music ends at the green and five green lights mark the start. |
+| **Rolling start** | A formation lap behind the safety car, single file, then double file by class. The music ends at the green and five green lights mark the start. Turn off **Enable formation lap** in the app's settings to skip the lap: the cars are placed at the double-file point and leave from there one by one, without the safety car or the autopilot. A banner shows which class is leaving and how many cars go before you, and your car stays locked until your turn. |
 | **Safety car** | A real car leads the field during the formation lap and keeps the AI from passing it. |
 | **Full course yellow** | A stopped or crashed car brings out a yellow. Every car slows to the yellow speed until the track is clear, then a countdown restarts the race. |
 | **Blue flag lights** | The track's own marshal panels show blue only near a car about to be lapped. They work in replays too. |
@@ -93,7 +93,7 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 | **Timed races** | From 5 minutes to 24 hours. Assetto Corsa only knows lap races, so the app runs the clock and ends the race on the leader's final lap. |
 
 > [!IMPORTANT]
-> **The rolling start is always on.** During the formation lap the human driver can accelerate freely with no speed limit, but you must respect the AI drivers in their single or double file formation.
+> **The rolling start is always on**, with or without the formation lap. During the formation lap the human driver can accelerate freely with no speed limit, but you must respect the AI drivers in their single or double file formation.
 
 ## 🧰 Everything you can do
 

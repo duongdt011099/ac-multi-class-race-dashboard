@@ -122,6 +122,9 @@ local DrawBoldText = M.DrawBoldText
 -- The lane the human car should hold during the formation, from its starting grid slot parity and
 -- the current pole-side setting. nil when the slot is unknown.
 function M.GetPlayerLaneSide()
+  -- Started from the double-file point: the lane the car was put in (+1 = right), not its grid side.
+  local state = S.rollingShortStart and S.rollingStartCars[0]
+  if state then return (state.startSide or 1) > 0 and "RIGHT" or "LEFT" end
   local pos = S.rollingStartGridPositions[0]
   if type(pos) ~= "number" or pos <= 0 then return nil end
   local isOdd = (pos % 2 == 1)

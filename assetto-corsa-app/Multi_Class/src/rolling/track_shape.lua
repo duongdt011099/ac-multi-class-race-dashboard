@@ -29,15 +29,17 @@ local function wrapAngle(a)
   return a
 end
 
--- Progress where the last hairpin after basePoint ends, or nil when there is none.
-local function lastHairpinEnd(basePoint, trackLength)
+-- Progress where the last hairpin between basePoint and endPoint (default: the line) ends, or nil when
+-- there is none.
+local function lastHairpinEnd(basePoint, trackLength, endPoint)
+  endPoint = endPoint or 1.0
   local stepM = C.ROLLING_START_SHAPE_STEP_M
   local step = stepM / trackLength
   local headings, starts = {}, {}
   local px, pz = worldAt(basePoint)
   if not px then return nil end
   local p = basePoint
-  while p + step <= 1.0 do
+  while p + step <= endPoint do
     local nx, nz = worldAt(p + step)
     if not nx then return nil end
     headings[#headings + 1] = atan2(nx - px, nz - pz)
@@ -98,6 +100,40 @@ function M.DoubleFileStart(basePoint, trackLength)
   end
 
   cacheKey, cachePoint = key, point
+  return point
+end
+
+-- True when a late hairpin moved the double-file start, leaving only a short zone before the line.
+function M.IsShortZone(trackLength)
+  local base = M.BasePoint(trackLength)
+  return M.DoubleFileStart(base, trackLength) > base
+end
+
+local entryKey, entryPoint = nil, nil
+
+-- Earliest spline position where a car may take its double-file lane once the front of its class has
+-- reached the double-file start: FORM_TOGETHER_M before it, or the exit of the last hairpin in that
+-- stretch (the start itself when a hairpin moved it).
+function M.EarliestEntry(trackLength)
+  local base = M.BasePoint(trackLength)
+  local start = M.DoubleFileStart(base, trackLength)
+  if start > base or not (ac.trackProgressToWorldCoordinate and U.IsFinite(trackLength) and trackLength > 0) then
+    return start
+  end
+  local key = sFormat("%.1f|%.4f", trackLength, start)
+  if entryKey == key then return entryPoint end
+
+  local point = math.max(0.0, start - C.ROLLING_START_FORM_TOGETHER_M / trackLength)
+  -- Scanned one window further on both sides, so a hairpin lying across either end is seen too.
+  local window = C.ROLLING_START_HAIRPIN_WINDOW_M / trackLength
+  local ok, hairpinEnd = pcall(lastHairpinEnd, math.max(0.0, point - window), trackLength, math.min(1.0, start + window))
+  if not ok then
+    point = start
+  elseif hairpinEnd then
+    point = math.max(point, math.min(start, hairpinEnd + C.ROLLING_START_HAIRPIN_EXIT_M / trackLength))
+  end
+  U.Log(sFormat("ROLLING: a class forms up together from %.0f m before the double-file point", (start - point) * trackLength))
+  entryKey, entryPoint = key, point
   return point
 end
 

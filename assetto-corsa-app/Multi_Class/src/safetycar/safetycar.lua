@@ -314,6 +314,12 @@ function M.Update(sim, dt)
     if phase ~= "idle" then M.Reset() end
   end
 
+  -- No formation lap: nothing to lead, and it must not stand in the field's way.
+  if S.rollingShortStart and phase ~= "retiring" and phase ~= "retired" then
+    retire(i, car, "no formation lap")
+    return
+  end
+
   if state == "idle" then
     -- A new attempt (or restart) begins from scratch.
     if phase ~= "idle" then M.Reset() end

@@ -287,6 +287,21 @@ local function drawMusicSection(w)
 end
 
 local function drawAutopilotSection(w)
+  if checkRow(T.t("cfg.formationLap"), S.formationLapEnabled) then
+    S.formationLapEnabled = not S.formationLapEnabled
+    S.storedSettings.formationLapEnabled = S.formationLapEnabled
+    S.autopilotEnabled = S.StoredAutopilot()
+    if not S.autopilotEnabled then RCtl.SetPlayerAutopilot(false) end
+  end
+  if ui.itemHovered() then
+    UT.Tooltip(T.t("cfg.formationLap.tip"))
+  end
+  -- The autopilot belongs to the formation lap: without one it is off and not offered.
+  if not S.formationLapEnabled then
+    ui.dummy(vec2(0, 8))
+    return
+  end
+  indentIn(18)
   if checkRow(T.t("cfg.autopilot"), S.autopilotEnabled) then
     S.autopilotEnabled = not S.autopilotEnabled
     S.storedSettings.autopilotEnabled = S.autopilotEnabled
@@ -295,6 +310,7 @@ local function drawAutopilotSection(w)
   if ui.itemHovered() then
     UT.Tooltip(T.t("cfg.autopilot.tip"))
   end
+  indentOut(18)
   ui.dummy(vec2(0, 8))
 end
 

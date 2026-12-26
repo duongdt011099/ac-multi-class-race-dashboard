@@ -7,6 +7,7 @@ local Audio = require("src/audio")
 local Exporter = require("src/export/exporter")
 local U = require("src/util")
 local T = require("src/i18n")
+local ShortStart = require("src/rolling/short_start")
 
 local M = {}
 
@@ -58,6 +59,49 @@ local finishBannerUntil = 0
 local playerWasFinished = false
 local finishAlpha = 0.0
 
+local startAlpha = 0.0
+local startShown = nil      -- last status drawn, kept for the fade-out
+local startLogged = nil
+
+local function fittedText(text, x, y, size, maxWidth, color, font)
+  local w = Draw.MeasureBoldText(text, size, font).x
+  if w > maxWidth then size = math.max(8, math.floor(size * maxWidth / w)) end
+  Draw.DrawBoldText(text, x, y, size, color, font)
+end
+
+-- Start without the formation lap: drawn in code, since it names the classes and counts the cars.
+-- Amber while the car is locked, green once it may go.
+local function drawStartBanner(status, width, height, a)
+  local go = status.key == "go"
+  local r, g, b = 1.0, 0.75, 0.25
+  if go then r, g, b = 0.35, 1.0, 0.45 end
+  Draw.DrawCard(0, 0, width, height, rgbm(0.06, 0.08, 0.07, 0.94 * a))
+  ui.drawRectFilled(vec2(0, 0), vec2(width, height * 0.06), rgbm(r, g, b, a))
+  local title, line = T.t("start.title"), nil
+  if status.key == "ready" then
+    line = T.t("start.ready")
+  elseif status.key == "otherClass" then
+    line = T.t("start.otherClass", status.leaving, status.own)
+  elseif status.key == "ownClass" then
+    title = T.t("start.ownClass")
+    line = status.ahead > 0 and T.tn("start.ahead", status.ahead) or T.t("start.next")
+  else
+    title, line = T.t("start.go"), T.t("start.go.hint")
+  end
+  local titleColor, lineColor = rgbm(r, g, b, a), rgbm(0.9, 0.93, 0.98, a)
+  -- The class line is long: its two halves get a line each, or it would shrink until unreadable.
+  local first, second
+  if status.key == "otherClass" then first, second = line:match("^(.-)  %-  (.+)$") end
+  if first then
+    fittedText(title, width / 2, height * 0.28, math.floor(height * 0.26), width * 0.94, titleColor)
+    fittedText(first, width / 2, height * 0.58, math.floor(height * 0.18), width * 0.94, lineColor, "label")
+    fittedText(second, width / 2, height * 0.82, math.floor(height * 0.18), width * 0.94, lineColor, "label")
+    return
+  end
+  fittedText(title, width / 2, height * 0.38, math.floor(height * 0.32), width * 0.94, titleColor)
+  fittedText(line, width / 2, height * 0.75, math.floor(height * 0.19), width * 0.94, lineColor, "label")
+end
+
 local function fade(current, showing, dt)
   local step = (dt or 0.016) / FADE_SECONDS
   if showing then return math.min(1.0, current + step) end
@@ -96,7 +140,12 @@ function M.Draw(dt)
   manual = manual and not showing and not control
   -- "You have control" after the autopilot hands the car back: two images swapped every few tenths of
   -- a second make it blink. Like the manual notice it hides the lower-priority banners.
-  local covered = manual or control
+  -- Start without the formation lap: whose turn it is, until the human car has left.
+  local startStatus = not showing and not control and ShortStart.PlayerStatus() or nil
+  local startKey = startStatus and (startStatus.key .. "/" .. tostring(startStatus.leaving or startStatus.ahead or ""))
+  if startKey and startKey ~= startLogged then U.Log("SHORT: start banner " .. startKey) end
+  startLogged = startKey
+  local covered = manual or control or startStatus ~= nil
 
   -- Lane notice for a human driver who steers the formation lap themselves (autopilot off):
   -- shown from the double-file phase until the player's class goes green.
@@ -189,6 +238,9 @@ function M.Draw(dt)
   if alpha > 0.0 then
     ui.drawImage(IMAGE, vec2(0, 0), vec2(width, height), rgbm(1, 1, 1, alpha))
   end
+  startAlpha = fade(startAlpha, startStatus ~= nil, dt)
+  startShown = startStatus or startShown
+  if startAlpha > 0.0 and startShown then drawStartBanner(startShown, width, height, startAlpha) end
   if autoAlpha > 0.0 then
     ui.drawImage(AUTOPILOT_IMAGE, vec2(0, 0), vec2(width, height), rgbm(1, 1, 1, autoAlpha))
   end

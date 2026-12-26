@@ -121,7 +121,7 @@ end
 -- leader's final lap for a timed race (0 while that is not known yet, which every consumer
 -- already reads as "no lap limit").
 function T.TotalLaps(sessionLaps)
-  if not T.IsTimedRace() then return sessionLaps or 0 end
+  if not T.IsTimedRace() then return S.shortStartFinishLaps or sessionLaps or 0 end
   return S.timedFinishLaps or 0
 end
 
@@ -350,6 +350,30 @@ function T.OnSessionStart()
   sessionKey = nil
 end
 
+-- From the moment the race distance is known: waits for the leader, then for everyone else, to take the flag.
+local function updateFinish(dt)
+  if leaderFinishedLaps == nil then
+    if leaderHasFinished() then onLeaderFinished() end
+    return
+  end
+  if allCarsDone() or S.timedRaceSeconds - leaderFinishedAt > C.TIMED_RACE_FINISH_TIMEOUT_SECONDS then
+    S.timedRaceComplete = true
+    U.Log("TIMED: every car has taken the flag; race complete")
+  end
+end
+
+-- Lap race started without a formation lap whose AC lap limit is one too far (rolling/short_start.lua):
+-- the app ends it, the same way as a timed race once its distance is known.
+local function updateShortStartRace(sim, dt)
+  S.timedFinishLaps = S.shortStartFinishLaps
+  S.liveTotalLaps = S.shortStartFinishLaps
+  updateFinishTeleports(dt)
+  if S.raceLeaderFinished then holdPitCars(dt) end
+  if S.timedRaceComplete then return end
+  if raceClockRunning(sim) then S.timedRaceSeconds = S.timedRaceSeconds + dt end
+  updateFinish(dt)
+end
+
 -- Runs every frame while the sim is live (never while paused, so the clock stops with the game).
 function T.Update(sim, dt)
   local key = Sess.GetCurrentSessionKey(sim)
@@ -363,6 +387,7 @@ function T.Update(sim, dt)
   end
   updateRetiredPlayer(sim, dt)
   if not T.IsTimedRace() then
+    if S.shortStartFinishLaps then return updateShortStartRace(sim, dt) end
     -- Lap race: the leader has finished once any car has completed the race distance.
     local laps = S.liveTotalLaps or 0
     if not S.raceLeaderFinished and laps > 0 and sim.isSessionStarted == true and Sess.IsRaceMode(sim) then
@@ -405,15 +430,9 @@ function T.Update(sim, dt)
     return
   end
 
-  if leaderFinishedLaps == nil then
-    if leaderHasFinished() then onLeaderFinished() end
-    return
-  end
-
-  if allCarsDone() or S.timedRaceSeconds - leaderFinishedAt > C.TIMED_RACE_FINISH_TIMEOUT_SECONDS then
-    S.timedRaceComplete = true
-    U.Log("TIMED: every car has taken the flag; race complete")
-  end
+  local leaderWasDone = leaderFinishedLaps ~= nil
+  updateFinish(dt)
+  if not leaderWasDone then return end
   S.timedRaceSeconds = S.timedRaceSeconds + dt
 end
 

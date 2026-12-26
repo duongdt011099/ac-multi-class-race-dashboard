@@ -65,7 +65,10 @@ end
 local function LinkLane(lane)
   table.sort(lane, LaneKeyGreater)
   for i = 2, #lane do
-    S.rollingStartCars[lane[i]].laneAheadIndex = lane[i - 1]
+    local state = S.rollingStartCars[lane[i]]
+    state.laneAheadIndex = lane[i - 1]
+    state.laneLeadIndex = lane[1]
+    state.laneRow = i
   end
 end
 
@@ -81,7 +84,7 @@ local function BuildLaneOrder()
     for _, carIndex in ipairs(group.cars) do
       local state = S.rollingStartCars[carIndex]
       if state then
-        state.laneAheadIndex = nil
+        state.laneAheadIndex, state.laneLeadIndex, state.laneRow = nil, nil, nil
         local car = state.enteredPhase2 and not state.green and not state.dropped and getCar(carIndex)
         if car and type(car.splinePosition) == "number" then
           ref = ref or car.splinePosition
@@ -132,15 +135,20 @@ local function FormationPoint(trackLength)
   return TrackShape.DoubleFileStart(base, trackLength)
 end
 
--- Track the start-line crossing so a car only double-files on its flying lap.
+-- Track the start-line crossing so a car only double-files on its flying lap. The first car of a class
+-- to reach the double-file point takes the cars close behind it along (see FORM_TOGETHER_M), so the
+-- rows form at the same time instead of one car after the other.
 local function TrackLineCrossing(state, car, group, trackLength)
   if not (car and type(car.splinePosition) == "number") then return end
   if not state.hasRolledOver and car.splinePosition < C.ROLLING_START_ROLLED_OVER_SPLINE then
     state.hasRolledOver = true
   end
 
-  if state.hasRolledOver and car.splinePosition >= FormationPoint(trackLength)
-      and not state.enteredPhase2 then
+  if state.enteredPhase2 or not state.hasRolledOver then return end
+  if car.splinePosition >= FormationPoint(trackLength) then
+    if group then group.formingUp = true end
+    LockPhase2Position(state, group)
+  elseif group and group.formingUp and car.splinePosition >= TrackShape.EarliestEntry(trackLength) then
     LockPhase2Position(state, group)
   end
 end
@@ -404,6 +412,21 @@ local function ApplyLaneGuard(state, car, trackLength, targetSpeed, throttleLimi
   return targetSpeed, throttleLimit
 end
 
+-- Close up on the car's own slot behind the front car of its lane, no faster than it can shed again
+-- before getting there (see SLOT constants).
+local function ApplySlotApproach(state, car, trackLength, targetSpeed, throttleLimit)
+  local leadCar = state.laneLeadIndex and getCar(state.laneLeadIndex)
+  if not (leadCar and car) then return targetSpeed, throttleLimit end
+  local excess = Spacing.SignedGap(leadCar, car, trackLength) - (state.laneRow - 1) * C.ROLLING_START_SLOT_ROW_M
+  local closing = excess > 0 and math.sqrt(2.0 * C.ROLLING_START_SLOT_CLOSE_DECEL * excess) * 3.6 or 0.0
+  local cap = math.max(C.ROLLING_START_SLOT_MIN_KMH, leadCar.speedKmh or 0) + closing
+  if cap < targetSpeed then
+    targetSpeed = cap
+    if (car.speedKmh or 0) > cap + C.ROLLING_START_WAIT_LIFT_MARGIN_KMH then throttleLimit = 0.0 end
+  end
+  return targetSpeed, throttleLimit
+end
+
 -- Keep a gap to the nearest car of the previous class that is physically ahead (see CLASS_GUARD constants).
 local function ApplyClassGuard(state, car, trackLength, targetSpeed, throttleLimit)
   local nearestGap, nearestSpeed = NearestPrevClassCar(state, car, trackLength)
@@ -440,12 +463,14 @@ local function WaitForStragglers(group, car, trackLength, targetSpeed, throttleL
   local farthest = 0.0
   for _, memberIndex in ipairs(group.cars) do
     local member = S.rollingStartCars[memberIndex]
-    if member and member.released and not member.dropped and not member.green then
+    -- Started from the double-file point: the cars still waiting for their turn count too, or the front
+    -- row drives off at full speed while the back of the class is standing.
+    if member and (member.released or S.rollingShortStart) and not member.dropped and not member.green then
       local other = getCar(memberIndex)
       if other and type(other.splinePosition) == "number" then
         local behind = -Spacing.SignedGap(other, car, trackLength)
         if behind > 0 and behind <= C.ROLLING_START_WAIT_MAX_RANGE_M then
-          if member.enteredPhase2 then
+          if member.enteredPhase2 or (S.rollingShortStart and not member.released) then
             local slot = member.lockedPhase2Position or member.classPosition or 1
             behind = behind - (math.ceil(slot / 2) - 1) * C.ROLLING_START_ROW_M
           end
@@ -457,7 +482,9 @@ local function WaitForStragglers(group, car, trackLength, targetSpeed, throttleL
   if farthest <= C.ROLLING_START_WAIT_START_GAP_M then return targetSpeed, throttleLimit end
   local t = math.min(1.0, (farthest - C.ROLLING_START_WAIT_START_GAP_M) /
       (C.ROLLING_START_WAIT_FULL_GAP_M - C.ROLLING_START_WAIT_START_GAP_M))
-  local waitSpeed = targetSpeed + (C.ROLLING_START_WAIT_MIN_SPEED_KMH - targetSpeed) * t
+  local minSpeed = TrackShape.IsShortZone(trackLength) and C.ROLLING_START_WAIT_HAIRPIN_SPEED_KMH
+      or C.ROLLING_START_WAIT_MIN_SPEED_KMH
+  local waitSpeed = targetSpeed + (minSpeed - targetSpeed) * t
   if waitSpeed < targetSpeed then
     targetSpeed = math.max(0.0, waitSpeed)
     throttleLimit = math.min(throttleLimit, 1.0 - 0.5 * t)
@@ -639,6 +666,7 @@ local function DoubleFileTargets(carIndex, state, group, car, trackLength)
   -- Double file holds its lane: no side-to-side movement (the tyre-warming weave is single file only).
   local targetOffset = Centre.LaneOffset(state, car, trackLength)
   local targetSpeed, throttleLimit = Spacing.ApplyRollingPhaseTwoSpacing(state, group, trackLength)
+  targetSpeed, throttleLimit = ApplySlotApproach(state, car, trackLength, targetSpeed, throttleLimit)
   targetSpeed, throttleLimit = ApplyLaneGuard(state, car, trackLength, targetSpeed, throttleLimit)
   -- Only the front row waits for the stragglers. Every other car follows the car ahead through the
   -- spacing above; slowing them by their own distance to the stragglers made the cars at the back
@@ -675,7 +703,8 @@ end
 -- Single-file throttle limit for the car's speed (see THROTTLE constants).
 local function ThrottleCeiling(carIndex, state, car)
   if Slide.Catching(carIndex) then return C.ROLLING_START_THROTTLE_SLIDING end
-  if state.enteredPhase2 then return 1.0 end
+  -- (A start from the double-file point pulls away in double file: the cold-tyre limit applies there too.)
+  if state.enteredPhase2 and not S.rollingShortStart then return 1.0 end
   local start = C.ROLLING_START_THROTTLE_START
   local t = math.min(1.0, (car and car.speedKmh or 0) / C.ROLLING_START_THROTTLE_FULL_KMH)
   local ceiling = start + (1.0 - start) * t
@@ -801,12 +830,39 @@ local function CornerCap(carIndex, state, targetSpeed, throttleLimit)
   return targetSpeed, throttleLimit
 end
 
+-- Start without the formation lap, still in single file: the class leader waits for its class (see the
+-- SHORT_START_LEAD constants).
+local function WaitForSingleFile(carIndex, group, car, trackLength, targetSpeed, throttleLimit)
+  if not (group and group.cars and car) then return targetSpeed, throttleLimit end
+  local running, farthest = 0, 0.0
+  for _, memberIndex in ipairs(group.cars) do
+    local member = S.rollingStartCars[memberIndex]
+    if member and not member.dropped then
+      if running == 0 and memberIndex ~= carIndex then return targetSpeed, throttleLimit end   -- not the leader
+      running = running + 1
+      local other = getCar(memberIndex)
+      if other and type(other.splinePosition) == "number" then
+        farthest = math.max(farthest, -Spacing.SignedGap(other, car, trackLength))
+      end
+    end
+  end
+  if farthest <= (running - 1) * C.SHORT_START_ROW_M + C.SHORT_START_LEAD_SLACK_M
+      or targetSpeed <= C.SHORT_START_LEAD_KMH then
+    return targetSpeed, throttleLimit
+  end
+  if (car.speedKmh or 0) > C.SHORT_START_LEAD_KMH + C.ROLLING_START_WAIT_LIFT_MARGIN_KMH then throttleLimit = 0.0 end
+  return C.SHORT_START_LEAD_KMH, throttleLimit
+end
+
 local function CommandFormationAI(carIndex, state, group, car, trackLength, maxLaneMove, dt)
   local targetSpeed, targetOffset, cautionLevel, throttleLimit
   if state.enteredPhase2 then
     targetSpeed, targetOffset, cautionLevel, throttleLimit = DoubleFileTargets(carIndex, state, group, car, trackLength)
   else
     targetSpeed, targetOffset, cautionLevel, throttleLimit = SingleFileTargets(carIndex, state, group, car, trackLength)
+    if S.rollingShortStart then
+      targetSpeed, throttleLimit = WaitForSingleFile(carIndex, group, car, trackLength, targetSpeed, throttleLimit)
+    end
   end
 
   targetSpeed, throttleLimit = ApplyClassGuard(state, car, trackLength, targetSpeed, throttleLimit)
@@ -1012,7 +1068,8 @@ local function WatchForStalledCar(carIndex, state, car, dt)
   local held = crawling and IsHeldBack(state)
   if held then state.heldTime = (state.heldTime or 0.0) + dt end
   local waiting = held and (state.heldTime or 0.0) < C.ROLLING_START_STALL_HELD_MAX_SECONDS
-  local still = launched and crawling and not gaining and not waiting and not state.enteredPhase2
+  local still = launched and crawling and not gaining and not waiting
+      and (S.rollingShortStart or not state.enteredPhase2)
   if still or inPit then
     state.stillTime = (state.stillTime or 0.0) + dt
   else
