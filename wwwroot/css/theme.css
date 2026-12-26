@@ -2379,6 +2379,8 @@ html, body, * { scroll-behavior: smooth; }
     color: #fff;
     overflow-wrap: anywhere;
 }
+/* Names carry dir="auto": a Latin name must still line up with the start of an Arabic page. */
+[dir="rtl"] .wec-hero__name { text-align: right; }
 
 .wec-hero__track {
     display: flex;
@@ -2483,6 +2485,7 @@ html, body, * { scroll-behavior: smooth; }
 .wec-hero--plain { background: linear-gradient(110deg, color-mix(in srgb, var(--hero-accent) 20%, transparent), transparent 65%); }
 .wec-hero--plain::after { display: none; }
 .wec-hero__round {
+    display: inline-block; /* keeps "Round 1" whole next to a country in the other text direction */
     margin-inline-end: 0.5rem;
     padding: 0.15rem 0.5rem;
     border-radius: 3px;

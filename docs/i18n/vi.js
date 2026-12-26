@@ -36,7 +36,7 @@
  "f1.t1": "Xem trước đường đua từ bản game bạn đã cài",
  "f1.t2": "Nhân bản mùa giải cũ để dùng lại lịch",
  "f1.t3": "Mùa giải kết thúc sẽ được khóa và trao ngôi vô địch",
- "f1.alt": "Trang Cuộc đua liệt kê tám chặng của mùa giải WEC 2027 cùng trạng thái",
+ "f1.alt": "Trang Cuộc đua với ảnh và sơ đồ đường đua, độ dài và trạng thái từng chặng của WEC 2027",
  "st.ns": "Chưa bắt đầu",
  "st.ip": "Đang diễn ra",
  "st.fin": "Đã kết thúc",

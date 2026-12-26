@@ -36,7 +36,7 @@
  "f1.t1": "Prévias das pistas da sua própria instalação",
  "f1.t2": "Clone uma temporada antiga para reaproveitar o calendário",
  "f1.t3": "Temporadas concluídas são travadas e coroam um campeão",
- "f1.alt": "Página Corridas com as oito etapas da temporada WEC 2027 e seus status",
+ "f1.alt": "Página Corridas com fotos e mapas das pistas, duração e status de cada etapa do WEC 2027",
  "st.ns": "Não iniciada",
  "st.ip": "Em andamento",
  "st.fin": "Concluída",

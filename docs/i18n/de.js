@@ -36,7 +36,7 @@
  "f1.t1": "Streckenvorschauen aus deiner eigenen Installation",
  "f1.t2": "Eine vergangene Saison klonen und ihren Kalender wiederverwenden",
  "f1.t3": "Beendete Saisons werden gesperrt und küren einen Meister",
- "f1.alt": "Seite Rennen mit den acht Runden der WEC-Saison 2027 und ihrem Status",
+ "f1.alt": "Seite Rennen mit Streckenfotos, Streckenkarten, Renndauer und Status jeder WEC-Runde 2027",
  "st.ns": "Nicht gestartet",
  "st.ip": "Läuft",
  "st.fin": "Beendet",

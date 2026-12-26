@@ -29,7 +29,7 @@
 Results, points and trophies come back on their own.
 
 <p align="center">
-  <img src="docs/images/app/en/races.webp" alt="The Races page: a season calendar with track previews and each round's status" width="100%">
+  <img src="docs/images/app/en/races.webp" alt="The Races page: a season calendar with track photos, track maps, race lengths and each round's status" width="100%">
 </p>
 
 ## ✨ Highlights

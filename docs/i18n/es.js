@@ -36,7 +36,7 @@
  "f1.t1": "Vistas previas de circuitos de tu propia instalación",
  "f1.t2": "Clona una temporada pasada para reutilizar su calendario",
  "f1.t3": "Las temporadas terminadas se bloquean y coronan a un campeón",
- "f1.alt": "Página Carreras con las ocho rondas de la temporada WEC 2027 y su estado",
+ "f1.alt": "Página Carreras con fotos y mapas de los circuitos, la duración y el estado de cada ronda del WEC 2027",
  "st.ns": "Sin empezar",
  "st.ip": "En curso",
  "st.fin": "Terminada",

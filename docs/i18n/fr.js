@@ -36,7 +36,7 @@
  "f1.t1": "Aperçus des circuits depuis votre propre installation",
  "f1.t2": "Clonez une saison passée pour réutiliser son calendrier",
  "f1.t3": "Les saisons terminées se verrouillent et sacrent un champion",
- "f1.alt": "Page Courses listant les huit manches de la saison WEC 2027 avec leur statut",
+ "f1.alt": "Page Courses avec photos et tracés des circuits, durée et statut de chaque manche du WEC 2027",
  "st.ns": "Non commencée",
  "st.ip": "En cours",
  "st.fin": "Terminée",
