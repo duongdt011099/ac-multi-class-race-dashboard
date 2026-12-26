@@ -18,6 +18,12 @@ public class RaceFormModel
 
     public string? TrackLayout { get; set; }
 
+    /// <summary>The real circuit of a preset race, shown as a hint.</summary>
+    public string? Venue { get; set; }
+
+    /// <summary>A preset race that has no track yet can be saved without one; it just cannot be started.</summary>
+    public bool TrackOptional { get; set; }
+
     public int? NumberOfLaps { get; set; }
 
     public int? RaceDuration { get; set; }

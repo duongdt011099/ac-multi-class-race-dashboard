@@ -41,7 +41,7 @@
     },
     "new-championship": {
       "title": "Nouveau championnat",
-      "message": "Appuie sur Nouveau championnat et donne-lui un nom. Clique ensuite sur sa ligne pour ajouter une saison avec un système de catégories et un nombre de manches."
+      "message": "Appuie sur Nouveau championnat et donne-lui un nom. Clique ensuite sur sa ligne pour ajouter une saison avec un système de catégories et un nombre de manches. Tu peux aussi partir d’un vrai calendrier WEC, IMSA ou ELMS, qui crée la saison et ses courses pour toi."
     },
     "teams": {
       "title": "4. Constitue les équipes",

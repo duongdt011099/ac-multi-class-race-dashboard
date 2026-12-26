@@ -22,7 +22,9 @@ public class RaceRepository : GenericRepository<Race>, IRaceRepository
             .Include(r => r.PointSetting)
             .Include(r => r.ClassSetting)
             .Where(r => r.Season.SeasonId == seasonId)
-            .OrderBy(r => r.RaceName)
+            .OrderBy(r => r.RoundNumber == null)
+            .ThenBy(r => r.RoundNumber)
+            .ThenBy(r => r.RaceName)
             .ToListAsync();
     }
 

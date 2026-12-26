@@ -88,7 +88,8 @@ public partial class Races
 
             return sort.Column switch
             {
-                SortColumn.Race => sort.Apply(races, r => r.RaceName),
+                // Races from a calendar preset keep the calendar's order; the others go by name.
+                SortColumn.Race => sort.Apply(races, r => (r.RoundNumber ?? int.MaxValue, r.RaceName)),
                 SortColumn.Status => sort.Apply(races, r => r.Status),
                 _ => races
             };
@@ -313,6 +314,8 @@ public partial class Races
             ClassSettingId = race.ClassSettingId,
             TrackName = race.TrackName,
             TrackLayout = race.TrackLayout,
+            Venue = race.Venue,
+            TrackOptional = string.IsNullOrWhiteSpace(race.TrackName),
             NumberOfLaps = race.NumberOfLaps,
             TimedRaceMinutes = race.TimedRaceMinutes,
             UseSafetyCar = race.UseSafetyCar,

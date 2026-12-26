@@ -9,11 +9,10 @@
     <ToolbarButton data-tour="new-point-setting" Icon="bi-plus-lg" OnClick="OpenCreate">@L["pointSettings.add"]</ToolbarButton>
 </div>
 
-<DataTable IsEmpty="@(settings is null || !settings.Any())" ColumnCount="4"
+<DataTable CssClass="wec-table--settings" IsEmpty="@(settings is null || !settings.Any())" ColumnCount="3"
            EmptyText="@(settings is null ? L["common.loading"] : L["pointSettings.none"])">
     <Header>
         <th>@L["common.name"]</th>
-        <th>@L["common.default"]</th>
         <th>@L["pointSettings.points"]</th>
         <th class="wec-table__actions">@L["common.actions"]</th>
     </Header>
@@ -21,20 +20,29 @@
         @foreach (var setting in settings!)
         {
             var current = setting;
-            <tr class="wec-row-clickable" title="@L["common.editNamed", setting.SettingName]" @onclick="() => OpenEdit(current)">
-                <td>@setting.SettingName</td>
-                <td>
-                    @if (setting.IsDefault)
-                    {
-                        <span class="wec-badge wec-badge--default">@L["common.default"]</span>
-                    }
-                    else
-                    {
-                        <span>—</span>
-                    }
+            var points = PointSettingForms.Ordered(setting.Config);
+            <tr @key="setting.SettingId" class="wec-row-clickable wec-hero-row" style="--hero-accent: #ffc83d" title="@L["common.editNamed", setting.SettingName]" @onclick="() => OpenEdit(current)">
+                <td class="wec-hero wec-hero--plain">
+                    <div class="wec-hero__text">
+                        <span class="wec-setting__icon" aria-hidden="true"><i class="bi bi-star-fill"></i></span>
+                        <span class="wec-hero__name" dir="auto">@setting.SettingName</span>
+                        @if (setting.IsDefault)
+                        {
+                            <span class="wec-setting__default"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> @L["common.default"]</span>
+                        }
+                    </div>
                 </td>
                 <td>
-                    <span class="wec-points-preview">@PointSettingForms.FormatPreview(setting.Config)</span>
+                    <div class="wec-setting__items wec-setting__items--points" title="@PointSettingForms.FormatPreview(setting.Config)">
+                        @foreach (var entry in points.Take(MaxShownPoints))
+                        {
+                            <span class="wec-point"><small>@entry.Key</small><strong>@entry.Value</strong></span>
+                        }
+                        @if (points.Count > MaxShownPoints)
+                        {
+                            <span class="wec-point wec-point--more">+@(points.Count - MaxShownPoints)</span>
+                        }
+                    </div>
                 </td>
                 <td class="wec-table__actions">
                     <IconButton Icon="bi-trash" Title="@L["common.deleteNamed", setting.SettingName]" StopPropagation="true" OnClick="() => confirmDelete = setting" />

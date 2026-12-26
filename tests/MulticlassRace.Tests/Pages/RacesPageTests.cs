@@ -128,7 +128,7 @@ public class RacesPageTests : PageTestContext
         RaceService.AddRace(seasonId, "Beta");
         var cut = RenderSelected();
 
-        IEnumerable<string> Names() => cut.FindAll("tbody .wec-race-hero__name").Select(name => name.TextContent);
+        IEnumerable<string> Names() => cut.FindAll("tbody .wec-hero__name").Select(name => name.TextContent);
         Assert.Equal(new[] { "Alpha", "Beta" }, Names());
 
         cut.Find("th .wec-table__sort").Click();
@@ -146,11 +146,35 @@ public class RacesPageTests : PageTestContext
         race.TimedRaceMinutes = 360;
         var cut = RenderSelected();
 
-        Assert.Equal("/track-image?track=spa&type=preview&layout=gp", cut.Find(".wec-race-hero__photo").GetAttribute("src"));
+        Assert.Equal("/track-image?track=spa&type=preview&layout=gp", cut.Find(".wec-hero__photo").GetAttribute("src"));
         Assert.Equal("/track-image?track=spa&type=outline&layout=gp", cut.Find(".wec-race-map__img").GetAttribute("src"));
+        Assert.Empty(cut.FindAll(".wec-hero__warn"));
         Assert.Equal("6h 00m", cut.Find(".wec-race-length__value").TextContent);
         Assert.Equal("Not started", cut.Find(".wec-race-info__status").TextContent.Trim(), ignoreCase: true);
         Assert.Equal(new[] { "WEC", "Standard" }, cut.FindAll(".wec-race-info__list dd").Select(dd => dd.TextContent));
+    }
+
+    [Fact]
+    public async Task PresetRaces_KeepCalendarOrderAndAskForATrack()
+    {
+        await SeedSeasonAsync();
+        var second = RaceService.AddRace(seasonId, "Alpha", null, WecSetting);
+        (second.RoundNumber, second.Venue, second.PointSettingId) = (2, "Fuji Speedway", new Guid(SeedIds.DefaultPointSettingId));
+        RaceService.AddRace(seasonId, "Zulu", null, WecSetting).RoundNumber = 1;
+        var cut = RenderSelected();
+
+        Assert.Equal(new[] { "Zulu", "Alpha" }, cut.FindAll("tbody .wec-hero__name").Select(n => n.TextContent));
+        Assert.Contains("Fuji Speedway", cut.FindAll(".wec-hero__track").Single().TextContent);
+
+        Assert.Equal(2, cut.FindAll(".wec-hero__warn").Count);
+
+        cut.FindAll(".wec-choose-track")[1].Click();
+        cut.WaitForElement("#race-name").Change("Renamed");
+        Assert.Contains("Real circuit: Fuji Speedway", cut.Markup);
+        cut.Find(".wec-modal__btn--primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-modal")));
+        Assert.Equal("Renamed", Assert.Single(RaceService.Updated).RaceName);
     }
 
     [Fact]

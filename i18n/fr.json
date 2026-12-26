@@ -272,6 +272,18 @@
     }
   },
   "champ": {
+    "usePreset": "Utiliser un modèle",
+    "usePresetHint": "Pars d’un vrai calendrier WEC, IMSA ou ELMS. La saison et ses courses sont créées pour toi.",
+    "manual": "Créer manuellement",
+    "manualHint": "Pars de zéro et ajoute toi-même les saisons et les courses.",
+    "choosePreset": "Choisir un modèle",
+    "back": "Retour",
+    "createClasses": "Créer « {0} » : {1}",
+    "presetNote": "Les courses sont créées sans circuit, car les vrais circuits ne sont peut-être pas installés dans ton jeu. Choisis ensuite un circuit pour chaque course.",
+    "presetRaces": "{0} courses",
+    "presetCreated": "Championnat créé avec {0} courses. Choisis un circuit pour chacune.",
+    "nextRace": "Prochaine : {0}",
+    "racesDone": "{0} courses terminées sur {1}",
     "new": "Nouveau championnat",
     "edit": "Modifier le championnat",
     "editButton": "Modifier le championnat",
@@ -331,6 +343,9 @@
     "cloneFailed": "Impossible de cloner la saison"
   },
   "races": {
+    "noTrack": "Aucun circuit choisi",
+    "chooseTrack": "Choisir un circuit",
+    "round": "Manche {0}",
     "seasonFinished": "Cette saison est terminée : les {0} manches sont courues, ses courses sont donc en lecture seule.",
     "noRounds": "Aucun nombre de manches n'est défini pour cette saison : impossible d'ajouter des courses et elle ne se terminera pas d'elle-même.",
     "setRoundsOn": "Définissez les manches de cette saison sur la page {0}.",
@@ -655,6 +670,7 @@
     }
   },
   "raceEdit": {
+    "venue": "Circuit réel : {0}",
     "new": "Nouvelle course",
     "edit": "Modifier la course",
     "name": "Nom de la course",

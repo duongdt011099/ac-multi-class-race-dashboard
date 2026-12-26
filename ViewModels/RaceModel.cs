@@ -24,6 +24,12 @@ public class RaceModel
 
     public string? TrackLayout { get; set; }
 
+    /// <summary>Position in the calendar the race was created from; null for races added by hand.</summary>
+    public int? RoundNumber { get; set; }
+
+    /// <summary>The real circuit of a preset race, as a hint for choosing a track; null for races added by hand.</summary>
+    public string? Venue { get; set; }
+
     public int? NumberOfLaps { get; set; }
 
     public int? RaceDuration { get; set; }

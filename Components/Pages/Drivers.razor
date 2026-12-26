@@ -34,7 +34,7 @@ else
         </FilterItem>
     </FilterBar>
 
-    <DataTable IsEmpty="@(paged.TotalCount == 0)" ColumnCount="@(isBatchMode ? 12 : 11)" EmptyText="@L["drivers.none"]">
+    <DataTable CssClass="wec-table--roster" IsEmpty="@(paged.TotalCount == 0)" ColumnCount="@(isBatchMode ? 8 : 7)" EmptyText="@L["drivers.none"]">
         <Header>
             @if (isBatchMode)
             {
@@ -44,15 +44,11 @@ else
                 </th>
             }
             <th>#</th>
-            <th>@L["drivers.number"]</th>
-            <th>@L["common.car"]</th>
             <SortableHeader TColumn="DriverSortColumn" Column="DriverSortColumn.Driver" Current="sort.Column"
                             Descending="sort.Descending" OnSort="sort.Toggle">@L["common.driver"]</SortableHeader>
-            <th>@L["common.nationality"]</th>
             <th>@L["common.team"]</th>
             <th>@L["common.class"]</th>
-            <th>@L["drivers.aiStrength"]</th>
-            <th>@L["drivers.aiAggression"]</th>
+            <th>AI</th>
             <SortableHeader TColumn="DriverSortColumn" Column="DriverSortColumn.Status" Current="sort.Column"
                             Descending="sort.Descending" OnSort="sort.Toggle">@L["common.status"]</SortableHeader>
             <th class="wec-table__actions">@L["common.actions"]</th>
@@ -65,7 +61,7 @@ else
             {
                 index++;
                 var current = driver;
-                <tr class="wec-row-clickable" title="@L["common.editNamed", driver.DriverName]" @onclick="() => HandleRowClick(current)">
+                <tr @key="driver.DriverId" class="wec-row-clickable wec-hero-row" style="@ClassTagModel.AccentStyle(driver.ClassTags)" title="@L["common.editNamed", driver.DriverName]" @onclick="() => HandleRowClick(current)">
                     @if (isBatchMode)
                     {
                         <td class="wec-table__check" @onclick:stopPropagation="true">
@@ -75,31 +71,34 @@ else
                         </td>
                     }
                     <td class="wec-table__position">@index</td>
-                    <td>
-                        @if (!string.IsNullOrEmpty(driver.LiveryImageUrl))
-                        {
-                            <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@L["drivers.liveryAlt", driver.Car]" />
-                        }
-                        else if (IsRandomSkin(driver))
-                        {
-                            <span class="wec-drivers__random wec-drivers__random--livery" title="@L["drivers.randomSkin"]"><i class="bi bi-question-lg"></i></span>
-                        }
-                    </td>
-                    <td>
+                    <td class="wec-hero">
                         @if (!string.IsNullOrEmpty(driver.CarImageUrl))
                         {
-                            <button type="button" class="wec-drivers__car-btn" title="@L["drivers.viewBigger"]"
+                            <img class="wec-hero__photo" src="@driver.CarImageUrl" alt="" />
+                            <button type="button" class="wec-drivers__car-btn wec-hero__zoom" title="@L["drivers.viewBigger"]"
                                     @onclick="() => OpenCarImageAsync(driver)" @onclick:stopPropagation="true">
-                                <img src="@driver.CarImageUrl" class="wec-drivers__car-img" alt="@driver.Car" />
+                                <i class="bi bi-arrows-fullscreen"></i>
                             </button>
                         }
-                        else if (IsRandomSkin(driver))
-                        {
-                            <span class="wec-drivers__random" title="@L["drivers.randomSkin"]"><i class="bi bi-question-lg"></i></span>
-                        }
+                        <div class="wec-hero__text">
+                            @if (!string.IsNullOrWhiteSpace(driver.Nationality))
+                            {
+                                <span class="wec-hero__country"><DriverNationality Nationality="@driver.Nationality" /></span>
+                            }
+                            <span class="wec-hero__name" dir="auto">@driver.DriverName</span>
+                            <span class="wec-hero__track">
+                                @if (!string.IsNullOrEmpty(driver.LiveryImageUrl))
+                                {
+                                    <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@L["drivers.liveryAlt", driver.Car]" />
+                                }
+                                <span>@CarName(driver)</span>
+                                @if (IsRandomSkin(driver))
+                                {
+                                    <span class="wec-hero__layout"><i class="bi bi-question-lg"></i> @L["drivers.randomSkin"]</span>
+                                }
+                            </span>
+                        </div>
                     </td>
-                    <td>@driver.DriverName</td>
-                    <td>@driver.Nationality</td>
                     <td>
                         @if (driver.TeamName is not null)
                         {
@@ -107,8 +106,14 @@ else
                         }
                     </td>
                     <td><ClassBadges Tags="driver.ClassTags" /></td>
-                    <td>@(driver.StrengthRange?.ToString() ?? "—")</td>
-                    <td>@(driver.AggressionRange?.ToString() ?? "—")</td>
+                    <td>
+                        <dl class="wec-ai-stats">
+                            <dt>@L["drivers.aiStrength"]</dt>
+                            <dd>@(driver.StrengthRange?.ToString() ?? "—")</dd>
+                            <dt>@L["drivers.aiAggression"]</dt>
+                            <dd>@(driver.AggressionRange?.ToString() ?? "—")</dd>
+                        </dl>
+                    </td>
                     <td><StatusBadge IsActive="driver.IsActive" /></td>
                     <td class="wec-table__actions">
                         <div class="wec-row-actions">

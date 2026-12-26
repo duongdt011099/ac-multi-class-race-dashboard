@@ -271,6 +271,18 @@
     }
   },
   "champ": {
+    "usePreset": "Vorlage verwenden",
+    "usePresetHint": "Starte mit einem echten Kalender von WEC, IMSA oder ELMS. Saison und Rennen werden für dich angelegt.",
+    "manual": "Manuell erstellen",
+    "manualHint": "Leer beginnen und Saisons und Rennen selbst hinzufügen.",
+    "choosePreset": "Vorlage wählen",
+    "back": "Zurück",
+    "createClasses": "„{0}“ erstellen: {1}",
+    "presetNote": "Die Rennen werden ohne Strecke angelegt, weil die echten Strecken in deinem Spiel fehlen können. Wähle danach für jedes Rennen eine Strecke.",
+    "presetRaces": "{0} Rennen",
+    "presetCreated": "Meisterschaft mit {0} Rennen erstellt. Wähle für jedes eine Strecke.",
+    "nextRace": "Als Nächstes: {0}",
+    "racesDone": "{0} von {1} Rennen beendet",
     "new": "Neue Meisterschaft",
     "edit": "Meisterschaft bearbeiten",
     "editButton": "Meisterschaft bearbeiten",
@@ -330,6 +342,9 @@
     "cloneFailed": "Saison konnte nicht geklont werden"
   },
   "races": {
+    "noTrack": "Keine Strecke gewählt",
+    "chooseTrack": "Strecke wählen",
+    "round": "Lauf {0}",
     "seasonFinished": "Diese Saison ist beendet: Alle {0} Läufe sind gefahren, daher sind die Rennen schreibgeschützt.",
     "noRounds": "Für diese Saison ist keine Rundenzahl festgelegt, daher können keine Rennen hinzugefügt werden und sie endet nicht von selbst.",
     "setRoundsOn": "Lege die Läufe dieser Saison auf der Seite {0} fest.",
@@ -652,6 +667,7 @@
     }
   },
   "raceEdit": {
+    "venue": "Echte Strecke: {0}",
     "new": "Neues Rennen",
     "edit": "Rennen bearbeiten",
     "name": "Rennname",

@@ -8,6 +8,9 @@ public partial class PointSettings
 {
     [Inject] private IPointSettingService PointSettingService { get; set; } = default!;
 
+    /// <summary>Positions shown in a row; the rest are counted, and the tooltip lists them all.</summary>
+    private const int MaxShownPoints = 10;
+
     private List<PointSettingModel>? settings;
     private PointSettingFormModel? editingSetting;
     private bool isCreating;

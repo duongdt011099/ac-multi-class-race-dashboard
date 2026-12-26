@@ -41,6 +41,30 @@ public class TeamsPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task Row_ShowsCarPhotoAndCountsDriversPastTheThird()
+    {
+        await SeedTeamsAsync("Ferrari");
+        Guid teamId;
+        await using (var context = Db.CreateContext())
+        {
+            teamId = (await context.Teams.SingleAsync(t => t.TeamName == "Ferrari")).TeamId;
+        }
+
+        foreach (var name in new[] { "Alonso", "Button", "Calado", "Davidson" })
+        {
+            DriverService.Drivers.Add(FakeDriverService.Driver(name, teamId, "Ferrari"));
+        }
+
+        DriverService.Drivers[1].CarImageUrl = "/car.png";
+        var cut = RenderComponent<Teams>();
+
+        cut.WaitForAssertion(() => Assert.Equal("/car.png", cut.Find(".wec-hero__photo").GetAttribute("src")));
+        Assert.Equal(new[] { "Alonso", "Button", "Calado", "+1" },
+            cut.FindAll(".wec-lineup li").Select(li => li.TextContent.Trim()));
+        Assert.Equal("Davidson", cut.Find(".wec-lineup__more").GetAttribute("title"));
+    }
+
+    [Fact]
     public async Task Search_FiltersByTeamNameAndResetsToFirstPage()
     {
         await SeedTeamsAsync("Ferrari", "Porsche");

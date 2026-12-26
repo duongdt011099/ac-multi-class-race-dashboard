@@ -21,12 +21,16 @@ public partial class Championship
 
     [Inject] private IClassSettingService ClassSettingService { get; set; } = default!;
 
+    [Inject] private IPointSettingService PointSettingService { get; set; } = default!;
+
     [Inject] private NavigationManager Nav { get; set; } = default!;
 
     private readonly SortState<SortColumn> sort = new(SortColumn.Championship);
 
     private List<ChampionshipModel>? championships;
     private ChampionshipFormModel? editingChampionship;
+    private bool isChoosingStart;
+    private List<PointSettingModel> pointSettings = new();
     private bool isCreating;
     private bool isSaving;
     private ChampionshipModel? confirmDeleteChampionship;
@@ -77,8 +81,53 @@ public partial class Championship
         championships = (await ChampionshipService.GetActiveChampionshipsAsync()).ToList();
     }
 
-    private void OpenCreate()
+    // A new championship starts from a real calendar or empty; the first dialog asks which.
+    private async Task OpenCreate()
     {
+        classSettings = (await ClassSettingService.GetAllAsync()).ToList();
+        pointSettings = (await PointSettingService.GetAllAsync()).ToList();
+        isChoosingStart = true;
+    }
+
+    private void CloseStart()
+    {
+        if (!isSaving)
+        {
+            isChoosingStart = false;
+        }
+    }
+
+    private async Task CreateFromPresetAsync(ChampionshipPresetFormModel form)
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            CreatedChampionship? created = null;
+
+            if (await TryAsync(async () => created = await ChampionshipService.CreateFromPresetAsync(form), L["champ.saveFailed"]))
+            {
+                isChoosingStart = false;
+                Toast.Show(L["champ.presetCreated", created!.RaceCount]);
+
+                // Straight to the new races, since each still needs a track.
+                Nav.NavigateTo($"/races?championshipId={created.ChampionshipId}&seasonId={created.SeasonId}");
+            }
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void OpenManualCreate()
+    {
+        isChoosingStart = false;
         isCreating = true;
         editingChampionship = new ChampionshipFormModel
         {

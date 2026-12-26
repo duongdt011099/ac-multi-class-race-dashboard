@@ -41,7 +41,7 @@
     },
     "new-championship": {
       "title": "Novo campeonato",
-      "message": "Clique em Novo campeonato e dê um nome. Depois clique na linha dele para adicionar uma temporada com um sistema de classes e um número de etapas."
+      "message": "Clique em Novo campeonato e dê um nome. Depois clique na linha dele para adicionar uma temporada com um sistema de classes e um número de etapas. Você também pode começar com um calendário real do WEC, IMSA ou ELMS, que cria a temporada e as corridas para você."
     },
     "teams": {
       "title": "4. Monte as equipes",

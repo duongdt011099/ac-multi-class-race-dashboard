@@ -23,9 +23,9 @@ public static class RaceFormat
 
     public static string RowClass(RaceStatus status) => status switch
     {
-        RaceStatus.NotStarted => "wec-race-row--notstarted",
-        RaceStatus.InProgress => "wec-race-row--inprogress",
-        _ => "wec-race-row--finished"
+        RaceStatus.NotStarted => "wec-hero-row--notstarted",
+        RaceStatus.InProgress => "wec-hero-row--inprogress",
+        _ => "wec-hero-row--finished"
     };
 
     public static string SessionTypeLabel(SessionType type) => type switch

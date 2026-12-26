@@ -22,10 +22,20 @@
         </FormField>
 
         <div class="wec-form-field">
-            <label for="race-track">@L["common.track"] <span class="wec-required" aria-hidden="true">*</span></label>
-            <ImageSelect ShowImages="false" Id="race-track" Value="@Race.TrackName" ValueChanged="HandleTrackChangedAsync" required
+            <label for="race-track">
+                @L["common.track"]
+                @if (!Race.TrackOptional)
+                {
+                    <span class="wec-required" aria-hidden="true">*</span>
+                }
+            </label>
+            <ImageSelect ShowImages="false" Id="race-track" Value="@Race.TrackName" ValueChanged="HandleTrackChangedAsync" required="@(!Race.TrackOptional)"
                        Options="TrackSelectOptions" EmptyLabel="@L["raceEdit.selectTrack"]"
                        OrphanLabel="@L["drivers.carMissing", Race.TrackName ?? ""]" />
+            @if (!string.IsNullOrWhiteSpace(Race.Venue))
+            {
+                <p class="wec-form-hint">@L["raceEdit.venue", Race.Venue]</p>
+            }
         </div>
 
         <div class="wec-form-field">

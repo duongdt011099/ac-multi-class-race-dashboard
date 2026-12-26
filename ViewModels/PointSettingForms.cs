@@ -50,8 +50,10 @@ public static class PointSettingForms
     /// <summary>Compact "1:25 › 2:18" summary of a points table, ordered by position.</summary>
     public static string FormatPreview(IReadOnlyDictionary<string, int> config)
     {
-        return string.Join(" › ", config
-            .OrderBy(kv => int.Parse(kv.Key))
-            .Select(kv => $"{kv.Key}:{kv.Value}"));
+        return string.Join(" › ", Ordered(config).Select(kv => $"{kv.Key}:{kv.Value}"));
     }
+
+    /// <summary>The points table from first position to last.</summary>
+    public static IReadOnlyList<KeyValuePair<string, int>> Ordered(IReadOnlyDictionary<string, int> config)
+        => config.OrderBy(kv => int.Parse(kv.Key)).ToList();
 }

@@ -17,6 +17,11 @@ public partial class Drivers : IDisposable
 
     private const int PageSize = 10;
 
+    /// <summary>The saved name is often just the folder id, so the game's own name wins once the car list is read.</summary>
+    private string CarName(DriverModel driver) =>
+        carOptions.FirstOrDefault(c => string.Equals(c.CarId, driver.Car, StringComparison.OrdinalIgnoreCase))?.DisplayName
+        ?? (string.IsNullOrWhiteSpace(driver.CarDisplayName) ? driver.Car : driver.CarDisplayName);
+
     [Inject] private IDriverService DriverService { get; set; } = default!;
 
     [Inject] private ITeamService TeamService { get; set; } = default!;

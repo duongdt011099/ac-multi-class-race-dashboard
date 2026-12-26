@@ -41,7 +41,7 @@
     },
     "new-championship": {
       "title": "Nuevo campeonato",
-      "message": "Pulsa Nuevo campeonato y ponle nombre. Luego haz clic en su fila para añadir una temporada con un sistema de clases y un número de rondas."
+      "message": "Pulsa Nuevo campeonato y ponle nombre. Luego haz clic en su fila para añadir una temporada con un sistema de clases y un número de rondas. También puedes empezar con un calendario real del WEC, IMSA o ELMS, que crea la temporada y sus carreras por ti."
     },
     "teams": {
       "title": "4. Forma los equipos",

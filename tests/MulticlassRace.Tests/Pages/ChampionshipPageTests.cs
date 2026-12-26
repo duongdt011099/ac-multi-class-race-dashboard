@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using multi_class_race_dashboard.Components.Pages;
 using MulticlassRace.Tests.Support;
@@ -13,6 +14,7 @@ public class ChampionshipPageTests : PageTestContext
     private static void Create(IRenderedComponent<Championship> cut, string name)
     {
         cut.Find(".wec-toolbar__btn").Click();
+        cut.WaitForElement("#champ-manual").Click();
         cut.Find("#championship-name").Change(name);
         cut.Find(".wec-modal__btn--primary").Click();
     }
@@ -38,6 +40,69 @@ public class ChampionshipPageTests : PageTestContext
             Assert.Empty(cut.FindAll(".wec-modal"));
             Assert.Contains("WEC 2026", cut.Find("tbody").TextContent);
         });
+    }
+
+    [Theory]
+    [InlineData(0, "WEC", 9, false)]
+    [InlineData(1, "IMSA", 11, true)]
+    [InlineData(2, "ELMS", 6, true)]
+    public async Task CreateFromPreset_CreatesTheCalendarWithoutTracks(int preset, string name, int rounds, bool newClasses)
+    {
+        var cut = RenderComponent<Championship>();
+        cut.WaitForElement(".wec-toolbar__btn").Click();
+        cut.WaitForElement("#champ-use-preset").Click();
+        cut.FindAll(".wec-preset")[preset].Click();
+        Assert.Equal(rounds, cut.FindAll(".wec-preset-rounds li").Count);
+
+        cut.Find(".wec-modal__btn--primary").Click();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.Contains("/races?championshipId=", nav.Uri));
+
+        await using var context = Db.CreateContext();
+        var season = await context.Seasons
+            .Include(s => s.Championship).Include(s => s.ClassSetting).Include(s => s.Races)
+            .SingleAsync();
+        Assert.Equal((name, "2027", rounds), (season.Championship.ChampionshipName, season.SeasonName, season.NumberOfRounds));
+        Assert.Equal(name, season.ClassSetting!.ClassSettingName);
+        Assert.Equal(newClasses ? 2 : 1, await context.ClassSettings.CountAsync());
+        Assert.Single(await context.ClassSettings.Where(c => c.IsDefault).ToListAsync());
+        Assert.Equal(Enumerable.Range(1, rounds), season.Races.Select(r => r.RoundNumber!.Value).Order());
+        Assert.All(season.Races, r =>
+        {
+            Assert.Null(r.TrackName);
+            Assert.NotNull(r.Venue);
+            Assert.True(r.TimedRaceMinutes is >= 100 and <= 24 * 60);
+            Assert.Equal(season.ClassSettingId, r.ClassSettingId);
+        });
+    }
+
+    [Fact]
+    public async Task CreateFromPreset_CanAddTheOfficialClassesBesideASettingWithTheSameName()
+    {
+        var cut = RenderComponent<Championship>();
+        cut.WaitForElement(".wec-toolbar__btn").Click();
+        cut.WaitForElement("#champ-use-preset").Click();
+        cut.Find("#preset-class").Change("");
+        cut.Find(".wec-modal__btn--primary").Click();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.Contains("/races?championshipId=", nav.Uri));
+
+        await using var context = Db.CreateContext();
+        var created = await context.ClassSettings.Include(c => c.Items).SingleAsync(c => c.ClassSettingName == "WEC 2027");
+        Assert.Equal(new[] { "Hypercar", "LMGT3" }, created.Items.OrderBy(i => i.Order).Select(i => i.Name));
+        Assert.False(created.IsDefault);
+    }
+
+    [Fact]
+    public void Presets_UseKnownCountriesInCalendarOrder()
+    {
+        foreach (var preset in MulticlassRace.Services.Championships.ChampionshipPresets.All)
+        {
+            Assert.All(preset.Rounds, r => Assert.Contains(r.Country, MulticlassRace.Models.Countries.All));
+            Assert.Equal(preset.Rounds.OrderBy(r => r.Date), preset.Rounds);
+        }
     }
 
     [Fact]

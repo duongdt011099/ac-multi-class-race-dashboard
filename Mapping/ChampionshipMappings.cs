@@ -7,12 +7,30 @@ public static class ChampionshipMappings
 {
     public static ChampionshipModel ToModel(this Championship championship)
     {
+        // The season being raced: one already started, else the newest by name.
+        var openRaces = championship.Seasons
+            .Where(s => !s.IsFinished)
+            .OrderByDescending(s => s.Races.Any(r => r.Status != RaceStatus.NotStarted))
+            .ThenByDescending(s => s.SeasonName, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(s => s.Races
+                .Where(r => r.Status != RaceStatus.Finished)
+                .OrderBy(r => r.RoundNumber ?? int.MaxValue)
+                .ThenBy(r => r.RaceName, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        var cover = openRaces.Concat(championship.Seasons.SelectMany(s => s.Races))
+            .FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.TrackName));
+
         return new ChampionshipModel
         {
             ChampionshipId = championship.ChampionshipId,
             ChampionshipName = championship.ChampionshipName,
             SeasonCount = championship.Seasons.Count,
             CompletedSeasonCount = championship.Seasons.Count(s => s.IsFinished),
+            FinishedRaceCount = championship.Seasons.Sum(s => s.Races.Count(r => r.Status == RaceStatus.Finished)),
+            RoundCount = championship.Seasons.Sum(s => s.NumberOfRounds ?? s.Races.Count),
+            NextRaceName = openRaces.FirstOrDefault()?.RaceName,
+            CoverTrack = cover?.TrackName,
+            CoverLayout = cover?.TrackLayout,
             IsActive = championship.IsActive
         };
     }

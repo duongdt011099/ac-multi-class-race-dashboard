@@ -11,6 +11,9 @@ public partial class Teams
 {
     private const int PageSize = 10;
 
+    /// <summary>Drivers named in a team's row; the rest are counted, so every row keeps its height.</summary>
+    private const int LineupLimit = 3;
+
     [Inject] private ITeamService TeamService { get; set; } = default!;
 
     [Inject] private IClassSettingService ClassSettingService { get; set; } = default!;

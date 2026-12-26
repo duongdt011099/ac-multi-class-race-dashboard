@@ -98,6 +98,7 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 ## 🧰 Everything you can do
 
 - **Manage your series**: create championships, add seasons, create races, and watch each race move through its status: not started, in progress (after practice/qualifying results are loaded), and finished (after the race is done). You can clone a season to reuse its full race calendar for a new one.
+- **Start from a real calendar**: create a championship from the 2027 WEC, IMSA or ELMS season. The season, its races and their real lengths are created for you; you then choose an installed track for each race.
 - **Define your classes**: build class settings on the **Class Settings** page: a named set of classes (for example Hypercar, LMP2, GT3), each with its own color, reorderable, with one set marked as the default.
 - **Manage teams and drivers**: assign each team its classes (one class per class setting), set each driver's car and skin, AI strength and aggression (a fixed value, or a range like Content Manager's: each session rolls every car a value inside it), nationality, and flag who is driving for real (human driver). Drivers take their classes from their team.
 - **Set up and run race sessions**: choose which teams race in which event, then run Practice, Qualifying and Race sessions.
@@ -126,7 +127,7 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 
 ## 🏎️ Running a race — step by step
 
-1. **Create your championship.** From the **Championship** page, add a championship, then add a season to it. When you need another season with the same races, use the clone action on the season to copy it.
+1. **Create your championship.** From the **Championship** page, press **New Championship** and pick a WEC, IMSA or ELMS preset, or create it manually and add a season to it. When you need another season with the same races, use the clone action on the season to copy it.
 2. **Set up your classes.** On the **Class Settings** page, create a class setting: add each class with a name and color, reorder them, and mark one class setting as the default. Teams pick their classes from these settings.
 3. **Create the races.** Open the season and add each race event (name, country, race length — laps or timed — and a point system; create one on the **Point Settings** page first if you haven't).
 4. **Add teams and drivers.** Use the **Teams** and **Drivers** pages. Assign each team its classes, and create drivers one by one or add a whole batch from a preset file.

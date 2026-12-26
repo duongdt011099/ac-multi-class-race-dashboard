@@ -1,6 +1,7 @@
 @page "/"
 @rendermode Interactive
 @using MulticlassRace.ViewModels
+@using multi_class_race_dashboard.Components.Features.Championships
 @inherits PageBase
 
 <PageHeader Title="@L["nav.championship"]" />
@@ -15,7 +16,7 @@ else
         <ToolbarButton data-tour="new-championship" Icon="bi-plus-lg" OnClick="OpenCreate">@L["champ.new"]</ToolbarButton>
     </div>
 
-    <DataTable IsEmpty="@(!DisplayChampionships.Any())" ColumnCount="5" EmptyText="@L["champ.none"]">
+    <DataTable CssClass="wec-table--champs" IsEmpty="@(!DisplayChampionships.Any())" ColumnCount="5" EmptyText="@L["champ.none"]">
         <Header>
             <th>#</th>
             <SortableHeader TColumn="SortColumn" Column="SortColumn.Championship" Current="sort.Column"
@@ -32,12 +33,24 @@ else
             @foreach (var championship in DisplayChampionships)
             {
                 index++;
-                <tr class="wec-row-clickable wec-champ-row" title="@L["champ.manageSeasons"]" @onclick="() => OpenSeasons(championship)">
+                <tr @key="championship.ChampionshipId" class="wec-row-clickable wec-hero-row wec-champ-row" title="@L["champ.manageSeasons"]" @onclick="() => OpenSeasons(championship)">
                     <td class="wec-table__position">@index</td>
-                    <td>
-                        <div class="wec-champ">
-                            <span class="wec-champ__icon" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
-                            <span class="wec-champ__name">@championship.ChampionshipName</span>
+                    <td class="wec-hero @(championship.CoverTrack is null ? "wec-hero--plain" : "")">
+                        @if (championship.CoverTrack is { } cover)
+                        {
+                            <img class="wec-hero__photo" src="@RaceFormat.TrackImageUrl(cover, championship.CoverLayout, "preview")" alt="" />
+                        }
+                        <div class="wec-hero__text">
+                            <div class="wec-champ">
+                                <span class="wec-champ__icon" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
+                                <div>
+                                    <span class="wec-hero__name wec-champ__name" dir="auto">@championship.ChampionshipName</span>
+                                    @if (championship.NextRaceName is not null)
+                                    {
+                                        <span class="wec-hero__track"><i class="bi bi-flag-fill"></i> <span>@L["champ.nextRace", championship.NextRaceName]</span></span>
+                                    }
+                                </div>
+                            </div>
                         </div>
                     </td>
                     <td>
@@ -49,9 +62,10 @@ else
                                     <span>@L["season.summary.completed", championship.CompletedSeasonCount]</span>
                                 }
                             </span>
-                            @if (championship.SeasonCount > 0)
+                            @if (championship.RoundCount > 0)
                             {
-                                <span class="wec-champ-seasons__bar" aria-hidden="true"><span style="width: @(championship.CompletedPercent)%"></span></span>
+                                <span class="wec-champ-seasons__bar" aria-hidden="true"><span style="width: @(championship.FinishedRacePercent)%"></span></span>
+                                <span class="wec-champ-seasons__races">@L["champ.racesDone", championship.FinishedRaceCount, championship.RoundCount]</span>
                             }
                         </div>
                     </td>
@@ -67,6 +81,12 @@ else
             }
         </Body>
     </DataTable>
+}
+
+@if (isChoosingStart)
+{
+    <ChampionshipCreateModal ClassSettings="classSettings" PointSettings="pointSettings" IsSaving="isSaving"
+                             OnManual="OpenManualCreate" OnCreate="CreateFromPresetAsync" OnCancel="CloseStart" />
 }
 
 @if (editingChampionship is not null)

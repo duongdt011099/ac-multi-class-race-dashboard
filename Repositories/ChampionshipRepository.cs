@@ -20,6 +20,7 @@ public class ChampionshipRepository : GenericRepository<Championship>, IChampion
         return await _context.Championships
             .AsNoTracking()
             .Include(c => c.Seasons)
+                .ThenInclude(s => s.Races)
             .Where(c => c.IsActive)
             .OrderBy(c => c.ChampionshipName)
             .ToListAsync();

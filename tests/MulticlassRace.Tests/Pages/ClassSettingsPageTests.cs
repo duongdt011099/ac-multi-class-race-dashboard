@@ -14,7 +14,8 @@ public class ClassSettingsPageTests : PageTestContext
         var cut = RenderComponent<ClassSettings>();
 
         cut.WaitForAssertion(() => Assert.Contains("WEC", cut.Markup));
-        Assert.Equal(new[] { "Hypercar", "LMP2", "GT3" }, cut.FindAll(".wec-badge").Select(b => b.TextContent));
+        Assert.Equal(new[] { "Hypercar", "LMP2", "GT3" }, cut.FindAll(".wec-class-chip").Select(b => b.TextContent));
+        Assert.Single(cut.FindAll(".wec-setting__default"));
         Assert.Empty(cut.FindAll("button[title^='Delete']"));
     }
 

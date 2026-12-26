@@ -143,6 +143,7 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
         private static readonly Color Foreground = Color.FromArgb(0xf3, 0xf3, 0xf5);
         private static readonly Color Muted = Color.FromArgb(0x8d, 0x8d, 0x99);
 
+        private readonly Icon? _icon = DashboardIcon.Load();
         private readonly Bitmap? _logo = LoadLogo();
         private Bitmap? _background;
         private readonly System.Windows.Forms.Timer _animation = new() { Interval = 16 };
@@ -162,6 +163,13 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
             ShowInTaskbar = true;
             Text = "Endurance Race Dashboard";
             BackColor = BackgroundBottom;
+
+            // Without its own icon the taskbar shows the generic Windows Forms one.
+            if (_icon is not null)
+            {
+                Icon = _icon;
+            }
+
             AutoScaleMode = AutoScaleMode.None;
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
@@ -462,6 +470,11 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
             }
 
             base.Dispose(disposing);
+
+            if (disposing)
+            {
+                _icon?.Dispose();
+            }
         }
     }
 }

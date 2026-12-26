@@ -41,7 +41,7 @@
     },
     "new-championship": {
       "title": "Giải đấu mới",
-      "message": "Nhấn Giải đấu mới và đặt tên. Sau đó nhấn vào dòng của nó để thêm mùa giải với hệ thống hạng xe và số chặng."
+      "message": "Nhấn Giải đấu mới và đặt tên. Sau đó nhấn vào dòng của nó để thêm mùa giải với hệ thống hạng xe và số chặng. Bạn cũng có thể bắt đầu từ lịch đua thật của WEC, IMSA hoặc ELMS, khi đó mùa giải và các cuộc đua được tạo sẵn."
     },
     "teams": {
       "title": "4. Lập các đội",

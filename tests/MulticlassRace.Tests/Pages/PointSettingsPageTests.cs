@@ -13,8 +13,9 @@ public class PointSettingsPageTests : PageTestContext
         var cut = RenderComponent<PointSettings>();
 
         cut.WaitForAssertion(() => Assert.Contains("Standard", cut.Markup));
-        Assert.StartsWith("1:25 › 2:18 › 3:15", cut.Find(".wec-points-preview").TextContent);
-        Assert.NotEmpty(cut.FindAll(".wec-badge--default"));
+        Assert.StartsWith("1:25 › 2:18 › 3:15", cut.Find(".wec-setting__items").GetAttribute("title"));
+        Assert.Equal(new[] { "25", "18", "15" }, cut.FindAll(".wec-point strong").Take(3).Select(p => p.TextContent));
+        Assert.NotEmpty(cut.FindAll(".wec-setting__default"));
     }
 
     [Fact]

@@ -553,6 +553,9 @@ namespace multi_class_race_dashboard.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("RoundNumber")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("SeasonId")
                         .HasColumnType("TEXT");
 
@@ -570,6 +573,9 @@ namespace multi_class_race_dashboard.Migrations
 
                     b.Property<bool>("UseSafetyCar")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Venue")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("RaceId");
 

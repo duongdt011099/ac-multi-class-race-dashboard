@@ -52,7 +52,7 @@ public static class RaceFormRules
             return AppText.Get("raceEdit.nameRequired");
         }
 
-        if (string.IsNullOrWhiteSpace(form.TrackName))
+        if (string.IsNullOrWhiteSpace(form.TrackName) && !form.TrackOptional)
         {
             return AppText.Get("raceEdit.trackRequired");
         }

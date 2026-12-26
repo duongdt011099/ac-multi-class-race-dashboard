@@ -28,7 +28,7 @@ public class DriversPageTests : PageTestContext
         cut.WaitForElement("tbody tr");
         Assert.Equal("GT3", cut.Find(".wec-badge").TextContent);
         Assert.Contains("Alonso", cut.Find("tbody").TextContent);
-        Assert.Equal(new[] { "—", "—" }, cut.FindAll("tbody td").Skip(7).Take(2).Select(td => td.TextContent));
+        Assert.Equal(new[] { "—", "—" }, cut.FindAll(".wec-ai-stats dd").Select(dd => dd.TextContent));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class DriversPageTests : PageTestContext
         var cut = RenderComponent<Drivers>();
         cut.WaitForElement("tbody tr");
 
-        IEnumerable<string> Names() => cut.FindAll("tbody tr td:nth-child(4)").Select(td => td.TextContent);
+        IEnumerable<string> Names() => cut.FindAll(".wec-hero__name").Select(name => name.TextContent);
         Assert.Equal(new[] { "Alonso", "Button" }, Names());
 
         cut.Find("th .wec-table__sort").Click();
@@ -189,7 +189,10 @@ public class DriversPageTests : PageTestContext
         driver.CarImageUrl = "/car.png";
         DriverService.Drivers.Add(driver);
         var cut = RenderComponent<Drivers>();
-        cut.WaitForElement(".wec-drivers__car-btn").Click();
+        cut.WaitForElement(".wec-drivers__car-btn");
+        Assert.Equal("/car.png", cut.Find(".wec-hero__photo").GetAttribute("src"));
+
+        cut.Find(".wec-drivers__car-btn").Click();
 
         cut.WaitForAssertion(() => Assert.Equal("Car", cut.Find(".wec-modal__header span").TextContent));
         Assert.Equal("/car.png", cut.Find(".wec-image-viewer__img").GetAttribute("src"));

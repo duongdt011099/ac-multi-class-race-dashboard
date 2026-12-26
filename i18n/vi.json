@@ -269,6 +269,18 @@
     }
   },
   "champ": {
+    "usePreset": "Dùng mẫu có sẵn",
+    "usePresetHint": "Bắt đầu từ lịch đua thật của WEC, IMSA hoặc ELMS. Mùa giải và các cuộc đua được tạo sẵn cho bạn.",
+    "manual": "Tạo thủ công",
+    "manualHint": "Bắt đầu trống và tự thêm mùa giải, cuộc đua.",
+    "choosePreset": "Chọn mẫu",
+    "back": "Quay lại",
+    "createClasses": "Tạo \"{0}\": {1}",
+    "presetNote": "Các cuộc đua được tạo mà chưa có đường đua, vì trường đua thật có thể chưa được cài trong game. Hãy chọn đường đua cho từng cuộc đua sau đó.",
+    "presetRaces": "{0} cuộc đua",
+    "presetCreated": "Đã tạo giải vô địch với {0} cuộc đua. Hãy chọn đường đua cho từng cuộc.",
+    "nextRace": "Tiếp theo: {0}",
+    "racesDone": "Đã xong {0}/{1} cuộc đua",
     "new": "Giải vô địch mới",
     "edit": "Sửa giải vô địch",
     "editButton": "Sửa giải vô địch",
@@ -328,6 +340,9 @@
     "cloneFailed": "Không thể nhân bản mùa giải"
   },
   "races": {
+    "noTrack": "Chưa chọn đường đua",
+    "chooseTrack": "Chọn đường đua",
+    "round": "Chặng {0}",
     "seasonFinished": "Mùa giải này đã kết thúc: cả {0} chặng đã xong nên các cuộc đua chỉ có thể xem.",
     "noRounds": "Mùa giải này chưa đặt số chặng nên không thể thêm cuộc đua và mùa sẽ không tự kết thúc.",
     "setRoundsOn": "Hãy đặt số chặng cho mùa giải này ở trang {0}.",
@@ -648,6 +663,7 @@
     }
   },
   "raceEdit": {
+    "venue": "Trường đua thật: {0}",
     "new": "Chặng đua mới",
     "edit": "Sửa chặng đua",
     "name": "Tên chặng đua",

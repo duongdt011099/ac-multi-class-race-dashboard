@@ -71,31 +71,43 @@ else if (selectedSeason is not null)
         {
             var countryFlag = Countries.GetFlag(race.Country);
             var hasTrack = !string.IsNullOrWhiteSpace(race.TrackName);
-            <tr @key="race.RaceId" class="wec-row-clickable wec-race-row @RaceFormat.RowClass(race.Status)" title="@L["races.viewSessions"]" @onclick="() => viewingSessionsFor = race">
-                <td class="wec-race-hero">
+            <tr @key="race.RaceId" class="wec-row-clickable wec-hero-row @RaceFormat.RowClass(race.Status)" title="@L["races.viewSessions"]" @onclick="() => viewingSessionsFor = race">
+                <td class="wec-hero @(hasTrack ? "" : "wec-hero--plain")">
                     @if (hasTrack)
                     {
-                        <img class="wec-race-hero__photo" src="@RaceFormat.TrackImageUrl(race.TrackName!, race.TrackLayout, "preview")" alt="" />
+                        <img class="wec-hero__photo" src="@RaceFormat.TrackImageUrl(race.TrackName!, race.TrackLayout, "preview")" alt="" />
                     }
-                    <div class="wec-race-hero__text">
-                        <span class="wec-race-hero__country">
+                    <div class="wec-hero__text">
+                        <span class="wec-hero__country">
+                            @if (race.RoundNumber is { } round)
+                            {
+                                <span class="wec-hero__round">@L["races.round", round]</span>
+                            }
                             @if (!string.IsNullOrEmpty(countryFlag))
                             {
                                 <span class="wec-race-flag-emoji">@countryFlag</span>
                             }
                             @(string.IsNullOrWhiteSpace(race.Country) ? "—" : race.Country)
+                            @if (!hasTrack)
+                            {
+                                <span class="wec-hero__warn" title="@L["sessions.needTrack"]"><i class="bi bi-exclamation-triangle-fill"></i> @L["races.noTrack"]</span>
+                            }
                         </span>
-                        <span class="wec-race-hero__name" dir="auto">@race.RaceName</span>
+                        <span class="wec-hero__name" dir="auto">@race.RaceName</span>
                         @if (hasTrack)
                         {
-                            <span class="wec-race-hero__track">
+                            <span class="wec-hero__track">
                                 <i class="bi bi-geo-alt-fill"></i>
                                 <span>@race.TrackName</span>
                                 @if (!string.IsNullOrWhiteSpace(race.TrackLayout))
                                 {
-                                    <span class="wec-race-hero__layout">@race.TrackLayout</span>
+                                    <span class="wec-hero__layout">@race.TrackLayout</span>
                                 }
                             </span>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(race.Venue))
+                        {
+                            <span class="wec-hero__track"><i class="bi bi-geo-alt"></i> <span dir="auto">@race.Venue</span></span>
                         }
                     </div>
                 </td>
@@ -103,6 +115,12 @@ else if (selectedSeason is not null)
                     @if (hasTrack)
                     {
                         <img class="wec-race-map__img" src="@RaceFormat.TrackImageUrl(race.TrackName!, race.TrackLayout, "outline")" alt="@L["raceEdit.trackMap"]" />
+                    }
+                    else if (!SeasonFinished)
+                    {
+                        <button type="button" class="wec-choose-track" @onclick="() => OpenRaceEdit(race)" @onclick:stopPropagation="true">
+                            <i class="bi bi-map"></i> @L["races.chooseTrack"]
+                        </button>
                     }
                     else
                     {

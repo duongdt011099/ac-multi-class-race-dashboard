@@ -15,10 +15,9 @@ else
         <ToolbarButton data-tour="new-class-setting" Icon="bi-plus-lg" OnClick="OpenCreate">@L["classSettings.new"]</ToolbarButton>
     </div>
 
-    <DataTable IsEmpty="@(!settings.Any())" ColumnCount="4" EmptyText="@L["classSettings.none"]">
+    <DataTable CssClass="wec-table--settings" IsEmpty="@(!settings.Any())" ColumnCount="3" EmptyText="@L["classSettings.none"]">
         <Header>
             <th>@L["common.name"]</th>
-            <th>@L["common.default"]</th>
             <th>@L["classSettings.classes"]</th>
             <th class="wec-table__actions">@L["common.actions"]</th>
         </Header>
@@ -26,14 +25,23 @@ else
             @foreach (var setting in settings)
             {
                 var current = setting;
-                <tr class="wec-row-clickable" title="@L["common.editNamed", setting.ClassSettingName]" @onclick="() => OpenEdit(current)">
-                    <td>@setting.ClassSettingName</td>
-                    <td>@(setting.IsDefault ? L["common.yes"] : L["common.no"])</td>
-                    <td>
-                        <div class="wec-table__classes">
-                            @foreach (var item in setting.Items.OrderBy(i => i.Order))
+                var classes = setting.Items.OrderBy(i => i.Order).ToList();
+                <tr @key="setting.ClassSettingId" class="wec-row-clickable wec-hero-row" style="--hero-accent: @(classes.FirstOrDefault()?.Color ?? "#55555f")" title="@L["common.editNamed", setting.ClassSettingName]" @onclick="() => OpenEdit(current)">
+                    <td class="wec-hero wec-hero--plain">
+                        <div class="wec-hero__text">
+                            <span class="wec-setting__icon" aria-hidden="true"><i class="bi bi-layers-fill"></i></span>
+                            <span class="wec-hero__name" dir="auto">@setting.ClassSettingName</span>
+                            @if (setting.IsDefault)
                             {
-                                <span class="wec-badge" style="background-color: @item.Color">@item.Name</span>
+                                <span class="wec-setting__default"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> @L["common.default"]</span>
+                            }
+                        </div>
+                    </td>
+                    <td>
+                        <div class="wec-setting__items">
+                            @foreach (var item in classes)
+                            {
+                                <span class="wec-class-chip" style="--chip-color: @item.Color" dir="auto">@item.Name</span>
                             }
                         </div>
                     </td>

@@ -269,6 +269,18 @@
     }
   },
   "champ": {
+    "usePreset": "使用预设",
+    "usePresetHint": "从真实的 WEC、IMSA 或 ELMS 赛历开始，自动创建赛季和比赛。",
+    "manual": "手动创建",
+    "manualHint": "从空白开始，自行添加赛季和比赛。",
+    "choosePreset": "选择预设",
+    "back": "返回",
+    "createClasses": "创建“{0}”：{1}",
+    "presetNote": "由于游戏中可能没有安装真实赛道，创建的比赛尚未设置赛道。之后请为每场比赛选择赛道。",
+    "presetRaces": "{0} 场比赛",
+    "presetCreated": "已创建包含 {0} 场比赛的锦标赛。请为每场比赛选择赛道。",
+    "nextRace": "下一场：{0}",
+    "racesDone": "已完成 {0}/{1} 场比赛",
     "new": "新建锦标赛",
     "edit": "编辑锦标赛",
     "editButton": "编辑锦标赛",
@@ -328,6 +340,9 @@
     "cloneFailed": "无法克隆赛季"
   },
   "races": {
+    "noTrack": "未选择赛道",
+    "chooseTrack": "选择赛道",
+    "round": "第 {0} 站",
     "seasonFinished": "本赛季已结束：全部 {0} 轮已完成，因此其比赛为只读。",
     "noRounds": "本赛季未设置轮数，因此无法添加比赛，赛季也不会自动结束。",
     "setRoundsOn": "请在 {0} 页面设置本赛季的轮数。",
@@ -648,6 +663,7 @@
     }
   },
   "raceEdit": {
+    "venue": "真实赛道：{0}",
     "new": "新建比赛",
     "edit": "编辑比赛",
     "name": "比赛名称",

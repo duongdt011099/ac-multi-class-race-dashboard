@@ -1,12 +1,5 @@
 <div class="wec-table__team">
-    @if (!string.IsNullOrWhiteSpace(Logo))
-    {
-        <img src="@Logo" alt="@Name" class="wec-table__logo" />
-    }
-    else if (ShowInitialsFallback && !string.IsNullOrEmpty(Name))
-    {
-        <span class="wec-table__logo wec-table__logo--fallback">@Name[..Math.Min(2, Name.Length)].ToUpper()</span>
-    }
+    <TeamLogo Name="@Name" Logo="@Logo" ShowInitialsFallback="ShowInitialsFallback" />
     <span>@Name</span>
 </div>
 

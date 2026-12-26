@@ -271,6 +271,18 @@
     }
   },
   "champ": {
+    "usePreset": "Usar una plantilla",
+    "usePresetHint": "Empieza con un calendario real del WEC, IMSA o ELMS. La temporada y sus carreras se crean por ti.",
+    "manual": "Crear manualmente",
+    "manualHint": "Empieza de cero y añade tú las temporadas y carreras.",
+    "choosePreset": "Elige una plantilla",
+    "back": "Atrás",
+    "createClasses": "Crear «{0}»: {1}",
+    "presetNote": "Las carreras se crean sin circuito, porque los circuitos reales pueden no estar instalados en tu juego. Elige después un circuito para cada carrera.",
+    "presetRaces": "{0} carreras",
+    "presetCreated": "Campeonato creado con {0} carreras. Elige un circuito para cada una.",
+    "nextRace": "Siguiente: {0}",
+    "racesDone": "{0} de {1} carreras terminadas",
     "new": "Nuevo campeonato",
     "edit": "Editar campeonato",
     "editButton": "Editar campeonato",
@@ -330,6 +342,9 @@
     "cloneFailed": "No se pudo clonar la temporada"
   },
   "races": {
+    "noTrack": "Sin circuito elegido",
+    "chooseTrack": "Elegir circuito",
+    "round": "Ronda {0}",
     "seasonFinished": "Esta temporada ha terminado: se han completado las {0} rondas, así que sus carreras son de solo lectura.",
     "noRounds": "Esta temporada no tiene definido el número de rondas, así que no se pueden añadir carreras y no terminará por sí sola.",
     "setRoundsOn": "Define las rondas de esta temporada en la página {0}.",
@@ -654,6 +669,7 @@
     }
   },
   "raceEdit": {
+    "venue": "Circuito real: {0}",
     "new": "Nueva carrera",
     "edit": "Editar carrera",
     "name": "Nombre de la carrera",

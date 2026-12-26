@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
-using System.Reflection;
 using System.Windows.Forms;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -22,8 +21,6 @@ namespace MulticlassRace.Infrastructure;
 /// </summary>
 internal sealed class DashboardTray : IDisposable
 {
-    private const string IconResourceName = "EnduranceRace.favicon.ico";
-
     private readonly ILogger _logger;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly string _dashboardUrl;
@@ -90,7 +87,7 @@ internal sealed class DashboardTray : IDisposable
         {
             WinFormsStartup.EnsureInitialized();
 
-            image = LoadIcon();
+            image = DashboardIcon.Load();
 
             // Closing the window either hides it in the tray or exits the app, as chosen in the dashboard's settings.
             _window = new DashboardWindow(new Uri(_dashboardUrl), _token, image, _logger, () => _settings.CloseToTray, Exit);
@@ -210,36 +207,6 @@ internal sealed class DashboardTray : IDisposable
         {
             _logger.LogWarning(ex, "Could not shut down cleanly.");
         }
-    }
-
-    private static Icon? LoadIcon()
-    {
-        try
-        {
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(IconResourceName);
-
-            if (stream is not null)
-            {
-                return new Icon(stream, 32, 32);
-            }
-        }
-        catch
-        {
-            // Fall through to the executable's own icon.
-        }
-
-        try
-        {
-            if (Environment.ProcessPath is { } path)
-            {
-                return Icon.ExtractAssociatedIcon(path);
-            }
-        }
-        catch
-        {
-        }
-
-        return null;
     }
 
     private static void OpenFolder(string filePath)

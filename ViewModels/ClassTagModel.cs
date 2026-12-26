@@ -13,4 +13,8 @@ public class ClassTagModel
     public string Color { get; set; } = "#52525b";
 
     public int Order { get; set; }
+
+    /// <summary>Colours the edge of a banner row after the first class; empty (the grey default) without one.</summary>
+    public static string? AccentStyle(IReadOnlyList<ClassTagModel> tags) =>
+        tags.Count == 0 ? null : $"--hero-accent: {tags[0].Color}";
 }

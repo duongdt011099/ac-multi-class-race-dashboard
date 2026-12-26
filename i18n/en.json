@@ -271,6 +271,18 @@
     }
   },
   "champ": {
+    "usePreset": "Use a preset",
+    "usePresetHint": "Start from a real WEC, IMSA or ELMS calendar. The season and its races are created for you.",
+    "manual": "Create manually",
+    "manualHint": "Start empty and add the seasons and races yourself.",
+    "choosePreset": "Choose a preset",
+    "back": "Back",
+    "createClasses": "Create \"{0}\": {1}",
+    "presetNote": "The races are created without a track, because the real circuits may not be installed in your game. Choose a track for each race afterwards.",
+    "presetRaces": "{0} races",
+    "presetCreated": "Championship created with {0} races. Choose a track for each one.",
+    "nextRace": "Next: {0}",
+    "racesDone": "{0} of {1} races finished",
     "new": "New Championship",
     "edit": "Edit Championship",
     "editButton": "Edit championship",
@@ -330,6 +342,9 @@
     "cloneFailed": "Could not clone season"
   },
   "races": {
+    "noTrack": "No track selected",
+    "chooseTrack": "Choose track",
+    "round": "Round {0}",
     "seasonFinished": "This season is finished: all {0} rounds are done, so its races are read-only.",
     "noRounds": "This season has no number of rounds configured, so races cannot be added and it will not finish on its own.",
     "setRoundsOn": "Set the rounds for this season on the {0} page.",
@@ -654,6 +669,7 @@
     }
   },
   "raceEdit": {
+    "venue": "Real circuit: {0}",
     "new": "New Race",
     "edit": "Edit Race",
     "name": "Race Name",

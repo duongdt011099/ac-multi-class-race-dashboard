@@ -73,7 +73,7 @@
     {
       "id": "new-championship",
       "title": "New championship",
-      "message": "Press New Championship and give it a name. Afterwards click its row to add a season with a class system and number of rounds.",
+      "message": "Press New Championship and give it a name. Afterwards click its row to add a season with a class system and number of rounds. You can also start from a real WEC, IMSA or ELMS calendar, which creates the season and its races for you.",
       "route": "",
       "target": "[data-tour='new-championship']"
     },

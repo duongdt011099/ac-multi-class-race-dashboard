@@ -41,7 +41,7 @@
     },
     "new-championship": {
       "title": "Neue Meisterschaft",
-      "message": "Drücke „Neue Meisterschaft“ und gib ihr einen Namen. Klicke danach auf ihre Zeile, um eine Saison mit Klassensystem und Rundenzahl hinzuzufügen."
+      "message": "Drücke „Neue Meisterschaft“ und gib ihr einen Namen. Klicke danach auf ihre Zeile, um eine Saison mit Klassensystem und Rundenzahl hinzuzufügen. Du kannst auch mit einem echten Kalender von WEC, IMSA oder ELMS starten; Saison und Rennen werden dann für dich angelegt."
     },
     "teams": {
       "title": "4. Stelle die Teams auf",

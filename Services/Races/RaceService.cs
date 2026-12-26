@@ -140,7 +140,11 @@ public class RaceService : IRaceService
 
         SeasonRules.EnsureOpen(race.Season);
 
-        await ValidateRaceTrackAsync(model.TrackName, model.TrackLayout);
+        // A preset race starts without a track, and its other settings can be changed before one is chosen.
+        if (!string.IsNullOrWhiteSpace(race.TrackName) || !string.IsNullOrWhiteSpace(model.TrackName))
+        {
+            await ValidateRaceTrackAsync(model.TrackName, model.TrackLayout);
+        }
 
         race.RaceName = model.RaceName.Trim();
         race.Country = model.Country?.Trim() ?? string.Empty;

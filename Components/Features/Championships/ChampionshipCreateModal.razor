@@ -1,0 +1,157 @@
+@using System.Globalization
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Championships
+@using MulticlassRace.Services.Notifications
+@using MulticlassRace.ViewModels
+@inject ToastService Toast
+
+@if (!choosingPreset)
+{
+    <Modal Title="@L["champ.new"]" Size="ModalSize.Wide" OnClose="OnCancel">
+        <div class="wec-start">
+            <button type="button" id="champ-use-preset" class="wec-start__card" @onclick="() => choosingPreset = true">
+                <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+                <strong>@L["champ.usePreset"]</strong>
+                <span>@L["champ.usePresetHint"]</span>
+            </button>
+            <button type="button" id="champ-manual" class="wec-start__card" @onclick="OnManual">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                <strong>@L["champ.manual"]</strong>
+                <span>@L["champ.manualHint"]</span>
+            </button>
+        </div>
+    </Modal>
+}
+else
+{
+    <Modal Title="@L["champ.choosePreset"]" Size="ModalSize.Wider" ModalClass="wec-modal--preset" OnClose="OnCancel">
+        <ChildContent>
+            <div class="wec-presets">
+                @foreach (var preset in ChampionshipPresets.All)
+                {
+                    <button type="button" class="wec-preset @(preset == selected ? "wec-preset--active" : "")" style="--hero-accent: @preset.Color"
+                            aria-pressed="@(preset == selected ? "true" : "false")" @onclick="() => Select(preset)">
+                        <span class="wec-preset__name">@preset.Name <small>@preset.SeasonName</small></span>
+                        <span class="wec-preset__full">@preset.FullName</span>
+                        <span class="wec-preset__classes">
+                            @foreach (var item in preset.Classes)
+                            {
+                                <span class="wec-badge" style="background-color: @item.Color">@item.Name</span>
+                            }
+                        </span>
+                        <span class="wec-preset__count">@L["champ.presetRaces", preset.Rounds.Count]</span>
+                    </button>
+                }
+            </div>
+
+            <div class="wec-preset-detail">
+                <ol class="wec-preset-rounds">
+                    @foreach (var round in selected.Rounds)
+                    {
+                        <li>
+                            <span class="wec-preset-rounds__date">@round.Date.ToString("d MMM", CultureInfo.CurrentUICulture)</span>
+                            <span class="wec-preset-rounds__race" dir="auto">
+                                <strong>@Countries.GetFlag(round.Country) @round.Name</strong>
+                                <small>@round.Circuit</small>
+                            </span>
+                            <span class="wec-preset-rounds__length">@RaceFormat.FormatDuration(round.Minutes * 60)</span>
+                        </li>
+                    }
+                </ol>
+
+                <div class="wec-preset-form">
+                    <FormField For="preset-name" Label="@L["champ.name"]">
+                        <input id="preset-name" type="text" @bind="form.ChampionshipName" />
+                    </FormField>
+                    <FormField For="preset-season" Label="@L["champ.seasonName"]">
+                        <input id="preset-season" type="text" @bind="form.SeasonName" />
+                    </FormField>
+                    <FormField For="preset-class" Label="@L["champ.classSystem"]" Hint="@L["champ.classSystemHint"]">
+                        <AppSelect Id="preset-class" Value="@(form.ClassSettingId?.ToString() ?? "")" ValueChanged="ClassSettingChanged"
+                                   Options="ClassOptions" />
+                    </FormField>
+                    <FormField For="preset-points" Label="@L["races.pointSetting"]">
+                        <AppSelect Id="preset-points" Value="@form.PointSettingId.ToString()" ValueChanged="PointSettingChanged"
+                                   Options="PointOptions" EmptyLabel="@L["raceEdit.selectPointSetting"]" EmptyValue="@Guid.Empty.ToString()" />
+                    </FormField>
+                    <p class="wec-form-hint"><i class="bi bi-info-circle"></i> @L["champ.presetNote"]</p>
+                </div>
+            </div>
+        </ChildContent>
+        <Footer>
+            <button type="button" class="wec-modal__btn wec-modal__btn--secondary wec-preset-back" disabled="@IsSaving"
+                    @onclick="() => choosingPreset = false">@L["champ.back"]</button>
+            <ModalActions ConfirmText="@L["common.create"]" BusyText="@L["common.saving"]" IsBusy="IsSaving"
+                          OnCancel="OnCancel" OnConfirm="SaveAsync" />
+        </Footer>
+    </Modal>
+}
+
+@code {
+    private bool choosingPreset;
+    private ChampionshipPreset selected = ChampionshipPresets.All[0];
+    private ChampionshipPresetFormModel form = default!;
+
+    [Parameter] public IReadOnlyList<ClassSettingModel> ClassSettings { get; set; } = Array.Empty<ClassSettingModel>();
+
+    [Parameter] public IReadOnlyList<PointSettingModel> PointSettings { get; set; } = Array.Empty<PointSettingModel>();
+
+    [Parameter] public bool IsSaving { get; set; }
+
+    /// <summary>The user wants an empty championship.</summary>
+    [Parameter] public EventCallback OnManual { get; set; }
+
+    [Parameter] public EventCallback<ChampionshipPresetFormModel> OnCreate { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    protected override void OnInitialized() => Select(selected);
+
+    private void Select(ChampionshipPreset preset)
+    {
+        selected = preset;
+        form = new ChampionshipPresetFormModel
+        {
+            PresetKey = preset.Key,
+            ChampionshipName = preset.Name,
+            SeasonName = preset.SeasonName,
+            // A setting with the series' name most likely already has the user's teams in it.
+            ClassSettingId = SameNameSetting?.ClassSettingId,
+            PointSettingId = PointSettings.FirstOrDefault(p => p.IsDefault)?.SettingId ?? Guid.Empty
+        };
+    }
+
+    private ClassSettingModel? SameNameSetting =>
+        ClassSettings.FirstOrDefault(c => string.Equals(c.ClassSettingName, selected.Name, StringComparison.OrdinalIgnoreCase));
+
+    // The preset's own classes stay on offer even when a setting has its name: that one may hold other classes.
+    private IEnumerable<SelectOption> ClassOptions => ClassSettings
+        .OrderBy(c => c.ClassSettingName, StringComparer.OrdinalIgnoreCase)
+        .Select(c => new SelectOption(c.ClassSettingId.ToString(),
+            $"{c.ClassSettingName}: {string.Join(" › ", c.Items.OrderBy(i => i.Order).Select(i => i.Name))}"))
+        .Prepend(new SelectOption("", L["champ.createClasses",
+            selected.FreeClassSettingName(ClassSettings.Select(c => c.ClassSettingName)), selected.ClassNames]));
+
+    private IEnumerable<SelectOption> PointOptions =>
+        PointSettings.Select(p => new SelectOption(p.SettingId.ToString(), p.SettingName));
+
+    private void ClassSettingChanged(string value) => form.ClassSettingId = Guid.TryParse(value, out var id) ? id : null;
+
+    private void PointSettingChanged(string value) => form.PointSettingId = Guid.TryParse(value, out var id) ? id : Guid.Empty;
+
+    private async Task SaveAsync()
+    {
+        string? error =
+            string.IsNullOrWhiteSpace(form.ChampionshipName) ? L["champ.nameRequired"] :
+            string.IsNullOrWhiteSpace(form.SeasonName) ? L["champ.seasonNameRequired"] :
+            form.PointSettingId == Guid.Empty ? L["raceEdit.pointSettingRequired"] : null;
+
+        if (error is not null)
+        {
+            Toast.Show(error, isError: true);
+            return;
+        }
+
+        await OnCreate.InvokeAsync(form);
+    }
+}

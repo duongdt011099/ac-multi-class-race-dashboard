@@ -119,6 +119,8 @@ public class SeasonService : ISeasonService
                 Status = RaceStatus.NotStarted,
                 TrackName = race.TrackName,
                 TrackLayout = race.TrackLayout,
+                RoundNumber = race.RoundNumber,
+                Venue = race.Venue,
                 NumberOfLaps = race.NumberOfLaps,
                 RaceDuration = race.RaceDuration,
                 TimedRaceMinutes = race.TimedRaceMinutes,

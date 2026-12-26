@@ -130,6 +130,26 @@ public class RaceServiceCrudTests : IDisposable
     }
 
     [Fact]
+    public async Task Update_AllowsNoTrackOnlyWhileTheRaceNeverHadOne()
+    {
+        var season = _fx.AddSeason();
+        var race = _fx.AddRace(season);
+        race.TrackName = null;
+        await _fx.Context.SaveChangesAsync();
+
+        var form = Form(season, "Shorter", null!, null);
+        form.RaceId = race.RaceId;
+        await _fx.Race.UpdateRaceAsync(form);
+        Assert.Equal("Shorter", (await _fx.Context.Races.SingleAsync()).RaceName);
+
+        form.TrackName = "mugello";
+        await _fx.Race.UpdateRaceAsync(form);
+
+        form.TrackName = null;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _fx.Race.UpdateRaceAsync(form));
+    }
+
+    [Fact]
     public async Task Update_UnknownRace_DoesNothing()
     {
         var season = _fx.AddSeason();
