@@ -17,7 +17,7 @@
     },
     "intro": {
       "title": "O plano",
-      "message": "Vamos configurar tudo nesta ordem: classes, pontuações, um campeonato, equipes, pilotos e, por fim, corridas. Você pode pular qualquer etapa, ou o tour inteiro, a qualquer momento."
+      "message": "Vamos configurar tudo nesta ordem: classes, pontuações, equipes, pilotos, um campeonato e, por fim, corridas. Você pode pular qualquer etapa, ou o tour inteiro, a qualquer momento."
     },
     "class-settings": {
       "title": "1. Defina suas classes",
@@ -36,15 +36,15 @@
       "message": "Use Adicionar pontuação para definir quantos pontos vale cada posição."
     },
     "championship": {
-      "title": "3. Crie seu campeonato",
+      "title": "5. Crie seu campeonato",
       "message": "Agora o evento principal. Abra a página Campeonato."
     },
     "new-championship": {
       "title": "Novo campeonato",
-      "message": "Clique em Novo campeonato e dê um nome. Depois clique na linha dele para adicionar uma temporada com um sistema de classes e um número de etapas. Você também pode começar com um calendário real do WEC, IMSA ou ELMS, que cria a temporada e as corridas para você."
+      "message": "Aperte \"Novo campeonato\" e dê um nome a ele. Ele guarda sua própria cópia das suas equipes e pilotos, então mudanças posteriores no menu principal não o afetam. Depois clique na linha dele para adicionar uma temporada com um sistema de classes e um número de etapas. Você também pode partir de um calendário real do WEC, IMSA ou ELMS, que cria a temporada e as corridas para você."
     },
     "teams": {
-      "title": "4. Monte as equipes",
+      "title": "3. Monte as equipes",
       "message": "As equipes são seus adversários. Abra a página Equipes."
     },
     "new-team": {
@@ -52,16 +52,16 @@
       "message": "Clique em Nova equipe e dê a ela um nome, um logotipo e suas classes."
     },
     "drivers": {
-      "title": "5. Contrate os pilotos",
+      "title": "4. Contrate os pilotos",
       "message": "Toda equipe precisa de pilotos. Abra a página Pilotos."
     },
     "new-driver": {
       "title": "Adicione um piloto",
-      "message": "Clique em Novo piloto para definir carro, pintura, força e agressividade da IA. Marque a opção de piloto humano para você. Também dá para importar um lote inteiro de um arquivo de predefinição."
+      "message": "Aperte \"Novo piloto\" para definir o carro, a pintura, a força e a agressividade da IA. Estes são seus rivais: seu próprio piloto e carro são escolhidos em cada temporada. Você também pode importar um grupo inteiro de um arquivo de predefinição."
     },
     "races": {
       "title": "6. Agende as corridas",
-      "message": "Última parada: o calendário. Abra a página Corridas."
+      "message": "Última parada: o calendário de corridas. Abra a aba Corridas."
     },
     "add-race": {
       "title": "Adicione uma corrida",

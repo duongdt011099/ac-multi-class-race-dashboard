@@ -1,0 +1,39 @@
+// Translation of career-setup-tour.json: only the text, matched by step id. Routes and highlights come from career-setup-tour.json.
+{
+  "welcome": {
+    "title": "第一次玩生涯？",
+    "message": "你好，我是雷克斯！我可以用大约一分钟教你组建车队。随时可以跳过。",
+    "startLabel": "好，教教我",
+    "declineLabel": "不用了，不再显示"
+  },
+  "steps": {
+    "ladder": {
+      "title": "通往顶峰之路",
+      "message": "从 GT3、LMP2 或 Hypercar 开始，始终是青铜车手。同一赛季参加两项锦标赛，成绩好就能升入更高组别。"
+    },
+    "team": {
+      "title": "1. 车队和赛车",
+      "message": "给车队和车手起名，然后选择组别和任何已安装的赛车。适合你组别的赛车排在前面。上方的大卡片会显示你正在组建的车队。"
+    },
+    "sponsor": {
+      "title": "2. 第一家赞助商",
+      "message": "赞助商决定你的启动资金。预算最高的每周付得最少，所以选适合你的。"
+    },
+    "teammate": {
+      "title": "3. 一名队友",
+      "message": "接触一名青铜车手，商定薪水和签约费。报价太低的话，对方可能会离开。"
+    },
+    "logo": {
+      "title": "4. 你的队标",
+      "message": "在这里设计队标，或上传自己的。以后可以更改。"
+    },
+    "rules": {
+      "title": "5. 比赛规则",
+      "message": "选择比赛长度、发车数量、AI 强度和排位赛。然后开始生涯，我在里面等你。"
+    },
+    "go": {
+      "title": "轮到你了",
+      "message": "填好每一步，按这个按钮继续。如果缺少什么，页面会告诉你在哪里。"
+    }
+  }
+}

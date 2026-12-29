@@ -118,7 +118,7 @@ public partial class QuickRace : IDisposable
             cars = await ContentService.GetCarOptionsAsync();
             classSettings = (await ClassSettingService.GetAllAsync()).ToList();
             allDrivers = (await DriverService.GetActiveDriversAsync()).ToList();
-            humanDriver = allDrivers.FirstOrDefault(d => d.IsHuman);
+            humanDriver = await DriverService.GetPlayerAsync();
 
             setup = await QuickRaceService.GetSetupAsync();
 

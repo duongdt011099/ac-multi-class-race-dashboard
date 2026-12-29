@@ -1,0 +1,110 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+<CareerOffers State="State" OnChange="OnChange" />
+
+<div class="wec-lineup">
+    <article class="wec-seat wec-seat--you">
+        <span class="wec-seat__car">@L["career.carNumber", 1]</span>
+        <h2>@State.DriverName</h2>
+        <span class="wec-text-muted">@State.Nationality</span>
+        <div class="wec-seat__ranks">
+            <CareerRank Code="DR" Rating="State.Rating" />
+            <CareerRank Code="SR" Rating="State.SafetyRating" />
+        </div>
+        <p>@L["career.driverRatingHint"]</p>
+        <p>@L["career.safetyRatingHint"]</p>
+    </article>
+    @for (var i = 1; i < State.Garage.Count; i++)
+    {
+        var number = i + 1;
+        <article class="wec-seat @(i > State.Teammates.Count ? "wec-seat--empty" : "")">
+            <span class="wec-seat__car">@L["career.carNumber", number]</span>
+            @if (State.Teammates.ElementAtOrDefault(i - 1) is { } mate)
+            {
+                var driver = CareerEngine.FindDriver(State.Roster, mate.Name);
+                <h2>@mate.Name</h2>
+                <span class="wec-text-muted">@driver?.Nationality</span>
+                <div class="wec-seat__ranks"><CareerRank Code="DR" Rating="driver?.Rating ?? 60" /></div>
+                <p>@L["career.perRace", CareerFormat.Money(mate.Salary, Currency)] · @(mate.LoanFrom is null ? L[mate.Extended ? "career.renew.signed" : "career.seasonsLeft", State.Year + 1] : L["career.loan.from", mate.LoanFrom, mate.LoanRaces])</p>
+                @if (!State.SeasonOver)
+                {
+                    <button type="button" class="wec-career-ghost" @onclick="() => ReleaseAsync(mate)">@L[mate.LoanFrom is null ? "career.release" : "career.loan.sendBack"]</button>
+                }
+            }
+            else if (State.Away.Where(a => a.Contract is not null).ElementAtOrDefault(i - 1 - State.Teammates.Count) is { } away)
+            {
+                <h2>@away.Name</h2>
+                <p>@L["career.loan.out", away.Team, away.RacesLeft ?? 0]</p>
+                <p>@L["career.loan.cover"]</p>
+            }
+            else
+            {
+                <h2>@L["career.noDriver"]</h2>
+                <p>@L["career.noTeammates"]</p>
+            }
+        </article>
+    }
+    @if (State.Garage.Count < CareerRules.MaxCars)
+    {
+        <article class="wec-seat wec-seat--empty">
+            <span class="wec-seat__car">@L["career.carNumber", State.Garage.Count + 1]</span>
+            <h2>@L["career.anotherCar"]</h2>
+            <p>@L["career.anotherCarHint"]</p>
+            <button type="button" class="wec-career-ghost" disabled="@(State.Money < CareerRules.CarPrice(State.Class))" @onclick="BuyCarAsync">
+                @L["career.buyCar", CareerFormat.Money(CareerRules.CarPrice(State.Class), Currency)]
+            </button>
+        </article>
+    }
+</div>
+
+@* Lent drivers whose car a borrowed driver has now. *@
+@foreach (var away in State.Away.Where(a => a.Contract is not null).Skip(State.Garage.Count - 1 - State.Teammates.Count))
+{
+    <p class="wec-text-muted"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> <strong>@away.Name</strong>: @L["career.loan.out", away.Team, away.RacesLeft ?? 0]</p>
+}
+
+<section class="wec-career-section">
+    <h2>@L["career.market"]</h2>
+    @if (State.SeasonOver)
+    {
+        <p class="wec-text-muted"><i class="bi bi-calendar-plus" aria-hidden="true"></i> @L["career.marketNextYear", State.Year + 1]</p>
+    }
+    <CareerMarket State="State" OnChange="OnChange" />
+</section>
+
+@code {
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    /// <summary>Also says where the driver goes: back to their old car, or to the market.</summary>
+    private string ReleaseText(string name)
+        => L["career.releaseConfirm", name] + " " + (CareerEngine.SeatChange(State, name) is { } seat
+            ? L["career.releaseBack", name, seat.Team, seat.Driver]
+            : L["career.releaseFree", name]);
+
+    private async Task ReleaseAsync(CareerTeammate mate)
+    {
+        var title = L[mate.LoanFrom is null ? "career.release" : "career.loan.sendBack"];
+        var text = mate.LoanFrom is null ? ReleaseText(mate.Name) : L["career.loan.sendBackText", mate.Name, mate.LoanFrom];
+
+        if (await Confirm.AskAsync(title, text, title, danger: true))
+        {
+            await OnChange(s => CareerEngine.Release(s, mate.Name));
+        }
+    }
+
+    private async Task BuyCarAsync()
+    {
+        if (await Confirm.AskAsync(L["career.anotherCar"], L["career.anotherCarHint"], L["career.confirm.buy"], -CareerRules.CarPrice(State.Class)))
+        {
+            await OnChange(CareerEngine.BuyCar);
+        }
+    }
+}

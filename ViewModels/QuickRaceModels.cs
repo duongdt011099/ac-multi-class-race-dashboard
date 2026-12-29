@@ -29,7 +29,10 @@ public class QuickRaceSettingsModel
 
     public bool UseSafetyCar { get; set; } = true;
 
-    /// <summary>Car of the human driver; null follows the human driver shown in the side menu.</summary>
+    /// <summary>Name of the player; null follows the player of the latest season.</summary>
+    public string? HumanName { get; set; }
+
+    /// <summary>Car of the player; null follows the player of the latest season.</summary>
     public string? HumanCar { get; set; }
 
     public string? HumanSkin { get; set; }

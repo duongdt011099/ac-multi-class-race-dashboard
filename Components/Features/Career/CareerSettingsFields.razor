@@ -1,0 +1,70 @@
+@using MulticlassRace.Models
+@using MulticlassRace.ViewModels
+
+<div class="wec-career-rules">
+<div class="wec-form-field">
+    <span class="wec-logo-editor__label">@L["career.currency"]</span>
+    <div class="wec-segments" role="group" aria-label="@L["career.currency"]">
+        @foreach (var currency in Enum.GetValues<CareerCurrency>())
+        {
+            <button type="button" class="wec-segment @(currency == Settings.Currency ? "wec-segment--on" : "")"
+                    aria-pressed="@(currency == Settings.Currency ? "true" : "false")" @onclick="() => SetAsync(s => s.Currency = currency)">
+                @CareerFormat.Symbol(currency).Trim() <small>@currency.ToString().ToUpperInvariant()</small>
+            </button>
+        }
+    </div>
+</div>
+<div class="wec-form-field">
+    <span class="wec-logo-editor__label">@L["career.length"]</span>
+    <div class="wec-segments" role="group" aria-label="@L["career.length"]">
+        @foreach (var percent in Lengths)
+        {
+            <button type="button" class="wec-segment @(percent == Settings.LengthPercent ? "wec-segment--on" : "")"
+                    aria-pressed="@(percent == Settings.LengthPercent ? "true" : "false")" @onclick="() => SetAsync(s => s.LengthPercent = percent)">
+                @percent%
+            </button>
+        }
+    </div>
+    <p class="wec-form-hint">@L["career.lengthHint"]</p>
+</div>
+<div class="wec-form-row">
+    <FormField For="career-cars" Label="@(Settings.GridLimit >= CareerSettings.FullGrid ? L["career.fullGrid"] : L["career.maxCars", Settings.GridLimit])" Hint="@L["career.maxCarsHint"]">
+        <input id="career-cars" type="range" min="10" max="@CareerSettings.FullGrid" step="1" value="@Settings.GridLimit"
+               @onchange="e => SetAsync(s => s.GridLimit = Number(e))" />
+    </FormField>
+    <FormField For="career-ai" Label="@L["career.ai", Settings.AiLevel]" Hint="@L["career.aiHint"]">
+        <input id="career-ai" type="range" min="75" max="100" step="1" value="@Settings.AiLevel"
+               @onchange="e => SetAsync(s => s.AiLevel = Number(e))" />
+    </FormField>
+    <FormField For="career-aggression" Label="@($"{L["drivers.aiAggression"]} {Settings.AiAggression}")">
+        <input id="career-aggression" type="range" min="0" max="100" step="5" value="@Settings.AiAggression"
+               @onchange="e => SetAsync(s => s.AiAggression = Number(e))" />
+    </FormField>
+</div>
+<CheckboxField Id="career-qualifying" Label="@L["quickRace.enableQualifying"]" Value="Settings.Qualifying"
+               ValueChanged="value => SetAsync(s => s.Qualifying = value)" />
+@if (Settings.Qualifying)
+{
+    <div class="wec-career-rules__short">
+        <FormField For="career-qualifying-minutes" Label="@($"{L["raceEdit.qualifyingTime"]} {L["raceEdit.minutes", Settings.QualifyingMinutes]}")">
+            <input id="career-qualifying-minutes" type="range" min="5" max="60" step="5" value="@Settings.QualifyingMinutes"
+                   @onchange="e => SetAsync(s => s.QualifyingMinutes = Number(e))" />
+        </FormField>
+    </div>
+}
+<CheckboxField Id="career-safety-car" Label="@L["raceEdit.safetyCar"]" Value="Settings.SafetyCar"
+               ValueChanged="value => SetAsync(s => s.SafetyCar = value)" />
+</div>
+
+@code {
+    private static readonly int[] Lengths = [5, 10, 15, 25, 50, 100];
+
+    [Parameter, EditorRequired] public CareerSettings Settings { get; set; } = default!;
+
+    /// <summary>Receives the change to apply to the settings, so the owner decides where they are kept.</summary>
+    [Parameter] public EventCallback<Action<CareerSettings>> OnChange { get; set; }
+
+    private Task SetAsync(Action<CareerSettings> change) => OnChange.InvokeAsync(change);
+
+    private static int Number(ChangeEventArgs e) => int.Parse(e.Value!.ToString()!);
+}

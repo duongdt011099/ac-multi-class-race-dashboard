@@ -5,7 +5,9 @@ public static class ChampionshipServiceRegistration
     public static IServiceCollection AddChampionshipServices(this IServiceCollection services)
     {
         services.AddScoped<IChampionshipService, ChampionshipService>();
+        services.AddScoped<IChampionshipTeamService, ChampionshipTeamService>();
         services.AddScoped<ISeasonService, SeasonService>();
+        services.AddScoped<ISeasonPlayerService, SeasonPlayerService>();
         services.AddScoped<ISeasonCompletionService, SeasonCompletionService>();
         services.AddScoped<IAchievementService, AchievementService>();
 

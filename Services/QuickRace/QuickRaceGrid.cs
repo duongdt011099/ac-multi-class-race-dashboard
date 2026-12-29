@@ -36,15 +36,16 @@ public static class QuickRaceGrid
     }
 
     /// <summary>
-    /// The human driver of the quick race: the car chosen in the race settings, or the car of the human
-    /// driver shown in the side menu when none was chosen.
+    /// The human driver of the quick race: the name and car chosen in the race settings, or else those of the
+    /// player's latest season.
     /// </summary>
     public static QuickRaceHuman ResolveHuman(
         QuickRaceSettingsModel settings,
         DriverModel? humanDriver,
         IEnumerable<CarOptionModel> cars)
     {
-        var name = string.IsNullOrWhiteSpace(humanDriver?.DriverName) ? "Player" : humanDriver!.DriverName.Trim();
+        var name = !string.IsNullOrWhiteSpace(settings.HumanName) ? settings.HumanName.Trim()
+            : string.IsNullOrWhiteSpace(humanDriver?.DriverName) ? "Player" : humanDriver!.DriverName.Trim();
 
         if (!string.IsNullOrWhiteSpace(settings.HumanCar))
         {

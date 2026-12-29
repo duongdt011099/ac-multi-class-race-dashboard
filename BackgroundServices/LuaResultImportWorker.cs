@@ -3,6 +3,7 @@ using System.Text.Json;
 using MulticlassRace.Models;
 using MulticlassRace.Repositories.Abstractions;
 using MulticlassRace.Services.AssettoCorsa;
+using MulticlassRace.Services.Career;
 using MulticlassRace.Services.QuickRace;
 using MulticlassRace.Services.Races;
 using MulticlassRace.Services.Results;
@@ -76,6 +77,15 @@ public class LuaResultImportWorker : BackgroundService
             {
                 var gameIsRunning = IsGameRunning();
 
+                // Before the session is reported as over, so the screen goes straight from "playing" to
+                // "checking for results".
+                if (didInitialScan && gameWasRunning && !gameIsRunning)
+                {
+                    _state.SetScanning(true);
+                }
+
+                _launchTracker.ObserveGame(gameIsRunning);
+
                 // Scan once at startup so results produced while the dashboard was closed are still imported.
                 if (!didInitialScan)
                 {
@@ -98,7 +108,9 @@ public class LuaResultImportWorker : BackgroundService
                             _logger.LogWarning(ex, "Could not sweep expired Lua results before scanning.");
                         }
 
-                        await ScanWithIndicatorAsync(stoppingToken, reportMissingResult: false);
+                        // Without the indicator: it covers the window, which has only just opened. What is
+                        // imported is still reported as a message.
+                        await ScanAsync(stoppingToken);
                     }
                 }
                 else if (gameWasRunning && !gameIsRunning)
@@ -326,6 +338,18 @@ public class LuaResultImportWorker : BackgroundService
 
         try
         {
+            // Career sessions are written as quick races too; the last launch of the two owns the file.
+            if (quickRace && await services.GetRequiredService<ICareerService>().OwnsResultAsync())
+            {
+                var cars = await services.GetRequiredService<ICareerService>().ImportResultAsync(file, sessionType);
+                await importService.RecordManualImportAsync(file, fileName);
+
+                _logger.LogInformation("Imported career {SessionType} result {FileName}.", sessionType, fileName);
+                _state.Report(new LuaResultImportOutcome(true, AppText.Get("career.imported", cars), false));
+
+                return;
+            }
+
             if (quickRace)
             {
                 var quickRaceService = services.GetRequiredService<IQuickRaceService>();

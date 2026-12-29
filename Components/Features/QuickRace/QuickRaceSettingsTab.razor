@@ -120,6 +120,11 @@
 
     <div class="wec-qr-settings__col">
         <div class="wec-form-field">
+            <label for="qr-human-name">@L["player.name"]</label>
+            <input id="qr-human-name" type="text" maxlength="40" value="@Human.DriverName" @onchange="HandleHumanNameChangedAsync" />
+        </div>
+
+        <div class="wec-form-field">
             <label for="qr-human-car">@L["quickRace.humanCar"]</label>
             <ImageSelect Id="qr-human-car" Value="@Human.Car" ValueChanged="HandleHumanCarChangedAsync"
                          Options="CarSelectOptions" EmptyLabel="@L["drivers.selectCar"]" OrphanLabel="@L["drivers.carMissing", Human.Car ?? ""]" />
@@ -423,6 +428,14 @@
         return OnChanged.InvokeAsync();
     }
 
+    private Task HandleHumanNameChangedAsync(ChangeEventArgs e)
+    {
+        var name = e.Value?.ToString()?.Trim();
+        Settings.HumanName = string.IsNullOrEmpty(name) || name == HumanDriver?.DriverName ? null : name;
+
+        return OnChanged.InvokeAsync();
+    }
+
     private async Task HandleHumanCarChangedAsync(string car)
     {
         if (string.IsNullOrWhiteSpace(car))
@@ -432,7 +445,7 @@
 
         if (string.Equals(car, HumanDriver?.Car, StringComparison.OrdinalIgnoreCase))
         {
-            // Back on the side menu driver's own car, with their skin: nothing to override.
+            // Back on the car of the player's latest season, with their skin: nothing to override.
             Settings.HumanCar = null;
             Settings.HumanSkin = null;
         }

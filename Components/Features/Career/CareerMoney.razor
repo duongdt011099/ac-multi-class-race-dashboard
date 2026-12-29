@@ -1,0 +1,15 @@
+@using MulticlassRace.Models
+@using MulticlassRace.ViewModels
+
+@* An amount with a quiet currency symbol. Signed colours it as income or cost. *@
+<span class="wec-money @(Amount < 0 ? "wec-career-neg" : Signed && Amount > 0 ? "wec-career-pos" : "") @CssClass">@(Amount < 0 ? "-" : Signed && Amount > 0 ? "+" : "")<span class="wec-money__sign">@CareerFormat.Symbol(Currency).Trim()</span>@Math.Abs(Amount).ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</span>
+
+@code {
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    [Parameter, EditorRequired] public long Amount { get; set; }
+
+    [Parameter] public bool Signed { get; set; }
+
+    [Parameter] public string? CssClass { get; set; }
+}

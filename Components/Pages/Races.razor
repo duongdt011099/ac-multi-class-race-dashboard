@@ -1,3 +1,14 @@
+@page "/races"
+@rendermode Interactive
+@using MulticlassRace.Models
+@using MulticlassRace.ViewModels
+@using multi_class_race_dashboard.Components.Features.Championships
+@using multi_class_race_dashboard.Components.Features.Races
+@inherits PageBase
+
+<PageHeader Title="@L["nav.championship"]" />
+<ChampionshipTabs />
+
 @if (selectedSeason is { IsFinished: true })
 {
     <div class="wec-season-banner" role="status">
@@ -10,26 +21,16 @@ else if (selectedSeason is { HasRounds: false })
     <div class="wec-season-banner wec-season-banner--warn" role="status">
         <i class="bi bi-exclamation-triangle-fill"></i>
         <span>@L["races.noRounds"]
-            @((MarkupString)L["races.setRoundsOn", $"<a href=\"\">{L["nav.championship"]}</a>"].Value)</span>
+            @((MarkupString)L["races.setRoundsOn", $"<a href=\"championship\">{L["nav.championship"]}</a>"].Value)</span>
     </div>
 }
-else if (selectedSeason is not null)
+
+@if (selectedSeason is not null && playerLoaded)
 {
-    <div class="wec-season-banner wec-season-banner--progress" role="status">
-        <i class="bi bi-flag"></i>
-        <span>@L["races.roundProgress", selectedSeason.FinishedRaceCount, selectedSeason.NumberOfRounds ?? 0]@(selectedSeason.IsFull ? " " + L["races.allScheduled"] : "")</span>
-    </div>
+    <SeasonDriverBanner Season="selectedSeason" Player="player" OnEdit="OpenPlayerSetup" />
 }
 
-@page "/races"
-@rendermode Interactive
-@using MulticlassRace.Models
-@using MulticlassRace.ViewModels
-@using multi_class_race_dashboard.Components.Features.Races
-@inherits PageBase
-
-<PageHeader Title="@L["nav.races"]" />
-
+<div class="wec-races-bar">
 <FilterBar>
     <FilterItem For="filter-championship" Label="@L["nav.championship"]">
         <AppSelect Id="filter-championship" Value="@SelectedChampionshipId" ValueChanged="HandleChampionshipChanged"
@@ -50,10 +51,11 @@ else if (selectedSeason is not null)
 @if (races is not null)
 {
     <div class="wec-toolbar">
-        <ToolbarButton Icon="bi-trophy-fill" Disabled="!HasSeason" OnClick="OpenStandings">@L["races.standings"]</ToolbarButton>
+        <ToolbarButton class="wec-toolbar__btn wec-toolbar__btn--ghost" Icon="bi-trophy-fill" Disabled="!HasSeason" OnClick="OpenStandings">@L["races.standings"]</ToolbarButton>
         <ToolbarButton data-tour="add-race" Icon="bi-plus-lg" Disabled="!CanAddRace" OnClick="OpenRaceCreate">@L["races.add"]</ToolbarButton>
     </div>
 }
+</div>
 
 <DataTable CssClass="wec-table--races" IsEmpty="@(!HasSeason || races is null || !DisplayRaces.Any())" ColumnCount="5"
            EmptyText="@(!HasSeason ? L["races.selectToView"] : races is null ? L["races.loading"] : L["races.none"])">
@@ -71,7 +73,7 @@ else if (selectedSeason is not null)
         {
             var countryFlag = Countries.GetFlag(race.Country);
             var hasTrack = !string.IsNullOrWhiteSpace(race.TrackName);
-            <tr @key="race.RaceId" class="wec-row-clickable wec-hero-row @RaceFormat.RowClass(race.Status)" title="@L["races.viewSessions"]" @onclick="() => viewingSessionsFor = race">
+            <tr @key="race.RaceId" class="wec-row-clickable wec-hero-row @RaceFormat.RowClass(race.Status)" title="@L["races.viewSessions"]" @onclick="() => OpenSessions(race)">
                 <td class="wec-hero @(hasTrack ? "" : "wec-hero--plain")">
                     @if (hasTrack)
                     {
@@ -195,10 +197,16 @@ else if (selectedSeason is not null)
     </ConfirmDialog>
 }
 
+@if (isEditingPlayer && selectedSeason is not null)
+{
+    <SeasonPlayerModal Season="selectedSeason" ClassSettingId="raceAfterPlayer?.ClassSettingId ?? selectedSeason.ClassSettingId" ChampionshipId="selectedChampionship?.ChampionshipId ?? Guid.Empty" OnSaved="PlayerSavedAsync" OnCancel="ClosePlayerSetup" />
+}
+
 @if (viewingSessionsFor is not null)
 {
     <RaceSessionsModal @key="viewingSessionsFor.RaceId" Race="viewingSessionsFor" ClassSettings="classSettings" Colors="classColors"
                        ChampionshipName="@selectedChampionship?.ChampionshipName" SeasonName="@selectedSeason?.SeasonName"
+                       SeasonId="selectedSeason?.SeasonId ?? Guid.Empty" ChampionshipId="selectedChampionship?.ChampionshipId ?? Guid.Empty" OnChangePlayer="ChangePlayer"
                        IsReadOnly="SeasonFinished" OnClose="CloseSessionsAsync" OnLoadFailed="() => viewingSessionsFor = null"
                        OnRaceResultChanged="LoadRacesAsync" />
 }

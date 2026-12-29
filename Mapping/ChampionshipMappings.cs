@@ -57,7 +57,9 @@ public static class ChampionshipMappings
             IsFinished = season.IsFinished,
             FinishedAt = season.FinishedAt,
             ClassSettingId = season.ClassSettingId,
-            ClassSettingName = season.ClassSetting?.ClassSettingName
+            ClassSettingName = season.ClassSetting?.ClassSettingName,
+            PlayerName = season.PlayerDriver?.DriverName,
+            PlayerCar = season.PlayerDriver?.CarDisplayName
         };
     }
 }

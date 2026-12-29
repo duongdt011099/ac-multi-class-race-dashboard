@@ -26,7 +26,8 @@ public sealed class RaceIniBuilder
         Func<string?, string?, string?>? resolveSkin = null,
         string? safetyCar = null,
         bool quickRace = false,
-        Random? random = null)
+        Random? random = null,
+        Func<Driver, (int Ballast, int Restrictor)>? handicap = null)
     {
         // A strength or aggression range works as in Content Manager: every launch rolls each car a value inside it.
         random ??= Random.Shared;
@@ -43,6 +44,13 @@ public sealed class RaceIniBuilder
             {
                 builder.Append("AI_AGGRESSION=").AppendLine(aggression.Pick(random).ToString(CultureInfo.InvariantCulture));
             }
+        }
+
+        void AppendHandicap(Driver? driver)
+        {
+            var (ballast, restrictor) = driver is null || handicap is null ? (0, 0) : handicap(driver);
+            builder.Append("BALLAST=").AppendLine(ballast.ToString(CultureInfo.InvariantCulture));
+            builder.Append("RESTRICTOR=").AppendLine(restrictor.ToString(CultureInfo.InvariantCulture));
         }
 
         string? ResolveSkin(string? car, string? skin)
@@ -126,8 +134,7 @@ public sealed class RaceIniBuilder
         builder.Append("SKIN=").AppendLine(string.IsNullOrWhiteSpace(playerSkin) ? "-" : playerSkin);
         builder.Append("MODEL=-\r\n");
         builder.Append("MODEL_CONFIG=\r\n");
-        builder.Append("BALLAST=0\r\n");
-        builder.Append("RESTRICTOR=0\r\n");
+        AppendHandicap(human);
         builder.Append("DRIVER_NAME=").AppendLine(human?.DriverName ?? string.Empty);
         builder.Append("NATIONALITY=").AppendLine(human?.Nationality ?? string.Empty);
         builder.Append("NATION_CODE=").AppendLine(Countries.GetNationCode(human?.Nationality));
@@ -140,8 +147,7 @@ public sealed class RaceIniBuilder
             builder.Append($"[CAR_{i + 1}]\r\n");
             builder.Append("MODEL=").AppendLine(driver.Car?.Trim());
             builder.Append("SKIN=").AppendLine(ResolveSkin(driver.Car, driver.Skin));
-            builder.Append("BALLAST=0\r\n");
-            builder.Append("RESTRICTOR=0\r\n");
+            AppendHandicap(driver);
             builder.Append("DRIVER_NAME=").AppendLine(driver.DriverName?.Trim());
             builder.Append("NATIONALITY=").AppendLine(driver.Nationality?.Trim() ?? string.Empty);
             builder.Append("NATION_CODE=").AppendLine(Countries.GetNationCode(driver.Nationality));

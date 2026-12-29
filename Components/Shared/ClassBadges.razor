@@ -7,9 +7,10 @@
     }
     else
     {
-        @foreach (var tag in Tags)
+        @* The same class in two settings, such as LMP2 in WEC and IMSA, is shown once. *@
+        @foreach (var tags in Tags.GroupBy(t => (t.ItemName, t.Color)))
         {
-            <span class="wec-badge" style="background-color: @tag.Color" title="@tag.SettingName">@tag.ItemName</span>
+            <span class="wec-badge" style="background-color: @tags.Key.Color" title="@string.Join(", ", tags.Select(t => t.SettingName))">@tags.Key.ItemName</span>
         }
     }
 </div>

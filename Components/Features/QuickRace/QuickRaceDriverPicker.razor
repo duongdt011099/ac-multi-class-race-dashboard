@@ -64,7 +64,7 @@
                                 <span class="wec-qr-picker__img wec-qr-picker__img--empty"><i class="bi bi-car-front"></i></span>
                             }
                             <span class="wec-qr-picker__name">@driver.DriverName</span>
-                            <span class="wec-qr-picker__meta">@driver.CarDisplayName</span>
+                            <span class="wec-qr-picker__meta @(driver.HasCar ? "" : "wec-no-car")">@(driver.HasCar ? driver.CarDisplayName : L["drivers.noCar"])</span>
                             <span class="wec-qr-picker__meta">@(driver.TeamName ?? L["common.noTeam"])</span>
                             @if (used)
                             {
@@ -72,7 +72,7 @@
                             }
                             else
                             {
-                                @foreach (var tag in driver.ClassTags.Take(2))
+                                @foreach (var tag in driver.ClassTags.DistinctBy(t => (t.ItemName, t.Color)).Take(2))
                                 {
                                     <span class="wec-badge" style="background-color: @tag.Color">@tag.ItemName</span>
                                 }

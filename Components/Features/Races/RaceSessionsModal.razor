@@ -1,7 +1,7 @@
 @using MulticlassRace.Models
 @using MulticlassRace.ViewModels
 
-<Modal Title="@($"Sessions — {Race.RaceName}")" Size="ModalSize.Wider" OverlayClass="wec-modal-overlay--top"
+<Modal Title="@L["sessions.title", Race.RaceName]" Size="ModalSize.Wider" OverlayClass="wec-modal-overlay--top"
        ModalClass="@(isLoading ? "wec-modal--loading" : "")"
        BodyClass="@("wec-modal__body--loading-host " + (isLoading ? "wec-modal__body--loading" : ""))"
        OnClose="OnClose">
@@ -22,7 +22,7 @@
         <div class="wec-season-banner wec-season-banner--warn wec-player-problem" role="alert">
             <i class="bi bi-exclamation-triangle-fill"></i>
             <span class="wec-player-problem__text">@problem.Message</span>
-            <button type="button" class="wec-player-problem__fix" @onclick="() => FixPlayerProblem(problem)">
+            <button type="button" class="wec-player-problem__fix" @onclick="OnChangePlayer">
                 @(problem.HasTeam ? L["sessions.assignClass"] : L["sessions.chooseTeam"])
                 <i class="bi bi-arrow-right"></i>
             </button>
@@ -37,6 +37,18 @@
             <button type="button" class="wec-player-problem__fix" disabled="@isSavingTeams" @onclick="EnterPlayerAsync">
                 <i class="bi bi-plus-lg"></i>
                 @L["sessions.enterPlayer"]
+            </button>
+        </div>
+    }
+
+    @if (!IsReadOnly && !isLoading && context.WithoutCarMessage is { } withoutCar)
+    {
+        <div class="wec-season-banner wec-season-banner--warn wec-player-problem" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span class="wec-player-problem__text">@withoutCar</span>
+            <a class="wec-player-problem__fix" href="drivers">@L["drivers.chooseCars"]</a>
+            <button type="button" class="wec-player-problem__fix" disabled="@isSavingTeams" @onclick="LeaveOutWithoutCarAsync">
+                @L["sessions.leaveOut"]
             </button>
         </div>
     }
@@ -112,7 +124,7 @@
         <RaceTeamsTab Teams="availableTeams" Selection="entrySelection" Filter="TeamFilter"
                       HasClassSetting="@(RaceClassSetting is not null)" @bind-ClassFilter="teamClassFilter"
                       IsSaving="@(isSavingTeams || IsReadOnly)" OnToggleTeam="ToggleTeamAsync"
-                      OnToggleDriver="ToggleDriverAsync" OnToggleAllVisible="ToggleAllVisibleAsync" />
+                      OnToggleDriver="ToggleDriverAsync" OnToggleAllVisible="ToggleAllVisibleAsync" OnGetNewTeams="GetNewTeamsAsync" />
     }
     else
     {

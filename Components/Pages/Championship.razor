@@ -1,10 +1,11 @@
-@page "/"
+@page "/championship"
 @rendermode Interactive
 @using MulticlassRace.ViewModels
 @using multi_class_race_dashboard.Components.Features.Championships
 @inherits PageBase
 
 <PageHeader Title="@L["nav.championship"]" />
+<ChampionshipTabs />
 
 @if (championships is null)
 {
@@ -153,7 +154,17 @@ else
                         var stateClass = season.State.ToString().ToLowerInvariant();
                         <tr class="wec-row-clickable wec-season-row wec-season-row--@stateClass"
                             title="@L["champ.viewRaces", season.SeasonName]" @onclick="() => NavigateToRaces(current)">
-                            <td class="wec-seasons__name">@season.SeasonName</td>
+                            <td class="wec-seasons__name">
+                                @season.SeasonName
+                                @if (season.PlayerName is not null)
+                                {
+                                    <small class="wec-seasons__player" dir="auto">@season.PlayerName@(string.IsNullOrWhiteSpace(season.PlayerCar) ? "" : $" · {season.PlayerCar}")</small>
+                                }
+                                else if (!season.IsFinished)
+                                {
+                                    <small class="wec-seasons__player wec-seasons__player--none">@L["player.notChosen"]</small>
+                                }
+                            </td>
                             <td class="wec-seasons__class-name">@(season.ClassSettingName ?? L["champ.mixed"])</td>
                             <td>
                                 <div class="wec-season-progress" title="@L["champ.roundsFinished"]">

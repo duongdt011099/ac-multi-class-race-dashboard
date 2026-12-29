@@ -17,7 +17,7 @@
     },
     "intro": {
       "title": "El plan",
-      "message": "Lo prepararemos todo en este orden: clases, puntuación, un campeonato, los equipos, los pilotos y por último las carreras. Puedes saltarte un paso, o toda la visita, cuando quieras."
+      "message": "Lo prepararemos todo en este orden: clases, puntuación, los equipos, los pilotos, un campeonato y por último las carreras. Puedes saltarte un paso, o toda la visita, cuando quieras."
     },
     "class-settings": {
       "title": "1. Define tus clases",
@@ -36,15 +36,15 @@
       "message": "Usa Añadir ajuste de puntos para definir cuántos puntos da cada posición."
     },
     "championship": {
-      "title": "3. Crea tu campeonato",
+      "title": "5. Crea tu campeonato",
       "message": "Llega el evento principal. Abre la página Campeonato."
     },
     "new-championship": {
       "title": "Nuevo campeonato",
-      "message": "Pulsa Nuevo campeonato y ponle nombre. Luego haz clic en su fila para añadir una temporada con un sistema de clases y un número de rondas. También puedes empezar con un calendario real del WEC, IMSA o ELMS, que crea la temporada y sus carreras por ti."
+      "message": "Pulsa «Nuevo campeonato» y ponle un nombre. Guarda su propia copia de tus equipos y pilotos, así que los cambios posteriores en el menú principal no lo afectan. Después haz clic en su fila para añadir una temporada con un sistema de clases y un número de rondas. También puedes empezar con un calendario real del WEC, IMSA o ELMS, que crea la temporada y sus carreras por ti."
     },
     "teams": {
-      "title": "4. Forma los equipos",
+      "title": "3. Forma los equipos",
       "message": "Los equipos son tus rivales. Abre la página Equipos."
     },
     "new-team": {
@@ -52,16 +52,16 @@
       "message": "Pulsa Nuevo equipo y dale un nombre, un logotipo y sus clases."
     },
     "drivers": {
-      "title": "5. Ficha a los pilotos",
+      "title": "4. Ficha a los pilotos",
       "message": "Cada equipo necesita pilotos. Abre la página Pilotos."
     },
     "new-driver": {
       "title": "Añade un piloto",
-      "message": "Pulsa Nuevo piloto para elegir el coche, la decoración y la fuerza y agresividad de la IA. Marca la opción de piloto humano para ti. También puedes importar un grupo entero desde un archivo de preajuste."
+      "message": "Pulsa «Nuevo piloto» para elegir el coche, la decoración, la fuerza y la agresividad de la IA. Estos son tus rivales: tu propio piloto y tu coche los eliges en cada temporada. También puedes importar un grupo entero desde un archivo de preajuste."
     },
     "races": {
       "title": "6. Programa las carreras",
-      "message": "Último paso: el calendario. Abre la página Carreras."
+      "message": "Última parada: el calendario de carreras. Abre la pestaña Carreras."
     },
     "add-race": {
       "title": "Añade una carrera",

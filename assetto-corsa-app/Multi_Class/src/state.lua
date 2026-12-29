@@ -23,6 +23,7 @@ S.storedSettings = ac.storage({
   showMap = true,
   mapFollowMode = false,
   showLeaderboard = true,
+  showRelative = true,
   humanCarColor = "",
   leaderboardExtended = true,   -- before leaderboardStyle existed; only read when that is empty
   leaderboardStyle = "",
@@ -87,6 +88,8 @@ S.showMap             = S.storedSettings.showMap ~= false
 -- Track map view: false = whole track, true = zoomed in on the player, heading up.
 S.mapFollowMode       = S.storedSettings.mapFollowMode == true
 S.showLeaderboard     = S.storedSettings.showLeaderboard ~= false
+-- The relative table next to the class table (src/leaderboard/relative.lua).
+S.showRelative        = S.storedSettings.showRelative ~= false
 -- Driver name tags above the cars (src/nametags.lua). On by default.
 S.showDriverNameTags  = S.storedSettings.showDriverNameTags ~= false
 -- Formation gap guide painted on the track in double file (src/rolling/gap_guide.lua). On by default.

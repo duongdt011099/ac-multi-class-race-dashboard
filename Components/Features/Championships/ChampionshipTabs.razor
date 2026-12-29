@@ -1,0 +1,13 @@
+@inject NavigationManager Nav
+
+@* The two pages of championship mode: the championships with their seasons, and the races of a season. *@
+<nav class="wec-tabs" aria-label="@L["nav.championship"]">
+    @foreach (var (href, text) in new[] { ("championship", L["nav.championship"]), ("races", L["nav.races"]) })
+    {
+        <a class="wec-tab @(href == Current ? "wec-tab--active" : "")" href="@href" data-tour="tab-@href" aria-current="@(href == Current ? "page" : null)">@text</a>
+    }
+</nav>
+
+@code {
+    private string Current => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+}

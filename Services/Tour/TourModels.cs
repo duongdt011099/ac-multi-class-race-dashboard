@@ -57,6 +57,9 @@ public sealed class TourStep
     /// <summary>Page to open before the step is shown; an empty string is the home page.</summary>
     public string? Route { get; set; }
 
+    /// <summary>Career tab to open before the step is shown (career tour only).</summary>
+    public string? Tab { get; set; }
+
     /// <summary>CSS selector of the element to highlight with a glowing ring. Without one nothing is highlighted.</summary>
     public string? Target { get; set; }
 

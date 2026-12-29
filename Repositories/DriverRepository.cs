@@ -14,7 +14,7 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
         _logger = logger;
     }
 
-    public async Task<IEnumerable<Driver>> GetActiveDriversAsync()
+    public async Task<IEnumerable<Driver>> GetActiveDriversAsync(Guid? championshipId = null)
     {
         // Read-only list for display: no change tracking, and split queries so each driver row is not
         // repeated once per class item of its team.
@@ -24,7 +24,7 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
             .Include(d => d.Team)
                 .ThenInclude(t => t!.ClassSettingItems)
                     .ThenInclude(i => i.ClassSetting)
-            .Where(d => d.IsActive)
+            .Where(d => d.IsActive && !d.IsHuman && d.TeammateOfId == null && d.ChampionshipId == championshipId)
             .ToListAsync();
     }
 
@@ -44,6 +44,8 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
             .FirstOrDefaultAsync(d => d.DriverId == driverId);
     }
 
+    public Task<bool> HasResultsAsync(Guid driverId) => _context.DriverStandings.AnyAsync(s => s.Driver.DriverId == driverId);
+
     public async Task DeacivateDriverAsync(Guid driverId)
     {
         var driver = await _context.Driver.FirstOrDefaultAsync(d => d.DriverId == driverId);
@@ -62,7 +64,7 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
     public async Task<IEnumerable<Driver>> SearchUnassignedDriversAsync(string? searchTerm, int limit = 10)
     {
         var drivers = await _context.Driver
-            .Where(d => d.IsActive && d.Team == null)
+            .Where(d => d.IsActive && !d.IsHuman && d.Team == null && d.ChampionshipId == null)
             .ToListAsync();
 
         // Matched here rather than in SQL: SQLite's text search is case-sensitive, so "giovi" would
@@ -82,6 +84,7 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
     {
         var existingKeys = new HashSet<string>(
             await _context.Driver
+                .Where(d => !d.IsHuman && d.ChampionshipId == null)
                 .Select(d => d.Car + "\u001F" + d.Skin)
                 .ToListAsync(),
             StringComparer.OrdinalIgnoreCase);
@@ -97,6 +100,30 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
         }
 
         return toAdd.Count;
+    }
+
+    public async Task UpdateCarAsync(IReadOnlyCollection<Guid> driverIds, string car, string carName, IReadOnlyList<string> skins)
+    {
+        var drivers = await _context.Driver
+            .Where(d => driverIds.Contains(d.DriverId))
+            .OrderBy(d => d.DriverName)
+            .ToListAsync();
+
+        // Skins nobody else drives come first.
+        var taken = (await _context.Driver
+            .Where(d => d.Car == car && d.ChampionshipId == null && !driverIds.Contains(d.DriverId))
+            .Select(d => d.Skin)
+            .ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var order = skins.OrderBy(taken.Contains).ToList();
+
+        for (var i = 0; i < drivers.Count; i++)
+        {
+            drivers[i].Car = car;
+            drivers[i].CarDisplayName = carName;
+            drivers[i].Skin = order.Count == 0 ? string.Empty : order[i % order.Count];
+        }
+
+        await _context.SaveChangesAsync();
     }
 
     public async Task UpdateAiAsync(IReadOnlyCollection<Guid> driverIds, AiRange? aggression, AiRange? strength)
@@ -119,12 +146,5 @@ public class DriverRepository : GenericRepository<Driver>, IDriverRepository
         }
 
         await _context.SaveChangesAsync();
-    }
-
-    public async Task UnsetHumanFlagAsync(Guid? exceptDriverId = null)
-    {
-        await _context.Driver
-            .Where(d => d.IsHuman && (exceptDriverId == null || d.DriverId != exceptDriverId.Value))
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.IsHuman, false));
     }
 }

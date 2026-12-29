@@ -1,6 +1,10 @@
-<div class="wec-form-field @CssClass">
+<div class="wec-form-field @(Problem is null ? "" : "wec-form-field--problem") @CssClass">
     <label for="@For">@Label</label>
     @ChildContent
+    @if (Problem is not null)
+    {
+        <p class="wec-problem" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @Problem</p>
+    }
     @if (!string.IsNullOrEmpty(Hint))
     {
         <p class="wec-form-hint">@Hint</p>
@@ -14,6 +18,9 @@
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
 
     [Parameter] public string? Hint { get; set; }
+
+    /// <summary>What is wrong with the value, shown at the field; null when it is fine.</summary>
+    [Parameter] public string? Problem { get; set; }
 
     /// <summary>Extra modifier classes such as wec-form-field--readonly.</summary>
     [Parameter] public string? CssClass { get; set; }

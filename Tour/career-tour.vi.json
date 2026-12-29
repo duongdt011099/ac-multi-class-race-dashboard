@@ -1,0 +1,55 @@
+// Translation of career-tour.json: only the text, matched by step id. Routes and highlights come from career-tour.json.
+{
+  "welcome": {
+    "title": "Chào mừng đến với đội của bạn!",
+    "message": "Bạn có muốn mình giới thiệu chế độ sự nghiệp không? Mất khoảng hai phút và bạn có thể bỏ qua bất cứ lúc nào.",
+    "startLabel": "Có, hướng dẫn mình",
+    "declineLabel": "Không, cảm ơn, đừng hiện lại"
+  },
+  "steps": {
+    "bar": {
+      "title": "Đội của bạn trong nháy mắt",
+      "message": "Điểm tay đua (DR) và điểm an toàn (SR) thay đổi sau mỗi cuộc đua bạn tự lái. Bên cạnh là danh tiếng và số tiền của bạn."
+    },
+    "calendar": {
+      "title": "Lịch",
+      "message": "Trước cuộc đua đầu tiên của mùa giải, bạn chọn các chặng sẽ đua. Sau đó tab này hiện từng ngày của mùa giải, với các cuộc đua và ngày nhà tài trợ trả tiền."
+    },
+    "race": {
+      "title": "Tuần đua",
+      "message": "Khi đã xác nhận lịch, hãy chạy các ngày đến cuộc đua tiếp theo. Sau đó đua trong Assetto Corsa, mô phỏng hoặc rút lui. Kết quả tự động quay về."
+    },
+    "garage": {
+      "title": "Chăm sóc chiếc xe của bạn",
+      "message": "Phụ tùng mòn dần từ 100% xuống 0%. Xanh là tốt, vàng là mòn, đỏ là gấp. Phụ tùng mòn làm bạn chậm hơn, còn phụ tùng hỏng khiến bạn không thể đua."
+    },
+    "repair": {
+      "title": "Sửa hoặc thay",
+      "message": "Nhấp vào một phụ tùng trên xe rồi thay tại đây. Khi xuống dưới 50%, bạn cũng có thể sửa với giá rẻ hơn."
+    },
+    "drivers": {
+      "title": "Ký tay đua giỏi hơn",
+      "message": "Đây là thị trường tay đua. Người giỏi hơn thì đắt hơn, và một số chỉ nói chuyện với đội có đủ tiền và danh tiếng."
+    },
+    "sponsors": {
+      "title": "Giữ dòng tiền ổn định",
+      "message": "Nhà tài trợ trả tiền cho bạn mỗi thứ Hai, và thưởng khi bạn đạt mục tiêu của họ. Tay đua cấp Đồng có thể có một nhà tài trợ, Bạc hai và Vàng bốn. Hãy ký trước cuộc đua đầu tiên của mùa giải."
+    },
+    "standings": {
+      "title": "Thăng hạng xe",
+      "message": "Theo dõi cả hai giải vô địch tại đây. Để thăng hạng, bạn cần vào top ba ở một giải, đủ điểm tay đua và trả phí tham gia."
+    },
+    "finances": {
+      "title": "Tiền của bạn đi đâu",
+      "message": "Xem bạn kiếm và tiêu bao nhiêu. Bạn không bao giờ có thể tiêu nhiều hơn số tiền mình có."
+    },
+    "setup": {
+      "title": "Xe và đường đua",
+      "message": "Mỗi đối thủ cần một chiếc xe và mỗi chặng cần một đường đua đã cài. Mùa giải chưa thể bắt đầu cho đến khi đủ, nên hãy xem ở đây trước."
+    },
+    "end": {
+      "title": "Bạn đã sẵn sàng đua!",
+      "message": "Vậy là xong. Nhấn nút này bất cứ khi nào bạn muốn xem lại hướng dẫn. Chúc bạn một mùa giải may mắn!"
+    }
+  }
+}

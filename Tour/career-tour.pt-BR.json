@@ -1,0 +1,55 @@
+// Translation of career-tour.json: only the text, matched by step id. Routes and highlights come from career-tour.json.
+{
+  "welcome": {
+    "title": "Boas-vindas à sua equipe!",
+    "message": "Quer que eu mostre a carreira? Leva uns dois minutos, e você pode pular quando quiser.",
+    "startLabel": "Sim, me mostre tudo",
+    "declineLabel": "Não, obrigado, não mostrar de novo"
+  },
+  "steps": {
+    "bar": {
+      "title": "Sua equipe num relance",
+      "message": "Seu nível de piloto (DR) e seu nível de segurança (SR) mudam depois de cada corrida que você mesmo pilota. Ao lado ficam sua reputação e seu dinheiro."
+    },
+    "calendar": {
+      "title": "O calendário",
+      "message": "Antes da primeira corrida da temporada, você escolhe quais etapas vai correr. Depois, esta aba mostra cada dia da temporada, com as corridas e os dias de pagamento."
+    },
+    "race": {
+      "title": "Fins de semana de corrida",
+      "message": "Com o calendário confirmado, avance os dias até a próxima corrida. Então corra no Assetto Corsa, simule ou desista dela. Os resultados voltam sozinhos."
+    },
+    "garage": {
+      "title": "Cuide do seu carro",
+      "message": "As peças se desgastam de 100% até 0%. Verde é bom, amarelo é desgastado e vermelho é urgente. Peças desgastadas deixam você mais lento, e uma quebrada impede a largada."
+    },
+    "repair": {
+      "title": "Consertar ou trocar",
+      "message": "Clique em uma peça do carro e troque-a aqui. Abaixo de 50%, você também pode consertá-la por menos dinheiro."
+    },
+    "drivers": {
+      "title": "Contrate pilotos melhores",
+      "message": "Este é o mercado de pilotos. Os melhores custam mais, e alguns só conversam com equipes que têm dinheiro e reputação suficientes."
+    },
+    "sponsors": {
+      "title": "Faça o dinheiro entrar",
+      "message": "Os patrocinadores pagam toda segunda-feira, e um bônus quando você cumpre a meta. Pilotos Bronze podem ter um patrocinador, Prata dois e Ouro quatro. Assine antes da primeira corrida da temporada."
+    },
+    "standings": {
+      "title": "Suba de classe",
+      "message": "Acompanhe os dois campeonatos aqui. Para subir, você precisa terminar entre os três primeiros em um deles, ter nível de piloto suficiente e pagar a taxa de inscrição."
+    },
+    "finances": {
+      "title": "Para onde vai seu dinheiro",
+      "message": "Veja o que você ganha e gasta. Você nunca pode gastar mais do que tem."
+    },
+    "setup": {
+      "title": "Carros e pistas",
+      "message": "Cada rival precisa de um carro e cada etapa de uma pista instalada. A temporada só começa quando tudo estiver completo, então olhe aqui primeiro."
+    },
+    "end": {
+      "title": "Tudo pronto para correr!",
+      "message": "É isso. Aperte este botão quando quiser ver o tour de novo. Boa sorte nesta temporada!"
+    }
+  }
+}

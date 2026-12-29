@@ -1,0 +1,378 @@
+@using System.Globalization
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+@implements IDisposable
+
+@if (State.SeasonOver)
+{
+    <CareerSeasonEnd State="State" OnChange="OnChange" OnOpenDrivers="OnOpenDrivers" />
+}
+
+<CareerOffers State="State" OnChange="OnChange" />
+
+@if (CareerEngine.FreePlaces(State).Count() is var free and > 0)
+{
+    <div class="wec-sponsor-reminder">
+        <i class="bi bi-cash-coin" aria-hidden="true"></i>
+        <span>@L[free == 1 ? "career.sponsors.reminderOne" : "career.sponsors.reminder", free]</span>
+        <button type="button" class="wec-career-ghost" @onclick="OnOpenSponsors">@L["career.sponsors.open"]</button>
+    </div>
+}
+
+@if (!State.SeasonOver && State.Teammates.Count < State.Garage.Count - 1)
+{
+    <div class="wec-sponsor-reminder">
+        <i class="bi bi-person-plus" aria-hidden="true"></i>
+        <span>@L["career.seatReminder"]</span>
+        <button type="button" class="wec-career-ghost" @onclick="OnOpenDrivers">@L["career.seatReminderOpen"]</button>
+    </div>
+}
+
+@if (State.IsReviewingCalendar)
+{
+    <CareerCalendarReview State="State" OnChange="OnChange" OnOpenSetup="OnOpenSetup" />
+    return;
+}
+
+<div class="wec-planner @(State.SeasonOver ? "wec-planner--over" : "")">
+    <section class="wec-cal">
+        <header class="wec-cal__head">
+            <button type="button" class="wec-cal__nav" disabled="@(month == 1)" aria-label="@L["career.prevMonth"]" @onclick="() => month--"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <span class="wec-cal__number" aria-hidden="true">@month</span>
+            <h2>@First.ToString("MMMM", Culture) <small>@State.Year</small></h2>
+            <span class="wec-cal__count">@month/12</span>
+            <button type="button" class="wec-cal__nav" disabled="@(month == 12)" aria-label="@L["career.nextMonth"]" @onclick="() => month++"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </header>
+        <div class="wec-cal__week">
+            @for (var i = 0; i < 7; i++)
+            {
+                <span class="wec-cal__weekday">@Culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)((i + 1) % 7))</span>
+            }
+        </div>
+        <div class="wec-cal__grid @(running ? "wec-cal__grid--running" : "")" @key="month">
+            @if (State.Today.Month == month)
+            {
+                var cell = State.Today.DayNumber - Days.First().DayNumber;
+                <span class="wec-cal__now" style="--col: @(cell % 7); --row: @(cell / 7)" aria-hidden="true">
+                    @if (State.Today.DayOfWeek == DayOfWeek.Monday && running && State.Sponsors.Count > 0)
+                    {
+                        <strong @key="State.Today" class="wec-cal__gain">@CareerFormat.Change(State.Sponsors.Sum(x => x.Weekly), Currency)</strong>
+                    }
+                </span>
+            }
+            @foreach (var day in Days)
+            {
+                var ev = State.Events.FirstOrDefault(e => e.Date == day);
+                @if (ev is null)
+                {
+                    <div @key="day" class="@DayClass(day, null)">
+                        <span class="wec-cal__date">@day.Day</span>
+                        @if (day.Month == month && day.DayOfWeek == DayOfWeek.Monday && day > State.Today && !State.SeasonOver && State.Sponsors.Count > 0)
+                        {
+                            <i class="bi bi-cash-coin wec-cal__pay" title="@L["career.payday"]"></i>
+                        }
+                    </div>
+                }
+                else
+                {
+                    var series = CareerCatalog.FindSeries(ev.Series);
+                    <button type="button" @key="day" class="@DayClass(day, ev)" style="--series: @series.Color" title="@ev.Name" @onclick="() => Open(ev)">
+                        <span class="wec-cal__date">@day.Day</span>
+                        <span class="wec-cal__series">@series.Name</span>
+                        @if (State.Tracks.GetValueOrDefault(ev.Circuit) is { } outline)
+                        {
+                            <img src="@RaceFormat.TrackImageUrl(outline.TrackName, outline.Layout, "outline")" alt="" loading="lazy" />
+                        }
+                        @if (ev.Results.FirstOrDefault(r => r.IsPlayer) is { } mine)
+                        {
+                            <strong class="wec-cal__result @(mine.ClassPosition <= 3 ? $"wec-cal__result--p{mine.ClassPosition}" : "")">P@(mine.ClassPosition)</strong>
+                        }
+                        else if (ev.Status == CareerEventStatus.Pending && PlayerQualified(ev) is { } start)
+                        {
+                            <strong class="wec-cal__result wec-cal__result--quali" title="@L["career.qualified", start]">Q@(start)</strong>
+                        }
+                        else if (ev.Status != CareerEventStatus.Pending)
+                        {
+                            <strong class="wec-cal__result">—</strong>
+                        }
+                    </button>
+                }
+            }
+        </div>
+        @if (Chosen is { } info)
+        {
+            <footer class="wec-cal__foot">
+                @SeriesBadge(info) <strong><bdi>@info.Name</bdi></strong>
+                <span>@info.Circuit · @CareerFormat.Date(info.Date) · @RaceFormat.FormatDuration(info.RealMinutes * 60)</span>
+            </footer>
+        }
+    </section>
+
+    @if (!State.SeasonOver && State.NextEvent is { } next)
+    {
+        var track = State.Tracks.GetValueOrDefault(next.Circuit);
+        <aside class="wec-career-next" style="--series: @CareerCatalog.FindSeries(next.Series).Color">
+            <div class="wec-career-next__top">
+                @if (track is not null)
+                {
+                    <img class="wec-career-next__img" alt="" src="@RaceFormat.TrackImageUrl(track.TrackName, track.Layout, "preview")" />
+                }
+                <div class="wec-career-next__title">
+                    <span>@(State.IsRaceWeek ? L["career.raceWeekend"] : L["career.nextRace"])</span>
+                    @SeriesBadge(next)
+                    <h2><bdi>@next.Name</bdi></h2>
+                </div>
+            </div>
+            <dl class="wec-career-next__facts">
+                <div><dt><i class="bi bi-geo-alt" aria-hidden="true"></i></dt><dd>@next.Circuit</dd></div>
+                <div><dt><i class="bi bi-calendar3" aria-hidden="true"></i></dt><dd>@CareerFormat.Date(next.Date)</dd></div>
+                <div><dt><i class="bi bi-stopwatch" aria-hidden="true"></i></dt><dd>@RaceFormat.FormatDuration(CareerRules.RaceMinutes(next.RealMinutes, State.Settings.LengthPercent) * 60) <small>(@L["career.realLength", RaceFormat.FormatDuration(next.RealMinutes * 60)])</small></dd></div>
+                <div><dt><i class="bi bi-cloud-sun" aria-hidden="true"></i></dt><dd>@L["weather." + next.Weather]</dd></div>
+            </dl>
+
+            @if (!CareerEngine.IsReady(State))
+            {
+                <div class="wec-career-gate">
+                    <strong><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @L["career.gate.title"]</strong>
+                    <p>@L["career.gate.text", CareerEngine.MissingCars(State).Count, CareerEngine.MissingTracks(State).Count]</p>
+                    <button type="button" class="wec-cta" @onclick="OnOpenSetup">@L["career.gate.open"]</button>
+                </div>
+            }
+            else
+            {
+            @if (!State.Garage[0].CanRace)
+            {
+                <p class="wec-career-warn"><i class="bi bi-tools" aria-hidden="true"></i> @L["career.err.broken"]</p>
+            }
+
+            @if (State.IsRaceWeek)
+            {
+                @if (PlayerQualified(next) is { } position)
+                {
+                    <p>@L["career.qualified", position]</p>
+                }
+                <div class="wec-career-next__actions">
+                    @if (State.Settings.Qualifying && next.Qualifying.Count == 0)
+                    {
+                        <button type="button" class="wec-cta" disabled="@(!CanDrive(track))" @onclick="() => OnLaunch.InvokeAsync(SessionType.Qualifying)"><i class="bi bi-stopwatch" aria-hidden="true"></i> @L["quickRace.startQualifying"]</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="wec-cta" disabled="@(!CanDrive(track))" @onclick="() => OnLaunch.InvokeAsync(SessionType.Race)"><i class="bi bi-flag-fill" aria-hidden="true"></i> @L["quickRace.startRace"]</button>
+                    }
+                    @if (next.Qualifying.Count > 0)
+                    {
+                        <button type="button" class="wec-career-ghost" @onclick="() => viewing = next.Id"><i class="bi bi-stopwatch" aria-hidden="true"></i> @L["career.qualifyingResult"]</button>
+                    }
+                    <button type="button" class="wec-career-ghost" title="@L["career.simulateHint"]" disabled="@(IsBusy || !State.Garage[0].CanRace)" @onclick="SimulateAsync"><i class="bi bi-fast-forward-fill" aria-hidden="true"></i> @L["career.simulate"]</button>
+                    <button type="button" class="wec-career-ghost" title="@L["career.withdrawHint"]" disabled="@IsBusy" @onclick="WithdrawAsync"><i class="bi bi-slash-circle" aria-hidden="true"></i> @L["career.withdraw"]</button>
+                </div>
+                @if (!SteamRunning)
+                {
+                    <p class="wec-text-muted">@L["quickRace.steamNotRunning"]</p>
+                }
+                @if (AwaitingResult)
+                {
+                    <p role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> @L["quickRace.raceRunning"]</p>
+                }
+            }
+            else
+            {
+                <p class="wec-career-next__days"><strong @key="State.Today">@(next.Date.DayNumber - State.Today.DayNumber)</strong> @L["career.daysToGo"]</p>
+                <div class="wec-career-next__actions">
+                    <button type="button" class="wec-cta wec-cta--play" @onclick="PlayAsync">
+                        <i class="bi @(running ? "bi-pause-fill" : "bi-play-fill")" aria-hidden="true"></i> @L[running ? "career.pause" : "career.play"]
+                    </button>
+                    <button type="button" class="wec-career-ghost" disabled="@(running || IsBusy)" @onclick="() => OnChange(s => CareerEngine.Advance(s))"><i class="bi bi-skip-end-fill" aria-hidden="true"></i> @L["career.nextDay"]</button>
+                </div>
+            }
+            }
+        </aside>
+    }
+</div>
+
+@if (State.Events.FirstOrDefault(e => e.Id == viewing) is { } shown)
+{
+    <CareerResultModal @key="shown.Id" Event="shown" Qualifying="CareerEngine.QualifyingRows(State, shown)" TeamClass="State.Class" OnClose="() => viewing = null" />
+}
+
+@code {
+    /// <summary>Time a day stays on screen while the calendar runs.</summary>
+    private const int DayMilliseconds = 190;
+
+    private bool running;
+    private Guid? viewing;
+    private Guid? selected;
+    private int month;
+    private DateOnly shownToday;
+    private int finishedCount;
+    private int qualifiedCount;
+    private bool counted;
+
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter] public bool SteamRunning { get; set; }
+
+    [Parameter] public bool IsBusy { get; set; }
+
+    [Parameter] public bool AwaitingResult { get; set; }
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    [Parameter] public EventCallback<SessionType> OnLaunch { get; set; }
+
+    [Parameter] public EventCallback OnOpenSetup { get; set; }
+
+    [Parameter] public EventCallback OnOpenSponsors { get; set; }
+
+    [Parameter] public EventCallback OnOpenDrivers { get; set; }
+
+    /// <summary>A race or qualifying that was finished while the tab is open shows its result at once.</summary>
+    protected override void OnParametersSet()
+    {
+        var finished = State.Events.Count(e => e.Status == CareerEventStatus.Finished);
+
+        if (counted && finished > finishedCount)
+        {
+            viewing = State.Events.Last(e => e.Status == CareerEventStatus.Finished).Id;
+        }
+
+        // The same for a qualifying that just came in from the game.
+        var qualified = State.Events.Count(e => e.Qualifying.Count > 0);
+
+        if (counted && qualified > qualifiedCount && State.NextEvent is { Qualifying.Count: > 0 } fresh)
+        {
+            viewing = fresh.Id;
+        }
+
+        qualifiedCount = qualified;
+        finishedCount = finished;
+        counted = true;
+
+        // Follow the career when time has passed; otherwise stay on the month the player turned to.
+        if (shownToday != State.Today)
+        {
+            shownToday = State.Today;
+            month = State.Today.Month;
+            selected = null;
+        }
+    }
+
+    private static CultureInfo Culture => CultureInfo.CurrentUICulture;
+
+    private DateOnly First => new(State.Year, month, 1);
+
+    /// <summary>Whole weeks from Monday, so the race weekend closes each row.</summary>
+    private IEnumerable<DateOnly> Days
+    {
+        get
+        {
+            var lead = ((int)First.DayOfWeek + 6) % 7;
+            var weeks = (lead + DateTime.DaysInMonth(State.Year, month) + 6) / 7;
+
+            return Enumerable.Range(0, weeks * 7).Select(i => First.AddDays(i - lead));
+        }
+    }
+
+    private CareerEvent? Chosen => State.Events.FirstOrDefault(e => e.Id == selected) ?? State.NextEvent;
+
+    private void Open(CareerEvent ev)
+    {
+        selected = ev.Id;
+
+        if (ev.Results.Count > 0 || ev.Qualifying.Count > 0)
+        {
+            viewing = ev.Id;
+        }
+    }
+
+    private string DayClass(DateOnly day, CareerEvent? ev) => "wec-cal__day"
+        + (day.Month != month ? " wec-cal__day--out" : string.Empty)
+        + (day < State.Today ? " wec-cal__day--past" : string.Empty)
+        + (day == State.Today ? " wec-cal__day--today" : string.Empty)
+        + (ev is not null ? " wec-cal__day--race" : string.Empty)
+        + (ev is not null && ev == State.NextEvent ? " wec-cal__day--next" : string.Empty)
+        + (ev is not null && ev.Id == selected ? " wec-cal__day--on" : string.Empty);
+
+    private bool CanDrive(CareerTrack? track) => !IsBusy && SteamRunning && track is not null && State.Garage[0].CanRace;
+
+    /// <summary>Runs through the days up to the next race; pressed again, it stops at the current day.</summary>
+    private async Task PlayAsync()
+    {
+        if (running)
+        {
+            running = false;
+            return;
+        }
+
+        running = true;
+
+        while (running && !State.SeasonOver && !State.IsRaceWeek)
+        {
+            var before = State.Today;
+            var offers = State.TransferOffers.Select(o => o.Id).ToList();
+            await OnChange(s => CareerEngine.Advance(s));
+
+            // The page hands down the new date with its next redraw, so only look at it after the pause.
+            await Task.Delay(DayMilliseconds);
+
+            // An offer from another team needs an answer first.
+            if (State.Today == before || State.TransferOffers.Any(o => !offers.Contains(o.Id)))
+            {
+                break;
+            }
+        }
+
+        running = false;
+    }
+
+    /// <summary>Another tab was opened: the calendar stops where it is.</summary>
+    public void Dispose() => running = false;
+
+    /// <summary>The player's place among the cars of their class; null before qualifying.</summary>
+    private int? PlayerQualified(CareerEvent ev)
+    {
+        if (ev.Qualifying.Count == 0)
+        {
+            return null;
+        }
+
+        var order = CareerEngine.BuildGrid(State, ev, State.Settings.GridLimit).Where(c => c.Class == State.Class).ToList();
+        var index = order.FindIndex(c => c.IsPlayer);
+
+        return index < 0 ? null : index + 1;
+    }
+
+    private async Task SimulateAsync()
+    {
+        if (!await Confirm.AskAsync(L["career.simulate"], L["career.simulateHint"], L["career.simulate"]))
+        {
+            return;
+        }
+
+        await OnChange(s =>
+        {
+            var ev = s.NextEvent!;
+            CareerEngine.FinishEvent(s, ev, CareerEngine.Simulate(s, ev, CareerEngine.BuildGrid(s, ev, s.Settings.GridLimit), Random.Shared), true, Random.Shared);
+        });
+    }
+
+    private async Task WithdrawAsync()
+    {
+        if (await Confirm.AskAsync(L["career.withdraw"], L["career.withdrawHint"], L["career.withdraw"], danger: true))
+        {
+            await OnChange(s => CareerEngine.Withdraw(s, s.NextEvent!, Random.Shared));
+        }
+    }
+
+    private static RenderFragment SeriesBadge(CareerEvent ev)
+    {
+        var series = CareerCatalog.FindSeries(ev.Series);
+        return @<span class="wec-badge" style="background-color: @series.Color">@series.Name</span>;
+    }
+}

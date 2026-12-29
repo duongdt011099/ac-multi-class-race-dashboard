@@ -13,6 +13,11 @@ local M = {}
 -- How long to wait, after the lap count goes up, for previousLapTimeMs / isLastLapValid to catch
 -- up before the completed lap is judged anyway.
 local SETTLE_SECONDS = 1.0
+-- The current lap has to read invalid for this long: the flag of the lap before can still be up for a
+-- moment after the line. A cut in the last metres is caught by isLastLapValid.
+local INVALID_SECONDS = 0.3
+-- How long the "track cut" / "out lap" notice stays up.
+local NOTICE_SECONDS = 10.0
 
 local sessionIndex = nil
 local cars = {}   -- car index -> per-car tracking, see newTrack
@@ -24,6 +29,11 @@ local function newTrack()
     lapInPit = false,    -- current lap touched the pit lane
     pending = nil,       -- completed lap waiting to be judged: { valid, inPit, prevMs, since }
     bestMs = nil,        -- best counted lap of this session
+    invalidSince = nil,  -- since when the current lap reads invalid (player only)
+    cutMs = nil,         -- time of the last lap, when it was thrown away for a cut (player only)
+    wasInPits = nil,     -- in the pits when last seen
+    notice = nil,        -- "cut" / "out", shown until noticeUntil (player only)
+    noticeUntil = 0,
   }
 end
 
@@ -58,8 +68,10 @@ local function judgePending(i, t, car, force, checkValidity)
   end
   if checkValidity and not (p.valid and car.isLastLapValid ~= false) then
     U.Log(string.format("LAP: player lap %d invalid (%d ms) - not counted", t.lapCount or 0, prevMs))
+    t.cutMs = prevMs
     return
   end
+  t.cutMs = nil
   if t.bestMs == nil or prevMs < t.bestMs then t.bestMs = prevMs end
 end
 
@@ -87,11 +99,28 @@ local function updateCar(i, car, checkValidity, now)
     t.lapCount = lc
     t.lapValid = true
     t.lapInPit = false
+    t.invalidSince = nil
+    if t.notice == "cut" then t.notice = nil end
   end
 
   if t.pending then judgePending(i, t, car, false, checkValidity) end
-  if inPits(car) then t.lapInPit = true end
-  if checkValidity and car.isLapValid == false then t.lapValid = false end
+  local pits = inPits(car)
+  if pits then t.lapInPit = true end
+  if i == 0 then
+    if t.wasInPits and not pits then t.notice, t.noticeUntil = "out", now + NOTICE_SECONDS end
+    t.wasInPits = pits
+  end
+  if checkValidity and car.isLapValid == false then
+    t.invalidSince = t.invalidSince or now
+    if t.lapValid and now - t.invalidSince >= INVALID_SECONDS then
+      t.lapValid = false
+      U.Log(string.format("LAP: player cut the track on lap %d at %.1f%% of the lap", lc + 1, num(car.splinePosition) * 100))
+      -- An out lap never counts, cut or not.
+      if not t.lapInPit then t.notice, t.noticeUntil = "cut", now + NOTICE_SECONDS end
+    end
+  else
+    t.invalidSince = nil
+  end
 end
 
 -- Called every live frame.
@@ -110,6 +139,18 @@ function M.Update(sim)
       if not okU then U.Log("LAP: update failed for car " .. i .. ": " .. tostring(err)) end
     end
   end
+end
+
+-- "cut" just after the player's lap became invalid, "out" on leaving the pits, else nil.
+function M.PlayerNotice()
+  local t = cars[0]
+  if t and t.notice and os.clock() < t.noticeUntil then return t.notice end
+  return nil
+end
+
+-- Time of the player's last lap when it did not count because of a cut, else nil.
+function M.PlayerCutLapMs()
+  return cars[0] and cars[0].cutMs or nil
 end
 
 -- Best counted lap of car idx in ms, or nil when it has none yet.

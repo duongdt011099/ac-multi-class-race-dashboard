@@ -858,7 +858,20 @@ C.HAI_OUTLAP_TEMP_MARGIN     = 5
 -- Racecraft. Same-class overtakes: held up behind a car on its line within PASS_HELD_M for
 -- PASS_HELD_SECONDS (or closing by PASS_CLOSING_KMH within PASS_RANGE_M), a driver pulls out to the
 -- open side; a failed try waits PASS_RETRY_SECONDS.
+-- PASS_HELD_GAP_S: the same distance as a time, whichever is more (35 m is only 0.45 s at 280 km/h).
+-- PASS_HELD_GRACE_S: a gap or a car ahead lost for less than this does not restart the count.
 C.HAI_PASS_HELD_M            = 35
+C.HAI_PASS_HELD_GAP_S        = 0.8
+C.HAI_PASS_HELD_GRACE_S      = 2.0
+-- A held-up car pulls out only within START_GAP_S (at least START_MIN_M) and not losing ground: most
+-- tries used to start 20-35 m back while dropping away, and 2 of 140 came off. Until then it closes up
+-- in the tow. Within TUCKED_M there is nothing left to close: it may be up to TUCKED_LOSS_KMH slower.
+C.HAI_PASS_START_GAP_S       = 0.35
+C.HAI_PASS_START_MIN_M       = 15
+C.HAI_PASS_TUCKED_M          = 12
+C.HAI_PASS_TUCKED_LOSS_KMH   = 3
+-- Ready to go but no room to pull out: look again after this long.
+C.HAI_PASS_BLOCKED_SECONDS   = 0.5
 C.HAI_PASS_HELD_SECONDS      = 2.0
 C.HAI_PASS_CLOSING_KMH       = 12
 C.HAI_PASS_RANGE_M           = 40

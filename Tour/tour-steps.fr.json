@@ -17,7 +17,7 @@
     },
     "intro": {
       "title": "Le programme",
-      "message": "Nous allons tout configurer dans cet ordre : catégories, barèmes, un championnat, les équipes, les pilotes et enfin les courses. Tu peux passer une étape, ou toute la visite, à tout moment."
+      "message": "Nous allons tout configurer dans cet ordre : catégories, barèmes, les équipes, les pilotes, un championnat et enfin les courses. Tu peux passer une étape, ou toute la visite, à tout moment."
     },
     "class-settings": {
       "title": "1. Définis tes catégories",
@@ -36,15 +36,15 @@
       "message": "Utilise Ajouter un barème pour définir combien de points rapporte chaque position."
     },
     "championship": {
-      "title": "3. Crée ton championnat",
+      "title": "5. Crée ton championnat",
       "message": "Place à l'événement principal. Ouvre la page Championnat."
     },
     "new-championship": {
       "title": "Nouveau championnat",
-      "message": "Appuie sur Nouveau championnat et donne-lui un nom. Clique ensuite sur sa ligne pour ajouter une saison avec un système de catégories et un nombre de manches. Tu peux aussi partir d’un vrai calendrier WEC, IMSA ou ELMS, qui crée la saison et ses courses pour toi."
+      "message": "Appuie sur « Nouveau championnat » et donne-lui un nom. Il prend sa propre copie de tes équipes et pilotes, donc les changements ultérieurs dans le menu principal ne le touchent pas. Clique ensuite sur sa ligne pour ajouter une saison avec un système de catégories et un nombre de manches. Tu peux aussi partir d'un vrai calendrier WEC, IMSA ou ELMS, qui crée la saison et ses courses pour toi."
     },
     "teams": {
-      "title": "4. Constitue les équipes",
+      "title": "3. Constitue les équipes",
       "message": "Les équipes sont tes adversaires. Ouvre la page Équipes."
     },
     "new-team": {
@@ -52,16 +52,16 @@
       "message": "Appuie sur Nouvelle équipe, puis donne-lui un nom, un logo et ses catégories."
     },
     "drivers": {
-      "title": "5. Engage les pilotes",
+      "title": "4. Engage les pilotes",
       "message": "Chaque équipe a besoin de pilotes. Ouvre la page Pilotes."
     },
     "new-driver": {
       "title": "Ajoute un pilote",
-      "message": "Appuie sur Nouveau pilote pour choisir la voiture, la livrée, la force et l'agressivité de l'IA. Coche l'option pilote humain pour toi. Tu peux aussi importer tout un lot depuis un fichier de préréglage."
+      "message": "Appuie sur « Nouveau pilote » pour choisir la voiture, la livrée, la force et l'agressivité de l'IA. Ce sont tes rivaux : ton propre pilote et ta voiture se choisissent à chaque saison. Tu peux aussi importer tout un groupe depuis un fichier de préréglage."
     },
     "races": {
       "title": "6. Programme les courses",
-      "message": "Dernière étape : le calendrier. Ouvre la page Courses."
+      "message": "Dernier arrêt : le calendrier des courses. Ouvre l'onglet Courses."
     },
     "add-race": {
       "title": "Ajoute une course",

@@ -155,6 +155,24 @@ namespace multi_class_race_dashboard.Migrations
                     b.ToTable("AssettoCorsaGameConfigs");
                 });
 
+            modelBuilder.Entity("MulticlassRace.Models.Career", b =>
+                {
+                    b.Property<Guid>("CareerId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StateJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("CareerId");
+
+                    b.ToTable("Careers");
+                });
+
             modelBuilder.Entity("MulticlassRace.Models.Championship", b =>
                 {
                     b.Property<Guid>("ChampionshipId")
@@ -269,6 +287,9 @@ namespace multi_class_race_dashboard.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ChampionshipId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("DriverAgression")
                         .HasColumnType("INTEGER");
 
@@ -301,7 +322,12 @@ namespace multi_class_race_dashboard.Migrations
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("TeammateOfId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("DriverId");
+
+                    b.HasIndex("ChampionshipId");
 
                     b.HasIndex("TeamId");
 
@@ -609,6 +635,9 @@ namespace multi_class_race_dashboard.Migrations
                     b.Property<int?>("NumberOfRounds")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("PlayerDriverId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SeasonName")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -618,6 +647,8 @@ namespace multi_class_race_dashboard.Migrations
                     b.HasIndex("ChampionshipId");
 
                     b.HasIndex("ClassSettingId");
+
+                    b.HasIndex("PlayerDriverId");
 
                     b.ToTable("Seasons");
                 });
@@ -650,6 +681,9 @@ namespace multi_class_race_dashboard.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ChampionshipId")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
@@ -661,6 +695,8 @@ namespace multi_class_race_dashboard.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("TeamId");
+
+                    b.HasIndex("ChampionshipId");
 
                     b.ToTable("Teams");
                 });
@@ -737,6 +773,11 @@ namespace multi_class_race_dashboard.Migrations
 
             modelBuilder.Entity("MulticlassRace.Models.Driver", b =>
                 {
+                    b.HasOne("MulticlassRace.Models.Championship", null)
+                        .WithMany()
+                        .HasForeignKey("ChampionshipId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("MulticlassRace.Models.Team", "Team")
                         .WithMany("Drivers")
                         .HasForeignKey("TeamId");
@@ -807,9 +848,16 @@ namespace multi_class_race_dashboard.Migrations
                         .HasForeignKey("ClassSettingId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("MulticlassRace.Models.Driver", "PlayerDriver")
+                        .WithMany()
+                        .HasForeignKey("PlayerDriverId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Championship");
 
                     b.Navigation("ClassSetting");
+
+                    b.Navigation("PlayerDriver");
                 });
 
             modelBuilder.Entity("MulticlassRace.Models.Session", b =>
@@ -821,6 +869,14 @@ namespace multi_class_race_dashboard.Migrations
                         .IsRequired();
 
                     b.Navigation("Race");
+                });
+
+            modelBuilder.Entity("MulticlassRace.Models.Team", b =>
+                {
+                    b.HasOne("MulticlassRace.Models.Championship", null)
+                        .WithMany()
+                        .HasForeignKey("ChampionshipId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("RaceTeam", b =>

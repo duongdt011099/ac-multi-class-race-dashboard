@@ -1,0 +1,24 @@
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* A driver or safety rating: its rank as a coloured plate, the number and how far the next rank is. *@
+<div class="wec-rank wec-rank--@CareerFormat.Key(CareerRules.Tier(Rating))" title="@Title">
+    <span class="wec-rank__plate">@Code</span>
+    <span class="wec-rank__text">
+        <strong>@CareerFormat.Tier(Rating)</strong>
+        <span>@Rating.ToString("0.0")@if (Change is { } change)
+            {<span class="@(change < 0 ? "wec-career-neg" : "wec-career-pos")"> @change.ToString("+0.0;-0.0;±0")</span>}</span>
+        <span class="wec-rank__bar"><span style="width: @((int)(CareerRules.TierProgress(Rating) * 100))%"></span></span>
+    </span>
+</div>
+
+@code {
+    /// <summary>DR or SR.</summary>
+    [Parameter, EditorRequired] public string Code { get; set; } = default!;
+
+    [Parameter, EditorRequired] public double Rating { get; set; }
+
+    [Parameter] public double? Change { get; set; }
+
+    [Parameter] public string? Title { get; set; }
+}

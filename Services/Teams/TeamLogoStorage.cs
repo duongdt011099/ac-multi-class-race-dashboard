@@ -99,6 +99,13 @@ public class TeamLogoStorage : ITeamLogoStorage
         return Task.FromResult<IReadOnlyList<string>>(logos);
     }
 
+    public bool Exists(string logoUrl)
+    {
+        var name = Path.GetFileName((logoUrl ?? string.Empty).Split('?')[0]);
+
+        return name.Length > 0 && File.Exists(Path.Combine(_uploadsRoot, FolderName, name));
+    }
+
     public Task<string> UseUploadedAsync(Guid teamId, string logoUrl)
     {
         var directory = Path.Combine(_uploadsRoot, FolderName);

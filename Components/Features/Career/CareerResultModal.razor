@@ -1,0 +1,127 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+<Modal Title="@Event.Name" Size="ModalSize.Wide" OnClose="OnClose" CloseOnBackdropClick="true">
+    @if (Event.Results.Count > 0 && Qualifying.Count > 0)
+    {
+        <div class="wec-segments wec-result-switch" role="group" aria-label="@Event.Name">
+            <button type="button" class="wec-segment @(qualifying ? "" : "wec-segment--on")" aria-pressed="@(qualifying ? "false" : "true")" @onclick="() => qualifying = false"><i class="bi bi-flag-fill" aria-hidden="true"></i> @L["career.raceResult"]</button>
+            <button type="button" class="wec-segment @(qualifying ? "wec-segment--on" : "")" aria-pressed="@(qualifying ? "true" : "false")" @onclick="() => qualifying = true"><i class="bi bi-stopwatch" aria-hidden="true"></i> @L["career.qualifyingResult"]</button>
+        </div>
+    }
+    else if (qualifying)
+    {
+        <h3 class="wec-result-switch"><i class="bi bi-stopwatch" aria-hidden="true"></i> @L["career.qualifyingResult"]</h3>
+    }
+    @if (!qualifying && Event.Report is { } report)
+    {
+        <div class="wec-career-grid">
+            <div class="wec-career-stat"><span>@L["career.ledger.prize"]</span><CareerMoney Amount="report.Prize" Signed="true" CssClass="wec-money--lg" /></div>
+            <div class="wec-career-stat"><span>@L["career.ledger.sponsorBonus"]</span><CareerMoney Amount="report.SponsorBonus" Signed="true" CssClass="wec-money--lg" /></div>
+            <div class="wec-career-stat"><span>@L["career.costs"]</span><CareerMoney Amount="-report.Costs" Signed="true" CssClass="wec-money--lg" /></div>
+        </div>
+        @if (report.Simulated)
+        {
+            <p class="wec-text-muted">@L["career.simulatedNoRating"]</p>
+        }
+        else
+        {
+            <div class="wec-result-ranks">
+                <div class="wec-career-stat"><span>@L["career.driverRating"]</span><strong class="@(report.RatingChange < 0 ? "wec-career-neg" : "wec-career-pos")">@report.RatingChange.ToString("+0.0;-0.0;±0")</strong></div>
+                @if (report.Incidents is { } incidents)
+                {
+                    <div class="wec-career-stat"><span>@L["career.safetyRating"]</span><strong class="@(report.SafetyChange < 0 ? "wec-career-neg" : "wec-career-pos")">@report.SafetyChange.ToString("+0.0;-0.0;±0")</strong></div>
+                    <div class="wec-career-stat"><span>@L["career.contacts"]</span><strong>@incidents.Contacts</strong></div>
+                    <div class="wec-career-stat"><span>@L["career.wallHits"]</span><strong>@incidents.Walls</strong></div>
+                    <div class="wec-career-stat"><span>@L["career.trackCuts"]</span><strong>@incidents.Cuts</strong></div>
+                }
+            </div>
+        }
+        @foreach (var broken in report.Broken)
+        {
+            <p class="wec-career-warn"><i class="bi bi-tools" aria-hidden="true"></i> @L["career.partBroken", CareerFormat.Part(broken.Part)]</p>
+        }
+        @foreach (var name in report.LeftUnpaid)
+        {
+            <p class="wec-career-warn"><i class="bi bi-person-dash" aria-hidden="true"></i> @L["career.leftUnpaid", name]</p>
+        }
+        @foreach (var loan in report.LoansEnded)
+        {
+            <p class="wec-text-muted"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> @L[loan.ToPlayer ? "career.loan.cameBack" : "career.loan.wentBack", loan.Driver, loan.Team]</p>
+        }
+    }
+
+    <div class="wec-tabs wec-career-tabs">
+        @foreach (var item in Rows.Select(r => r.Class).Distinct().OrderByDescending(c => c))
+        {
+            <button type="button" class="wec-tab @(item == cls ? "wec-tab--active" : "")" @onclick="() => cls = item">@CareerCatalog.ClassName(item, Event.Series)</button>
+        }
+    </div>
+    <div class="wec-table-scroll">
+        <table class="wec-table">
+            <thead>
+                <tr><th>@L["standings.pos"]</th><th>@L["common.driver"]</th><th>@L["common.team"]</th>@if (qualifying)
+                    {
+                        <th>@L["standings.bestLap"]</th><th>@L["career.toPole"]</th>
+                    }
+                    else
+                    {
+                        <th>@L["raceEdit.laps"]</th><th>@L["standings.bestLap"]</th><th>@L["career.points"]</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var shown = Rows.Where(r => r.Class == cls).OrderBy(r => r.ClassPosition).ToList();
+                    var pole = shown.FirstOrDefault()?.BestLapMs ?? 0;
+                }
+                @foreach (var row in shown)
+                {
+                    <tr class="@(row.IsTeam ? "wec-qr-table__you" : "")">
+                        <td class="wec-table__position">@row.ClassPosition</td>
+                        <td>@row.Driver</td>
+                        <td>@row.Team</td>
+                        @if (qualifying)
+                        {
+                            <td>@(row.BestLapMs > 0 ? RaceFormat.FormatLap(row.BestLapMs) : timed ? L["career.noTime"] : "—")</td>
+                            <td>@(row.BestLapMs > pole && pole > 0 ? $"+{((row.BestLapMs - pole) / 1000.0).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)}" : "—")</td>
+                        }
+                        else
+                        {
+                            <td>@row.Laps</td>
+                            <td>@(row.BestLapMs > 0 ? RaceFormat.FormatLap(row.BestLapMs) : "—")</td>
+                            <td class="wec-table__position">@row.Points</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</Modal>
+
+@code {
+    private CareerClass cls;
+    private bool qualifying;
+
+    /// <summary>False for a qualifying from before times were kept: then nobody has one.</summary>
+    private bool timed;
+
+    private IReadOnlyList<CareerResultRow> Rows => qualifying ? Qualifying : Event.Results;
+
+    [Parameter, EditorRequired] public CareerEvent Event { get; set; } = default!;
+
+    [Parameter] public IReadOnlyList<CareerResultRow> Qualifying { get; set; } = [];
+
+    /// <summary>The class shown first.</summary>
+    [Parameter] public CareerClass TeamClass { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized()
+    {
+        cls = TeamClass;
+        qualifying = Event.Results.Count == 0;
+        timed = Qualifying.Any(r => r.BestLapMs > 0);
+    }
+}

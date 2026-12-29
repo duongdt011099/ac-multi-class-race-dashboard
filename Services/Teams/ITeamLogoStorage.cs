@@ -15,6 +15,9 @@ public interface ITeamLogoStorage
     /// </summary>
     Task<IReadOnlyList<string>> ListUploadedAsync();
 
+    /// <summary>Whether the picture behind a logo URL is still in the logo folder.</summary>
+    bool Exists(string logoUrl);
+
     /// <summary>
     /// Gives the team a copy of an already uploaded logo, so the same picture never has to be uploaded
     /// again. The copy is the team's own file, so replacing it later never touches another team.

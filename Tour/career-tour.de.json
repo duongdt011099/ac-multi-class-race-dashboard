@@ -1,0 +1,55 @@
+// Translation of career-tour.json: only the text, matched by step id. Routes and highlights come from career-tour.json.
+{
+  "welcome": {
+    "title": "Willkommen in deinem Team!",
+    "message": "Soll ich dir die Karriere zeigen? Es dauert etwa zwei Minuten, und du kannst jederzeit überspringen.",
+    "startLabel": "Ja, zeig mir alles",
+    "declineLabel": "Nein danke, nicht mehr anzeigen"
+  },
+  "steps": {
+    "bar": {
+      "title": "Dein Team auf einen Blick",
+      "message": "Deine Fahrerwertung (DR) und Sicherheitswertung (SR) ändern sich nach jedem Rennen, das du selbst fährst. Daneben stehen dein Ansehen und dein Geld."
+    },
+    "calendar": {
+      "title": "Der Kalender",
+      "message": "Vor dem ersten Rennen einer Saison wählst du, welche Läufe du fährst. Danach zeigt dieser Tab jeden Tag der Saison mit Rennen und Zahltagen der Sponsoren."
+    },
+    "race": {
+      "title": "Rennwochenenden",
+      "message": "Sobald der Kalender bestätigt ist, lässt du die Tage bis zum nächsten Rennen laufen. Dann fährst du es in Assetto Corsa, simulierst es oder ziehst zurück. Ergebnisse kommen von selbst zurück."
+    },
+    "garage": {
+      "title": "Kümmere dich um dein Auto",
+      "message": "Teile nutzen sich von 100 % bis 0 % ab. Grün ist gut, Gelb ist abgenutzt, Rot ist dringend. Abgenutzte Teile machen dich langsamer, und mit einem defekten Teil kannst du nicht starten."
+    },
+    "repair": {
+      "title": "Reparieren oder ersetzen",
+      "message": "Klicke auf ein Teil am Auto und ersetze es dann hier. Fällt es unter 50 %, kannst du es auch für weniger Geld reparieren."
+    },
+    "drivers": {
+      "title": "Verpflichte bessere Fahrer",
+      "message": "Das ist der Fahrermarkt. Bessere Fahrer kosten mehr, und manche sprechen nur mit Teams, die genug Geld und Ansehen haben."
+    },
+    "sponsors": {
+      "title": "Sorge für Einnahmen",
+      "message": "Sponsoren zahlen dir jeden Montag Geld und einen Bonus, wenn du ihr Ziel erreichst. Bronze-Fahrer können einen Sponsor haben, Silber zwei und Gold vier. Verpflichte sie vor dem ersten Rennen der Saison."
+    },
+    "standings": {
+      "title": "Steige eine Klasse auf",
+      "message": "Hier verfolgst du beide Meisterschaften. Für den Aufstieg brauchst du in einer davon einen Platz unter den ersten drei, eine ausreichende Fahrerwertung und das Startgeld."
+    },
+    "finances": {
+      "title": "Wohin dein Geld geht",
+      "message": "Sieh dir an, was du einnimmst und ausgibst. Du kannst nie mehr ausgeben, als du hast."
+    },
+    "setup": {
+      "title": "Autos und Strecken",
+      "message": "Jeder Gegner braucht ein Auto und jeder Lauf eine installierte Strecke. Vorher kann die Saison nicht beginnen, also schau zuerst hier nach."
+    },
+    "end": {
+      "title": "Du bist startklar!",
+      "message": "Das war alles. Drücke diesen Knopf, wenn du die Tour noch einmal sehen möchtest. Viel Glück in dieser Saison!"
+    }
+  }
+}

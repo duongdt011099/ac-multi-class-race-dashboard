@@ -15,8 +15,13 @@ public class AchievementService : IAchievementService
 
     public async Task<IReadOnlyList<AchievementModel>> GetForDriverAsync(Guid driverId)
     {
-        var achievements = await _achievementRepository.GetByDriverAsync(driverId);
+        return Sort(await _achievementRepository.GetByDriverAsync(driverId));
+    }
 
+    public async Task<IReadOnlyList<AchievementModel>> GetAllAsync() => Sort(await _achievementRepository.GetAllAsync());
+
+    private static List<AchievementModel> Sort(IEnumerable<Models.Achievement> achievements)
+    {
         return achievements
             .Select(a => a.ToModel())
             .OrderBy(a => a.IsSeasonTrophy ? 0 : 1)

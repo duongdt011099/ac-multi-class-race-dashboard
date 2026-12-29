@@ -1,0 +1,55 @@
+// Translation of career-tour.json: only the text, matched by step id. Routes and highlights come from career-tour.json.
+{
+  "welcome": {
+    "title": "Bienvenue dans ton équipe !",
+    "message": "Tu veux que je te présente la carrière ? Cela prend environ deux minutes, et tu peux passer à tout moment.",
+    "startLabel": "Oui, fais-moi visiter",
+    "declineLabel": "Non merci, ne plus afficher"
+  },
+  "steps": {
+    "bar": {
+      "title": "Ton équipe en un coup d'œil",
+      "message": "Ton niveau de pilote (DR) et ton niveau de sécurité (SR) changent après chaque course que tu pilotes toi-même. À côté, ta réputation et ton argent."
+    },
+    "calendar": {
+      "title": "Le calendrier",
+      "message": "Avant la première course d'une saison, tu choisis tes manches. Ensuite, cet onglet montre chaque jour de la saison, avec les courses et les jours de paie des sponsors."
+    },
+    "race": {
+      "title": "Les week-ends de course",
+      "message": "Une fois le calendrier confirmé, fais défiler les jours jusqu'à la prochaine course. Cours-la dans Assetto Corsa, simule-la ou déclare forfait. Les résultats reviennent tout seuls."
+    },
+    "garage": {
+      "title": "Prends soin de ta voiture",
+      "message": "Les pièces s'usent de 100 % à 0 %. Vert, tout va bien ; jaune, c'est usé ; rouge, c'est urgent. Les pièces usées te ralentissent, et une pièce cassée t'empêche de courir."
+    },
+    "repair": {
+      "title": "Réparer ou remplacer",
+      "message": "Clique sur une pièce de la voiture, puis remplace-la ici. Sous 50 %, tu peux aussi la réparer pour moins cher."
+    },
+    "drivers": {
+      "title": "Engage de meilleurs pilotes",
+      "message": "Voici le marché des pilotes. Les meilleurs coûtent plus cher, et certains ne parlent qu'aux équipes qui ont assez d'argent et de réputation."
+    },
+    "sponsors": {
+      "title": "Fais rentrer l'argent",
+      "message": "Les sponsors te paient chaque lundi, avec un bonus quand tu atteins leur objectif. Un pilote Bronze peut avoir un sponsor, Argent deux et Or quatre. Signe-les avant la première course de la saison."
+    },
+    "standings": {
+      "title": "Monte de catégorie",
+      "message": "Suis ici les deux championnats. Pour monter, il faut finir dans les trois premiers de l'un d'eux, avoir un niveau de pilote suffisant et payer les frais d'engagement."
+    },
+    "finances": {
+      "title": "Où va ton argent",
+      "message": "Regarde ce que tu gagnes et dépenses. Tu ne peux jamais dépenser plus que ce que tu as."
+    },
+    "setup": {
+      "title": "Voitures et circuits",
+      "message": "Chaque rival a besoin d'une voiture et chaque manche d'un circuit installé. La saison ne peut pas commencer avant que tout soit complet, alors regarde d'abord ici."
+    },
+    "end": {
+      "title": "Tu peux prendre le départ !",
+      "message": "C'est tout. Appuie sur ce bouton pour revoir la visite quand tu veux. Bonne chance pour cette saison !"
+    }
+  }
+}

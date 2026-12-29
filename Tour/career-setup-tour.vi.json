@@ -1,0 +1,39 @@
+// Translation of career-setup-tour.json: only the text, matched by step id. Routes and highlights come from career-setup-tour.json.
+{
+  "welcome": {
+    "title": "Bạn mới chơi chế độ sự nghiệp?",
+    "message": "Chào bạn, mình là Rex! Mình có thể chỉ bạn cách lập đội trong khoảng một phút. Bạn có thể bỏ qua bất cứ lúc nào.",
+    "startLabel": "Có, chỉ mình",
+    "declineLabel": "Không, cảm ơn, đừng hiện lại"
+  },
+  "steps": {
+    "ladder": {
+      "title": "Con đường lên đỉnh",
+      "message": "Bắt đầu ở GT3, LMP2 hoặc Hypercar, luôn là tay đua cấp Đồng. Bạn đua hai giải vô địch trong cùng một mùa, và kết quả tốt sẽ giúp bạn thăng hạng."
+    },
+    "team": {
+      "title": "1. Đội đua và xe",
+      "message": "Đặt tên cho đội và tay đua của bạn, rồi chọn hạng xe và bất kỳ xe nào đã cài. Xe dành cho hạng của bạn được xếp trước. Thẻ lớn phía trên hiện đội của bạn trong lúc bạn tạo."
+    },
+    "sponsor": {
+      "title": "2. Nhà tài trợ đầu tiên",
+      "message": "Nhà tài trợ quyết định số tiền ban đầu của bạn. Bên có ngân sách lớn nhất trả ít nhất mỗi tuần, nên hãy chọn điều hợp với bạn."
+    },
+    "teammate": {
+      "title": "3. Một đồng đội",
+      "message": "Tiếp cận một tay đua cấp Đồng và thỏa thuận lương cùng phí ký hợp đồng. Nếu bạn trả quá thấp, họ có thể bỏ đi."
+    },
+    "logo": {
+      "title": "4. Logo của bạn",
+      "message": "Thiết kế logo đội tại đây hoặc tải lên logo của bạn. Bạn có thể đổi sau."
+    },
+    "rules": {
+      "title": "5. Luật đua",
+      "message": "Chọn độ dài cuộc đua, số xe, độ mạnh của AI và phân hạng. Sau đó bắt đầu sự nghiệp, mình sẽ gặp bạn ở bên trong."
+    },
+    "go": {
+      "title": "Đến lượt bạn",
+      "message": "Điền từng bước và nhấn nút này để tiếp tục. Nếu còn thiếu gì, trang sẽ chỉ cho bạn chỗ đó."
+    }
+  }
+}

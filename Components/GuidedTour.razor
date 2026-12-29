@@ -45,7 +45,7 @@
                 @if (!IsLast)
                 {
                     <div class="mt-2 text-end">
-                        <button type="button" class="wec-tour__link" @onclick="FinishAsync">@L["tour.skipAll"]</button>
+                        <button type="button" class="wec-tour__link" @onclick="SkipAllAsync">@L["tour.skipAll"]</button>
                     </div>
                 }
             }
@@ -65,6 +65,8 @@
 
     [Inject] private IChampionshipService ChampionshipService { get; set; } = default!;
 
+    [Inject] private MulticlassRace.Services.Starter.IStarterPresetService Starter { get; set; } = default!;
+
     [Inject] private BrowserStorage Storage { get; set; } = default!;
 
     [Inject] private NavigationManager Nav { get; set; } = default!;
@@ -73,6 +75,9 @@
 
     private TourPhase phase = TourPhase.Hidden;
     private TourDefinition? tour;
+
+    // The career script on screen, or null for the main tour.
+    private string? careerScript;
     private int index;
     private string side = "right";
     private DotNetObjectReference<GuidedTour>? self;
@@ -87,6 +92,9 @@
     protected override void OnInitialized()
     {
         TourRequest.Requested += OnRequested;
+        TourRequest.CareerOffered += OnCareerOffered;
+        TourRequest.CareerRequested += OnCareerRequested;
+        TourRequest.CareerLeft += OnCareerLeft;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -102,12 +110,14 @@
             if (await Storage.GetAsync(DoneKey) is null
                 && !(await ChampionshipService.GetActiveChampionshipsAsync()).Any())
             {
-                tour = await Provider.LoadAsync();
-
-                if (tour is not null)
+                // One question at a time: the main menu asks first how to begin with teams and drivers.
+                if (await Starter.ShouldAskAsync())
                 {
-                    await ShowPromptAsync();
+                    Starter.Answered += OnStarterAnswered;
+                    return;
                 }
+
+                await OfferAsync();
             }
         }
         catch
@@ -116,9 +126,41 @@
         }
     }
 
+    private async Task OfferAsync()
+    {
+        tour = await Provider.LoadAsync();
+
+        if (tour is not null)
+        {
+            await ShowPromptAsync();
+        }
+    }
+
+    private void OnStarterAnswered()
+    {
+        Starter.Answered -= OnStarterAnswered;
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                // The popup closes first.
+                await Task.Delay(700);
+
+                if (phase == TourPhase.Hidden)
+                {
+                    await OfferAsync();
+                }
+            }
+            catch
+            {
+                // The tour is a nicety; never let it break the layout.
+            }
+        });
+    }
+
     private void OnRequested() => _ = InvokeAsync(async () =>
     {
-        // Started from the sidebar: reload the script so edits to the JSON show up straight away.
+        // Started from the menu: reload the script so edits to the JSON show up straight away.
         var loaded = await Provider.LoadAsync();
 
         if (loaded is null)
@@ -126,9 +168,46 @@
             return;
         }
 
+        careerScript = null;
         tour = loaded;
         await StartAsync();
     });
+
+    private void OnCareerOffered(string script) => _ = InvokeAsync(async () =>
+    {
+        if (phase != TourPhase.Hidden || await Storage.GetAsync(CareerDoneKey(script)) is not null || await Provider.LoadAsync(script) is not { } loaded)
+        {
+            return;
+        }
+
+        careerScript = script;
+        tour = loaded;
+        await ShowPromptAsync();
+    });
+
+    private void OnCareerRequested(string script) => _ = InvokeAsync(async () =>
+    {
+        if (await Provider.LoadAsync(script) is { } loaded)
+        {
+            careerScript = script;
+            tour = loaded;
+            await StartAsync();
+        }
+    });
+
+    // Not marked as done: the user walked away, so the tour is offered again next time.
+    private void OnCareerLeft() => _ = InvokeAsync(async () =>
+    {
+        if (careerScript is not null && phase != TourPhase.Hidden)
+        {
+            stepVersion++;
+            phase = TourPhase.Hidden;
+            await ClearSpotlightAsync();
+            StateHasChanged();
+        }
+    });
+
+    private static string CareerDoneKey(string script) => $"wec.{script}.done";
 
     private async Task ShowPromptAsync()
     {
@@ -145,7 +224,19 @@
     }
 
     /// <summary>"No thanks": hide the tour and never offer it on its own again.</summary>
-    private async Task DeclineAsync() => await FinishAsync();
+    private Task DeclineAsync() => SkipAllAsync();
+
+    /// <summary>Skipping one career tour means no to both, so the second is not offered right after.</summary>
+    private async Task SkipAllAsync()
+    {
+        if (careerScript is not null)
+        {
+            await Storage.SetAsync(CareerDoneKey(GuidedTourRequest.CareerSetup), "1");
+            await Storage.SetAsync(CareerDoneKey(GuidedTourRequest.Career), "1");
+        }
+
+        await FinishAsync();
+    }
 
     private Task NextAsync() => IsLast ? FinishAsync() : ShowStepAsync(index + 1);
 
@@ -166,6 +257,11 @@
         if (step.Route is not null && !IsOnRoute(step.Route))
         {
             Nav.NavigateTo(step.Route);
+        }
+
+        if (step.Tab is not null)
+        {
+            TourRequest.RequestCareerTab(step.Tab);
         }
 
         StateHasChanged();
@@ -196,7 +292,7 @@
     {
         stepVersion++;
         phase = TourPhase.Hidden;
-        await Storage.SetAsync(DoneKey, "1");
+        await Storage.SetAsync(careerScript is null ? DoneKey : CareerDoneKey(careerScript), "1");
         await ClearSpotlightAsync();
         StateHasChanged();
     }
@@ -226,7 +322,11 @@
 
     public async ValueTask DisposeAsync()
     {
+        Starter.Answered -= OnStarterAnswered;
         TourRequest.Requested -= OnRequested;
+        TourRequest.CareerOffered -= OnCareerOffered;
+        TourRequest.CareerRequested -= OnCareerRequested;
+        TourRequest.CareerLeft -= OnCareerLeft;
         self?.Dispose();
         await ClearSpotlightAsync();
     }

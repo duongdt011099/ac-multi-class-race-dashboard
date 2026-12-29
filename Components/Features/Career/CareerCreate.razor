@@ -1,0 +1,477 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+@inject ICareerService CareerService
+@inject MulticlassRace.Services.AssettoCorsa.IAssettoCorsaContentService ContentService
+@inject IJSRuntime Js
+
+<CascadingValue Value="form.Settings.Currency">
+<CareerConfirm Balance="draft.Money">
+@if (choosingData)
+{
+    <CareerDataPopup Own="ownRoster" OnChosen="ChooseData" OnClose="CloseDataAsync" />
+}
+<div class="wec-setup" @ref="root" style="--team: @form.Logo.Base; --team-2: @form.Logo.Accent">
+    <section class="wec-setup-hero">
+        <div class="wec-setup-hero__stripes" aria-hidden="true"></div>
+        @if (CarImage is { } image)
+        {
+            <img @key="image" class="wec-setup-hero__car" src="@image" alt="" />
+        }
+        <div class="wec-setup-hero__body">
+            <CareerCrest Logo="form.Logo" TeamName="@form.TeamName" CssClass="wec-crest--lg" />
+            <div class="wec-setup-hero__text">
+                <h2>@(string.IsNullOrWhiteSpace(form.TeamName) ? L["career.create.heading"] : form.TeamName)</h2>
+                <p>
+                    @(string.IsNullOrWhiteSpace(form.DriverName) ? L["career.driverName"] : form.DriverName)
+                    @if (form.TeamCarName is { } carName)
+                    {
+                        <text>@(" · " + carName)</text>
+                    }
+                </p>
+                @if (Backer is { } signed)
+                {
+                    <div class="wec-setup-hero__deal">
+                        <CareerSponsorLogo Name="@signed.Name" />
+                        <CareerMoney Amount="draft.Money" CssClass="wec-money--lg" />
+                    </div>
+                }
+            </div>
+        </div>
+        <ol class="wec-setup-ladder">
+            @foreach (var (cls, series) in Ladder)
+            {
+                <li class="@(cls == form.Class ? "wec-setup-ladder__now" : "")" style="--cls: @CareerCatalog.ClassColor(cls)">
+                    <strong>@CareerCatalog.ClassName(cls)</strong><span>@series</span>
+                </li>
+            }
+        </ol>
+    </section>
+
+    <nav class="wec-setup-steps">
+        @foreach (var item in Enum.GetValues<SetupStep>())
+        {
+            <button type="button" class="wec-setup-step @(item == step ? "wec-setup-step--on" : HasProblem(item) ? "wec-setup-step--problem" : item < step ? "wec-setup-step--done" : "")"
+                    aria-current="@(item == step ? "step" : null)" @onclick="() => GoTo(item)">
+                <span>@if (HasProblem(item)) { <text>!</text> } else { @((int)item + 1) }</span> @L["career.step." + CareerFormat.Key(item)]
+            </button>
+        }
+    </nav>
+
+    <section class="wec-setup-panel" @key="step">
+        @switch (step)
+        {
+            case SetupStep.Team:
+                <p class="wec-setup-lead">@L["career.create.intro"]</p>
+                <div class="wec-setup-data">
+                    <i class="bi @(form.Roster is null ? "bi-globe2" : "bi-people-fill")" aria-hidden="true"></i>
+                    <span><small>@L["career.data.rivals"]</small><strong>@L[form.Roster is null ? "career.data.real" : "career.data.own"]</strong></span>
+                    <button type="button" class="wec-career-ghost" @onclick="() => choosingData = true">@L["career.data.change"]</button>
+                </div>
+                <FormField For="career-team" Label="@L["career.teamName"]" Problem="@Problem("team")" CssClass="wec-setup-big">
+                    <input id="career-team" type="text" maxlength="40" value="@form.TeamName" @oninput="e => form.TeamName = e.Value?.ToString() ?? string.Empty" />
+                </FormField>
+                <div class="wec-form-row">
+                    <FormField For="career-driver" Label="@L["career.driverName"]" Problem="@Problem("driver")">
+                        <input id="career-driver" type="text" maxlength="40" value="@form.DriverName" @oninput="e => form.DriverName = e.Value?.ToString() ?? string.Empty" />
+                    </FormField>
+                    <FormField For="career-nationality" Label="@L["common.nationality"]" Problem="@Problem("nationality")">
+                        <ImageSelect CssClass="wec-select" ShowImages="false" Id="career-nationality" Value="@form.Nationality" ValueChanged="value => form.Nationality = value"
+                                   Options="CountryOptions" EmptyLabel="@L["common.notSet"]" />
+                    </FormField>
+                </div>
+                <h3 class="wec-setup-sub">@L["career.startClass"]</h3>
+                <p class="wec-text-muted">@L["career.startClassHint"]</p>
+                <div class="wec-setup-classes">
+                    @foreach (var (cls, series) in Ladder)
+                    {
+                        <button type="button" class="wec-setup-class @(form.Class == cls ? "wec-setup-class--on" : "")" style="--cls: @CareerCatalog.ClassColor(cls)" disabled="@(!HasRivals(cls))"
+                                aria-pressed="@(form.Class == cls ? "true" : "false")" @onclick="() => PickClass(cls)">
+                            <strong>@CareerCatalog.ClassName(cls)</strong>
+                            <span>@L["career.startClass." + CareerFormat.Key(cls)]</span>
+                            <small>@series</small>
+                            @if (form.Roster is { } own)
+                            {
+                                <small>@(HasRivals(cls) ? L["career.classRivals", own.CountOf(cls)] : L["career.classNoRivals"])</small>
+                            }
+                            <small>@L["career.classCars", classOf.Values.Count(c => c == cls)]</small>
+                        </button>
+                    }
+                </div>
+                @if (form.Class == CareerClass.Lmp2)
+                {
+                    <FormField For="career-create-series" Label="@L["career.lmp2Series"]" Hint="@L["career.lmp2Hint"]">
+                        <ImageSelect CssClass="wec-select" ShowImages="false" Id="career-create-series" Value="@form.Lmp2Series" ValueChanged="value => form.Lmp2Series = value" Options="SeriesOptions" />
+                    </FormField>
+                }
+                <h3 class="wec-setup-sub">@L["career.teamCar"]</h3>
+                <p class="wec-text-muted">@L["career.teamCarHint", CareerCatalog.ClassName(form.Class)]</p>
+                @Banner("car")
+                <label class="wec-market__search wec-setup-carsearch">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="career-car-search" type="search" placeholder="@L["career.searchCar", cars.Count]" aria-label="@L["career.searchCar", cars.Count]" @bind="carSearch" @bind:event="oninput" />
+                </label>
+                <div class="wec-setup-cars">
+                    @foreach (var car in ShownCars)
+                    {
+                        <button type="button" class="wec-setup-car @(form.TeamCar == car.CarId ? "wec-setup-car--on" : "")" @key="car.CarId"
+                                aria-pressed="@(form.TeamCar == car.CarId ? "true" : "false")" @onclick="() => { carPicked = true; PickCar(car); }">
+                            <img src="@Thumb(car.CarId)" alt="" loading="lazy" />
+                            <strong>@car.DisplayName</strong>
+                            @if (classOf.TryGetValue(car.CarId, out var carClass))
+                            {
+                                <span class="wec-badge" style="background-color: @CareerCatalog.ClassColor(carClass)">@CareerCatalog.ClassName(carClass)</span>
+                            }
+                        </button>
+                    }
+                </div>
+                @if (cars.Count > 0 && !ShownCars.Any())
+                {
+                    <p class="wec-text-muted">@L["career.noCars"]</p>
+                }
+                break;
+            case SetupStep.Sponsor:
+                <p class="wec-setup-lead">@L["career.create.sponsorHint"]</p>
+                @Banner("sponsor")
+                <div class="wec-sponsors">
+                    @foreach (var backer in CareerRules.BackersFor(form.Class))
+                    {
+                        <CareerSponsorCard Name="@backer.Name" Goal="@CareerFormat.Goal(backer.Goal, backer.GoalCount)" GoalBonus="backer.GoalBonus"
+                                           Weekly="backer.Weekly" Selected="backer == Backer" OnClick="() => Choose(backer)">
+                            <span class="wec-deal__label">@L["career.ledger.startingBudget"]</span>
+                            <span class="wec-deal__cash"><i class="bi bi-plus" aria-hidden="true"></i><CareerMoney Amount="backer.Budget" /></span>
+                        </CareerSponsorCard>
+                    }
+                </div>
+                break;
+            case SetupStep.Driver:
+                <p class="wec-setup-lead">@(HasAmateurs ? L["career.create.driverHint", CareerFormat.Tier(CareerRules.StartingRating)] : L[CanSign ? "career.create.noAmateurs" : "career.create.nobodyToSign"])</p>
+                @Banner("teammate")
+                @if (form.Teammate is { } mate)
+                {
+                    <p class="wec-setup-signed"><i class="bi bi-check-circle-fill wec-career-pos" aria-hidden="true"></i> <strong>@mate.Name</strong>
+                        @L["career.perRace", CareerFormat.Money(mate.Salary, form.Settings.Currency)] · @L["career.seasonsLeft"]
+                        <button type="button" class="wec-career-ghost" @onclick="UndoTeammate">@L["career.release"]</button></p>
+                }
+                <CareerMarket State="draft" @key="draft.Roster" Level="@(HasAmateurs ? CareerRules.Tier(CareerRules.StartingRating) : null)" OnChange="ChangeDraft" OnSigned="() => GoTo(SetupStep.Logo)" />
+                break;
+            case SetupStep.Logo:
+                <CareerLogoEditor Logo="form.Logo" TeamName="@form.TeamName" OnChange="logo => form.Logo = logo" />
+                break;
+            default:
+                <CareerSettingsFields Settings="form.Settings" OnChange="change => change(form.Settings)" />
+                break;
+        }
+    </section>
+
+    <div class="wec-setup-nav">
+        @if (step > SetupStep.Team)
+        {
+            <button type="button" class="wec-career-ghost" @onclick="() => GoTo(step - 1)">@L["tour.back"]</button>
+        }
+        @if (step < SetupStep.Race)
+        {
+            <button type="button" class="wec-setup-go" @onclick="() => GoTo(step + 1)">@L["tour.next"] <i class="bi bi-arrow-right wec-setup-go__arrow" aria-hidden="true"></i></button>
+        }
+        else
+        {
+            <button type="button" class="wec-setup-go" disabled="@IsBusy" @onclick="StartAsync"><i class="bi bi-flag-fill" aria-hidden="true"></i> @L["career.create.start"]</button>
+        }
+    </div>
+</div>
+</CareerConfirm>
+</CascadingValue>
+
+@code {
+    private enum SetupStep
+    {
+        Team,
+        Sponsor,
+        Driver,
+        Logo,
+        Race
+    }
+
+    private static readonly SelectOption[] CountryOptions = Countries.All.Select(c => new SelectOption(c, c)).ToArray();
+
+    private static readonly (CareerClass, string)[] Ladder =
+    [
+        (CareerClass.Gt3, "WEC LMGT3 + IMSA GTD"),
+        (CareerClass.Lmp2, "IMSA + ELMS / ALMS + Le Mans"),
+        (CareerClass.Hypercar, "WEC Hypercar + IMSA GTP")
+    ];
+
+    private readonly CareerFormModel form = new();
+    private CareerState draft = CareerEngine.Draft(CareerRules.Backers[0], CareerClass.Gt3);
+    private IReadOnlyList<CarOptionModel> cars = [];
+    private readonly Dictionary<string, CareerClass> classOf = new();
+    private bool carPicked;
+    private string carSearch = string.Empty;
+    private SetupStep step;
+    private SetupStep shownStep;
+
+    // Steps the player tried to leave: their problems show, and disappear as they are solved.
+    private readonly HashSet<SetupStep> tried = [];
+    private bool showProblem;
+    private ElementReference root;
+
+    /// <summary>The human driver of the side menu, to start the form with.</summary>
+    [Parameter] public string? DriverName { get; set; }
+
+    [Parameter] public string? Nationality { get; set; }
+
+    [Parameter] public bool IsBusy { get; set; }
+
+    /// <summary>The main menu's drivers with their teams, which the career can race against.</summary>
+    [Parameter] public IReadOnlyList<DriverModel> Drivers { get; set; } = [];
+
+    /// <summary>The question about the rivals is answered.</summary>
+    [Parameter] public EventCallback OnDataChosen { get; set; }
+
+    /// <summary>The question was closed without an answer.</summary>
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private CareerRoster ownRoster = new();
+    private bool choosingData = true;
+    private bool dataChosen;
+
+    private bool HasRivals(CareerClass cls) => form.Roster is null || form.Roster.CountOf(cls) > 0;
+
+    /// <summary>
+    /// Enough drivers of the player's own level to choose from. The user's own list may have hardly any: then everyone
+    /// is shown and the teammate can wait.
+    /// </summary>
+    private bool HasAmateurs => CareerEngine.DriversOf(draft).Count(d => CareerRules.Tier(d.Rating) == CareerRules.Tier(CareerRules.StartingRating)) >= 5;
+
+    private bool CanSign => CareerEngine.DriversOf(draft).Any(d => CareerEngine.Demands(draft, d).Met);
+
+    private Task ChooseData(CareerRoster? roster)
+    {
+        choosingData = false;
+
+        if (!dataChosen || roster != form.Roster)
+        {
+            form.Roster = roster;
+
+            // The teammate came from the other list.
+            form.Teammate = null;
+            PickClass(HasRivals(form.Class) ? form.Class : Ladder.First(l => HasRivals(l.Item1)).Item1);
+        }
+
+        dataChosen = true;
+
+        return OnDataChosen.InvokeAsync();
+    }
+
+    private Task CloseDataAsync()
+    {
+        if (!dataChosen)
+        {
+            return OnCancel.InvokeAsync();
+        }
+
+        choosingData = false;
+
+        return Task.CompletedTask;
+    }
+
+    [Parameter] public EventCallback<CareerFormModel> OnCreate { get; set; }
+
+    private CareerBacker? Backer => CareerRules.BackersFor(form.Class).FirstOrDefault(b => b.Name == form.Backer);
+
+    private long Budget => (Backer ?? CareerRules.BackersFor(form.Class)[0]).Budget;
+
+    private static readonly SelectOption[] SeriesOptions = new[] { CareerCatalog.Elms, CareerCatalog.Alms }
+        .Select(s => new SelectOption(s, CareerCatalog.FindSeries(s).Name)).ToArray();
+
+    /// <summary>What a step still needs. The logo and the race rules always hold a valid choice.</summary>
+    private IEnumerable<(string Field, string Text)> Problems(SetupStep of)
+    {
+        switch (of)
+        {
+            case SetupStep.Team:
+                if (CareerEngine.TeamNameProblem(form.TeamName, form.Roster) is { } team)
+                {
+                    yield return ("team", team);
+                }
+
+                if (CareerEngine.DriverNameProblem(form.DriverName, form.Roster) is { } driver)
+                {
+                    yield return ("driver", driver);
+                }
+
+                if (string.IsNullOrWhiteSpace(form.Nationality))
+                {
+                    yield return ("nationality", "career.err.nationality");
+                }
+
+                // Without the game folder there is nothing to choose; the career's own setup asks for a car then.
+                if (form.TeamCar is null && cars.Count > 0)
+                {
+                    yield return ("car", "career.err.car");
+                }
+
+                break;
+            case SetupStep.Sponsor when Backer is null:
+                yield return ("sponsor", "career.err.sponsor");
+                break;
+            case SetupStep.Driver when form.Teammate is null && HasAmateurs:
+                yield return ("teammate", "career.err.teammate");
+                break;
+        }
+    }
+
+    private bool HasProblem(SetupStep of) => tried.Contains(of) && Problems(of).Any();
+
+    /// <summary>A wrong character is reported while typing; everything else waits until the step was tried.</summary>
+    private string? Problem(string field)
+        => Problems(step).FirstOrDefault(p => p.Field == field).Text is { } key
+            && (tried.Contains(step) || key is CareerEngine.TeamNameLetters or CareerEngine.DriverNameLetters) ? L[key] : null;
+
+    private RenderFragment Banner(string field) => @<text>@if (Problem(field) is { } text) { <p class="wec-problem wec-problem--banner" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @text</p> }</text>;
+
+    /// <summary>Back is always free; forward stops at the first step that is not complete.</summary>
+    private void GoTo(SetupStep target)
+    {
+        if (target <= step || !StopAtProblem(target - 1))
+        {
+            step = target;
+        }
+
+        // The contract shows who the driver signs with.
+        (draft.TeamName, draft.DriverName, draft.Logo) = (form.TeamName.Trim(), form.DriverName.Trim(), form.Logo);
+    }
+
+    private bool StopAtProblem(SetupStep last)
+    {
+        for (var item = SetupStep.Team; item <= last; item++)
+        {
+            if (Problems(item).Any())
+            {
+                tried.Add(item);
+                step = item;
+                showProblem = true;
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void Choose(CareerBacker backer)
+    {
+        form.Backer = backer.Name;
+        draft = CareerEngine.Draft(backer, form.Class, form.Roster);
+
+        // The agreed contract stays when the new budget can pay it; otherwise the driver is free again.
+        if (form.Teammate is { } mate && form.TeammateFee <= draft.Money)
+        {
+            CareerEngine.Hire(draft, mate.Name, mate.SeasonsLeft, mate.Salary, form.TeammateFee);
+        }
+
+        KeepTeammate();
+    }
+
+    private Task ChangeDraft(Action<CareerState> change)
+    {
+        change(draft);
+        KeepTeammate();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void KeepTeammate()
+    {
+        form.Teammate = draft.Teammates.FirstOrDefault();
+        form.TeammateFee = form.Teammate is null ? 0 : Budget - draft.Money;
+    }
+
+    /// <summary>Nothing is signed for real before the career starts, so the fee comes back.</summary>
+    private void UndoTeammate()
+    {
+        draft.Teammates.Clear();
+        draft.Money = Budget;
+        KeepTeammate();
+    }
+
+    private string? CarImage => form.TeamCar is { } car ? Thumb(car) : null;
+
+    /// <summary>Every installed car that fits the search, the ones of the chosen class first.</summary>
+    private IEnumerable<CarOptionModel> ShownCars => cars
+        .Where(c => c.DisplayName.Contains(carSearch.Trim(), StringComparison.OrdinalIgnoreCase) || c.CarId.Contains(carSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(IsOfClass)
+        .ThenBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase);
+
+    private bool IsOfClass(CarOptionModel car) => classOf.TryGetValue(car.CarId, out var cls) && cls == form.Class;
+
+    private void PickClass(CareerClass cls)
+    {
+        form.Class = cls;
+
+        if (!carPicked)
+        {
+            SuggestCar();
+        }
+
+        // The sponsor pays what the class costs, so an agreed contract is checked against the new budget.
+        if (Backer is { } backer)
+        {
+            Choose(backer);
+        }
+        else
+        {
+            draft = CareerEngine.Draft(CareerRules.BackersFor(cls)[0], cls, form.Roster);
+            KeepTeammate();
+        }
+    }
+
+    /// <summary>A car of the class until the player picks one. None installed: the player has to choose.</summary>
+    private void SuggestCar()
+    {
+        var first = cars.Where(IsOfClass).OrderBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+        (form.TeamCar, form.TeamCarName) = (first?.CarId, first?.DisplayName);
+    }
+
+    private void PickCar(CarOptionModel car) => (form.TeamCar, form.TeamCarName) = (car.CarId, car.DisplayName);
+
+    protected override async Task OnInitializedAsync()
+    {
+        form.DriverName = DriverName ?? string.Empty;
+        form.Nationality = Nationality;
+        ownRoster = CareerRosterBuilder.Build(Drivers);
+        var models = await CareerService.FindInstalledCarsAsync();
+        cars = await ContentService.GetCarOptionsAsync();
+
+        foreach (var car in cars)
+        {
+            if ((CareerContentMatcher.ClassOf(car)
+                ?? CareerCatalog.Models.FirstOrDefault(m => models.GetValueOrDefault(m.Key) == car.CarId)?.Class) is { } cls)
+            {
+                classOf[car.CarId] = cls;
+            }
+        }
+
+        SuggestCar();
+    }
+
+    /// <summary>Every step starts at its top, not where the last one was scrolled to.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shownStep != step)
+        {
+            shownStep = step;
+            await Js.InvokeVoidAsync("wecScrollTop", root);
+        }
+
+        if (showProblem)
+        {
+            showProblem = false;
+            await Js.InvokeVoidAsync("wecShowProblem", root);
+        }
+    }
+
+    private Task StartAsync() => StopAtProblem(SetupStep.Race) ? Task.CompletedTask : OnCreate.InvokeAsync(form);
+
+    private static string Thumb(string car) => $"/car-thumb?car={Uri.EscapeDataString(car)}";
+}

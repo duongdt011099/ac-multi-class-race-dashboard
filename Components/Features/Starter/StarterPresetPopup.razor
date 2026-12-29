@@ -1,0 +1,89 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.Services.Notifications
+@using MulticlassRace.Services.Starter
+@inject IStarterPresetService Starter
+@inject ToastService Toast
+
+@* How to begin: the real teams and drivers of career mode, or your own. *@
+<Modal Title="@L["starter.title"]" Size="ModalSize.Wide" ModalClass="wec-starter" OnClose="OnClose">
+    <ChildContent>
+        <p class="wec-starter__lead">@L["starter.lead"]</p>
+        <div class="wec-starter__choices">
+            <button type="button" class="wec-starter__card" disabled="@isBusy" @onclick="UsePresetAsync">
+                <img src="images/menu/teams.webp" alt="" />
+                <span class="wec-starter__text">
+                    <strong>@L["starter.real"]</strong>
+                    @if (isBusy)
+                    {
+                        <span role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> @L["starter.adding"]</span>
+                    }
+                    else
+                    {
+                        <span>@L["starter.realText", roster.Teams.Count, roster.DriverCount]</span>
+                        <span class="wec-starter__classes">
+                            @foreach (var cls in roster.Teams.GroupBy(t => t.Class).OrderByDescending(g => g.Key))
+                            {
+                                <em style="background:@CareerCatalog.ClassColor(cls.Key)">@CareerCatalog.ClassName(cls.Key) · @cls.Count()</em>
+                            }
+                        </span>
+                    }
+                </span>
+            </button>
+            <button type="button" class="wec-starter__card" disabled="@isBusy" @onclick="ChooseManualAsync">
+                <img src="images/menu/drivers.webp" alt="" />
+                <span class="wec-starter__text">
+                    <strong>@L["starter.manual"]</strong>
+                    <span>@L["starter.manualText"]</span>
+                </span>
+            </button>
+        </div>
+        <p class="wec-starter__note">@L["starter.note"]</p>
+    </ChildContent>
+</Modal>
+
+@code {
+    /// <summary>The preset was added.</summary>
+    [Parameter] public EventCallback OnCreated { get; set; }
+
+    [Parameter] public EventCallback OnManual { get; set; }
+
+    /// <summary>Closing without an answer; left out at the first start, where one is needed.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private StarterRoster roster = default!;
+    private bool isBusy;
+
+    protected override void OnInitialized() => roster = Starter.Preview();
+
+    private async Task UsePresetAsync()
+    {
+        if (isBusy)
+        {
+            return;
+        }
+
+        isBusy = true;
+
+        try
+        {
+            var (teams, drivers) = await Starter.CreateAsync();
+            Toast.Show(L["starter.added", teams, drivers]);
+            await OnCreated.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Toast.Show(L["starter.failed", ex.Message], isError: true);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task ChooseManualAsync()
+    {
+        await Starter.ChooseManualAsync();
+        await OnManual.InvokeAsync();
+    }
+}

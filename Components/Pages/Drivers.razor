@@ -16,14 +16,31 @@ else
 
     <div class="wec-toolbar">
         <ToolbarButton data-tour="new-driver" Icon="bi-plus-lg" OnClick="OpenCreate">@L["drivers.new"]</ToolbarButton>
-        <ToolbarButton Icon="bi-upload" Disabled="isImporting" OnClick="OpenPresetPicker">
+        <ToolbarButton class="wec-toolbar__btn wec-toolbar__btn--ghost" Icon="bi-upload" Disabled="isImporting" OnClick="OpenPresetPicker">
             @(isImporting ? L["drivers.importing"] : L["drivers.importPreset"])
         </ToolbarButton>
-        <ToolbarButton Icon="@(isBatchMode ? (selectedIds.Count == 0 ? "bi-x-lg" : "bi-check-lg") : "bi-pencil-square")"
+        <ToolbarButton class="wec-toolbar__btn wec-toolbar__btn--ghost" Icon="@(isBatchMode ? (selectedIds.Count == 0 ? "bi-x-lg" : "bi-check-lg") : "bi-pencil-square")"
                        OnClick="HandleBatchButton">
             @(!isBatchMode ? L["batch.edit"] : selectedIds.Count == 0 ? L["batch.cancel"] : L["batch.open"])
         </ToolbarButton>
+        @if (isBatchMode && paged.TotalCount > 0)
+        {
+            <ToolbarButton class="wec-toolbar__btn wec-toolbar__btn--ghost" Icon="bi-check2-all" OnClick="SelectAllFiltered">
+                @L["drivers.selectAll", paged.TotalCount]
+            </ToolbarButton>
+        }
     </div>
+
+    @if (WithoutCarCount > 0)
+    {
+        <div class="wec-season-banner wec-season-banner--warn wec-player-problem" role="status">
+            <i class="bi bi-car-front-fill"></i>
+            <span class="wec-player-problem__text">@(onlyWithoutCar ? L["drivers.chooseCarsHint"] : L["drivers.withoutCar", WithoutCarCount])</span>
+            <button type="button" class="wec-player-problem__fix" @onclick="@(onlyWithoutCar ? ShowAllDrivers : ChooseCars)">
+                @(onlyWithoutCar ? L["drivers.showAll"] : L["drivers.chooseCars"])
+            </button>
+        </div>
+    }
 
     <FilterBar>
         <SearchFilter Id="filter-driver-search" Placeholder="@L["drivers.searchPlaceholder"]" Value="@searchTerm"
@@ -91,7 +108,7 @@ else
                                 {
                                     <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@L["drivers.liveryAlt", driver.Car]" />
                                 }
-                                <span>@CarName(driver)</span>
+                                <span class="@(driver.HasCar ? null : "wec-no-car")">@CarName(driver)</span>
                                 @if (IsRandomSkin(driver))
                                 {
                                     <span class="wec-hero__layout"><i class="bi bi-question-lg"></i> @L["drivers.randomSkin"]</span>
@@ -141,13 +158,13 @@ else
 {
     <DriverEditModal Driver="editingDriver" IsCreating="isCreating" IsSaving="isSaving"
                      CarOptions="carOptions" IsLoadingCars="isLoadingCars" TeamOptions="teamOptions"
-                     CanToggleHuman="CanToggleHuman" UsedNames="UsedDriverNames" HumanDriverName="@HumanDriver?.DriverName"
+                     UsedNames="UsedDriverNames"
                      OnSave="SaveDriverAsync" OnCancel="CancelEdit" OnDelete="RequestDeleteEditing" />
 }
 
 @if (showBatchModal)
 {
-    <DriverBatchEditModal Count="selectedIds.Count" IsSaving="isSaving"
+    <DriverBatchEditModal Count="selectedIds.Count" IsSaving="isSaving" CarOptions="carOptions"
                           OnSave="SaveBatchAsync" OnCancel="() => showBatchModal = false" />
 }
 

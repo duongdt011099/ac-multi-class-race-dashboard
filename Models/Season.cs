@@ -22,6 +22,16 @@ public class Season
 
     public const int MaxRounds = 50;
 
+    /// <summary>The player's own driver in this season; null until they chose one.</summary>
+    public Guid? PlayerDriverId { get; set; }
+
+    public Driver? PlayerDriver { get; set; }
+
+    /// <summary>Team drivers race in every season, but a player and their second driver only in their own.</summary>
+    public bool Includes(Driver driver) => driver.IsHuman
+        ? driver.DriverId == PlayerDriverId
+        : driver.TeammateOfId is null || driver.TeammateOfId == PlayerDriverId;
+
     /// <summary>
     /// How many races (rounds) the season has; once that many are finished the season is over. Null for seasons from
     /// before rounds existed: they have to be configured before races can be added, and never finish on their own.

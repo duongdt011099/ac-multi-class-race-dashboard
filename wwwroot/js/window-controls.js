@@ -32,11 +32,11 @@
         }
     }).observe(document.documentElement, { childList: true, subtree: true });
 
-    // Dragging: the sidebar header and the empty top band of the window act as the title bar. The move
+    // Dragging: the top bar and the empty top band of the window act as the title bar. The move
     // only starts once the mouse has travelled a few pixels, so a plain click (on the logo, say) still works.
     var DRAG_BAND = 40;
     var DRAG_THRESHOLD = 4;
-    var INTERACTIVE = 'a[href]:not(.navbar-brand), button, input, select, textarea, label, summary, [role="button"], ' +
+    var INTERACTIVE = 'a[href], button, input, select, textarea, label, summary, [role="button"], ' +
         '[role="tab"], [role="radio"], [contenteditable], [draggable="true"], .wec-window-controls';
     var press = null;
 
@@ -62,7 +62,7 @@
 
     document.addEventListener('mouseup', function () { press = null; }, true);
 
-    // The logo is a link with a picture, which the browser would otherwise start dragging itself.
+    // The browser would otherwise start dragging the logo picture itself.
     document.addEventListener('dragstart', function (e) {
         if (e.target instanceof Element && e.target.closest('.top-row')) { e.preventDefault(); }
     }, true);

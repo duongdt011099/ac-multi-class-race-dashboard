@@ -1,0 +1,110 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* Before the first race of a season: the player picks the rounds that are raced. *@
+@{
+    var rounds = State.Events.Count(e => !e.Skipped);
+    var withoutTrack = State.Events.Where(e => !e.Skipped && Track(e) is null).ToList();
+    var problem = CareerEngine.CalendarProblem(State);
+}
+<section class="wec-review">
+    <header class="wec-review__head">
+        <div>
+            <h2>@L["career.review.title", State.Year]</h2>
+            <p>@L["career.review.text"]</p>
+        </div>
+        <div class="wec-review__go">
+            <strong>@rounds<small> / @State.Events.Count @L["career.review.rounds"]</small></strong>
+            <button type="button" class="wec-cta" disabled="@(problem is not null)" @onclick="ConfirmAsync">@L["career.review.confirm"]</button>
+        </div>
+    </header>
+    @if (problem is not null)
+    {
+        <p class="wec-career-warn" role="status"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @problem</p>
+    }
+    @if (withoutTrack.Count > 0)
+    {
+        <div class="wec-review__missing">
+            <span><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @L["career.review.noTracks", withoutTrack.Count]</span>
+            <button type="button" class="wec-career-ghost" @onclick="SkipWithoutTrackAsync">@L["career.review.skipThem"]</button>
+            <button type="button" class="wec-career-ghost" @onclick="OnOpenSetup">@L["career.review.pickTracks"]</button>
+        </div>
+    }
+
+    <div class="wec-review__series">
+        @foreach (var group in State.Events.GroupBy(e => e.Series))
+        {
+            var series = CareerCatalog.FindSeries(group.Key);
+            var all = group.All(e => !e.Skipped);
+            <section style="--series: @series.Color">
+                <h3>
+                    <span class="wec-badge" style="background-color: @series.Color">@series.Name</span>
+                    @L["career.review.count", group.Count(e => !e.Skipped), group.Count()]
+                    <button type="button" class="wec-review__all" @onclick="() => SetAsync(group.Select(e => e.Id).ToList(), all)">@L[all ? "career.review.none" : "career.review.all"]</button>
+                </h3>
+                <ul>
+                    @foreach (var ev in group)
+                    {
+                        var track = Track(ev);
+                        <li @key="ev.Id">
+                            <button type="button" role="switch" aria-checked="@(ev.Skipped ? "false" : "true")" class="wec-review__round @(ev.Skipped ? "wec-review__round--off" : "")"
+                                    @onclick="() => SetAsync([ev.Id], !ev.Skipped)">
+                                <span class="wec-review__date"><strong>@ev.Date.Day</strong>@ev.Date.ToString("MMM", System.Globalization.CultureInfo.CurrentUICulture)</span>
+                                <span class="wec-review__map">
+                                    @if (track is not null)
+                                    {
+                                        <img src="@RaceFormat.TrackImageUrl(track.TrackName, track.Layout, "outline")" alt="" loading="lazy" />
+                                    }
+                                </span>
+                                <span class="wec-review__name">
+                                    <strong><bdi>@ev.Name</bdi></strong>
+                                    <small>@ev.Circuit · @RaceFormat.FormatDuration(ev.RealMinutes * 60)</small>
+                                    @if (track is null)
+                                    {
+                                        <small class="wec-career-warn">@L["career.review.noTrack"]</small>
+                                    }
+                                </span>
+                                <span class="wec-review__switch" aria-hidden="true"></span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+</section>
+
+@code {
+    [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    [Parameter] public EventCallback OnOpenSetup { get; set; }
+
+    private CareerTrack? Track(CareerEvent ev)
+        => State.Tracks.GetValueOrDefault(ev.Circuit) is { } track && !string.IsNullOrWhiteSpace(track.TrackName) ? track : null;
+
+    private Task SetAsync(List<Guid> ids, bool skipped) => OnChange(s =>
+    {
+        foreach (var ev in s.Events.Where(e => ids.Contains(e.Id)))
+        {
+            ev.Skipped = skipped;
+        }
+    });
+
+    private Task SkipWithoutTrackAsync() => SetAsync(State.Events.Where(e => Track(e) is null).Select(e => e.Id).ToList(), true);
+
+    private async Task ConfirmAsync()
+    {
+        if (await Confirm.AskAsync(
+            L["career.review.confirm"],
+            L["career.review.confirmText", State.Events.Count(e => !e.Skipped), State.Year],
+            L["career.review.confirm"]))
+        {
+            await OnChange(CareerEngine.ConfirmCalendar);
+        }
+    }
+}

@@ -1,5 +1,5 @@
 #define MyAppName "Endurance Race Dashboard"
-#define MyAppVersion "2.0.8.2"
+#define MyAppVersion "2.0.9"
 #define MyAppPublisher "Endurance Race Dashboard"
 #define MyAppExeName "multi-class-race-dashboard.exe"
 #define MyLegacyServiceName "EnduranceRace"
@@ -42,8 +42,8 @@ OutputBaseFilename=EnduranceRaceDashboardSetup
 Compression=lzma
 SolidCompression=yes
 
-; Black & red look to match the dashboard. The images are generated from wwwroot\logo.png by
-; installer-assets\make-wizard-images.ps1; several sizes are listed so Setup picks a sharp one per DPI.
+; Black & red look to match the dashboard. The images are drawn by
+; installer-assets\make-logo.ps1 and then make-wizard-images.ps1; several sizes are listed so Setup picks a sharp one per DPI.
 WizardStyle=modern dark
 WizardImageFile=installer-assets\wizard-164.bmp,installer-assets\wizard-205.bmp,installer-assets\wizard-246.bmp,installer-assets\wizard-328.bmp
 WizardSmallImageFile=installer-assets\wizard-small-55.bmp,installer-assets\wizard-small-69.bmp,installer-assets\wizard-small-83.bmp,installer-assets\wizard-small-110.bmp
@@ -162,14 +162,14 @@ end;
   bitmaps, and the text sits on top in transparent labels. Setup's own controls are all hidden. }
 
 const
-  SplashWidth = 520;
-  SplashHeight = 320;
-  SplashBarLeft = 60;
-  SplashBarTop = 266;
-  SplashBarWidth = 400;
+  SplashWidth = 640;
+  SplashHeight = 360;
+  SplashBarLeft = 0;
+  SplashBarTop = 356;
+  SplashBarWidth = 640;
   SplashBarHeight = 4;
   SplashText = $F5F3F3;        { #f3f3f5 as BGR }
-  SplashMuted = $998D8D;       { #8d8d99 }
+  SplashMuted = $BEB6B4;       { #b4b6be }
 
 var
   SplashFill: TBitmapImage;
@@ -264,6 +264,7 @@ end;
 procedure BuildUpdateSplash;
 var
   W: Integer;
+  Status: TLabel;
 begin
   WizardForm.BorderStyle := bsNone;
   WizardForm.ClientWidth := ScaleX(SplashWidth);
@@ -281,10 +282,12 @@ begin
   SplashFill := SplashBitmap('splash-bar-fill.bmp', ScaleX(SplashBarLeft), ScaleY(SplashBarTop), 0, ScaleY(SplashBarHeight));
   SplashFill.Visible := False;
 
-  SplashLabel('Installing update v{#MyAppVersion}', 0, ScaleY(200), W, ScaleY(28), 12, SplashText, True, taCenter);
-  SplashLabel('The dashboard restarts by itself when it is done.', 0, ScaleY(228), W, ScaleY(22), 9, SplashMuted, False, taCenter);
-  SplashLabel('v{#MyAppVersion}', ScaleX(20), ScaleY(288), ScaleX(200), ScaleY(20), 8, SplashMuted, False, taLeftJustify);
-  SplashPercent := SplashLabel('0%', W - ScaleX(220), ScaleY(288), ScaleX(200), ScaleY(20), 8, SplashMuted, False, taRightJustify);
+  Status := SplashLabel('INSTALLING UPDATE V{#MyAppVersion}', ScaleX(44), ScaleY(290), ScaleX(470), ScaleY(24), 13, SplashText, False, taLeftJustify);
+  Status.Font.Name := 'Segoe UI Black';
+  SplashLabel('The dashboard restarts by itself when it is done.', ScaleX(44), ScaleY(315), ScaleX(470), ScaleY(20), 9, SplashMuted, False, taLeftJustify);
+  SplashLabel('v{#MyAppVersion}', W - ScaleX(228), ScaleY(26), ScaleX(200), ScaleY(18), 8, SplashMuted, False, taRightJustify);
+  SplashPercent := SplashLabel('0%', W - ScaleX(128), ScaleY(294), ScaleX(100), ScaleY(38), 20, SplashText, False, taRightJustify);
+  SplashPercent.Font.Name := 'Segoe UI Black';
 end;
 
 var

@@ -111,7 +111,7 @@ public class RaceResultService : IRaceResultService
         var race = await LoadRaceAsync(raceId);
         var pointSetting = await _pointSettingRepository.GetByIdAsync(race.PointSettingId);
         var teams = (await _raceRepository.GetEnteredTeamsWithDriversAsync(raceId)).ToList();
-        var driverByKey = BuildDriverLookup(teams);
+        var driverByKey = BuildDriverLookup(race.Season, teams);
 
         var entries = new List<ImportEntry>();
         var safetyCarEntries = 0;
@@ -214,7 +214,7 @@ public class RaceResultService : IRaceResultService
 
         var race = await LoadRaceAsync(raceId);
         var teams = (await _raceRepository.GetEnteredTeamsWithDriversAsync(raceId)).ToList();
-        var driverByKey = BuildDriverLookup(teams);
+        var driverByKey = BuildDriverLookup(race.Season, teams);
 
         var timed = new List<ImportEntry>();
         var skipped = 0;
@@ -252,7 +252,7 @@ public class RaceResultService : IRaceResultService
 
         var untimed = teams
             .SelectMany(team => team.Drivers
-                .Where(d => d.IsActive)
+                .Where(d => d.IsActive && race.Season.Includes(d))
                 .Where(d => !timedKeys.Contains(BuildDriverKey(d.Car, d.Skin, d.DriverName)))
                 .Select(d => new ImportEntry { Match = (d, team), BestLapMs = 0, LapCount = 0 }))
             .OrderBy(e => e.Match.Team.TeamName)
@@ -367,13 +367,13 @@ public class RaceResultService : IRaceResultService
         }
     }
 
-    private static Dictionary<string, (Driver Driver, Team Team)> BuildDriverLookup(IEnumerable<Team> teams)
+    private static Dictionary<string, (Driver Driver, Team Team)> BuildDriverLookup(Season season, IEnumerable<Team> teams)
     {
         var driverByKey = new Dictionary<string, (Driver Driver, Team Team)>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var team in teams)
         {
-            foreach (var driver in team.Drivers.Where(d => d.IsActive))
+            foreach (var driver in team.Drivers.Where(d => d.IsActive && season.Includes(d)))
             {
                 driverByKey[BuildDriverKey(driver.Car, driver.Skin, driver.DriverName)] = (driver, team);
             }

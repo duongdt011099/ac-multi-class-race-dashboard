@@ -11,8 +11,8 @@ public interface IRaceRepository : IGenericRepository<Race>
     Task<IEnumerable<Team>> GetEnteredTeamsAsync(Guid raceId);
     Task<IEnumerable<Team>> GetEnteredTeamsWithDriversAsync(Guid raceId);
 
-    /// <summary>The active human driver with their team and its classes, entered in a race or not.</summary>
-    Task<Driver?> GetHumanDriverAsync();
+    /// <summary>The player of the race's season with their team and its classes, entered in the race or not.</summary>
+    Task<Driver?> GetPlayerAsync(Guid raceId);
     Task<IReadOnlySet<Guid>> GetExcludedDriverIdsAsync(Guid raceId);
 
     /// <summary>

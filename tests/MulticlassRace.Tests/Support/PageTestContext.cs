@@ -29,6 +29,9 @@ public class PageTestContext : LocalizedTestContext
         Services.RegisterRepositories();
         Services.AddScoped<IChampionshipService, ChampionshipService>();
         Services.AddScoped<ISeasonService, SeasonService>();
+        Services.AddScoped<IChampionshipTeamService, ChampionshipTeamService>();
+        Services.AddScoped<ISeasonPlayerService, SeasonPlayerService>();
+        Services.AddScoped<MulticlassRace.Services.Tour.GuidedTourRequest>();
         Services.AddScoped<ISeasonCompletionService, SeasonCompletionService>();
         Services.AddScoped<IAchievementService, AchievementService>();
         Services.AddSingleton<SeasonCompletionNotifier>();
@@ -58,6 +61,7 @@ public class PageTestContext : LocalizedTestContext
         Storage = new BrowserStorage(Path.Combine(UploadsRoot, "preferences.json"));
         Services.AddSingleton(Storage);
         Services.AddScoped<ToastService>();
+        Services.AddScoped<MulticlassRace.Services.Starter.IStarterPresetService, MulticlassRace.Services.Starter.StarterPresetService>();
     }
 
     protected TestDb Db { get; }

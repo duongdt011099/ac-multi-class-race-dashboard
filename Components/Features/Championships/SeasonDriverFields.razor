@@ -1,0 +1,84 @@
+@using MulticlassRace.Models
+@using MulticlassRace.ViewModels
+@using MulticlassRace.Services.AssettoCorsa
+@inject IAssettoCorsaContentService ContentService
+
+@* Name, country, car and skin of one driver in the season's driver setup. *@
+<div class="wec-form-row">
+    <FormField For="@($"{Id}-name")" Label="@NameLabel" Problem="@NameProblem">
+        <input id="@($"{Id}-name")" class="wec-season-driver-input" type="text" maxlength="40" autocomplete="off" @bind="Driver.DriverName" @bind:event="oninput" @bind:after="OnNameChanged.InvokeAsync" />
+    </FormField>
+    <FormField For="@($"{Id}-nationality")" Label="@L["common.nationality"]">
+        <ImageSelect ShowImages="false" Id="@($"{Id}-nationality")" Value="@Driver.Nationality" ValueChanged="value => Driver.Nationality = value"
+                     Options="CountryOptions" EmptyLabel="@L["drivers.selectNationality"]" OrphanLabel="@Driver.Nationality" />
+    </FormField>
+</div>
+
+@ChildContent
+
+<div class="wec-form-row">
+    <FormField For="@($"{Id}-car")" Label="@L["common.car"]" Problem="@(ShowProblems && Driver.Car.Length == 0 ? L["player.carRequired"].Value : null)">
+        <ImageSelect Id="@($"{Id}-car")" Value="@Driver.Car" ValueChanged="ChangeCarAsync" Options="CarOptions"
+                     EmptyLabel="@L["drivers.selectCar"]" OrphanLabel="@L["drivers.carMissing", Driver.Car]" />
+    </FormField>
+    <FormField For="@($"{Id}-skin")" Label="@L["drivers.skin"]">
+        <ImageSelect Id="@($"{Id}-skin")" Value="@Driver.Skin" ValueChanged="value => Driver.Skin = value" Options="SkinOptions"
+                     EmptyLabel="@L["drivers.randomSkin"]" EmptyIcon="bi-question-lg" OrphanLabel="@L["drivers.carMissing", Driver.Skin]"
+                     Disabled="@(skins.Count == 0)" />
+    </FormField>
+</div>
+
+@if (ShowPreview && ContentService.BuildSkinPreviewUrl(Driver.Car, Driver.Skin) is { Length: > 0 } preview)
+{
+    <div class="wec-skin-preview">
+        <img src="@preview" class="wec-skin-preview__img" alt="@L["drivers.skinPreview", Driver.Skin]" />
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SeasonDriverForm Driver { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<CarOptionModel> Cars { get; set; } = Array.Empty<CarOptionModel>();
+
+    [Parameter] public string NameLabel { get; set; } = "";
+
+    [Parameter] public string? NameProblem { get; set; }
+
+    /// <summary>Lets the dialog check the name again while it is typed.</summary>
+    [Parameter] public EventCallback OnNameChanged { get; set; }
+
+    /// <summary>Set once saving was tried, so nothing is red before that.</summary>
+    [Parameter] public bool ShowProblems { get; set; }
+
+    [Parameter] public bool ShowPreview { get; set; }
+
+    /// <summary>Shown between the name and the car.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private IReadOnlyList<string> skins = Array.Empty<string>();
+
+    private static readonly IReadOnlyList<SelectOption> CountryOptions =
+        Countries.All.Select(c => new SelectOption(c, $"{Countries.GetFlag(c)} {c}")).ToList();
+
+    private IEnumerable<SelectOption> CarOptions =>
+        Cars.Select(c => new SelectOption(c.CarId, c.DisplayName, $"/car-thumb?car={Uri.EscapeDataString(c.CarId)}"));
+
+    private IEnumerable<SelectOption> SkinOptions =>
+        skins.Select(s => new SelectOption(s, s, ContentService.BuildSkinPreviewUrl(Driver.Car, s)));
+
+    protected override async Task OnInitializedAsync() => skins = await LoadSkinsAsync(Driver.Car);
+
+    private async Task<IReadOnlyList<string>> LoadSkinsAsync(string car) =>
+        car.Length == 0 ? Array.Empty<string>() : await ContentService.GetSkinsAsync(car);
+
+    private async Task ChangeCarAsync(string car)
+    {
+        Driver.Car = car;
+        Driver.CarDisplayName = Cars.FirstOrDefault(c => c.CarId == car)?.DisplayName ?? car;
+        Driver.Skin = string.Empty;
+        skins = await LoadSkinsAsync(car);
+        Driver.Skin = skins.FirstOrDefault() ?? string.Empty;
+    }
+}

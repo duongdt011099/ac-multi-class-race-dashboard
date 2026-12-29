@@ -1,0 +1,88 @@
+@using MulticlassRace.ViewModels
+
+@* Who the player is in the season on screen, with their car and how far the season is. *@
+<section class="wec-driver-banner @(Player is null ? "wec-driver-banner--empty" : null)" style="--accent: @(Class?.Color ?? "var(--wec-red)")" aria-label="@L["player.title"]">
+    @if (Player is null)
+    {
+        <i class="bi bi-person-plus-fill wec-driver-banner__ghost" aria-hidden="true"></i>
+    }
+    else if (!string.IsNullOrWhiteSpace(Player.CarImageUrl))
+    {
+        <img class="wec-driver-banner__car" src="@Player.CarImageUrl" alt="" draggable="false" />
+    }
+
+    <div class="wec-driver-banner__who">
+        @if (Player is null)
+        {
+            <strong class="wec-driver-banner__name">@L["player.title"]</strong>
+            <span class="wec-driver-banner__line">@L[Season.IsFinished ? "player.none" : "player.needed"]</span>
+        }
+        else
+        {
+            <span class="wec-driver-banner__line">
+                @if (Class is not null)
+                {
+                    <span class="wec-badge" style="background-color: @Class.Color">@Class.ItemName</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Player.Nationality))
+                {
+                    <span><DriverNationality Nationality="@Player.Nationality" /></span>
+                }
+            </span>
+            <strong class="wec-driver-banner__name" dir="auto">@Player.DriverName</strong>
+            <span class="wec-driver-banner__line">
+                @if (Player.TeamName is not null)
+                {
+                    <TeamCell Name="@Player.TeamName" Logo="@Player.TeamLogo" />
+                }
+                <span class="wec-driver-banner__model">@(string.IsNullOrWhiteSpace(Player.CarDisplayName) ? Player.Car : Player.CarDisplayName)</span>
+            </span>
+            @if (Player.SecondDriverName is { } second)
+            {
+                <span class="wec-driver-banner__line"><i class="bi bi-people-fill" aria-hidden="true"></i> <span dir="auto">@L["player.withSecond", second]</span></span>
+            }
+            @if (NoClass)
+            {
+                <span class="wec-driver-banner__warn"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    @L["player.teamNoClass", Player.TeamName!, Season.ClassSettingName ?? ""]</span>
+            }
+        }
+    </div>
+
+    <div class="wec-driver-banner__side">
+        @if (Season.NumberOfRounds is { } rounds)
+        {
+            <div class="wec-driver-banner__rounds" title="@(Season.IsFull && !Season.IsFinished ? L["races.allScheduled"] : null)">
+                <span><strong>@Season.FinishedRaceCount</strong> / @rounds</span>
+                <small>@L["player.rounds"]</small>
+                <span class="wec-driver-banner__bar" aria-hidden="true">
+                    @for (var i = 0; i < rounds; i++)
+                    {
+                        <i class="@(i < Season.FinishedRaceCount ? "is-done" : null)"></i>
+                    }
+                </span>
+            </div>
+        }
+        @if (!Season.IsFinished)
+        {
+            <button type="button" class="@(Player is null ? "wec-cta" : "wec-career-ghost")" @onclick="OnEdit">
+                <i class="bi @(Player is null ? "bi-person-plus-fill" : "bi-pencil-fill")" aria-hidden="true"></i>
+                @L[Player is null ? "player.setUp" : "player.changeShort"]
+            </button>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SeasonModel Season { get; set; } = default!;
+
+    [Parameter] public DriverModel? Player { get; set; }
+
+    [Parameter] public EventCallback OnEdit { get; set; }
+
+    private ClassTagModel? Class => Season.ClassSettingId is { } setting
+        ? Player?.ClassTags.FirstOrDefault(t => t.ClassSettingId == setting)
+        : Player?.ClassTags.FirstOrDefault();
+
+    private bool NoClass => !Season.IsFinished && Season.ClassSettingId is not null && Class is null && Player?.TeamName is not null;
+}

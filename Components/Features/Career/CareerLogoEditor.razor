@@ -1,0 +1,165 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using MulticlassRace.Services.Notifications
+@using MulticlassRace.Services.Teams
+@using MulticlassRace.ViewModels
+@inject ITeamLogoStorage LogoStorage
+@inject ToastService Toast
+
+<div class="wec-logo-editor">
+    <div class="wec-logo-editor__stage">
+        <CareerCrest Logo="Logo" TeamName="@TeamName" CssClass="wec-crest--xl" />
+        <button type="button" class="wec-career-ghost" @onclick="() => OnChange.InvokeAsync(Logo.Shuffle(Random.Shared))">
+            <i class="bi bi-shuffle" aria-hidden="true"></i> @L["career.logo.shuffle"]
+        </button>
+    </div>
+
+    <div class="wec-logo-editor__tools">
+        <div class="wec-segments" role="group" aria-label="@L["teams.logo"]">
+            <button type="button" class="@Segment(!uploading)" aria-pressed="@Aria(!uploading)" @onclick="ShowDesignAsync"><i class="bi bi-palette-fill" aria-hidden="true"></i> @L["career.logo.design"]</button>
+            <button type="button" class="@Segment(uploading)" aria-pressed="@Aria(uploading)" @onclick="ShowUploadAsync"><i class="bi bi-upload" aria-hidden="true"></i> @L["career.logo.upload"]</button>
+        </div>
+
+        @if (uploading)
+        {
+            <div class="wec-logo-drop">
+                <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+                <strong>@L["career.logo.drop"]</strong>
+                <span>@L["career.logo.dropHint"]</span>
+                <InputFile id="career-logo-file" OnChange="UploadAsync" accept="image/*" aria-label="@L["career.logo.drop"]" />
+            </div>
+
+            @if (library.Count > 0)
+            {
+                <span class="wec-logo-editor__label">@L["career.logo.library"]</span>
+                <div class="wec-logo-options">
+                    @foreach (var url in library)
+                    {
+                        <button type="button" class="@Option(IsCurrent(url))" title="@L["teams.useLogo"]" @onclick="() => UseAsync(url)">
+                            <img src="@url" alt="@L["teams.uploadedLogo"]" loading="lazy" />
+                        </button>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            @Options(L["career.logo.shape"], Enum.GetValues<LogoShape>().Select(v => (Logo with { Shape = v }, v == Logo.Shape)))
+            @Options(L["career.logo.pattern"], Enum.GetValues<LogoPattern>().Select(v => (Logo with { Pattern = v }, v == Logo.Pattern)))
+            @Options(L["career.logo.symbol"], Enum.GetValues<LogoSymbol>().Select(v => (Logo with { Symbol = v }, v == Logo.Symbol)))
+
+            @if (Logo.Symbol == LogoSymbol.Initials)
+            {
+                <FormField For="career-logo-initials" Label="@L["career.logo.initials"]">
+                    <input id="career-logo-initials" class="wec-logo-editor__initials" type="text" maxlength="@CareerLogo.MaxInitials"
+                           value="@Logo.Initials" placeholder="@Logo.InitialsFor(TeamName)"
+                           @onchange="e => OnChange.InvokeAsync(Logo with { Initials = e.Value?.ToString() })" />
+                </FormField>
+            }
+        }
+
+        @* Also with a picture: these are the team's colours on the career pages. *@
+        <span class="wec-logo-editor__label">@L["career.logo.colors"]</span>
+        <div class="wec-logo-colors">
+            @for (var i = 0; i < CareerLogo.Palettes.Count; i++)
+            {
+                var palette = CareerLogo.Palettes[i];
+                <button type="button" class="wec-logo-palette @((Logo.Base, Logo.Accent, Logo.Detail) == palette ? "wec-logo-palette--on" : "")"
+                        aria-label="@($"{L["career.logo.colors"]} {i + 1}")"
+                        style="background: linear-gradient(135deg, @palette.Base 0 45%, @palette.Accent 45% 80%, @palette.Detail 80%)"
+                        @onclick="() => OnChange.InvokeAsync(Logo.WithPalette(palette))"></button>
+            }
+        </div>
+        <div class="wec-logo-colors">
+            <label><input type="color" value="@Logo.Base" @onchange="e => OnChange.InvokeAsync(Logo with { Base = CareerLogo.ColorOr(e.Value?.ToString(), Logo.Base) })" /> @L["career.logo.base"]</label>
+            <label><input type="color" value="@Logo.Accent" @onchange="e => OnChange.InvokeAsync(Logo with { Accent = CareerLogo.ColorOr(e.Value?.ToString(), Logo.Accent) })" /> @L["career.logo.accent"]</label>
+            <label><input type="color" value="@Logo.Detail" @onchange="e => OnChange.InvokeAsync(Logo with { Detail = CareerLogo.ColorOr(e.Value?.ToString(), Logo.Detail) })" /> @L["career.logo.detail"]</label>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool uploading;
+    private IReadOnlyList<string> library = [];
+
+    [Parameter, EditorRequired] public CareerLogo Logo { get; set; } = default!;
+
+    [Parameter] public string? TeamName { get; set; }
+
+    [Parameter] public EventCallback<CareerLogo> OnChange { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        uploading = Logo.ImageUrl is not null;
+        library = await LogoStorage.ListUploadedAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // "Surprise me" makes a design, also from the upload side.
+        if (Logo.ImageUrl is null && hadImage)
+        {
+            uploading = false;
+        }
+
+        hadImage = Logo.ImageUrl is not null;
+    }
+
+    private bool hadImage;
+
+    private async Task ShowDesignAsync()
+    {
+        uploading = false;
+
+        if (Logo.ImageUrl is not null)
+        {
+            await OnChange.InvokeAsync(Logo with { ImageUrl = null });
+        }
+    }
+
+    private async Task ShowUploadAsync()
+    {
+        uploading = true;
+        library = await LogoStorage.ListUploadedAsync();
+    }
+
+    private Task UploadAsync(InputFileChangeEventArgs e) => SetImageAsync(() => LogoStorage.SaveAsync(
+        CareerLogo.UploadId, e.File.Name, e.File.ContentType, e.File.Size,
+        () => e.File.OpenReadStream(TeamLogoStorage.MaxLogoSizeBytes)));
+
+    private Task UseAsync(string url) => SetImageAsync(() => LogoStorage.UseUploadedAsync(CareerLogo.UploadId, url));
+
+    private async Task SetImageAsync(Func<Task<string>> store)
+    {
+        try
+        {
+            var url = await store();
+            library = await LogoStorage.ListUploadedAsync();
+            await OnChange.InvokeAsync(Logo with { ImageUrl = url });
+        }
+        catch (Exception ex) when (ex is InvalidLogoException or IOException)
+        {
+            Toast.Show(ex.Message, isError: true);
+        }
+    }
+
+    private bool IsCurrent(string url) => string.Equals(url, Logo.ImageUrl?.Split('?')[0], StringComparison.OrdinalIgnoreCase);
+
+    private RenderFragment Options(string label, IEnumerable<(CareerLogo Logo, bool Selected)> options) => @<div class="wec-logo-editor__group">
+        <span class="wec-logo-editor__label">@label</span>
+        <div class="wec-logo-options" role="group" aria-label="@label">
+            @foreach (var (option, index) in options.Select((o, i) => (o, i + 1)))
+            {
+                <button type="button" class="@Option(option.Selected)" aria-label="@($"{label} {index}")" aria-pressed="@Aria(option.Selected)"
+                        @onclick="() => OnChange.InvokeAsync(option.Logo with { ImageUrl = null })">
+                    <CareerCrest Logo="option.Logo with { ImageUrl = null }" TeamName="@TeamName" />
+                </button>
+            }
+        </div>
+    </div>;
+
+    private static string Option(bool selected) => selected ? "wec-logo-option wec-logo-option--on" : "wec-logo-option";
+
+    private static string Segment(bool selected) => selected ? "wec-segment wec-segment--on" : "wec-segment";
+
+    private static string Aria(bool value) => value ? "true" : "false";
+}

@@ -1,0 +1,64 @@
+.wec-driver-banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    min-height: 10.5rem;
+    margin-bottom: 1rem;
+    padding: 1.1rem 1.5rem 1.1rem 2.4rem;
+    overflow: hidden;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 26%, #101115) 0, rgba(16, 17, 21, 0.92) 42%);
+    isolation: isolate;
+}
+
+/* Two slanted stripes in the class colour, like the logo's streaks. */
+.wec-driver-banner::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -0.6rem;
+    width: 1.9rem;
+    background: linear-gradient(90deg, var(--accent) 0 62%, transparent 62% 78%, var(--accent) 78%);
+    transform: skewX(-12deg);
+}
+
+/* The game's car pictures have a dark studio behind the car; the mask melts it into the banner. */
+.wec-driver-banner__car {
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    left: 50%;
+    width: min(34rem, 46%);
+    height: 100%;
+    object-fit: cover;
+    object-position: center 58%;
+    transform: translateX(-42%);
+    mask-image: linear-gradient(90deg, transparent, #000 26% 74%, transparent);
+}
+.wec-driver-banner__ghost { position: absolute; z-index: -1; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 8rem; line-height: 1; color: rgba(255, 255, 255, 0.06); }
+
+.wec-driver-banner__who { min-width: 0; max-width: 36%; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); }
+.wec-driver-banner--empty .wec-driver-banner__who { max-width: 60%; }
+.wec-driver-banner__name { display: block; margin: 0.35rem 0 0.5rem; font-size: 2.1rem; font-weight: 900; line-height: 1.05; text-transform: uppercase; color: #fff; overflow-wrap: anywhere; }
+.wec-driver-banner__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; font-size: 0.92rem; color: var(--wec-text-2); }
+.wec-driver-banner__model { font-weight: 600; color: #fff; }
+.wec-driver-banner__warn { display: block; margin-top: 0.5rem; font-size: 0.82rem; line-height: 1.35; color: #ffd96b; }
+
+.wec-driver-banner__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 0.9rem; }
+.wec-driver-banner__side button { display: inline-flex; align-items: center; gap: 0.55rem; }
+.wec-driver-banner__rounds { min-width: 11rem; text-align: end; color: var(--wec-text-2); }
+.wec-driver-banner__rounds > span:first-child { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.wec-driver-banner__rounds strong { font-size: 2.2rem; font-weight: 900; line-height: 1; color: #fff; }
+.wec-driver-banner__rounds small { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.wec-driver-banner__bar { display: flex; gap: 3px; margin-top: 0.5rem; }
+.wec-driver-banner__bar i { flex: 1; height: 0.4rem; background: rgba(255, 255, 255, 0.16); transform: skewX(-18deg); }
+.wec-driver-banner__bar .is-done { background: var(--accent); }
+
+@media (max-width: 1000px) {
+    .wec-driver-banner { gap: 1rem; padding-inline-end: 1rem; }
+    .wec-driver-banner__who { max-width: 60%; }
+    .wec-driver-banner__name { font-size: 1.6rem; }
+    .wec-driver-banner__car { width: 60%; opacity: 0.45; }
+    .wec-driver-banner__rounds { min-width: 8rem; }
+}

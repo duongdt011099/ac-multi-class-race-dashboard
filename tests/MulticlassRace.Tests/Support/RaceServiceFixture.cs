@@ -133,6 +133,7 @@ public sealed class RaceServiceFixture : IDisposable
     {
         var championship = new Championship { ChampionshipId = Guid.NewGuid(), ChampionshipName = "WEC" };
         var season = new Season { SeasonId = Guid.NewGuid(), SeasonName = name, Championship = championship, NumberOfRounds = Season.DefaultNumberOfRounds };
+        season.PlayerDriver = Context.Set<Driver>().FirstOrDefault(d => d.IsHuman);
         Context.Seasons.Add(season);
         Context.SaveChanges();
         return season;
@@ -189,6 +190,16 @@ public sealed class RaceServiceFixture : IDisposable
         }
 
         Context.Teams.Add(team);
+
+        // The player drives in every season, whichever was added first.
+        if (team.Drivers.FirstOrDefault(d => d.IsHuman) is { } player)
+        {
+            foreach (var season in Context.Seasons.Local)
+            {
+                season.PlayerDriver = player;
+            }
+        }
+
         Context.SaveChanges();
         return team;
     }

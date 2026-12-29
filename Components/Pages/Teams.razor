@@ -2,6 +2,7 @@
 @rendermode Interactive
 @using MulticlassRace.ViewModels
 @using multi_class_race_dashboard.Components.Features.Teams
+@using multi_class_race_dashboard.Components.Features.Starter
 @inherits PageBase
 
 <PageHeader Title="@L["nav.teams"]" />
@@ -16,10 +17,14 @@ else
 
     <div class="wec-toolbar">
         <ToolbarButton data-tour="new-team" Icon="bi-plus-lg" OnClick="OpenCreate">@L["teams.new"]</ToolbarButton>
-        <ToolbarButton Icon="@(isBatchMode ? (selectedIds.Count == 0 ? "bi-x-lg" : "bi-check-lg") : "bi-pencil-square")"
+        <ToolbarButton class="wec-toolbar__btn wec-toolbar__btn--ghost" Icon="@(isBatchMode ? (selectedIds.Count == 0 ? "bi-x-lg" : "bi-check-lg") : "bi-pencil-square")"
                        OnClick="HandleBatchButton">
             @(!isBatchMode ? L["batch.edit"] : selectedIds.Count == 0 ? L["batch.cancel"] : L["batch.open"])
         </ToolbarButton>
+        @if (teams.Count == 0)
+        {
+            <ToolbarButton class="wec-toolbar__btn wec-toolbar__btn--ghost" Icon="bi-people" OnClick="() => showStarter = true">@L["starter.open"]</ToolbarButton>
+        }
     </div>
 
     <FilterBar>
@@ -115,6 +120,11 @@ else
             <Pagination Page="paged.Page" TotalPages="paged.TotalPages" PageChanged="page => currentPage = page" />
         </Footer>
     </DataTable>
+}
+
+@if (showStarter)
+{
+    <StarterPresetPopup OnCreated="StarterCreatedAsync" OnManual="() => showStarter = false" OnClose="() => showStarter = false" />
 }
 
 @if (showBatchModal)

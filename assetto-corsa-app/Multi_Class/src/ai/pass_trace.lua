@@ -24,7 +24,7 @@
 --   room_pos/neg  metres from the racing line to the usable edge on the +lat / -lat side, the least
 --               over the next AI_PASS_ROOM_AHEAD_M (what passing.lua sizes its offset with)
 --   latoff_i/j  offset the AI layer applies now (m, side terms: + = towards +lat)
---   src_*       who steers the car: pass / makeway / defend / avoid / careful / controlled:... / none
+--   src_*       who steers the car: pass / tow / makeway / defend / avoid / careful / controlled:... / none
 --   side_* m_*  the side (-1/+1) and metres it asked for
 --   pass_*      car i's latched pass: target, side, seconds since it started
 --   why_i       what the pass logic decided for car i this tick, and why

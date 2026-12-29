@@ -10,6 +10,9 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
         "(?m)^[\\t ]*\"name\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    // Many cars ship a ui_car.json with raw line breaks or tabs inside a text, which is not valid JSON.
+    private static readonly Regex ControlCharacters = new("[\\x00-\\x1F]", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     // Reading ui_car.json for every installed car is by far the slowest thing the Drivers page does, so
     // the list is kept for the life of the process. It is rebuilt when the cars folder changes (a car
     // added or removed bumps its last-write time) or when the game folder moves.
@@ -56,7 +59,7 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
                 return cached.Cars;
             }
 
-            var carIds = ListDirectories(carsRoot);
+            var carIds = ListDirectories(carsRoot).Where(id => !IsEmptyFolder(Path.Combine(carsRoot, id))).ToList();
             var options = new CarOptionModel[carIds.Count];
 
             await Parallel.ForEachAsync(
@@ -65,7 +68,10 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
                 async (index, _) =>
                 {
                     var carId = carIds[index];
-                    options[index] = new CarOptionModel(carId, await ReadCarDisplayNameAsync(carsRoot, carId) ?? carId);
+                    options[index] = new CarOptionModel(carId, await ReadCarDisplayNameAsync(carsRoot, carId) ?? carId)
+                    {
+                        Tags = await ReadCarTagsAsync(Path.Combine(carsRoot, carId, "ui", "ui_car.json"))
+                    };
                 });
 
             var cars = options
@@ -95,6 +101,38 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
         return await ReadCarDisplayNameAsync(carsRoot, car);
     }
 
+    /// <summary>
+    /// The game keeps a folder with little or nothing in it for every DLC car the player does not own. Those cannot be driven.
+    /// </summary>
+    private static bool IsEmptyFolder(string carDirectory) =>
+        !File.Exists(Path.Combine(carDirectory, "ui", "ui_car.json"))
+        && !File.Exists(Path.Combine(carDirectory, "data.acd"))
+        && !Directory.Exists(Path.Combine(carDirectory, "data"));
+
+    /// <summary>Read as text: many mods have files that are not valid JSON.</summary>
+    private static async Task<IReadOnlyList<string>> ReadCarTagsAsync(string uiCarPath)
+    {
+        if (!File.Exists(uiCarPath))
+        {
+            return [];
+        }
+
+        try
+        {
+            var json = await File.ReadAllTextAsync(uiCarPath);
+
+            return Regex.Matches(Regex.Match(json, "\"tags\"\\s*:\\s*\\[([^\\]]*)\\]").Groups[1].Value, "\"([^\"]*)\"")
+                .Append(Regex.Match(json, "\"class\"\\s*:\\s*\"([^\"]*)\""))
+                .Select(m => m.Groups[1].Value.Trim())
+                .Where(tag => tag.Length > 0)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
     private async Task<string?> ReadCarDisplayNameAsync(string carsRoot, string car)
     {
         if (IsSafeFolderName(car) is false)
@@ -122,7 +160,9 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
 
             try
             {
-                using var document = JsonDocument.Parse(json);
+                // Blanked before parsing rather than after a failure: with a debugger attached every exception
+                // pauses the whole app, and a hundred such cars froze the main menu for seconds.
+                using var document = JsonDocument.Parse(ControlCharacters.Replace(json, " "));
 
                 if (document.RootElement.TryGetProperty("name", out var name) &&
                     name.ValueKind == JsonValueKind.String)
@@ -132,8 +172,7 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
             }
             catch (JsonException)
             {
-                // Some shipped AC metadata has a raw newline in a description string. The file is
-                // invalid JSON, but its top-level name may still be intact and usable for display.
+                // Broken in some other way, but its top-level name may still be intact and usable for display.
             }
 
             var match = CarNameFallbackPattern.Match(json);

@@ -28,7 +28,7 @@ public sealed class FakeDriverService : IDriverService
         };
     }
 
-    public Task<IEnumerable<DriverModel>> GetActiveDriversAsync() => Task.FromResult<IEnumerable<DriverModel>>(Drivers.ToList());
+    public Task<IEnumerable<DriverModel>> GetActiveDriversAsync(Guid? championshipId = null) => Task.FromResult<IEnumerable<DriverModel>>(Drivers.ToList());
 
     public Task<IEnumerable<DriverModel>> SearchAvailableDriversAsync(string? searchTerm)
     {
@@ -51,6 +51,16 @@ public sealed class FakeDriverService : IDriverService
     }
 
     public List<(IReadOnlyCollection<Guid> Ids, AiRange? Aggression, AiRange? Strength)> BatchUpdates { get; } = new();
+
+    public Task BatchUpdateCarAsync(IReadOnlyCollection<Guid> driverIds, string car, string carName, IReadOnlyList<string> skins)
+    {
+        foreach (var driver in Drivers.Where(d => driverIds.Contains(d.DriverId)))
+        {
+            (driver.Car, driver.CarDisplayName) = (car, carName);
+        }
+
+        return Task.CompletedTask;
+    }
 
     public Task BatchUpdateAiAsync(IReadOnlyCollection<Guid> driverIds, AiRange? aggression, AiRange? strength)
     {
@@ -90,7 +100,6 @@ public sealed class FakeDriverService : IDriverService
             TeamId = model.TeamId,
             TeamName = model.TeamName,
             IsActive = model.IsActive,
-            IsHuman = model.IsHuman
         });
 
         return Task.CompletedTask;

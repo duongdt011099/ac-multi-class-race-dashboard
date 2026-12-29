@@ -14,6 +14,8 @@ public class DriverModel
 
     public required string Skin { get; set; }
 
+    public bool HasCar => !string.IsNullOrWhiteSpace(Car);
+
     public string? LiveryImageUrl { get; set; }
 
     public string? CarImageUrl { get; set; }
@@ -55,4 +57,7 @@ public class DriverModel
     public bool IsActive { get; set; } = true;
 
     public bool IsHuman { get; set; }
+
+    /// <summary>The player's second driver in the season, if they have one.</summary>
+    public string? SecondDriverName { get; set; }
 }

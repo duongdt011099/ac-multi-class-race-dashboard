@@ -31,9 +31,9 @@ public class TeamService : ITeamService
             .ToList();
     }
 
-    public async Task<IEnumerable<TeamModel>> GetActiveTeamsWithDriversAsync()
+    public async Task<IEnumerable<TeamModel>> GetActiveTeamsWithDriversAsync(Guid? championshipId = null, Guid? playerDriverId = null)
     {
-        var teams = await _teamRepository.GetActiveTeamsWithDriversAsync();
+        var teams = await _teamRepository.GetActiveTeamsWithDriversAsync(championshipId, playerDriverId);
         var gamePath = (await _pathResolver.GetAsync()).Path;
 
         return teams
@@ -52,7 +52,11 @@ public class TeamService : ITeamService
         }
 
         var gamePath = (await _pathResolver.GetAsync()).Path;
-        return team.ToModel(includeDrivers: true, gamePath);
+        var model = team.ToModel(includeDrivers: true, gamePath);
+
+        // Players belong to a season, not to the team's own line-up.
+        model.Drivers = model.Drivers.Where(d => !d.IsHuman).ToList();
+        return model;
     }
 
     public Task CreateTeamAsync(TeamFormModel team, IReadOnlyCollection<Guid> driverIds)

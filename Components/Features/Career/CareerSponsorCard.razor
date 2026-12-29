@@ -1,0 +1,39 @@
+@using MulticlassRace.ViewModels
+
+@* One sponsor to choose from: its logo on top, what it asks and pays, and the money it brings today at the foot.
+   With OnClick the whole card is a button; without, it shows a sponsor that is already signed. *@
+@if (OnClick.HasDelegate)
+{
+    <button type="button" class="wec-deal @(Selected ? "wec-deal--on" : null)" aria-pressed="@(Selected ? "true" : "false")" @onclick="OnClick">@Body</button>
+}
+else
+{
+    <article class="wec-deal wec-deal--on wec-deal--signed">@Body</article>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Goal { get; set; } = default!;
+
+    [Parameter] public long GoalBonus { get; set; }
+
+    [Parameter] public long Weekly { get; set; }
+
+    [Parameter] public bool Selected { get; set; }
+
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>The foot of the card: the money paid at once, or how far the goal of a signed sponsor is.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private RenderFragment Body => @<text>
+        <span class="wec-deal__logo"><CareerSponsorLogo Name="@Name" Large="true" /></span>
+        <span class="wec-deal__goal">@Goal</span>
+        <span class="wec-deal__terms">
+            <span><span>@L["career.deal.goalBonus"]</span><CareerMoney Amount="GoalBonus" /></span>
+            <span><span>@L["career.deal.weeklyIncome"]</span><CareerMoney Amount="Weekly" /></span>
+        </span>
+        <span class="wec-deal__foot">@ChildContent</span>
+    </text>;
+}

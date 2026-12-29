@@ -24,7 +24,8 @@ public sealed record RaceSessionContext(
     SessionType SelectedSessionType,
     bool SteamRunning = true,
     PlayerClassProblem? PlayerProblem = null,
-    string? PlayerNotEnteredName = null)
+    string? PlayerNotEnteredName = null,
+    int WithoutCarCount = 0)
 {
     /// <summary>
     /// The player could race but their team or driver is unticked. Not raised before any team is entered:
@@ -33,6 +34,8 @@ public sealed record RaceSessionContext(
     public string? PlayerNotEnteredMessage => PlayerProblem is null && HasEnteredTeams && PlayerNotEnteredName is not null
         ? AppText.Get("sessions.playerNotEntered", PlayerNotEnteredName)
         : null;
+
+    public string? WithoutCarMessage => WithoutCarCount > 0 ? AppText.Get("sessions.withoutCar", WithoutCarCount) : null;
 
     public bool HasSessionData => Sessions?.Any(s => s.DriverStandings.Any()) == true;
 
@@ -53,7 +56,7 @@ public sealed record RaceSessionContext(
     public bool ExceedsPitCapacity => HasRaceTrack && TrackPitCount is > 0 && EnteredCarCount > TrackPitCount.Value;
 
     public bool CanStartSession =>
-        PlayerProblem is null && PlayerNotEnteredMessage is null && SteamRunning && HasRaceTrack && !ExceedsPitCapacity && !HasSelectedSessionData &&
+        PlayerProblem is null && PlayerNotEnteredMessage is null && WithoutCarCount == 0 && SteamRunning && HasRaceTrack && !ExceedsPitCapacity && !HasSelectedSessionData &&
         (SelectedSessionType != SessionType.Practice || CanOpenPractice) &&
         (SelectedSessionType != SessionType.Qualifying || CanOpenQualifying) &&
         (SelectedSessionType != SessionType.Race || CanOpenRace);
@@ -71,6 +74,11 @@ public sealed record RaceSessionContext(
             if (PlayerNotEnteredMessage is { } notEntered)
             {
                 return notEntered;
+            }
+
+            if (WithoutCarMessage is { } withoutCar)
+            {
+                return withoutCar;
             }
 
             if (!SteamRunning)

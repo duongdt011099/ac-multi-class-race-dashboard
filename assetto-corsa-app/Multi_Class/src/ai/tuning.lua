@@ -290,7 +290,7 @@ end
 local function steer(i, car, fd, applyDt, hai, safe, shy)
   local side, meters, rate, attack = 0, 0, C.AI_PASS_RETURN_MPS, false
   local caution, level = 0.0, 0.0
-  local src, rejoinCap = "none", nil
+  local src, rejoinCap, chase = "none", nil, false
   if hai then
     local s, c, am = Racecraft.Avoid(i, car, fd, packStart())
     if s ~= 0 then side, meters, rate, caution, src = s, am or C.HAI_AVOID_OFFSET_M, C.HAI_AVOID_RATE_MPS, c, "avoid" end
@@ -312,7 +312,8 @@ local function steer(i, car, fd, applyDt, hai, safe, shy)
   -- racing line free.
   if side == 0 and raceMode and (not safe or openLaneOk(i)) then
     local ps, pa, pm = Passing.Want(i, car, fd, applyDt, safe)
-    if ps ~= 0 then side, meters, rate, attack, src = ps, pm or C.AI_PASS_OFFSET_M, C.AI_PASS_RATE_MPS, pa, "pass" end
+    if ps ~= 0 then side, meters, rate, attack, src = ps, pm or C.AI_PASS_OFFSET_M, C.AI_PASS_RATE_MPS, pa, "pass"
+    else chase = pa end
   end
   -- Defending: against everyone outside the careful phase; against the player already on the
   -- opening lap (only the timid first seconds are off).
@@ -325,6 +326,8 @@ local function steer(i, car, fd, applyDt, hai, safe, shy)
     local rs, rm = Passing.MakeWay(i, fd)
     if rs ~= 0 and rm > 0 then side, meters, rate, src = rs, rm, C.AI_PASS_MAKE_ROOM_RATE_MPS, "makeway" end
   end
+  -- On its line with nothing else to do: full attack to close up on the car holding it up.
+  if chase and side == 0 then attack, src = true, "tow" end
   steerInfo[i] = { src = src, side = side, meters = meters }
   Lateral.Drive(i, fd, side, meters, rate, applyDt)
   return attack, caution, level, side ~= 0, rejoinCap

@@ -8,7 +8,8 @@
 --                car running wide): the car behind keeps its line and drives by, at full attack
 --   same class   with the enhanced AI on: a car held up behind a car of its own (or a faster) class
 --                for HAI_PASS_HELD_SECONDS, or closing clearly, goes for it with its personality's
---                bravery; a try that does not come off waits HAI_PASS_RETRY_SECONDS
+--                bravery; a try that does not come off waits HAI_PASS_RETRY_SECONDS. Held up but too
+--                far back, or not gaining, it stays in the tow at full attack until it is in reach
 -- The side is the one with room: the offset is measured from the racing line, so what counts is how
 -- far the racing line is from each track edge (ac.getTrackAISplineSides) over the stretch the pass
 -- takes. The side where the car can get AI_PASS_MIN_SEP_M clear of the car it passes, without going
@@ -38,7 +39,7 @@ local M = {}
 
 local state = {}      -- [i] = { side, target, age, sameClass }
 local lastSide = {}   -- [i] = { target, side, untilClock } of the last pass, to never switch sides
-local held = {}       -- [i] = { behind = car index, t = seconds held up }
+local held = {}       -- [i] = { behind = car index, t = seconds held up, seen = clock it was last close }
 local classHeld = {}  -- [i] = { behind = car index, t = seconds stuck behind a slower class }
 local diagAt = {}     -- [i] = clock before which no "why no pass" line is logged for car i
 local makeWay = {}   -- [i] = { from = faster car, side, lastSeen } (MakeWay, below)
@@ -396,35 +397,52 @@ local function trainJoin(i, d, myRank)
   return s, x, meters or C.AI_PASS_OFFSET_M, lead
 end
 
+-- Counts how long car i has been right behind the same car, corners included. By time as well as
+-- distance: 11 m in a hairpin is over 35 m at the end of the straight that follows, and the car ahead
+-- pulls away for a moment at every corner exit. A short loss (the cars on different lines in a corner)
+-- does not end it.
+local function noteHeld(i, d, dt)
+  local h = held[i]
+  local range = math.max(C.HAI_PASS_HELD_M, d.speed / 3.6 * C.HAI_PASS_HELD_GAP_S)
+  if d.carAhead >= 0 and d.gapAhead < range then
+    if not h or h.behind ~= d.carAhead then h = { behind = d.carAhead, t = 0.0 }; held[i] = h end
+    h.t, h.seen = h.t + dt, clock
+  elseif h and clock - h.seen > C.HAI_PASS_HELD_GRACE_S then
+    held[i] = nil
+  end
+end
+
 -- Same-class (or faster-class ahead) try: held up long enough, or closing clearly; bravery decides.
-local function sameClassTry(i, d, ad, myRank, theirRank, dt)
+-- Returns go, chase. chase: held up on a straight, but too far back or not gaining: pulling out now
+-- only loses the tow, so it closes up behind the car first.
+local function sameClassTry(i, d, ad, myRank, theirRank)
   if not S.enhancedAIEnabled or calm then return false end
   if theirRank and myRank and theirRank > myRank then return false end   -- the class pass handles it
   -- Never pull out with a faster class (blue flag) or a fast car coming up behind.
   local _, lapper = Racecraft.TrafficBehind(i, d)
-  if lapper then held[i] = nil; return false end
+  if lapper then return false end
   local h = held[i]
-  if d.gapAhead < C.HAI_PASS_HELD_M and abs(d.speed - ad.speed) < 8 then
-    if not h or h.behind ~= d.carAhead then h = { behind = d.carAhead, t = 0.0 }; held[i] = h end
-    h.t = h.t + dt
-  else
-    held[i] = nil
-    h = nil
-  end
-  local heldUp = h and h.t >= C.HAI_PASS_HELD_SECONDS
+  local heldUp = h ~= nil and h.behind == d.carAhead and h.t >= C.HAI_PASS_HELD_SECONDS
   -- Enough road left before the braking zone: a try started into it never came off, the car ahead was
   -- only "slower" because it braked first.
   if abs(d.turnAngle) > 25 then
     local v = math.max(d.speed, 30) / 3.6
     if d.turnDist - v * v / (2 * C.HAI_PASS_BRAKE_DECEL) < v * C.HAI_PASS_MIN_STRAIGHT_S then return false end
   end
-  local closing = d.gapAhead < C.HAI_PASS_RANGE_M and d.speed > ad.speed + C.HAI_PASS_CLOSING_KMH
+  local gain = d.speed - ad.speed
+  local closing = d.gapAhead < C.HAI_PASS_RANGE_M and gain > C.HAI_PASS_CLOSING_KMH
   if not (heldUp or closing) then return false end
+  if not closing then
+    local reach = math.max(C.HAI_PASS_START_MIN_M, d.speed / 3.6 * C.HAI_PASS_START_GAP_S)
+    local tucked = d.gapAhead < C.HAI_PASS_TUCKED_M
+    if d.gapAhead > reach or gain < (tucked and -C.HAI_PASS_TUCKED_LOSS_KMH or 0) then
+      return false, not tucked
+    end
+  end
   if clock < (retryAt[i] or 0) then return false end
   -- A driver who hesitates looks again soon; one who goes waits longer before the next try.
   local go = random() < Persona.Get(i).bravery
   retryAt[i] = clock + (go and C.HAI_PASS_RETRY_SECONDS or C.HAI_PASS_HESITATE_SECONDS)
-  if go then held[i] = nil end
   return go
 end
 
@@ -564,8 +582,8 @@ local function playerDiag(i, d)
       i, dist, d.speed, pd.speed, offLine(pd) or 0, d.turnDist, d.turnAngle, tostring(reason[i])))
 end
 
--- Called every apply tick for a free AI car in a race. Returns side (0 = leave the line) and true
--- while the car is attacking. openOnly (the careful opening lap): only past a car that leaves the
+-- Called every apply tick for a free AI car in a race. Returns side (0 = stay on the line) and true
+-- while the car is attacking (on the line too: closing up in the tow of a car it is held up by). openOnly (the careful opening lap): only past a car that leaves the
 -- racing line free, never pulling out.
 local want
 function M.Want(i, car, d, dt, openOnly)
@@ -666,6 +684,8 @@ function want(i, car, d, dt, openOnly)
     return 0, false
   end
 
+  noteHeld(i, d, dt)
+
   -- The car ahead leaves the racing line free: no need to pull out, just go by.
   do
     local os, oa, om = openLaneTry(i, d, myRank, dt)
@@ -700,13 +720,11 @@ function want(i, car, d, dt, openOnly)
         math.max(attackM, (d.speed - adPre.speed) / 3.6 * C.AI_PASS_ATTACK_TTC_S))
   end
   if d.carAhead < 0 or d.gapAhead >= attackM then
-    held[i] = nil
     classHeld[i] = nil
     reason[i] = d.carAhead < 0 and "no car ahead on line" or sFormat("out of attack range (%.0f m)", attackM)
     return 0, false
   end
   if d.gapAhead <= 6.0 then
-    held[i] = nil
     reason[i] = "within 6 m"
     return 0, false
   end
@@ -747,31 +765,37 @@ function want(i, car, d, dt, openOnly)
     if not fits then why("not enough straight before the turn"); return 0, false end
     classPass = true
   end
-  local sameClass = false
+  local sameClass, chase = false, false
   if not classPass then
     local turnSoon = d.turnDist < 80 and abs(d.turnAngle) > 25
     if turnSoon then reason[i] = "turn soon (no class pass yet)"; return 0, false end
-    sameClass = sameClassTry(i, d, ad, myRank, theirRank, dt)
+    sameClass, chase = sameClassTry(i, d, ad, myRank, theirRank)
   end
   if not (classPass or sameClass) then
     if slowerClass then
       reason[i] = sFormat("class: closing %.0f < %d km/h, held %.1f s (gap %.0f m)", closingKmh,
           C.AI_PASS_CLASS_CLOSING_KMH, ch and ch.t or 0, d.gapAhead)
     else
-      reason[i] = "same class: no try"
+      reason[i] = chase and "same class: closing up in the tow" or "same class: no try"
     end
-    return 0, false
+    return 0, chase == true
   end
   -- Too late to get out of line before reaching it: leave it to the brakes (front radar, caution).
   if closingKmh > 0 and math.max(d.gapAhead - 5.0, 0.0) / (closingKmh / 3.6) < C.AI_PASS_START_TTC_S then
     why("too close to pull out")
+    if sameClass then retryAt[i] = clock + C.HAI_PASS_BLOCKED_SECONDS end
     return 0, false
   end
 
   local fromBehind = classPass and not closingPass
   local side, meters = openSide(i, d, d.carAhead, ad, sameClass, fromBehind)
-  if side == 0 then why("no side with room (track edge or traffic beside, ahead or behind)"); return 0, false end
-  classHeld[i] = nil
+  if side == 0 then
+    why("no side with room (track edge or traffic beside, ahead or behind)")
+    -- It never pulled out: look again soon instead of waiting as after a failed try.
+    if sameClass then retryAt[i] = clock + C.HAI_PASS_BLOCKED_SECONDS end
+    return 0, false
+  end
+  classHeld[i], held[i] = nil, nil
   state[i] = { side = side, target = d.carAhead, age = 0.0, sameClass = sameClass, meters = meters }
   reason[i] = "start"
   U.Log(sFormat("AI: car %d (%s) %s car %d: %.0f m ahead, closing %.0f km/h, side %d, offset %.1f m",

@@ -18,7 +18,9 @@ local CrashGuard = require("src/crashguard/crashguard")
 local AITuning = require("src/ai/tuning")
 local SafetyCar = require("src/safetycar/safetycar")
 local Pos = require("src/leaderboard/positions")
+local LeaderboardWindows = require("src/leaderboard/windows")
 local LapValidity = require("src/lap_validity")
+local Incidents = require("src/incidents")
 local RaceOrder = require("src/race_order")
 local SessionTimeUp = require("src/session_time_up")
 local T = require("src/i18n")
@@ -370,7 +372,7 @@ end
 -- again on the next live frame (after a replay, or once the app is enabled again).
 local function closeRaceWindows()
   S.leaderboardOpened = false
-  ac.setWindowOpen("cl_leaderboard", false)
+  LeaderboardWindows.Update(false)
   ac.setWindowOpen("cl_greenlights", false)
   ac.setWindowOpen("cl_trackmap", false)
 end
@@ -502,9 +504,11 @@ function Frame.Update(dt)
 
   logUpdateEntry(sim)
   pcall(LapValidity.Update, sim)
+  pcall(Incidents.Update, Sess.IsRaceMode(sim) and sim.isSessionStarted == true and not U.IsReplayActive(sim)
+      and S.rollingStartState ~= "staged" and S.rollingStartState ~= "rolling")
   pcall(RaceOrder.Update, sim, Sess.IsRaceMode(sim) and sim.isSessionStarted == true
       and S.rollingStartState ~= "staged" and S.rollingStartState ~= "rolling",
-      Sess.IsRaceMode(sim) and sim.isSessionStarted == true and S.rollingStartState == "rolling")
+      Sess.IsRaceMode(sim) and sim.isSessionStarted == true and S.rollingStartState == "rolling", dt)
   detectSessionEnded(sim)
   handleSessionChange(runExportFrame(sim))
   pcall(Exporter.UpdateAutoExit)
@@ -539,8 +543,7 @@ function Frame.Update(dt)
   end
 
   if not S.leaderboardOpened and sim.isInMainMenu ~= true then
-    -- The single row style needs no window: an empty one would only catch mouse clicks.
-    if S.showLeaderboard then ac.setWindowOpen("cl_leaderboard", S.leaderboardStyle ~= "row") end
+    if S.showLeaderboard then LeaderboardWindows.Update(true) end
     ac.setWindowOpen("cl_greenlights", true)
     if S.showMap then ac.setWindowOpen("cl_trackmap", true) end
     S.leaderboardOpened = true
@@ -560,6 +563,7 @@ function Frame.OnSessionStart(sessionIndex, restarted)
   S.firstFrame = true
   S.rollingRestartPending = restarted == true
   pcall(LapValidity.Reset)
+  pcall(Incidents.Reset)
   pcall(RaceOrder.Reset)
   pcall(SessionTimeUp.Reset)
   pcall(GhostQuali.Reset)

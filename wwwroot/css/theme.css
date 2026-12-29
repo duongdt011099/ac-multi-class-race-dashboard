@@ -8,28 +8,30 @@
     --wec-bg: #070708;
     --wec-surface: #111115;
     --wec-surface-2: #17171c;
+    /* The main menu's tiles: panels let the picture behind the page shine through. */
+    --wec-panel: rgba(16, 17, 21, 0.86);
     --wec-surface-3: #1f1f26;
     --wec-border: #2a2a32;
     --wec-border-soft: #1d1d23;
     --wec-text: #f3f3f5;
     --wec-text-2: #c7c7cf;
     --wec-muted: #8d8d99;
-    --wec-red: #e10600;
-    --wec-red-hot: #ff2e24;
-    --wec-red-deep: #8f0400;
-    --wec-red-soft: rgba(225, 6, 0, 0.14);
-    --wec-red-glow: rgba(255, 46, 36, 0.45);
+    --wec-red: #b52620;
+    /* Hover fills. */
+    --wec-red-hover: #c93a33;
+    /* Red text, icons and thin lines, light enough to read on the dark background. */
+    --wec-red-hot: #e55a52;
+    --wec-red-deep: #7c1a16;
+    --wec-red-soft: rgba(181, 38, 32, 0.14);
+    --wec-red-glow: rgba(229, 90, 82, 0.45);
     --wec-shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.6);
 
-    /* Display fonts. Bruno Ace and Racing Sans One only cover Latin, so languages in other scripts
-       (and Vietnamese, whose stacked accents they lack) fall back to the body font. */
     --wec-font-body: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-    --wec-font-display: 'Bruno Ace', 'Arial Narrow', sans-serif;
-    --wec-font-racing: 'Racing Sans One', 'Inter', sans-serif;
 
     --wec-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --wec-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
+    --bs-border-radius: 0;
     --bs-body-bg: var(--wec-bg);
     --bs-body-color: var(--wec-text);
     --bs-border-color: var(--wec-border);
@@ -40,8 +42,6 @@
 
 :root:lang(ar) {
     --wec-font-body: 'Noto Sans Arabic', 'Inter', 'Segoe UI', Tahoma, sans-serif;
-    --wec-font-display: var(--wec-font-body);
-    --wec-font-racing: var(--wec-font-body);
 }
 /* Native form controls size themselves from the first font's built-in line spacing, and Noto Sans
    Arabic's is very tall (dropdowns came out ~13px taller than in English). Segoe UI has Arabic too. */
@@ -50,23 +50,16 @@
 }
 :root:lang(zh-Hans) {
     --wec-font-body: 'Inter', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-    --wec-font-display: var(--wec-font-body);
-    --wec-font-racing: var(--wec-font-body);
 }
 :root:lang(ja) {
     --wec-font-body: 'Inter', 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', sans-serif;
-    --wec-font-display: var(--wec-font-body);
-    --wec-font-racing: var(--wec-font-body);
 }
 :root:lang(ko) {
     --wec-font-body: 'Inter', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
-    --wec-font-display: var(--wec-font-body);
-    --wec-font-racing: var(--wec-font-body);
 }
-:root:lang(vi) {
-    --wec-font-display: var(--wec-font-body);
-    --wec-font-racing: var(--wec-font-body);
-}
+
+/* Square like the main menu; Bootstrap and the browser would round these. */
+:where(button, input, select, textarea, .form-control, .form-select, .btn) { border-radius: 0; }
 
 html, body {
     background: var(--wec-bg);
@@ -79,7 +72,6 @@ a, .btn-link { color: var(--wec-red-hot); transition: color 0.15s ease; }
 a:hover, .btn-link:hover { color: #ff6a62; }
 
 ::selection { background: var(--wec-red); color: #fff; }
-
 
 h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
@@ -107,8 +99,8 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 @keyframes wec-pulse {
     0%   { box-shadow: 0 0 0 0 var(--wec-red-glow); }
-    70%  { box-shadow: 0 0 0 8px rgba(255, 46, 36, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(255, 46, 36, 0); }
+    70%  { box-shadow: 0 0 0 8px rgba(229, 90, 82, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(229, 90, 82, 0); }
 }
 
 @keyframes wec-sweep {
@@ -120,11 +112,6 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
     0%   { background-position: 0% 0%, 100% 100%, 0 0; }
     50%  { background-position: 12% 8%, 88% 92%, 0 0; }
     100% { background-position: 0% 0%, 100% 100%, 0 0; }
-}
-
-@keyframes wec-line-run {
-    from { background-position: 0 0; }
-    to   { background-position: 200% 0; }
 }
 
 .content > * {
@@ -154,36 +141,22 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 .wec-table-wrapper {
     position: relative;
-    background: var(--wec-surface);
-    border: 1px solid var(--wec-border);
-    border-top: 0;
-    border-radius: 10px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    background: var(--wec-panel);
+    border: 0;
+    box-shadow: none;
     overflow: hidden;
     overflow-x: auto;
-}
-
-/* A red light that keeps running along the top edge of every table. */
-.wec-table-wrapper::before {
-    content: "";
-    position: sticky;
-    display: block;
-    inset-inline-start: 0;
-    top: 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--wec-red-deep), var(--wec-red-hot), #ff8a80, var(--wec-red-hot), var(--wec-red-deep));
-    background-size: 200% 100%;
-    animation: wec-line-run 3.5s linear infinite;
 }
 
 .wec-table { color: var(--wec-text); }
 
 .wec-table thead th {
-    background: #0c0c0f;
-    color: var(--wec-text-2);
-    border-bottom: 1px solid var(--wec-red);
-    font-size: 0.7rem;
-    letter-spacing: 0.16em;
+    padding-block: 0.85rem;
+    background: #1b1c22;
+    color: #fff;
+    border-bottom: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
 }
 
 .wec-table tbody td {
@@ -198,8 +171,8 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 }
 
 .wec-table tbody tr:hover {
-    background: linear-gradient(90deg, rgba(225, 6, 0, 0.2), rgba(225, 6, 0, 0.04) 60%, transparent);
-    box-shadow: inset 3px 0 0 var(--wec-red);
+    background: rgba(181, 38, 32, 0.22);
+    box-shadow: inset 4px 0 0 var(--wec-red);
 }
 
 .wec-table__position { color: var(--wec-text); }
@@ -223,16 +196,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 /* ---------- Badges & status ---------- */
 
-.wec-badge {
-    border-radius: 3px;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
-    transition: transform 0.2s var(--wec-spring), box-shadow 0.2s ease;
-}
-.wec-badge:hover { transform: translateY(-1px) scale(1.05); }
-.wec-badge--hypercar { background: linear-gradient(135deg, #ff2e24, #b30500); box-shadow: 0 0 14px rgba(225, 6, 0, 0.45); }
-.wec-badge--lmp2     { background: linear-gradient(135deg, #1a73e8, #0a4aa0); }
-.wec-badge--lmgt3    { background: linear-gradient(135deg, #3fa34d, #25702f); }
-.wec-badge--default  { background: linear-gradient(135deg, #52525b, #34343b); }
+.wec-badge--default { background: #45464f; }
 
 .wec-status { color: var(--wec-text-2); }
 .wec-status::before { background: #22c55e; }
@@ -247,101 +211,43 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 /* ---------- Buttons ---------- */
 
+/* Flat like the main menu's tiles: red only for the main action, dark for the rest. */
 .wec-toolbar__btn,
 .wec-modal__btn {
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.2s var(--wec-ease), box-shadow 0.25s ease,
-                background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    padding: 0.65rem 1.3rem;
+    border-width: 0;
+    font-size: 0.85rem;
+    letter-spacing: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .wec-toolbar__btn,
-.wec-modal__btn--primary {
-    background: linear-gradient(180deg, var(--wec-red-hot), var(--wec-red) 55%, #b80500);
-    border-color: #ff4a40;
-    color: #fff;
-    box-shadow: 0 6px 18px rgba(225, 6, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
+.wec-modal__btn--primary { background: var(--wec-red); color: #fff; }
 
-.wec-toolbar__btn::after,
-.wec-modal__btn--primary::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 40%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-    transform: translateX(-120%) skewX(-20deg);
-    pointer-events: none;
-}
+.wec-modal__btn--secondary { background: #2a2b33; color: #fff; }
+.wec-modal__btn--danger { background: #8d1410; color: #fff; }
+.wec-modal__btn > .bi:first-child { margin-inline-end: 0.45rem; }
 
 .wec-toolbar__btn:hover,
-.wec-modal__btn--primary:hover {
-    background: linear-gradient(180deg, #ff4a40, var(--wec-red-hot) 55%, var(--wec-red));
-    border-color: #ff6a62;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 26px rgba(255, 46, 36, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
+.wec-modal__btn--primary:hover { background: var(--wec-red-hover); }
 
-.wec-toolbar__btn:hover::after,
-.wec-modal__btn--primary:hover::after {
-    animation: wec-sweep 0.7s var(--wec-ease);
-}
+.wec-modal__btn--secondary:hover { background: #3f404b; color: #fff; }
+.wec-modal__btn--danger:hover { background: var(--wec-red); color: #fff; }
 
-.wec-toolbar__btn:active,
-.wec-modal__btn:active,
-.wec-btn:active { transform: translateY(0) scale(0.97); }
+:is(.wec-toolbar__btn, .wec-modal__btn, .wec-btn):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-.wec-modal__btn--secondary {
-    background: transparent;
-    color: var(--wec-text);
-    border-color: var(--wec-border);
-}
-.wec-modal__btn--secondary:hover {
-    border-color: var(--wec-red);
-    color: #fff;
-    background: var(--wec-red-soft);
-    transform: translateY(-1px);
-}
-
-.wec-modal__btn--danger {
-    background: #7a0f0f;
-    border-color: #b91c1c;
-}
-.wec-modal__btn--danger:hover {
-    background: #b91c1c;
-    border-color: #ef4444;
-    box-shadow: 0 8px 22px rgba(239, 68, 68, 0.35);
-    transform: translateY(-1px);
-}
-
-.wec-toolbar__btn--disabled,
-.wec-toolbar__btn:disabled { box-shadow: none; filter: grayscale(0.6); }
-.wec-toolbar__btn--disabled:hover,
-.wec-toolbar__btn:disabled:hover { transform: none; }
+.wec-toolbar__btn--disabled, .wec-toolbar__btn:disabled, .wec-modal__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.wec-toolbar__btn--disabled:hover, .wec-toolbar__btn:disabled:hover, .wec-modal__btn--primary:disabled:hover { background: var(--wec-red); }
 
 .wec-btn {
-    background: var(--wec-surface-2);
-    color: var(--wec-text-2);
-    border-color: var(--wec-border);
-    transition: transform 0.2s var(--wec-spring), background-color 0.2s ease,
-                color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.wec-btn:hover {
-    background: var(--wec-red);
-    border-color: var(--wec-red-hot);
+    background: #2a2b33;
     color: #fff;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(225, 6, 0, 0.4);
+    border-color: transparent;
+    transition: background-color 0.15s ease;
 }
-.wec-btn--icon:disabled:hover {
-    background: var(--wec-surface-2);
-    color: var(--wec-text-2);
-    border-color: var(--wec-border);
-    transform: none;
-    box-shadow: none;
-}
+.wec-btn:hover { background: #3f404b; border-color: transparent; color: #fff; }
+.wec-btn--danger:hover { background: var(--wec-red); }
+.wec-btn--icon:disabled:hover { background: #2a2b33; color: #fff; border-color: transparent; }
 
 .wec-drivers__add {
     background: transparent;
@@ -349,16 +255,16 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
     color: var(--wec-red-hot);
     transition: all 0.2s var(--wec-ease);
 }
-.wec-drivers__add:hover { background: var(--wec-red); color: #fff; box-shadow: 0 6px 16px rgba(225, 6, 0, 0.35); }
+.wec-drivers__add:hover { background: var(--wec-red); color: #fff; }
 
 .wec-drivers__remove { background: var(--wec-surface-2); border-color: var(--wec-border); color: var(--wec-muted); transition: all 0.2s ease; }
 .wec-drivers__remove:hover { background: var(--wec-red); border-color: var(--wec-red-hot); color: #fff; transform: rotate(90deg); }
 .wec-drivers__view { background: var(--wec-surface-2); border-color: var(--wec-border); color: var(--wec-muted); transition: all 0.2s ease; }
 .wec-drivers__view:hover { border-color: var(--wec-red); color: var(--wec-text); background: var(--wec-red-soft); }
 
-.wec-pagination { background: var(--wec-surface); border-top-color: var(--wec-border); }
+.wec-pagination { background: transparent; border-top-color: var(--wec-border); }
 .wec-pagination__btn { background: var(--wec-surface-2); border-color: var(--wec-border); color: var(--wec-text); transition: all 0.2s ease; }
-.wec-pagination__btn:hover:not(:disabled) { border-color: var(--wec-red); color: #fff; background: var(--wec-red-soft); transform: translateY(-1px); }
+.wec-pagination__btn:hover:not(:disabled) { border-color: var(--wec-red); color: #fff; background: var(--wec-red); }
 .wec-pagination__info { color: var(--wec-muted); }
 
 /* ---------- Form controls ---------- */
@@ -389,8 +295,8 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 .wec-form-field--number input:focus,
 .form-control:focus, .form-select:focus {
     background: var(--wec-surface-3);
-    border-color: var(--wec-red-hot);
-    box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.25), 0 0 18px rgba(225, 6, 0, 0.2);
+    border-color: var(--wec-red);
+    box-shadow: 0 0 0 1px var(--wec-red);
     color: #fff;
 }
 
@@ -398,7 +304,6 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 .wec-form-field label,
 .wec-filters__item,
-.wec-tab,
 .wec-session-toolbar__label,
 .wec-preset-export__label,
 .wec-race-teams__filter label,
@@ -430,22 +335,22 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 /* ---------- Tabs ---------- */
 
-.wec-tabs { border-bottom-color: var(--wec-border); }
-.wec-tab { position: relative; transition: color 0.2s ease; }
-.wec-tab:hover { color: #fff; }
-.wec-tab--active { color: #fff; border-bottom-color: transparent; text-shadow: 0 0 16px var(--wec-red-glow); }
-.wec-tab--active::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--wec-red-hot), transparent);
-    box-shadow: 0 0 12px var(--wec-red-hot);
-    animation: wec-fade 0.35s ease both;
+.wec-tabs { flex-wrap: wrap; gap: 0.25rem; border-bottom: 0; }
+.wec-tab {
+    text-decoration: none;
+    position: relative;
+    margin-bottom: 0;
+    padding: 0.7rem 1.3rem;
+    background: #1d1e24;
+    border-bottom: 0;
+    color: #d3d4db;
+    letter-spacing: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
-.wec-tab--disabled, .wec-tab--disabled:hover { color: #44444d; text-shadow: none; }
+.wec-tab:hover { background: #292a32; color: #fff; }
+.wec-tab--active, .wec-tab--active:hover { background: #34353e; color: #fff; box-shadow: inset 0 -3px 0 var(--wec-red); }
+.wec-tab:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.wec-tab--disabled, .wec-tab--disabled:hover { background: #131419; color: #5b5c66; }
 
 /* ---------- Rows, lists, cards ---------- */
 
@@ -457,7 +362,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 }
 .wec-race-teams__row:hover { background: var(--wec-surface-2); border-color: #4a1210; transform: translateX(calc(3px * var(--wec-dir, 1))); }
 .wec-race-teams__row--selected,
-.wec-race-teams__row--selected:hover { background: linear-gradient(90deg, rgba(225, 6, 0, 0.22), var(--wec-surface)); border-color: var(--wec-red); }
+.wec-race-teams__row--selected:hover { background: rgba(181, 38, 32, 0.22); border-color: var(--wec-red); }
 .wec-race-teams__select-all.wec-disabled { color: #55555f; }
 
 .wec-seasons__name { color: var(--wec-text); }
@@ -474,7 +379,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 .wec-drivers__result--empty:hover { background: none; }
 .wec-drivers__livery, .wec-drivers__car-img { border-color: var(--wec-border); background: var(--wec-surface-3); }
 .wec-drivers__car-img { transition: transform 0.25s var(--wec-ease), border-color 0.2s ease, box-shadow 0.2s ease; }
-.wec-drivers__car-btn:hover .wec-drivers__car-img { transform: scale(1.12); border-color: var(--wec-red-hot); box-shadow: 0 6px 18px rgba(225, 6, 0, 0.4); }
+.wec-drivers__car-btn:hover .wec-drivers__car-img { transform: scale(1.12); border-color: var(--wec-red-hot); box-shadow: 0 6px 18px rgba(181, 38, 32, 0.4); }
 
 .wec-skin-preview { background: var(--wec-surface-2); border-color: var(--wec-border); }
 
@@ -500,7 +405,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 .wec-folder-picker__list .wec-folder-picker__row { color: var(--wec-text); border-bottom-color: var(--wec-border-soft); transition: background-color 0.15s ease; }
 .wec-folder-picker__list .wec-folder-picker__row:hover { background: var(--wec-red-soft); }
 .wec-folder-picker__list .wec-folder-picker__row--selected,
-.wec-folder-picker__list .wec-folder-picker__row--selected:hover { background: rgba(225, 6, 0, 0.3); }
+.wec-folder-picker__list .wec-folder-picker__row--selected:hover { background: rgba(181, 38, 32, 0.3); }
 
 .wec-track-preview__img { border-color: var(--wec-border); }
 .wec-track-preview__label { color: var(--wec-muted); }
@@ -510,20 +415,9 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 .wec-config {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(180deg, var(--wec-surface-2), var(--wec-surface));
-    border: 1px solid var(--wec-border);
-    border-top: 0;
-    border-radius: 12px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
-}
-.wec-config::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--wec-red-deep), var(--wec-red-hot), var(--wec-red-deep));
-    background-size: 200% 100%;
-    animation: wec-line-run 3.5s linear infinite;
+    background: var(--wec-panel);
+    border: 0;
+    box-shadow: none;
 }
 .wec-lua-result__details dt { color: var(--wec-muted); }
 .wec-lua-result__details dd { color: var(--wec-text-2); }
@@ -539,27 +433,14 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 .wec-modal {
     position: relative;
-    background: linear-gradient(180deg, var(--wec-surface-2), var(--wec-surface));
-    border: 1px solid var(--wec-border);
-    border-top: 0;
-    border-radius: 12px;
+    background: #15161b;
+    border: 0;
     color: var(--wec-text);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(225, 6, 0, 0.12);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8);
     animation: wec-pop 0.35s var(--wec-spring) both;
 }
-.wec-modal::before {
-    content: "";
-    position: sticky;
-    display: block;
-    top: 0;
-    z-index: 2;
-    height: 3px;
-    background: linear-gradient(90deg, var(--wec-red-deep), var(--wec-red-hot), var(--wec-red-deep));
-    background-size: 200% 100%;
-    animation: wec-line-run 3.5s linear infinite;
-}
-.wec-modal__header { color: var(--wec-text); border-bottom-color: var(--wec-border); }
-.wec-modal__footer { border-top-color: var(--wec-border); }
+.wec-modal__header { padding: 1.2rem 1.4rem 0.9rem; color: #fff; border-bottom: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: 0; line-height: 1.15; }
+.wec-modal__footer { border-top: 0; }
 .wec-modal__close { color: var(--wec-muted); transition: color 0.2s ease, transform 0.25s var(--wec-spring); }
 .wec-modal__close:hover { color: var(--wec-red-hot); transform: rotate(90deg) scale(1.15); }
 
@@ -589,10 +470,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
     margin: 0 0 0.85rem;
     padding: 0.9rem 1rem 1rem;
     border: 1px solid var(--wec-border);
-    border-radius: 12px;
-    background:
-        radial-gradient(120% 140% at 100% 0%, var(--wec-red-soft), transparent 60%),
-        linear-gradient(180deg, var(--wec-surface-3), var(--wec-surface-2));
+    background: var(--wec-panel);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
     transition: border-color 0.4s var(--wec-ease), background 0.4s var(--wec-ease);
 }
@@ -603,9 +481,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
     --wec-progress-to: #34d399;
     --wec-progress-glow: rgba(52, 211, 153, 0.45);
     border-color: rgba(52, 211, 153, 0.35);
-    background:
-        radial-gradient(120% 140% at 100% 0%, rgba(52, 211, 153, 0.12), transparent 60%),
-        linear-gradient(180deg, var(--wec-surface-3), var(--wec-surface-2));
+    background: var(--wec-panel);
 }
 
 .wec-update-progress__head {
@@ -621,7 +497,6 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 10px;
     background: color-mix(in srgb, var(--wec-progress-accent) 16%, transparent);
     border: 1px solid color-mix(in srgb, var(--wec-progress-accent) 35%, transparent);
     color: var(--wec-progress-accent);
@@ -751,7 +626,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 /* ---------- Spinner, toast ---------- */
 
 .wec-spinner {
-    border-color: rgba(225, 6, 0, 0.18);
+    border-color: rgba(181, 38, 32, 0.18);
     border-top-color: var(--wec-red-hot);
     filter: drop-shadow(0 0 8px var(--wec-red-glow));
 }
@@ -763,7 +638,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
     border-inline-start: 4px solid #22c55e;
     animation: wec-toast-in 0.45s var(--wec-spring) both;
 }
-.wec-toast--error { border-inline-start-color: var(--wec-red-hot); box-shadow: 0 8px 28px rgba(225, 6, 0, 0.35); }
+.wec-toast--error { border-inline-start-color: var(--wec-red-hot); box-shadow: 0 8px 28px rgba(181, 38, 32, 0.35); }
 
 /* ---------- Podium ---------- */
 
@@ -793,14 +668,10 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 /* ---------- Sidebar bits living in global scope ---------- */
 
-.wec-navbar-brand__logo { filter: drop-shadow(0 0 14px rgba(225, 6, 0, 0.35)); transition: filter 0.3s ease, transform 0.3s var(--wec-ease); }
-.wec-navbar-brand__logo:hover { filter: drop-shadow(0 0 22px rgba(255, 46, 36, 0.7)); transform: scale(1.03); }
-
 .nav-title { color: var(--wec-text); }
 
 /* Blazor's error bar */
 .blazor-error-boundary { background-color: var(--wec-red-deep); }
-
 
 /* ---------- Popup windows: richer open animation ---------- */
 
@@ -810,53 +681,17 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
     100% { opacity: 1; transform: perspective(900px) translateY(0) rotateX(0) scale(1); filter: blur(0); }
 }
 
-@keyframes wec-modal-glow {
-    0%   { box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 0 rgba(255, 46, 36, 0); }
-    35%  { box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 90px rgba(255, 46, 36, 0.55); }
-    100% { box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(225, 6, 0, 0.12); }
-}
-
-@keyframes wec-modal-shine {
-    from { transform: translateX(-130%) skewX(-18deg); opacity: 0.9; }
-    to   { transform: translateX(330%) skewX(-18deg); opacity: 0; }
-}
-
 @keyframes wec-close-in {
     from { opacity: 0; transform: rotate(-120deg) scale(0.3); }
     to   { opacity: 1; transform: rotate(0) scale(1); }
 }
 
 .wec-modal {
-    animation: wec-modal-in 0.5s var(--wec-ease) backwards, wec-modal-glow 1.1s ease-out both;
+    animation: wec-modal-in 0.5s var(--wec-ease) backwards;
     transform-origin: 50% 40%;
 }
 
-/* One bright streak crosses the window as it opens. */
-.wec-modal::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 28%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
-    pointer-events: none;
-    animation: wec-modal-shine 0.9s 0.15s var(--wec-ease) both;
-}
-
 .wec-modal__header { animation: wec-rise 0.45s 0.12s var(--wec-ease) backwards; }
-.wec-modal__header > span { position: relative; }
-.wec-modal__header > span::after {
-    content: "";
-    display: block;
-    height: 2px;
-    margin-top: 4px;
-    background: var(--wec-red-hot);
-    box-shadow: 0 0 10px var(--wec-red-hot);
-    transform-origin: left;
-    animation: wec-underline 0.6s 0.3s var(--wec-ease) both;
-}
-@keyframes wec-underline { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 .wec-modal__close { animation: wec-close-in 0.5s 0.25s var(--wec-spring) both; }
 
@@ -874,13 +709,6 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 .wec-modal__footer .wec-modal__btn:nth-last-child(1) { animation-delay: 0.45s; }
 .wec-modal__footer .wec-modal__btn:nth-last-child(2) { animation-delay: 0.4s; }
 
-/* The primary button breathes to draw the eye once the window has settled. */
-.wec-modal__footer .wec-modal__btn--primary { animation: wec-pop 0.4s 0.45s var(--wec-spring) both, wec-breathe 2.4s 1.2s ease-in-out infinite; }
-@keyframes wec-breathe {
-    0%, 100% { box-shadow: 0 6px 18px rgba(225, 6, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
-    50%      { box-shadow: 0 6px 28px rgba(255, 46, 36, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
-}
-
 .wec-modal-overlay { animation: wec-fade 0.3s ease both; }
 
 /* Toasts: slide in with a bounce, and a bar drains along the bottom. */
@@ -892,11 +720,11 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
     right: 0;
     bottom: 0;
     height: 3px;
-    background: linear-gradient(90deg, #22c55e, #86efac);
+    background: #22c55e;
     transform-origin: left;
     animation: wec-toast-drain 4s linear forwards;
 }
-.wec-toast--error::after { background: linear-gradient(90deg, var(--wec-red-deep), var(--wec-red-hot)); }
+.wec-toast--error::after { background: var(--wec-red); }
 @keyframes wec-toast-bounce {
     from { opacity: 0; transform: translateY(-120%) scale(0.9); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
@@ -905,7 +733,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 /* ---------- Popup fixes and closing animation ---------- */
 
-/* The streak and the 3D tilt stretched the dialog's scroll area sideways. */
+/* The 3D tilt stretched the dialog's scroll area sideways. */
 .wec-modal { overflow-x: hidden; }
 .wec-modal-overlay { overflow-x: hidden; }
 
@@ -917,7 +745,6 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 .wec-modal-overlay--closing { animation: wec-fade-out 0.22s ease forwards; pointer-events: none; }
 .wec-modal-overlay--closing .wec-modal { animation: wec-modal-out 0.22s var(--wec-ease) forwards; }
-.wec-modal-overlay--closing .wec-modal::after { animation: none; opacity: 0; }
 
 /* Scrollbar flicker: the staggered slide-in briefly makes the content taller than the window.
    Scrolling stays locked while the open animation runs and is handed back once it has settled. */
@@ -927,7 +754,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 }
 .wec-modal {
     overflow-y: hidden;
-    animation: wec-modal-in 0.5s var(--wec-ease) backwards, wec-modal-glow 1.1s ease-out both, wec-scroll-unlock 0.95s linear forwards;
+    animation: wec-modal-in 0.5s var(--wec-ease) backwards, wec-scroll-unlock 0.95s linear forwards;
 }
 .wec-modal-overlay--closing .wec-modal { overflow-y: hidden; animation: wec-modal-out 0.22s var(--wec-ease) forwards; }
 .wec-modal-overlay { overflow-y: hidden; }
@@ -988,11 +815,10 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 .wec-window-maximized .wec-window-btn__maximize { display: none; }
 .wec-window-maximized .wec-window-btn__restore { display: inline-block; }
 
-/* The frameless window is dragged by the sidebar header and the empty top band of the page (js/window-controls.js). */
+/* The frameless window is dragged by the top bar and the empty top band of the page (js/window-controls.js). */
 .top-row { cursor: default; }
 
 /* ---------- Stylish scrollbars ---------- */
-
 
 /* The standard scrollbar-width/-color properties would override the ::-webkit-scrollbar rules
    below, so they are reset wherever racing-tables.css set them. */
@@ -1003,32 +829,20 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 
 ::-webkit-scrollbar-track {
     background: rgba(255, 255, 255, 0.02);
-    border-radius: 8px;
     margin: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
     min-height: 48px;
-    border-radius: 8px;
     border: 3px solid transparent;
     background-clip: padding-box;
-    background-image: linear-gradient(180deg, #4a1512 0%, #7d0b07 50%, #4a1512 100%);
-    box-shadow: inset 0 0 0 1px rgba(255, 46, 36, 0.25);
+    background-color: #3a3b45;
     transition: background-color 0.2s ease;
 }
 
-::-webkit-scrollbar-thumb:horizontal {
-    background-image: linear-gradient(90deg, #4a1512 0%, #7d0b07 50%, #4a1512 100%);
-}
+::-webkit-scrollbar-thumb:hover { background-color: #565764; }
 
-::-webkit-scrollbar-thumb:hover {
-    background-image: linear-gradient(180deg, #a30c06 0%, #ff2e24 50%, #a30c06 100%);
-    box-shadow: inset 0 0 0 1px rgba(255, 138, 128, 0.5), 0 0 10px rgba(255, 46, 36, 0.6);
-}
-
-::-webkit-scrollbar-thumb:active {
-    background-image: linear-gradient(180deg, #ff4a40, #ff2e24, #ff4a40);
-}
+::-webkit-scrollbar-thumb:active { background-color: #6b6c7a; }
 
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
@@ -1051,7 +865,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--wec-text); }
 .wec-image-viewer__img, .wec-track-preview__img, .wec-form-field__preview,
 .wec-skin-preview__img {
     background-color: var(--wec-surface-3);
-    background-image: linear-gradient(100deg, transparent 30%, rgba(255, 46, 36, 0.22) 50%, transparent 70%);
+    background-image: linear-gradient(100deg, transparent 30%, rgba(229, 90, 82, 0.22) 50%, transparent 70%);
     background-size: 200% 100%;
     animation: wec-shimmer 1.3s linear infinite;
 }
@@ -1099,8 +913,8 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
 
 /* ---------- First-load screen ---------- */
 
-/* Pages render only once the live connection is up, so until then the content area and the sidebar
-   hold no elements at all. That emptiness is the loading state. */
+/* Pages render only once the live connection is up, so until then the content area
+   holds no elements at all. That emptiness is the loading state. */
 @keyframes wec-ring-spin { to { transform: rotate(360deg); } }
 
 .content:not(:has(*)) {
@@ -1117,9 +931,9 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
     width: 4.4rem;
     height: 4.4rem;
     border-radius: 50%;
-    border: 3px solid rgba(225, 6, 0, 0.14);
+    border: 3px solid rgba(181, 38, 32, 0.14);
     border-top-color: var(--wec-red-hot);
-    border-right-color: rgba(255, 46, 36, 0.55);
+    border-right-color: rgba(229, 90, 82, 0.55);
     filter: drop-shadow(0 0 14px var(--wec-red-glow));
     animation: wec-ring-spin 0.9s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
 }
@@ -1131,31 +945,11 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
     left: 0;
     right: 0;
     text-align: center;
-    font-family: var(--wec-font-display);
+    font-weight: 800;
     font-size: 0.8rem;
     letter-spacing: 0.4em;
     color: var(--wec-text-2);
     text-indent: 0.4em;
-}
-
-/* Sidebar skeleton: pulsing bars where the logo, driver card and links will appear. */
-.sidebar:not(:has(*)) {
-    min-height: 100vh;
-}
-
-.sidebar:not(:has(*))::before {
-    content: "";
-    position: absolute;
-    top: 1.5rem;
-    left: 1rem;
-    right: 1rem;
-    height: 28rem;
-    border-radius: 8px;
-    background:
-        linear-gradient(100deg, transparent 30%, rgba(255, 46, 36, 0.16) 50%, transparent 70%) 0 0 / 200% 100%,
-        repeating-linear-gradient(180deg, var(--wec-surface-3) 0 2.6rem, transparent 2.6rem 3.4rem);
-    animation: wec-shimmer 1.3s linear infinite;
-    opacity: 0.8;
 }
 
 /* ---------- Scroll inside the table, not the layout ---------- */
@@ -1185,9 +979,6 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
     .content > .wec-table-wrapper > .wec-pagination { flex: 0 0 auto; }
 }
 
-.wec-table-wrapper::before { flex: 0 0 auto; }
-
-
 /* ---------- Dropdown with pictures (ImageSelect) ---------- */
 
 .wec-imgselect { position: relative; min-width: 0; max-width: 100%; }
@@ -1213,7 +1004,6 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
     min-height: 2.9rem;
     padding: 0.3rem 0.75rem 0.3rem 0.35rem;
     border: 1px solid var(--wec-border);
-    border-radius: 6px;
     background: var(--wec-surface-2);
     color: var(--wec-text);
     font-size: 0.925rem;
@@ -1227,7 +1017,7 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
 .wec-imgselect__trigger:focus-visible {
     outline: none;
     border-color: var(--wec-red-hot);
-    box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.25), 0 0 18px rgba(225, 6, 0, 0.2);
+    box-shadow: 0 0 0 3px rgba(181, 38, 32, 0.25), 0 0 18px rgba(181, 38, 32, 0.2);
 }
 .wec-imgselect__trigger:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -1236,7 +1026,6 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
     width: 4.25rem;
     height: 2.35rem;
     object-fit: cover;
-    border-radius: 4px;
     border: 1px solid var(--wec-border);
     background-color: var(--wec-surface-3);
 }
@@ -1273,9 +1062,8 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
     flex-direction: column;
     max-height: 22rem;
     border: 1px solid var(--wec-border);
-    border-radius: 10px;
     background: var(--wec-surface-2);
-    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.75), 0 0 30px rgba(225, 6, 0, 0.12);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.75), 0 0 30px rgba(181, 38, 32, 0.12);
     overflow: hidden;
     transform-origin: top center;
     animation: wec-menu-in 0.25s var(--wec-ease) both;
@@ -1312,7 +1100,6 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
     width: 100%;
     padding: 0.35rem 0.5rem;
     border: 0;
-    border-radius: 6px;
     background: transparent;
     color: var(--wec-text);
     font-size: 0.9rem;
@@ -1322,7 +1109,7 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
 }
 .wec-imgselect__option:hover { background: var(--wec-red-soft); transform: translateX(calc(3px * var(--wec-dir, 1))); }
 .wec-imgselect__option:hover .wec-imgselect__img { border-color: var(--wec-red); }
-.wec-imgselect__option--selected { background: linear-gradient(90deg, rgba(225, 6, 0, 0.28), transparent); box-shadow: inset 3px 0 0 var(--wec-red-hot); }
+.wec-imgselect__option--selected { background: #34353e; box-shadow: inset 3px 0 0 var(--wec-red); }
 .wec-imgselect__option--none { color: var(--wec-muted); }
 .wec-imgselect__extra { flex: 0 0 auto; display: inline-flex; align-items: center; }
 /* Class + Team in the driver popup: one framed panel, the class narrowing the team list. */
@@ -1331,7 +1118,6 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
     margin: 0 0 1rem;
     padding: 0.25rem 1rem 1rem;
     border: 1px solid var(--wec-border);
-    border-radius: 10px;
     background: var(--wec-surface-2);
 }
 .wec-team-pick legend {
@@ -1365,12 +1151,11 @@ span.wec-drivers__car-img.wec-drivers__car-img--empty:not(.is-loaded):not(.is-er
 .wec-imgselect__empty { padding: 0.9rem; text-align: center; color: var(--wec-muted); font-size: 0.85rem; }
 
 img.wec-imgselect__img {
-    background-image: linear-gradient(100deg, transparent 30%, rgba(255, 46, 36, 0.22) 50%, transparent 70%);
+    background-image: linear-gradient(100deg, transparent 30%, rgba(229, 90, 82, 0.22) 50%, transparent 70%);
     background-size: 200% 100%;
     animation: wec-shimmer 1.3s linear infinite;
 }
 img.wec-imgselect__img.is-loaded { background-image: none; animation: wec-img-reveal 0.4s var(--wec-ease) backwards; }
-
 
 /* ---------- Team logo library ---------- */
 
@@ -1387,7 +1172,6 @@ img.wec-imgselect__img.is-loaded { background-image: none; animation: wec-img-re
     padding: 0.75rem;
     overflow-y: auto;
     border: 1px solid var(--wec-border);
-    border-radius: 8px;
     background: var(--wec-surface);
     animation: wec-pop 0.3s var(--wec-ease) backwards;
 }
@@ -1396,7 +1180,6 @@ img.wec-imgselect__img.is-loaded { background-image: none; animation: wec-img-re
     aspect-ratio: 1;
     padding: 6px;
     border: 2px solid transparent;
-    border-radius: 8px;
     background: #fff;
     cursor: pointer;
     animation: wec-pop 0.35s var(--wec-spring) backwards;
@@ -1413,12 +1196,12 @@ img.wec-imgselect__img.is-loaded { background-image: none; animation: wec-img-re
 .wec-logo-picker__item:hover {
     transform: translateY(-3px) scale(1.06);
     border-color: var(--wec-red-hot);
-    box-shadow: 0 8px 20px rgba(225, 6, 0, 0.4);
+    box-shadow: 0 8px 20px rgba(181, 38, 32, 0.4);
 }
 
 .wec-logo-picker__item--current {
     border-color: var(--wec-red-hot);
-    box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.3);
+    box-shadow: 0 0 0 3px rgba(181, 38, 32, 0.3);
 }
 
 .wec-logo-picker__empty {
@@ -1447,13 +1230,11 @@ img.wec-imgselect__img.is-loaded { background-image: none; animation: wec-img-re
     .wec-modal.wec-modal--team { min-width: 0; }
 }
 
-
 .wec-modal.wec-modal--championship {
     min-width: 0;
     width: 100%;
     max-width: 60rem;
 }
-
 
 /* ---------- Stylish checkboxes ---------- */
 
@@ -1469,7 +1250,6 @@ input[type="checkbox"],
     margin: 0;
     padding: 0;
     border: 2px solid #4a4a56;
-    border-radius: 6px;
     background: var(--wec-surface-2);
     cursor: pointer;
     vertical-align: middle;
@@ -1492,13 +1272,13 @@ input[type="checkbox"]::after {
 
 input[type="checkbox"]:hover:not(:disabled) {
     border-color: var(--wec-red-hot);
-    box-shadow: 0 0 0 4px rgba(225, 6, 0, 0.15);
+    box-shadow: 0 0 0 4px rgba(181, 38, 32, 0.15);
 }
 
 input[type="checkbox"]:checked {
-    background: linear-gradient(145deg, var(--wec-red-hot), #b80500);
+    background: var(--wec-red);
     border-color: var(--wec-red-hot);
-    box-shadow: 0 0 14px rgba(255, 46, 36, 0.5);
+    box-shadow: 0 0 14px rgba(229, 90, 82, 0.5);
 }
 
 input[type="checkbox"]:checked::after {
@@ -1509,7 +1289,7 @@ input[type="checkbox"]:active:not(:disabled) { transform: scale(0.88); }
 
 input[type="checkbox"]:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(255, 46, 36, 0.4);
+    box-shadow: 0 0 0 3px rgba(229, 90, 82, 0.4);
 }
 
 input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
@@ -1557,7 +1337,7 @@ img.is-error {
     will-change: transform;
 }
 .wec-celebrate__piece--round { border-radius: 50%; }
-.wec-celebrate__piece--strip { border-radius: 2px; }
+.wec-celebrate__piece--strip { }
 
 @keyframes wec-confetti-fall {
     0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
@@ -1575,7 +1355,6 @@ img.is-error {
     background: linear-gradient(180deg, var(--wec-surface-3), var(--wec-surface));
     border: 1px solid var(--wec-border);
     border-top: 4px solid #ffc83d;
-    border-radius: 12px;
     box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75), 0 0 80px rgba(255, 200, 61, 0.22);
     animation: wec-celebrate-in 0.6s var(--wec-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
 }
@@ -1729,7 +1508,6 @@ img.is-error {
     padding: 0.75rem 1rem;
     background: var(--wec-surface-2);
     border: 1px solid var(--wec-border);
-    border-radius: 10px;
 }
 .wec-trophy-summary__label { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--wec-muted); }
 .wec-trophy-summary__name { font-size: 1.25rem; font-weight: 800; }
@@ -1744,78 +1522,56 @@ img.is-error {
     background: var(--wec-surface-2);
     border: 1px solid var(--wec-border);
     border-bottom: 3px solid #ffc83d;
-    border-radius: 10px;
 }
 .wec-trophy-summary__stat strong { font-size: 1.6rem; line-height: 1.1; }
 .wec-trophy-summary__stat span { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wec-muted); }
 .wec-trophy-summary__stat--diamond { border-bottom-color: #74e0ff; }
 .wec-trophy-summary__stat--silver { border-bottom-color: #cdd4dd; }
 
-.wec-trophy-heading {
-    margin: 1.25rem 0 0.6rem;
-    font-size: 0.85rem;
-    font-weight: 800;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--wec-text-2);
-}
+/* The 3D trophies: the canvas, a spinner while they are built, and a picture for PCs that cannot show them. */
+.wec-trophy3d { position: relative; min-height: 22rem; }
+.wec-trophy3d--single { height: 21rem; min-height: 0; }
+.wec-trophy3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: grab; touch-action: pan-y; transition: opacity 0.5s ease; }
+.wec-trophy3d__canvas:active { cursor: grabbing !important; }
+.wec-trophy3d[data-model="on"] .wec-trophy3d__canvas { opacity: 1; }
+.wec-trophy3d[data-model] .wec-trophy3d__loading, .wec-trophy3d[data-model="off"] .wec-trophy3d__canvas, .wec-trophy3d:not([data-model="off"]) .wec-trophy3d__flat { display: none; }
+.wec-trophy3d__loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--wec-text-2); }
+.wec-trophy3d__flat { width: 15rem; max-width: 100%; margin: 1rem auto; }
 
-.wec-trophy-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-    gap: 1rem;
-}
+/* The cabinet fills the window next to the card that describes the trophy in view. */
+.wec-cabinet { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; height: max(26rem, calc(100vh - 17.5rem)); background: radial-gradient(ellipse at 40% 45%, #1c1a1b, #0a0a0c 75%); }
+.wec-cabinet__card { --tier: #ffc83d; display: flex; flex-direction: column; gap: 1.2rem; min-height: 0; padding: 1.6rem 1.5rem 1.4rem; overflow-y: auto; background: var(--wec-surface); border-inline-start: 3px solid var(--tier); transition: border-color 0.4s ease; }
+.wec-cabinet__card--diamond { --tier: #74e0ff; }
+.wec-cabinet__card--silver { --tier: #cdd4dd; }
+.wec-cabinet__card--bronze { --tier: #cd7f32; }
+.wec-cabinet__card--all { --tier: var(--wec-surface-3); }
+.wec-cabinet__text { flex: 1; animation: wec-cabinet-in 0.5s ease 0.25s both; }
+@keyframes wec-cabinet-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.wec-cabinet__badge { display: inline-block; padding: 0.2rem 0.6rem; color: #101014; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; background: var(--tier); }
+.wec-cabinet__card--all .wec-cabinet__badge { color: #fff; }
+.wec-cabinet__text h2 { margin: 0.8rem 0 0.3rem; font-size: 1.7rem; font-weight: 800; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.wec-cabinet__text p { margin: 0; color: var(--wec-text-2); }
+.wec-cabinet__text dl { display: grid; margin: 1.2rem 0 0; }
+.wec-cabinet__text dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--wec-border); }
+.wec-cabinet__text dt { color: var(--wec-text-2); font-weight: 400; }
+.wec-cabinet__text dd { margin: 0; font-weight: 700; text-align: end; overflow-wrap: anywhere; }
+.wec-cabinet__nav, .wec-cabinet__steps { display: flex; gap: 0.6rem; }
+.wec-cabinet__nav { flex-direction: column; }
+.wec-cabinet__steps { align-items: center; }
+.wec-cabinet__steps span { min-width: 3.6rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.wec-cabinet__steps .wec-cta { flex: 1; margin: 0; }
+.wec-cabinet__step { align-self: stretch; min-width: 2.9rem; color: #fff; background: var(--wec-surface-3); border: 0; }
+.wec-cabinet__step:hover, .wec-cabinet__step:focus-visible { background: #34343f; }
 
-.wec-trophy-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 1rem 0.9rem 0.85rem;
-    color: var(--wec-text);
-    text-align: center;
-    background: linear-gradient(180deg, var(--wec-surface-3), var(--wec-surface));
-    border: 1px solid var(--wec-border);
-    border-radius: 16px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-    cursor: pointer;
-    transition: transform 0.25s var(--wec-spring), box-shadow 0.25s var(--wec-ease), border-color 0.25s var(--wec-ease);
+@media (max-width: 850px) {
+    .wec-cabinet { grid-template-columns: 1fr; height: auto; }
+    .wec-cabinet .wec-trophy3d { height: 26rem; }
+    .wec-cabinet__card { border-inline-start: 0; border-top: 3px solid var(--tier); }
 }
-.wec-trophy-card:hover,
-.wec-trophy-card:focus-visible {
-    transform: translateY(-4px) scale(1.03);
-    border-color: #ffc83d;
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 28px rgba(255, 200, 61, 0.25);
-}
-.wec-trophy-card--silver:hover { border-color: #cdd4dd; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 28px rgba(205, 212, 221, 0.25); }
-.wec-trophy-card--bronze:hover { border-color: #cd7f32; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 28px rgba(205, 127, 50, 0.25); }
-
-/* The season title is the big one: twice the size, diamond styling. */
-.wec-trophy-card--champion {
-    grid-column: span 2;
-    grid-row: span 2;
-    padding: 1.4rem 1.2rem 1.1rem;
-    border-color: #74e0ff;
-    background:
-        radial-gradient(circle at 50% 28%, rgba(116, 224, 255, 0.28), transparent 62%),
-        linear-gradient(180deg, #16263a, #0e131c);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), 0 0 40px rgba(116, 224, 255, 0.22);
-}
-.wec-trophy-card--champion:hover { border-color: #b5f1ff; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 56px rgba(116, 224, 255, 0.45); }
-.wec-trophy-card--champion .wec-trophy-card__title { font-size: 1.05rem; color: #b5f1ff; }
-.wec-trophy-card--champion .wec-cup { max-width: 17rem; }
-
-.wec-trophy-card__title { font-weight: 800; font-size: 0.9rem; overflow-wrap: anywhere; }
-.wec-trophy-card__meta { font-size: 0.75rem; color: var(--wec-muted); overflow-wrap: anywhere; }
-
-@media (max-width: 575.98px) {
-    .wec-trophy-card--champion { grid-column: span 1; grid-row: span 1; }
-}
+@media (prefers-reduced-motion: reduce) { .wec-cabinet__text { animation: none; } }
 
 /* Viewer / champion popup: a big cup on a podium, lit by a spotlight, under falling confetti. */
 .wec-viewer__card { width: min(38rem, 100%); max-height: 94vh; overflow-y: auto; }
-.wec-viewer--silver .wec-celebrate__card { border-top-color: #cdd4dd; }
-.wec-viewer--bronze .wec-celebrate__card { border-top-color: #cd7f32; }
 .wec-viewer--diamond { background: radial-gradient(circle at 50% 38%, rgba(116, 224, 255, 0.2), rgba(0, 0, 0, 0.85) 70%); }
 .wec-viewer--diamond .wec-celebrate__card {
     border-top-color: #74e0ff;
@@ -1829,86 +1585,7 @@ img.is-error {
     to   { text-shadow: 0 0 30px rgba(116, 224, 255, 0.95); }
 }
 
-.wec-viewer__stage {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 0.4rem;
-    margin: 0.5rem auto 0;
-    max-width: 30rem;
-}
-
-.wec-viewer__spot {
-    position: absolute;
-    left: 50%;
-    top: -10%;
-    width: 80%;
-    height: 110%;
-    transform: translateX(-50%);
-    background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.22), transparent 70%);
-    clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
-    pointer-events: none;
-    animation: wec-spot 3s ease-in-out infinite alternate;
-}
-@keyframes wec-spot { from { opacity: 0.55; } to { opacity: 1; } }
-
-.wec-viewer__slot { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
-
-.wec-viewer__cup {
-    width: 100%;
-    max-width: 11rem;
-    margin-bottom: -0.4rem;
-    animation: wec-cup-rise 0.9s var(--wec-spring) both, wec-cup-float 3.2s ease-in-out 0.9s infinite alternate;
-}
-.wec-viewer__cup--hero { max-width: 14rem; margin: 0.5rem auto 0; }
 .wec-viewer__hero { position: relative; margin-bottom: 0.25rem; }
-
-@keyframes wec-cup-rise {
-    from { opacity: 0; transform: translateY(40px) scale(0.6) rotate(-8deg); }
-    to   { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
-}
-@keyframes wec-cup-float {
-    from { transform: translateY(0); }
-    to   { transform: translateY(-8px); }
-}
-
-.wec-viewer__step {
-    width: 100%;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding-top: 0.5rem;
-    font-size: 1.6rem;
-    font-weight: 900;
-    color: rgba(255, 255, 255, 0.85);
-    background: linear-gradient(180deg, #3a3a45, #1a1a20);
-    border-radius: 6px 6px 0 0;
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12);
-}
-.wec-viewer__step--first  { height: 6rem; }
-.wec-viewer__step--second { height: 4.2rem; }
-.wec-viewer__step--third  { height: 3rem; }
-.wec-viewer__step--lit.wec-viewer__step--first  { background: linear-gradient(180deg, #ffd96b, #8a5d05); color: #3a2400; }
-.wec-viewer__step--lit.wec-viewer__step--second { background: linear-gradient(180deg, #e7ecf2, #6c7684); color: #1d232c; }
-.wec-viewer__step--lit.wec-viewer__step--third  { background: linear-gradient(180deg, #e0a470, #6d3a10); color: #2b1405; }
-.wec-viewer--diamond .wec-viewer__step--lit.wec-viewer__step--first { background: linear-gradient(180deg, #b5f1ff, #2f6fd0); color: #04204d; }
-
-.wec-viewer__facts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem 1.25rem;
-    margin: 0.9rem 0 0;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--wec-border);
-}
-.wec-viewer__facts dt { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wec-muted); }
-.wec-viewer__facts dd { margin: 0; font-weight: 700; }
-
-@media (prefers-reduced-motion: reduce) {
-    .wec-viewer__cup, .wec-viewer__spot, .wec-trophy-card { animation: none; transition: none; }
-}
 
 /* ---------- Season banners on the races page ---------- */
 
@@ -1919,7 +1596,6 @@ img.is-error {
     margin-bottom: 0.75rem;
     padding: 0.6rem 0.9rem;
     border: 1px solid rgba(116, 224, 255, 0.45);
-    border-radius: 8px;
     background: rgba(116, 224, 255, 0.08);
     color: #b5f1ff;
     font-size: 0.88rem;
@@ -1934,7 +1610,6 @@ img.is-error {
     flex-shrink: 0;
     padding: 0.4rem 0.85rem;
     border: 1px solid #ffc83d;
-    border-radius: 6px;
     background: #ffc83d;
     color: #1a1400;
     font-size: 0.82rem;
@@ -1947,14 +1622,10 @@ img.is-error {
 
 /* Green for go: the button that starts a session, so it stands out from the red ones beside it. */
 .wec-toolbar__btn.wec-toolbar__btn--go {
-    background: linear-gradient(180deg, #2fc463, #15913f 55%, #0f7331);
-    border-color: #45d97a;
-    box-shadow: 0 6px 18px rgba(34, 197, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    background: #15913f;
 }
 .wec-toolbar__btn.wec-toolbar__btn--go:hover:not(:disabled) {
-    background: linear-gradient(180deg, #45d97a, #1fa94d 55%, #15913f);
-    border-color: #6ee79a;
-    box-shadow: 0 10px 26px rgba(34, 197, 94, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    background: #1fa94d;
 }
 .wec-toolbar__btn.wec-toolbar__btn--go:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
 
@@ -1972,7 +1643,6 @@ img.is-error {
     width: 2.6rem;
     height: 2.6rem;
     border: 1px solid rgba(255, 200, 61, 0.35);
-    border-radius: 10px;
     background: linear-gradient(145deg, rgba(255, 200, 61, 0.2), rgba(255, 200, 61, 0.04));
     color: #ffc83d;
     font-size: 1.1rem;
@@ -1990,12 +1660,11 @@ img.is-error {
 }
 .wec-champ-seasons__text strong { color: var(--wec-text-2); }
 .wec-champ-seasons__bar { display: block; height: 5px; border-radius: 999px; background: var(--wec-surface-3); overflow: hidden; }
-.wec-champ-seasons__bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3d86ee, #74e0ff); }
+.wec-champ-seasons__bar > span { display: block; height: 100%; border-radius: inherit; background: #4f9df2; }
 
 .wec-champ-status .wec-status {
     padding: 0.3rem 0.75rem;
     border: 1px solid rgba(34, 197, 94, 0.35);
-    border-radius: 999px;
     background: rgba(34, 197, 94, 0.1);
     color: #4ade80;
     font-size: 0.72rem;
@@ -2025,18 +1694,8 @@ img.is-error {
 .wec-seasons__toolbar-actions .wec-toolbar__btn { margin: 0; }
 
 /* Secondary toolbar button: outlined, so "Add season" stays the one red call to action. */
-.wec-toolbar__btn.wec-toolbar__btn--ghost {
-    border: 1px solid var(--wec-border);
-    background: var(--wec-surface-2);
-    color: var(--wec-text-2);
-    box-shadow: none;
-}
-.wec-toolbar__btn.wec-toolbar__btn--ghost:hover,
-.wec-toolbar__btn.wec-toolbar__btn--ghost:focus-visible {
-    border-color: var(--wec-red);
-    background: var(--wec-red-soft);
-    color: var(--wec-text);
-}
+.wec-toolbar__btn.wec-toolbar__btn--ghost { background: #2a2b33; color: #fff; }
+.wec-toolbar__btn.wec-toolbar__btn--ghost:hover { background: #3f404b; }
 
 .wec-modal--championship .wec-table td.wec-seasons__name { font-weight: 700; color: var(--wec-text); }
 .wec-modal--championship .wec-table td.wec-seasons__class-name { color: var(--wec-text-2); }
@@ -2055,10 +1714,10 @@ img.is-error {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, var(--wec-red-deep), var(--wec-red-hot));
+    background: var(--wec-red);
     transition: width 0.4s var(--wec-ease);
 }
-.wec-season-row--completed .wec-season-progress__bar > span { background: linear-gradient(90deg, #3d86ee, #74e0ff); }
+.wec-season-row--completed .wec-season-progress__bar > span { background: #4f9df2; }
 .wec-season-progress__text { font-size: 0.82rem; color: var(--wec-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .wec-season-state {
@@ -2066,17 +1725,16 @@ img.is-error {
     align-items: center;
     gap: 0.3rem;
     padding: 0.15rem 0.55rem;
-    border-radius: 999px;
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     white-space: nowrap;
 }
-.wec-season-state--inprogress { color: #fff; background: linear-gradient(135deg, var(--wec-red-hot), var(--wec-red-deep)); }
+.wec-season-state--inprogress { color: #fff; background: var(--wec-red); }
 .wec-season-state--notstarted { color: var(--wec-text-2); background: var(--wec-surface-3); border: 1px solid var(--wec-border); }
 .wec-season-state--roundsnotset { color: #3a2400; background: #ffc83d; }
-.wec-season-state--completed { color: #04204d; background: linear-gradient(135deg, #b5f1ff, #74e0ff 55%, #3d86ee); }
+.wec-season-state--completed { color: #04204d; background: #74e0ff; }
 
 .wec-seasons__lock {
     display: inline-flex;
@@ -2094,7 +1752,7 @@ img.is-error {
     gap: 0.4rem;
     white-space: nowrap;
     margin-inline-end: auto;
-    border: 1px solid rgba(225, 6, 0, 0.45);
+    border: 1px solid rgba(181, 38, 32, 0.45);
     background: transparent;
     color: var(--wec-red-hot);
 }
@@ -2110,18 +1768,14 @@ img.is-error {
     flex-direction: column;
     overflow: hidden;
 }
-.wec-modal::before {
-    position: static;
-    flex: none;
-}
 .wec-modal__header,
 .wec-modal__footer {
     flex: none;
     background: transparent;
 }
 .wec-modal__footer {
-    background: var(--wec-surface);
-    box-shadow: 0 -8px 14px -10px rgba(0, 0, 0, 0.7);
+    background: #101116;
+    box-shadow: none;
 }
 .wec-modal__body {
     flex: 1 1 auto;
@@ -2129,14 +1783,11 @@ img.is-error {
     overflow-y: auto;
 }
 
-/* Row action buttons: side by side, tinted by intent */
+/* Row action buttons: side by side */
 .wec-table__actions { width: 6.5rem; white-space: nowrap; }
 .wec-row-actions { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 0.4rem; }
-.wec-row-actions .wec-btn { width: 2rem; height: 2rem; border-radius: 8px; font-size: 0.85rem; }
-.wec-btn--edit { color: #7cc4ff; background: rgba(56, 160, 255, 0.12); border-color: rgba(56, 160, 255, 0.35); }
-.wec-btn--edit:hover { background: #2b8cf0; border-color: #6ab4ff; color: #fff; box-shadow: 0 6px 16px rgba(43, 140, 240, 0.45); }
-.wec-btn--danger { color: #ff7a73; background: rgba(255, 46, 36, 0.12); border-color: rgba(255, 46, 36, 0.35); }
-.wec-btn--danger:hover { background: var(--wec-red); border-color: var(--wec-red-hot); color: #fff; box-shadow: 0 6px 16px rgba(225, 6, 0, 0.5); }
+.wec-row-actions .wec-btn { width: 2rem; height: 2rem; font-size: 0.85rem; }
+.wec-btn--danger:not(:hover) { color: #ff7a73; }
 
 /* ---------- Smooth scrolling ---------- */
 
@@ -2190,14 +1841,13 @@ html, body, * { scroll-behavior: smooth; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
     font-size: 0.8rem;
 }
 
 .wec-race-teams__row .wec-btn:focus-visible {
     outline: none;
     border-color: var(--wec-red-hot);
-    box-shadow: 0 0 0 3px rgba(255, 46, 36, 0.4);
+    box-shadow: 0 0 0 3px rgba(229, 90, 82, 0.4);
 }
 
 .wec-race-teams__entry--expanded > .wec-race-teams__row {
@@ -2215,7 +1865,6 @@ html, body, * { scroll-behavior: smooth; }
     background: var(--wec-surface-2);
     border: 1px solid var(--wec-border);
     border-top: none;
-    border-radius: 0 0 6px 6px;
     animation: wec-fade 0.25s ease both;
 }
 
@@ -2230,7 +1879,6 @@ html, body, * { scroll-behavior: smooth; }
     min-width: 0;
     min-height: 3.6rem;
     padding: 0.4rem 0.5rem;
-    border-radius: 6px;
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
@@ -2299,7 +1947,7 @@ html, body, * { scroll-behavior: smooth; }
 .wec-hero-row--inprogress { --hero-accent: #fbbf24; }
 .wec-hero-row--finished { --hero-accent: #22c55e; }
 
-.wec-table--races tbody td, .wec-table--roster tbody td, .wec-table--champs tbody td, .wec-table--settings tbody td { font-size: 0.95rem; border-bottom: 2px solid var(--wec-bg); }
+.wec-table--races tbody td, .wec-table--roster tbody td, .wec-table--champs tbody td { font-size: 0.95rem; border-bottom: 2px solid var(--wec-bg); }
 
 .wec-table tbody td.wec-hero {
     position: relative;
@@ -2379,7 +2027,7 @@ html, body, * { scroll-behavior: smooth; }
 .wec-hero__country .wec-race-flag-emoji { margin: 0; }
 
 .wec-hero__name {
-    font-family: var(--wec-font-racing);
+    font-weight: 800;
     font-size: 2rem;
     line-height: 1.1;
     color: #fff;
@@ -2420,7 +2068,7 @@ html, body, * { scroll-behavior: smooth; }
 .wec-race-length { white-space: nowrap; }
 .wec-race-length__value {
     display: block;
-    font-family: var(--wec-font-racing);
+    font-weight: 800;
     font-size: 1.8rem;
     line-height: 1.1;
     color: #fff;
@@ -2438,7 +2086,6 @@ html, body, * { scroll-behavior: smooth; }
 .wec-race-info__status {
     padding: 0.4rem 0.9rem;
     border: 1px solid color-mix(in srgb, var(--hero-accent) 50%, transparent);
-    border-radius: 999px;
     background: color-mix(in srgb, var(--hero-accent) 14%, transparent);
     font-size: 0.82rem;
     font-weight: 700;
@@ -2492,7 +2139,6 @@ html, body, * { scroll-behavior: smooth; }
 .wec-hero--plain::after { display: none; }
 .wec-hero__round {
     padding: 0.15rem 0.5rem;
-    border-radius: 3px;
     background: var(--wec-red);
     color: #fff;
     letter-spacing: 0.06em;
@@ -2501,7 +2147,6 @@ html, body, * { scroll-behavior: smooth; }
 .wec-hero__warn {
     display: inline-block;
     padding: 0.15rem 0.5rem;
-    border-radius: 3px;
     background: #ffc83d;
     color: #1a1400;
     letter-spacing: 0.04em;
@@ -2514,7 +2159,6 @@ html, body, * { scroll-behavior: smooth; }
     white-space: nowrap;
     padding: 0.7rem 1.1rem;
     border: 1px dashed #ffc83d;
-    border-radius: 6px;
     background: rgba(255, 200, 61, 0.08);
     color: #ffc83d;
     font-size: 0.88rem;
@@ -2543,14 +2187,13 @@ html, body, * { scroll-behavior: smooth; }
     gap: 0.7rem;
     padding: 2.2rem 1.4rem;
     border: 1px solid var(--wec-border);
-    border-radius: 8px;
     background: var(--wec-surface-2);
     color: var(--wec-muted);
     text-align: center;
     transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s var(--wec-ease);
 }
 .wec-start__card > i { font-size: 2.4rem; color: var(--wec-red-hot); }
-.wec-start__card > strong { font-family: var(--wec-font-racing); font-size: 1.35rem; font-weight: 400; color: #fff; }
+.wec-start__card > strong { font-weight: 800; font-size: 1.35rem; color: #fff; }
 .wec-start__card:hover, .wec-start__card:focus-visible { border-color: var(--wec-red); background: var(--wec-red-soft); transform: translateY(-3px); }
 
 .wec-modal--preset { width: min(68rem, 94vw); }
@@ -2563,7 +2206,6 @@ html, body, * { scroll-behavior: smooth; }
     padding: 1rem 1.2rem;
     border: 1px solid var(--wec-border);
     border-inline-start: 5px solid var(--hero-accent);
-    border-radius: 6px;
     background: linear-gradient(110deg, color-mix(in srgb, var(--hero-accent) 22%, transparent), var(--wec-surface-2) 75%);
     color: var(--wec-text-2);
     text-align: start;
@@ -2571,7 +2213,7 @@ html, body, * { scroll-behavior: smooth; }
 }
 .wec-preset:hover { border-color: var(--hero-accent); }
 .wec-preset--active { border-color: var(--hero-accent); box-shadow: 0 0 0 2px var(--hero-accent); }
-.wec-preset__name { font-family: var(--wec-font-racing); font-size: 1.9rem; line-height: 1; color: #fff; }
+.wec-preset__name { font-weight: 800; font-size: 1.9rem; line-height: 1; color: #fff; }
 .wec-preset__name small { font-size: 1rem; color: var(--wec-text-2); }
 .wec-preset__full { font-size: 0.82rem; }
 .wec-preset__classes { display: flex; flex-wrap: wrap; gap: 0.3rem; }
@@ -2621,7 +2263,6 @@ html, body, * { scroll-behavior: smooth; }
     inset-inline-end: 0.6rem;
     z-index: 2;
     padding: 0.45rem;
-    border-radius: 4px;
     background: rgba(7, 7, 8, 0.7);
     color: var(--wec-text-2);
     opacity: 0;
@@ -2639,7 +2280,6 @@ html, body, * { scroll-behavior: smooth; }
 .wec-table--roster .wec-status {
     padding: 0.35rem 0.8rem;
     border: 1px solid var(--wec-border);
-    border-radius: 999px;
     background: var(--wec-surface-3);
     font-weight: 700;
     white-space: nowrap;
@@ -2649,7 +2289,7 @@ html, body, * { scroll-behavior: smooth; }
 /* AI strength and aggression, one above the other. */
 .wec-ai-stats { display: grid; grid-template-columns: max-content max-content; align-items: baseline; gap: 0.35rem 0.9rem; margin: 0; }
 .wec-ai-stats dt { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--wec-muted); }
-.wec-ai-stats dd { margin: 0; font-family: var(--wec-font-racing); font-size: 1.1rem; color: #fff; white-space: nowrap; }
+.wec-ai-stats dd { margin: 0; font-weight: 800; font-size: 1.1rem; color: #fff; white-space: nowrap; }
 
 /* The team's line-up beside its banner. */
 .wec-lineup { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
@@ -2678,31 +2318,22 @@ html, body, * { scroll-behavior: smooth; }
     .wec-table--champs .wec-hero__name { font-size: 1.5rem; }
 }
 
-/* ---------- Class and point settings: the banner row at its most compact ---------- */
+/* ---------- Class and point settings: one card each ---------- */
 
-.wec-table--settings .wec-hero-row { --hero-height: 5rem; }
-.wec-table--settings tbody td.wec-hero { width: 36%; min-width: 18rem; vertical-align: middle; }
-.wec-table--settings .wec-hero__text { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.9rem; padding: 0.6rem 1.4rem; }
-.wec-table--settings .wec-hero__name { font-size: 1.35rem; }
-.wec-table--settings .wec-row-actions .wec-btn { width: 2.2rem; height: 2.2rem; }
-
-.wec-setting__icon {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    border: 1px solid color-mix(in srgb, var(--hero-accent) 50%, transparent);
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--hero-accent) 16%, var(--wec-bg));
-    color: color-mix(in srgb, var(--hero-accent) 75%, #fff);
-    font-size: 1.15rem;
+.wec-cfgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); gap: 0.6rem; }
+.wec-cfg { position: relative; background: linear-gradient(160deg, #22232a, #111115 60%); }
+.wec-cfg__open {
+    display: flex; flex-direction: column; gap: 1.2rem; width: 100%; height: 100%; min-height: 15.5rem; padding: 1.3rem;
+    color: #fff; text-align: start; background: none; border: 4px solid transparent; outline: none; transition: border-color 0.15s ease;
 }
+.wec-cfg__open:is(:hover, :focus-visible) { border-color: var(--wec-red); }
+.wec-cfg__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; min-height: 2.4rem; padding-inline-end: 3rem; }
+.wec-cfg__name { font-size: 1.5rem; font-weight: 800; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.wec-cfg > .wec-btn { position: absolute; inset-block-start: 1.3rem; inset-inline-end: 1.3rem; }
 .wec-setting__default {
     flex: none;
     padding: 0.15rem 0.6rem;
     border: 1px solid rgba(34, 197, 94, 0.45);
-    border-radius: 999px;
     background: rgba(34, 197, 94, 0.12);
     color: #4ade80;
     font-size: 0.74rem;
@@ -2710,43 +2341,88 @@ html, body, * { scroll-behavior: smooth; }
     text-shadow: none;
     white-space: nowrap;
 }
-.wec-setting__items { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-/* The class colour is a stripe and a tint, so the name stays readable on any colour. */
+/* The classes side by side like slanted grid boxes, numbered from the fastest. */
+.wec-lanes { display: flex; flex: 1; flex-wrap: wrap; gap: 0.4rem; margin-inline: 0.7rem; counter-reset: lane; }
 .wec-class-chip {
-    padding: 0.4rem 0.9rem;
-    border: 1px solid color-mix(in srgb, var(--chip-color) 45%, transparent);
-    border-inline-start: 4px solid var(--chip-color);
-    border-radius: 5px;
-    background: color-mix(in srgb, var(--chip-color) 18%, transparent);
-    color: #fff;
-    font-size: 0.88rem;
-    font-weight: 700;
+    position: relative; isolation: isolate; display: flex; flex: 1 1 6.5rem; align-items: flex-end; min-height: 8rem; padding: 0.8rem 0.9rem; overflow: hidden;
+    color: #fff; font-size: 1.05rem; font-weight: 800; overflow-wrap: anywhere; text-shadow: 0 1px 8px #000; counter-increment: lane;
 }
+.wec-class-chip::before {
+    content: counter(lane); position: absolute; inset-block-start: 0.1rem; inset-inline-end: 0.9rem; z-index: -1;
+    color: rgba(255, 255, 255, 0.32); font-size: 4.4rem; font-weight: 900; font-style: italic; line-height: 1.1; text-shadow: none;
+}
+.wec-class-chip::after {
+    content: ""; position: absolute; inset: 0; z-index: -2; border-bottom: 5px solid var(--chip-color);
+    background: linear-gradient(color-mix(in srgb, var(--chip-color) 88%, #000), color-mix(in srgb, var(--chip-color) 22%, #0d0d11));
+}
+.wec-class-chip, .wec-class-chip::after { transform-origin: bottom; }
+.wec-class-chip { clip-path: polygon(0.9rem 0, 100% 0, calc(100% - 0.9rem) 100%, 0 100%); margin-inline: -0.45rem; padding-inline: 1.1rem; }
 
-.wec-setting__items--points { gap: 0.35rem; }
-.wec-point {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-width: 2.7rem;
-    padding: 0.25rem 0.45rem;
-    border: 1px solid var(--wec-border);
-    border-top: 3px solid var(--point-color, var(--wec-border));
-    border-radius: 5px;
-    background: var(--wec-surface-2);
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-}
-.wec-point small { color: var(--point-color, var(--wec-muted)); font-size: 0.7rem; font-weight: 700; }
-.wec-point strong { color: #fff; font-size: 1.05rem; }
+/* The points as a staircase, the podium in its own colours. */
+.wec-setting__items { display: flex; flex: 1; align-items: stretch; gap: 0.35rem; }
+.wec-point { --point-color: #5a5c69; display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; font-variant-numeric: tabular-nums; }
+.wec-point strong { font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+.wec-point i { width: 100%; height: calc(0.3rem + var(--share) * 0.075rem); background: linear-gradient(var(--point-color), color-mix(in srgb, var(--point-color) 38%, #0d0d11)); }
+.wec-point small { margin-top: 0.3rem; color: var(--wec-text-2); font-size: 0.82rem; font-weight: 700; }
 .wec-point:nth-child(1) { --point-color: #ffc83d; }
 .wec-point:nth-child(2) { --point-color: #c9ccd6; }
 .wec-point:nth-child(3) { --point-color: #d08a4e; }
-.wec-point--more { color: var(--wec-muted); font-weight: 700; }
+.wec-point--more { align-self: flex-end; color: var(--wec-text-2); font-weight: 700; }
 
-@media (max-width: 1500px) {
-    .wec-table--settings .wec-hero__name { font-size: 1.15rem; }
-    .wec-point { min-width: 2.3rem; padding-inline: 0.3rem; }
+/* ---------- A field with a problem ---------- */
+
+.wec-problem { margin: 0.45rem 0 0; color: #ff8f86; font-size: 0.9rem; font-weight: 600; }
+.wec-problem--banner { margin: 0 0 1rem; padding: 0.7rem 1rem; color: #fff; background: #5a1210; border-inline-start: 4px solid var(--wec-red-hot); }
+.wec-form-field--problem :is(input, .wec-imgselect__trigger) { border-color: var(--wec-red-hot) !important; }
+
+/* Who the player drives as in a season, under its name. */
+.wec-seasons__player { display: block; margin-top: 0.15rem; font-size: 0.78rem; font-weight: 400; color: var(--wec-text-2); }
+.wec-seasons__player--none { color: #ffc46b; }
+
+/* Season filters and the race buttons share one line. */
+.wec-races-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.75rem; }
+.wec-races-bar > * { margin-block: 0; }
+
+/* As tall as the dropdowns beside them. */
+.wec-season-driver-input, #player-team { height: 46px; }
+
+/* Its rows are spaced by the dialog. */
+.wec-player-form { display: contents; }
+
+.wec-second-driver { display: grid; gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--wec-border); }
+.wec-second-driver__head { display: flex; align-items: center; justify-content: space-between; }
+.wec-second-driver__head h3 { margin: 0; font-size: 1rem; font-weight: 800; text-transform: uppercase; }
+.wec-second-driver__add {
+    display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.8rem 1rem; text-align: start;
+    color: var(--wec-text); background: var(--wec-surface-2); border: 1px dashed var(--wec-border);
 }
+.wec-second-driver__add:hover, .wec-second-driver__add:focus-visible { background: var(--wec-surface-3); border-color: var(--wec-text-2); }
+.wec-second-driver__add i { font-size: 1.4rem; }
+.wec-second-driver__add strong, .wec-second-driver__add small { display: block; }
+.wec-second-driver__add small { color: var(--wec-text-2); }
+
+/* A driver whose car is still to be chosen */
+.wec-no-car { color: #f0b429; }
+a.wec-player-problem__fix { text-decoration: none; }
+
+/* ---------- Blocking screen (Components/Shared/BlockingScreen.razor) ---------- */
+/* No blur and no animation once it is up: a game may be running next to it. */
+.wec-block {
+    position: fixed; inset: 0; z-index: 3500; display: flex; align-items: center; justify-content: center; padding: 3.5rem 1.5rem 1.5rem;
+    background: rgba(8, 9, 12, 0.66); animation: wec-fade 0.25s ease both;
+}
+.wec-block__card { width: min(34rem, 100%); max-height: 100%; overflow: auto; background: #17181d; border-top: 3px solid var(--wec-red); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65); }
+.wec-block__image { display: block; width: 100%; height: 13rem; object-fit: cover; }
+.wec-block__body { padding: 1.4rem 1.6rem 1.5rem; }
+.wec-block__body h2 { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 0.5rem; font-size: 1.6rem; font-weight: 800; text-transform: uppercase; }
+.wec-block__body p { margin: 0; color: var(--wec-text-2); }
+.wec-block__label { display: block; margin-bottom: 0.35rem; font-weight: 700; color: #ff8a80; }
+.wec-block__body .wec-block__event { margin-bottom: 0.8rem; font-size: 1.1rem; font-weight: 700; color: #fff; }
+.wec-block__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.1); color: var(--wec-text-2); font-size: 0.9rem; }
+.wec-block__unlock { padding: 0.3rem 0; border: 0; background: none; color: var(--wec-text-2); text-decoration: underline; text-underline-offset: 3px; }
+.wec-block__unlock:hover { color: #fff; }
+/* Nothing behind it takes the mouse or the keyboard; minimize, maximize and close stay on top. */
+body:has(.wec-block) > :not(.wec-block):not(.wec-window-controls) { interactivity: inert; }
+body:has(.wec-block) .wec-window-controls { z-index: 3600; }
+body:has(.wec-block) .wec-window-controls > :not(button[onclick]) { display: none; }

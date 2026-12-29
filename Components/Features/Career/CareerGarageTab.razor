@@ -1,0 +1,156 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@{
+    var car = State.Garage[0];
+    var (ballast, restrictor) = CareerRules.Handicap(car);
+    var chosenWear = car.Wear.GetValueOrDefault(selected);
+    var chosenCondition = CareerFormat.Condition(chosenWear);
+}
+
+<div class="wec-garage wec-garage--first">
+    <section class="wec-garage__stage">
+        <h2>@CareerEngine.CarName(State, State.TeamModel)</h2>
+        <CareerCarDiagram Car="car" Model="@State.TeamModel" Selected="selected" OnSelect="part => selected = part" />
+        <ul class="wec-garage__legend">
+            <li class="wec-wear--good">@L["career.legend.good"]</li>
+            <li class="wec-wear--worn">@L["career.legend.wornBelow", CareerFormat.Condition(CareerRules.WornFrom)]</li>
+            <li class="wec-wear--bad">@L["career.legend.failBelow", CareerFormat.Condition(CareerRules.FailureFrom)]</li>
+        </ul>
+    </section>
+
+    <section class="wec-garage__detail @CareerFormat.WearClass(chosenWear)">
+        <h2>@CareerFormat.Part(selected)</h2>
+        @if (selected == CarPart.Engine)
+        {
+            <p class="wec-garage__spec">@L["career.spec." + CareerFormat.Key(car.EngineSpec)]</p>
+        }
+        <div class="wec-garage__wear"><strong>@chosenCondition%</strong> <span>@(chosenWear >= 100 ? L["career.broken"] : L["career.condition"])</span></div>
+        <p>@L["career.partHint." + CareerFormat.Key(selected)]</p>
+        @if (selected == CarPart.Engine)
+        {
+            <button type="button" class="wec-cta" @onclick="() => choosingEngine = true">@L["career.buyEngine"]</button>
+        }
+        else
+        {
+            <button type="button" class="wec-cta" disabled="@(chosenWear < 1)" @onclick="ReplaceAsync">
+                @L["career.replace", CareerFormat.Money(CareerRules.PartPrice(State.Class, selected), Currency)]
+            </button>
+        }
+        @if (chosenWear > CareerRules.RepairedWear)
+        {
+            <button type="button" class="wec-career-ghost wec-garage__repair" @onclick="RepairAsync">
+                @L["career.repair", CareerFormat.Money(CareerRules.RepairPrice(State, selected), Currency)]
+            </button>
+            <p class="wec-form-hint">@L["career.repairHint", CareerFormat.Condition(CareerRules.RepairedWear)]</p>
+        }
+    </section>
+</div>
+
+<div class="wec-parts" role="group">
+    @foreach (var part in Enum.GetValues<CarPart>())
+    {
+        var wear = car.Wear.GetValueOrDefault(part);
+        <button type="button" class="wec-part @CareerFormat.WearClass(wear) @(part == selected ? "wec-part--on" : "")" aria-pressed="@(part == selected ? "true" : "false")" @onclick="() => selected = part">
+            <span>@CareerFormat.Part(part)</span>
+            <strong>@(wear >= 100 ? L["career.broken"] : $"{CareerFormat.Condition(wear)}%")</strong>
+            <span class="wec-part__bar"><span style="width: @CareerFormat.Condition(wear)%"></span></span>
+        </button>
+    }
+</div>
+
+<section class="wec-career-card wec-garage-setup">
+    <div>
+        <span class="wec-logo-editor__label">@L["career.engineMode"]</span>
+        <div class="wec-segments" role="group" aria-label="@L["career.engineMode"]">
+            @foreach (var mode in Enum.GetValues<EngineMode>())
+            {
+                <button type="button" class="wec-segment @(car.EngineMode == mode ? "wec-segment--on" : "")" aria-pressed="@(car.EngineMode == mode ? "true" : "false")"
+                        @onclick="() => OnChange(s => s.Garage[0].EngineMode = mode)">@L["career.mode." + CareerFormat.Key(mode)]</button>
+            }
+        </div>
+        <p class="wec-form-hint">@L["career.engineModeHint"]</p>
+    </div>
+    <div class="wec-career-stat">
+        <span>@L["career.performance"]</span>
+        <strong class="@(restrictor > CareerRules.BaseRestrictor + 2 || ballast > 5 ? "wec-career-neg" : "")">@L["career.performanceValue", restrictor, ballast]</strong>
+        <span>@L["career.performanceHint", CareerRules.BaseRestrictor]</span>
+    </div>
+</section>
+
+@if (choosingEngine)
+{
+    <Modal Title="@L["career.buyEngine"]" OnClose="() => choosingEngine = false">
+        <div class="wec-career-week">
+            @foreach (var spec in Enum.GetValues<EngineSpec>())
+            {
+                <button type="button" class="wec-career-choice" @onclick="() => BuyEngineAsync(spec)">
+                    <strong>@L["career.spec." + CareerFormat.Key(spec)]</strong>
+                    <span>@L["career.specHint." + CareerFormat.Key(spec)]</span>
+                    <CareerMoney Amount="CareerRules.PartPrice(State.Class, CarPart.Engine, spec)" />
+                </button>
+            }
+        </div>
+    </Modal>
+}
+
+@code {
+    private CarPart selected;
+    private bool choosingEngine;
+
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    /// <summary>Opens on what needs attention: the most worn part of the player's car.</summary>
+    protected override void OnInitialized() => selected = State.Garage[0].Wear.OrderByDescending(w => w.Value).ThenBy(w => w.Key).First().Key;
+
+    private async Task ReplaceAsync()
+    {
+        var part = selected;
+        var name = CareerFormat.Part(part);
+
+        if (await Confirm.AskAsync(
+            L["career.confirm.part", name],
+            L["career.confirm.partText", name, CareerFormat.Condition(State.Garage[0].Wear.GetValueOrDefault(part))],
+            L["career.confirm.buy"],
+            -CareerRules.PartPrice(State.Class, part)))
+        {
+            await OnChange(s => CareerEngine.ReplacePart(s, part));
+        }
+    }
+
+    private async Task RepairAsync()
+    {
+        var part = selected;
+        var name = CareerFormat.Part(part);
+
+        if (await Confirm.AskAsync(
+            L["career.confirm.repair", name],
+            L["career.confirm.repairText", CareerFormat.Condition(State.Garage[0].Wear.GetValueOrDefault(part)), CareerFormat.Condition(CareerRules.RepairedWear)],
+            L["career.confirm.repairButton"],
+            -CareerRules.RepairPrice(State, part)))
+        {
+            await OnChange(s => CareerEngine.RepairPart(s, part));
+        }
+    }
+
+    private async Task BuyEngineAsync(EngineSpec spec)
+    {
+        choosingEngine = false;
+
+        if (await Confirm.AskAsync(
+            L["career.buyEngine"],
+            L["career.confirm.engineText", L["career.spec." + CareerFormat.Key(spec)], CareerFormat.Condition(State.Garage[0].Wear.GetValueOrDefault(CarPart.Engine))],
+            L["career.confirm.buy"],
+            -CareerRules.PartPrice(State.Class, CarPart.Engine, spec)))
+        {
+            await OnChange(s => CareerEngine.ReplacePart(s, CarPart.Engine, spec));
+        }
+    }
+}

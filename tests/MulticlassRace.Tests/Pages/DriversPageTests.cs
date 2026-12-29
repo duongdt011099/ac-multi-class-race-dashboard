@@ -170,19 +170,6 @@ public class DriversPageTests : PageTestContext
     }
 
     [Fact]
-    public void HumanCheckbox_DisabledWhenAnotherDriverIsHuman()
-    {
-        var human = FakeDriverService.Driver("Human");
-        human.IsHuman = true;
-        DriverService.Drivers.Add(human);
-        var cut = RenderComponent<Drivers>();
-        cut.WaitForElement(".wec-toolbar__btn").Click();
-
-        Assert.True(cut.Find("#driver-human").HasAttribute("disabled"));
-        Assert.Contains("Human", cut.Find(".wec-form-field--checkbox-human").GetAttribute("title"));
-    }
-
-    [Fact]
     public void CarImage_OpensViewerAndBackdropCloses()
     {
         var driver = FakeDriverService.Driver("Alonso");

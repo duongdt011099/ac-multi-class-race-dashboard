@@ -1,0 +1,78 @@
+@using System.Globalization
+@using MulticlassRace.ViewModels
+
+@* The trophy cabinet: the camera walks along the shelves from one trophy to the next. *@
+<section class="wec-cabinet" @onkeydown="OnKey">
+    <TrophyStage Items="Items" Index="@(whole ? -1 : index)" Cabinet="true" OnPick="Show" />
+
+    <aside class="wec-cabinet__card wec-cabinet__card--@(whole ? "all" : Current.Tier.ToString().ToLowerInvariant())">
+        <div class="wec-cabinet__text" @key="(whole, index)" aria-live="polite">
+            @if (whole)
+            {
+                <span class="wec-cabinet__badge">@L["achievements.wholeCabinet"]</span>
+                <h2>@L["achievements.trophyCount", Items.Count]</h2>
+                <p>@L["achievements.pickHint"]</p>
+            }
+            else
+            {
+                <span class="wec-cabinet__badge">@Current.Badge</span>
+                <h2>@Current.Engraving</h2>
+                <p>@Current.ChampionshipName · @Current.SeasonName</p>
+                <dl>
+                    <div><dt>@L["common.driver"]</dt><dd>@Current.DriverName</dd></div>
+                    @if (!string.IsNullOrWhiteSpace(Current.ClassName))
+                    {
+                        <div><dt>@L["common.class"]</dt><dd>@Current.ClassName</dd></div>
+                    }
+                    <div><dt>@L["pointSettings.points"]</dt><dd>@Current.Points</dd></div>
+                    <div><dt>@L["trophy.earned"]</dt><dd>@Current.EarnedAt.ToString(L["common.dateFormat"], CultureInfo.CurrentUICulture)</dd></div>
+                </dl>
+            }
+        </div>
+
+        <div class="wec-cabinet__nav">
+            @if (whole)
+            {
+                <button type="button" class="wec-cta" @onclick="() => Show(index)">@L["achievements.closer"]</button>
+            }
+            else
+            {
+                @if (Items.Count > 1)
+                {
+                    <div class="wec-cabinet__steps">
+                        <button type="button" class="wec-cabinet__step" aria-label="@L["achievements.previous"]" title="@L["achievements.previous"]" @onclick="() => Step(-1)"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                        <span>@(index + 1) / @Items.Count</span>
+                        <button type="button" class="wec-cta" @onclick="() => Step(1)">@L["tour.next"] <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                    </div>
+                }
+                <button type="button" class="wec-career-ghost" @onclick="() => whole = true"><i class="bi bi-grid-3x2-gap" aria-hidden="true"></i> @L["achievements.showAll"]</button>
+            }
+        </div>
+    </aside>
+</section>
+
+@code {
+    private int index;
+    private bool whole;
+
+    [Parameter, EditorRequired] public IReadOnlyList<AchievementModel> Items { get; set; } = default!;
+
+    private AchievementModel Current => Items[index];
+
+    private void Show(int trophy)
+    {
+        index = trophy;
+        whole = false;
+    }
+
+    /// <summary>After the last trophy comes the first one again.</summary>
+    private void Step(int by) => index = (index + by + Items.Count) % Items.Count;
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (!whole && e.Key is "ArrowRight" or "ArrowLeft")
+        {
+            Step(e.Key == "ArrowRight" ? 1 : -1);
+        }
+    }
+}

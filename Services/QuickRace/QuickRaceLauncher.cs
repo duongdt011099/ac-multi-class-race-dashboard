@@ -54,7 +54,7 @@ public class QuickRaceLauncher : IQuickRaceLauncher
         var setup = await _quickRaceService.GetSetupAsync();
         var settings = setup.Settings;
 
-        var humanDriver = (await _driverService.GetActiveDriversAsync()).FirstOrDefault(d => d.IsHuman);
+        var humanDriver = await _driverService.GetPlayerAsync();
         var human = QuickRaceGrid.ResolveHuman(settings, humanDriver, await _contentService.GetCarOptionsAsync());
 
         if (_steamStatus is { } steam && !steam.IsRunning())
@@ -210,6 +210,7 @@ public class QuickRaceLauncher : IQuickRaceLauncher
             string.Empty,
             trackName,
             DateTimeOffset.UtcNow,
-            IsQuickRace: true));
+            IsQuickRace: true,
+            TrackLayout: layout));
     }
 }

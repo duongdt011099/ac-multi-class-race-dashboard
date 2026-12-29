@@ -1,3 +1,5 @@
+using MulticlassRace.Services.Localization;
+
 namespace MulticlassRace.ViewModels;
 
 /// <summary>
@@ -53,7 +55,7 @@ public sealed class RaceDriverSelection
     {
         var total = DriversOf(team).Count;
 
-        return $"{SelectedDriverCount(team)} / {total} {(total == 1 ? "driver" : "drivers")}";
+        return AppText.Get(total == 1 ? "raceTeams.driverCountOne" : "raceTeams.driverCount", SelectedDriverCount(team), total);
     }
 
     /// <summary>Whether the team's driver list is open; only its button opens or closes it.</summary>

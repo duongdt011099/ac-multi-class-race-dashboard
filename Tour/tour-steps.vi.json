@@ -17,7 +17,7 @@
     },
     "intro": {
       "title": "Kế hoạch",
-      "message": "Chúng ta sẽ thiết lập theo thứ tự: hạng xe, hệ thống điểm, giải đấu, đội, tay đua và cuối cùng là chặng đua. Bạn có thể bỏ qua bất kỳ bước nào hoặc cả chuyến tham quan bất cứ lúc nào."
+      "message": "Chúng ta sẽ thiết lập theo thứ tự: hạng xe, hệ thống điểm, đội, tay đua, giải đấu và cuối cùng là chặng đua. Bạn có thể bỏ qua bất kỳ bước nào hoặc cả chuyến tham quan bất cứ lúc nào."
     },
     "class-settings": {
       "title": "1. Xác định hạng xe",
@@ -36,15 +36,15 @@
       "message": "Dùng Thêm thiết lập điểm để định số điểm cho từng vị trí về đích."
     },
     "championship": {
-      "title": "3. Tạo giải đấu",
+      "title": "5. Tạo giải đấu",
       "message": "Giờ là sự kiện chính. Mở trang Giải đấu."
     },
     "new-championship": {
       "title": "Giải đấu mới",
-      "message": "Nhấn Giải đấu mới và đặt tên. Sau đó nhấn vào dòng của nó để thêm mùa giải với hệ thống hạng xe và số chặng. Bạn cũng có thể bắt đầu từ lịch đua thật của WEC, IMSA hoặc ELMS, khi đó mùa giải và các cuộc đua được tạo sẵn."
+      "message": "Nhấn \"Giải vô địch mới\" và đặt tên. Giải giữ bản sao riêng của các đội đua và tay đua, nên thay đổi sau này trong menu chính không ảnh hưởng đến nó. Sau đó nhấp vào hàng của giải để thêm mùa giải với hệ thống hạng xe và số chặng. Bạn cũng có thể bắt đầu từ lịch thật của WEC, IMSA hoặc ELMS, mùa giải và các cuộc đua sẽ được tạo sẵn cho bạn."
     },
     "teams": {
-      "title": "4. Lập các đội",
+      "title": "3. Lập các đội",
       "message": "Các đội là đối thủ của bạn. Mở trang Đội."
     },
     "new-team": {
@@ -52,16 +52,16 @@
       "message": "Nhấn Đội mới, rồi đặt tên, logo và hạng xe cho đội."
     },
     "drivers": {
-      "title": "5. Ký hợp đồng tay đua",
+      "title": "4. Ký hợp đồng tay đua",
       "message": "Đội nào cũng cần tay đua. Mở trang Tay đua."
     },
     "new-driver": {
       "title": "Thêm tay đua",
-      "message": "Nhấn Tay đua mới để chọn xe, skin, độ mạnh và độ hung hăng AI. Đánh dấu tùy chọn người chơi cho chính bạn. Bạn cũng có thể nhập cả loạt từ tệp mẫu."
+      "message": "Nhấn \"Tay đua mới\" để chọn xe, skin, độ mạnh và độ hung hăng của AI. Đây là các đối thủ của bạn: tay đua và xe của chính bạn được chọn trong từng mùa giải. Bạn cũng có thể nhập cả nhóm từ một tệp preset."
     },
     "races": {
       "title": "6. Lên lịch chặng đua",
-      "message": "Điểm dừng cuối: lịch đua. Mở trang Chặng đua."
+      "message": "Điểm dừng cuối: lịch đua. Mở tab Cuộc đua."
     },
     "add-race": {
       "title": "Thêm chặng đua",
