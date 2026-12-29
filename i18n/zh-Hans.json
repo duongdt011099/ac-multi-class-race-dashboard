@@ -1340,6 +1340,8 @@
       "sponsorPlace": "这个赞助位尚未开放。车手级别决定可用的位置，赞助商只在赛季第一场比赛前签约。",
       "ownDriverTaken": "你的一名车手已使用这个名字。请换一个。",
       "ownTeamTaken": "你的一支车队已使用这个名称。请换一个。",
+      "driverNameLetters": "只能使用字母 A 到 Z 和空格。",
+      "teamNameLetters": "只能使用字母 A 到 Z、数字和空格。",
       "driverTaken": "这是一位真实车手的名字，请换一个。",
       "teamTaken": "有一支真实车队使用这个名称。请换一个。",
       "nationality": "请选择你的国籍。",

@@ -1340,6 +1340,8 @@
       "sponsorPlace": "Chỗ tài trợ này chưa mở. Cấp tay đua của bạn mở thêm chỗ, và nhà tài trợ chỉ ký trước cuộc đua đầu tiên của mùa giải.",
       "ownDriverTaken": "Một tay đua của bạn đã có tên này. Hãy chọn tên khác.",
       "ownTeamTaken": "Một đội đua của bạn đã có tên này. Hãy chọn tên khác.",
+      "driverNameLetters": "Chỉ dùng chữ cái A đến Z (không dấu) và khoảng trắng.",
+      "teamNameLetters": "Chỉ dùng chữ cái A đến Z (không dấu), chữ số và khoảng trắng.",
       "driverTaken": "Tên này trùng với một tay đua thật. Hãy chọn tên khác.",
       "teamTaken": "Một đội đua thật đã có tên này. Hãy chọn tên khác.",
       "nationality": "Chọn quốc tịch của bạn.",

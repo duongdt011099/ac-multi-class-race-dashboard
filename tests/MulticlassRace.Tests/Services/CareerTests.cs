@@ -17,6 +17,18 @@ public class CareerTests
     private static CareerState NewCareer(int seed = 1) => CareerEngine.Create(
         new CareerFormModel { DriverName = "Test Player", TeamName = "Test Team" }, new Random(seed));
 
+    [Theory]
+    [InlineData("Test Player", null, null)]
+    [InlineData("Racing 92", "career.err.driverNameLetters", null)]
+    [InlineData("Đỗ Dương", "career.err.driverNameLetters", "career.err.teamNameLetters")]
+    [InlineData("O'Neil-Smith", "career.err.driverNameLetters", "career.err.teamNameLetters")]
+    [InlineData("  ", "career.err.driverName", "career.err.teamName")]
+    public void Names_TakePlainLettersAndOnlyTheTeamTakesDigits(string name, string? driver, string? team)
+    {
+        Assert.Equal(driver, CareerEngine.DriverNameProblem(name));
+        Assert.Equal(team, CareerEngine.TeamNameProblem(name));
+    }
+
     private static void SimulateNext(CareerState state, Random random)
     {
         while (!state.IsRaceWeek)

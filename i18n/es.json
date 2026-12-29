@@ -1348,6 +1348,8 @@
       "sponsorPlace": "Esta plaza de patrocinador no está abierta. Tu nivel de piloto abre plazas, y los patrocinadores solo firman antes de la primera carrera de la temporada.",
       "ownDriverTaken": "Uno de tus pilotos tiene este nombre. Elige otro.",
       "ownTeamTaken": "Uno de tus equipos tiene este nombre. Elige otro.",
+      "driverNameLetters": "Usa solo letras de la A a la Z (sin tildes ni ñ) y espacios.",
+      "teamNameLetters": "Usa solo letras de la A a la Z (sin tildes ni ñ), números y espacios.",
       "driverTaken": "Un piloto real tiene este nombre. Elige otro.",
       "teamTaken": "Un equipo real tiene este nombre. Elige otro.",
       "nationality": "Elige tu nacionalidad.",

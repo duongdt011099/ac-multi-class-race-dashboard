@@ -1349,6 +1349,8 @@
       "sponsorPlace": "Esta vaga de patrocínio não está aberta. Seu nível de piloto abre vagas, e os patrocinadores só assinam antes da primeira corrida da temporada.",
       "ownDriverTaken": "Um dos seus pilotos tem este nome. Escolha outro.",
       "ownTeamTaken": "Uma das suas equipes tem este nome. Escolha outro.",
+      "driverNameLetters": "Use apenas letras de A a Z (sem acentos) e espaços.",
+      "teamNameLetters": "Use apenas letras de A a Z (sem acentos), números e espaços.",
       "driverTaken": "Um piloto real tem esse nome. Escolha outro.",
       "teamTaken": "Uma equipe real tem este nome. Escolha outro.",
       "nationality": "Escolha sua nacionalidade.",

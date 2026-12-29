@@ -1348,6 +1348,8 @@
       "sponsorPlace": "This sponsor place is not open. Your driver level opens places, and sponsors only sign before the first race of a season.",
       "ownDriverTaken": "One of your drivers has this name. Choose another one.",
       "ownTeamTaken": "One of your teams has this name. Choose another one.",
+      "driverNameLetters": "Use only the letters A to Z and spaces.",
+      "teamNameLetters": "Use only the letters A to Z, numbers and spaces.",
       "driverTaken": "A real driver has this name. Choose another one.",
       "teamTaken": "A real team has this name. Choose another one.",
       "nationality": "Choose your nationality.",

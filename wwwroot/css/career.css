@@ -325,6 +325,7 @@ button.wec-deal:hover, button.wec-deal:focus-visible { border-color: #aab1d6; tr
 
 /* Dropdowns of the career */
 .wec-select .wec-imgselect__trigger { min-height: 2.9rem; padding-inline: 0.9rem; font-weight: 600; background: var(--wec-surface-3); border-color: transparent; }
+.wec-setup-panel .wec-form-row .wec-select .wec-imgselect__trigger { height: 2.5rem; min-height: 0; } /* as tall as the text box beside it */
 .wec-select .wec-imgselect__trigger:has(> .wec-imgselect__img) { padding-inline-start: 0.35rem; }
 .wec-select .wec-imgselect__trigger:hover:not(:disabled) { border-color: #5b5d69; background: #30323b; }
 .wec-select.wec-imgselect--open .wec-imgselect__trigger, .wec-select .wec-imgselect__trigger:focus-visible { border-color: var(--wec-red); box-shadow: none; }

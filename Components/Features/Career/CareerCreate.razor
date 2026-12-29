@@ -323,8 +323,10 @@
 
     private bool HasProblem(SetupStep of) => tried.Contains(of) && Problems(of).Any();
 
+    /// <summary>A wrong character is reported while typing; everything else waits until the step was tried.</summary>
     private string? Problem(string field)
-        => tried.Contains(step) && Problems(step).FirstOrDefault(p => p.Field == field).Text is { } key ? L[key] : null;
+        => Problems(step).FirstOrDefault(p => p.Field == field).Text is { } key
+            && (tried.Contains(step) || key is CareerEngine.TeamNameLetters or CareerEngine.DriverNameLetters) ? L[key] : null;
 
     private RenderFragment Banner(string field) => @<text>@if (Problem(field) is { } text) { <p class="wec-problem wec-problem--banner" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @text</p> }</text>;
 

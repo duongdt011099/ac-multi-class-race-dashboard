@@ -76,15 +76,21 @@ public static partial class CareerEngine
 
     // Results are matched by name, so the player cannot share one with a driver or a team on the grid.
 
+    /// <summary>Text keys for a name with other characters than plain letters (and digits, for a team) and spaces.</summary>
+    public const string DriverNameLetters = "career.err.driverNameLetters";
+    public const string TeamNameLetters = "career.err.teamNameLetters";
+
     /// <summary>The text key of what is wrong with the player's name; null when it can be used.</summary>
     public static string? DriverNameProblem(string? name, CareerRoster? roster = null)
         => string.IsNullOrWhiteSpace(name) ? "career.err.driverName"
+            : !name.All(c => char.IsAsciiLetter(c) || c == ' ') ? DriverNameLetters
             : FindDriver(roster, name.Trim()) is not null ? (roster is null ? "career.err.driverTaken" : "career.err.ownDriverTaken")
             : null;
 
     /// <summary>The text key of what is wrong with the team's name; null when it can be used.</summary>
     public static string? TeamNameProblem(string? name, CareerRoster? roster = null)
         => string.IsNullOrWhiteSpace(name) ? "career.err.teamName"
+            : !name.All(c => char.IsAsciiLetterOrDigit(c) || c == ' ') ? TeamNameLetters
             : roster?.HasTeam(name.Trim()) == true ? "career.err.ownTeamTaken"
             : roster is null && CareerCatalog.IsRealTeam(name.Trim()) ? "career.err.teamTaken"
             : null;

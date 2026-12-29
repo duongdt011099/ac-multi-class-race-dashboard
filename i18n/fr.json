@@ -1349,6 +1349,8 @@
       "sponsorPlace": "Cette place de sponsor n'est pas ouverte. Votre niveau de pilote ouvre des places, et les sponsors ne signent qu'avant la première course d'une saison.",
       "ownDriverTaken": "L'un de vos pilotes porte ce nom. Choisissez-en un autre.",
       "ownTeamTaken": "L'une de vos équipes porte ce nom. Choisissez-en un autre.",
+      "driverNameLetters": "Utilisez uniquement les lettres A à Z (sans accents) et des espaces.",
+      "teamNameLetters": "Utilisez uniquement les lettres A à Z (sans accents), des chiffres et des espaces.",
       "driverTaken": "Un vrai pilote porte ce nom. Choisissez-en un autre.",
       "teamTaken": "Une équipe réelle porte ce nom. Choisissez-en un autre.",
       "nationality": "Choisissez votre nationalité.",

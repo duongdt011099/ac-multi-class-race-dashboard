@@ -1348,6 +1348,8 @@
       "sponsorPlace": "Dieser Sponsorenplatz ist nicht offen. Dein Fahrerniveau schaltet Plätze frei, und Sponsoren unterschreiben nur vor dem ersten Rennen einer Saison.",
       "ownDriverTaken": "Einer deiner Fahrer hat diesen Namen. Wähle einen anderen.",
       "ownTeamTaken": "Eines deiner Teams hat diesen Namen. Wähle einen anderen.",
+      "driverNameLetters": "Verwende nur die Buchstaben A bis Z und Leerzeichen.",
+      "teamNameLetters": "Verwende nur die Buchstaben A bis Z, Zahlen und Leerzeichen.",
       "driverTaken": "Ein echter Fahrer heißt so. Wähle einen anderen Namen.",
       "teamTaken": "Ein echtes Team hat diesen Namen. Wähle einen anderen.",
       "nationality": "Wähle deine Nationalität.",
