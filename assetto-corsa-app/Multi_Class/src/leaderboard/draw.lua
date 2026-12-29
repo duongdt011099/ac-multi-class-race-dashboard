@@ -434,18 +434,11 @@ local function drawQualiBest(layout, data)
   DrawBoldText(myRow, w / 2, posY + (math.floor(gFs / 2) + 1), gFs, rgbm(0.95, 0.95, 1, 1))
 end
 
-local function formatGapSeconds(seconds, bestLapMs)
+-- seconds, laps: as returned by RaceOrder.Gap. A gap of a lap or more is shown in whole laps
+-- (1 LAP, 2 LAPS, ...).
+local function formatGapSeconds(seconds, laps)
+  if laps then return T.tn("lb.laps", laps) end
   seconds = math.abs(seconds or 0)
-  -- A gap bigger than the human car's best lap is no longer meaningful in seconds: show
-  -- whole laps instead (1 LAP, 2 LAPS, ...). Floor, so the display never claims a lap the
-  -- car has not completed yet.
-  if bestLapMs and bestLapMs > 0 then
-    local bestLapSec = bestLapMs / 1000.0
-    if bestLapSec > 0 and seconds >= bestLapSec then
-      local laps = math.max(1, math.floor(seconds / bestLapSec))
-      return T.tn("lb.laps", laps)
-    end
-  end
   if seconds >= 60 then
     local mins = math.floor(seconds / 60)
     local secs = math.floor(seconds % 60 + 0.5)
@@ -473,9 +466,8 @@ local function buildGapText(sim, data)
     gapStr = T.t("lb.carStopped")
     gapColor = rgbm(1.0, 0.7, 0.35, 1)
   else
-    local playerBest = Positions.GetCarBestLapMs(0)
-    local frontStr = gapFront and ("-" .. formatGapSeconds(math.abs(gapFront), playerBest))
-    local behindStr = gapBehind and ("+" .. formatGapSeconds(math.abs(gapBehind), playerBest))
+    local frontStr = gapFront and ("-" .. formatGapSeconds(gapFront.seconds, gapFront.laps))
+    local behindStr = gapBehind and ("+" .. formatGapSeconds(gapBehind.seconds, gapBehind.laps))
     if frontStr and behindStr then
       gapStr = frontStr .. " / " .. behindStr
     else

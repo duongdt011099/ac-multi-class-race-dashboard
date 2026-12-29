@@ -100,7 +100,7 @@ end
 
 -- list: the whole class in race order (not only the rows on screen), so the interval is always to
 -- the car really ahead.
-local function gapText(h, sim, qualiMode, c, list, playerBest, leaderKey)
+local function gapText(h, sim, qualiMode, c, list, leaderKey)
   if qualiMode then
     if c.key >= 1e12 then return "--" end
     if c.rank == 1 then return U.FormatLapMs(c.key) end
@@ -126,9 +126,9 @@ local function gapText(h, sim, qualiMode, c, list, playerBest, leaderKey)
   end
   -- After the flag the cars are sent to the pits and the on-track gap means nothing any more.
   if not ahead or (finished and inPits(c.car)) then return "--" end
-  local ok, g = pcall(ac.getGapBetweenCars, ahead.idx, c.idx)
-  if not ok or not U.IsFinite(g) or math.abs(g) > 36000 then return "--" end
-  return "+" .. h.FormatGap(math.abs(g), Positions.GetCarBestLapMs(ahead.idx) or playerBest)
+  local seconds, laps = RaceOrder.Gap(ahead.idx, c.idx)
+  if not (seconds or laps) then return "--" end
+  return "+" .. h.FormatGap(seconds, laps)
 end
 
 local function fuelPercent(car)
@@ -239,7 +239,6 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
 
   local list = collect(qualiMode)
   if #list == 0 then return end
-  local playerBest = Positions.GetCarBestLapMs(0)
   local leaderKey = list[1].key
 
   local x1, x2 = 12, w - 12
@@ -325,7 +324,7 @@ function Extended.Draw(h, sim, qualiMode, w, top, bottom, clockText, clockColor,
       drawChequeredFlag(gapRight - FLAG_W, cy)
       gapW = FLAG_W
     else
-      local gapStr = gapText(h, sim, qualiMode, c, list, playerBest, leaderKey)
+      local gapStr = gapText(h, sim, qualiMode, c, list, leaderKey)
       local gs = math.max(11, fs * 0.92)
       gapW = textAt(gapStr, gs, gapRight, cy, isMe and WHITE or DIM, true).x
     end

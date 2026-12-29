@@ -504,7 +504,7 @@ function Frame.Update(dt)
   pcall(LapValidity.Update, sim)
   pcall(RaceOrder.Update, sim, Sess.IsRaceMode(sim) and sim.isSessionStarted == true
       and S.rollingStartState ~= "staged" and S.rollingStartState ~= "rolling",
-      Sess.IsRaceMode(sim) and sim.isSessionStarted == true and S.rollingStartState == "rolling")
+      Sess.IsRaceMode(sim) and sim.isSessionStarted == true and S.rollingStartState == "rolling", dt)
   detectSessionEnded(sim)
   handleSessionChange(runExportFrame(sim))
   pcall(Exporter.UpdateAutoExit)

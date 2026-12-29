@@ -320,6 +320,14 @@ function M.Update(sim, dt)
     return
   end
 
+  -- Formation lap switched off, start not under way yet (the setting can still change in the menu): the
+  -- car stays in its grid slot instead of being placed in front of the field.
+  if state == "staged" and not S.formationLapEnabled and phase ~= "retiring" and phase ~= "retired" then
+    if phase ~= "idle" then M.Reset() end
+    hold(i)
+    return
+  end
+
   if state == "idle" then
     -- A new attempt (or restart) begins from scratch.
     if phase ~= "idle" then M.Reset() end

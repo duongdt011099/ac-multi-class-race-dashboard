@@ -92,11 +92,10 @@ local function refresh(h, sim, qualiMode)
   refreshedAt, refreshedQuali = now, qualiMode
   entries = Extended.Collect(qualiMode)
   if #entries == 0 then return end
-  local playerBest = Positions.GetCarBestLapMs(0)
   local leaderKey = entries[1].key
   for _, e in ipairs(entries) do
     e.finished = not qualiMode and TimedRace.HasTakenFlag(e.idx)
-    e.gap = Extended.GapText(h, sim, qualiMode, e, entries, playerBest, leaderKey)
+    e.gap = Extended.GapText(h, sim, qualiMode, e, entries, leaderKey)
     e.fuel = Extended.FuelPercent(e.car)
     local info = Roster.byIndex[e.idx]
     e.color = info and info.color or Roster.fallbackColor

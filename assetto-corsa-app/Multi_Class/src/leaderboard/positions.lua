@@ -1,7 +1,6 @@
 -- Leaderboard data: overall/class positions, gaps, lap info and best lap times.
 local C = require("src/constants")
 local S = require("src/state")
-local U = require("src/util")
 local Sess = require("src/session")
 local TimedRace = require("src/timed_race")
 local LapValidity = require("src/lap_validity")
@@ -160,12 +159,13 @@ local function isRacingNeighbour(idx)
   return car ~= nil and not (car.isInPitlane == true or car.isInPit == true)
 end
 
+-- { seconds, laps } to that car (one of the two is nil), or nil when there is none.
 local function classGapTo(classCars, from, step)
   for i = from, step > 0 and #classCars or 1, step do
     local idx = classCars[i].idx
     if isRacingNeighbour(idx) then
-      local g = ac.getGapBetweenCars(0, idx)
-      return U.IsFinite(g) and g or nil
+      local seconds, laps = RaceOrder.Gap(0, idx)
+      return (seconds or laps) and { seconds = seconds, laps = laps } or nil
     end
   end
   return nil

@@ -12,6 +12,9 @@
 --   * a car in the pit lane is held at the progress it had when it entered it;
 --   * the moment around the start/finish line, where AC's lap count and spline position are briefly
 --     out of step (a one-lap jump either way), is smoothed out.
+-- It also times the gaps (Gap): how long ago the car ahead was where the car behind is now. The game's
+-- own ac.getGapBetweenCars divides the distance by the speed of one car at that moment, so a slow
+-- car (a hairpin, a spin, the pit entry) made a 60 s gap read as dozens of laps.
 -- It ranks the formation lap too: racePosition is wrong while the app hides cars (car_visibility.lua).
 local S = require("src/state")
 local U = require("src/util")
@@ -30,6 +33,14 @@ local MAX_DRIVE_MPS = 110.0
 -- went up before the spline wrapped.
 local LAP_JUST_STARTED_MS = 10000
 
+-- Gap timing: the time each car passed every 1/GAP_POINTS of the lap, kept for a little over a lap.
+local GAP_POINTS = 200
+local GAP_KEEP = GAP_POINTS + 20
+-- Until the car ahead has a time for that spot (just after the green flag): distance at this speed or more.
+local GAP_MIN_MPS = 30.0
+
+local clock = 0.0           -- seconds of live running, stands still in a pause or a replay
+local trackLength = nil
 local lastTimeLeft = nil    -- sim.sessionTimeLeft (ms) at the last update
 local forwardLimit = TELEPORT_JUMP  -- most progress a car can have made since then
 
@@ -66,6 +77,27 @@ local function countedEarly(car, lc, sp)
   local ms = car.lapTimeMs
   if type(ms) == "number" then return ms < LAP_JUST_STARTED_MS end
   return sp > 0.99
+end
+
+-- Notes when car data t reached each timing point between its last progress and adj.
+local function noteTimes(t, adj)
+  local last = t.timedAt
+  if not last or math.abs(adj - last) > 0.5 then
+    t.times, t.timedAt, t.timedClock, t.point = {}, adj, clock, math.floor(adj * GAP_POINTS)
+    return
+  end
+  if adj <= last then
+    if adj == last then t.timedClock = clock end
+    return
+  end
+  local point = math.floor(adj * GAP_POINTS)
+  for k = t.point + 1, point do
+    local f = math.max(0.0, math.min(1.0, (k / GAP_POINTS - last) / (adj - last)))
+    t.times[k] = t.timedClock + (clock - t.timedClock) * f
+    t.times[k - GAP_KEEP] = nil
+  end
+  t.point = math.max(t.point, point)
+  t.timedAt, t.timedClock = adj, clock
 end
 
 local function inPits(car)
@@ -130,6 +162,7 @@ local function progressOf(i, car)
     adj = t.prev
   end
   t.prev = adj
+  noteTimes(t, adj)
 
   if inPits(car) then
     if t.frozen == nil then
@@ -162,7 +195,7 @@ end
 
 -- Called every live frame. live: the race is under way (green flag given, formation over);
 -- formation: the field is on its formation lap. Before both, the starting grid is the order.
-function M.Update(sim, live, formation)
+function M.Update(sim, live, formation, dt)
   if sessionIndex ~= sim.currentSessionIndex then
     M.Reset()
     sessionIndex = sim.currentSessionIndex
@@ -172,6 +205,8 @@ function M.Update(sim, live, formation)
   -- it) and at the green flag.
   if newPhase ~= phase then cars = {} end
   phase = newPhase
+  clock = clock + (dt or 0)
+  trackLength = sim.trackLengthM
   updateForwardLimit(sim)
   local list = {}
   for i = 0, (S.driverCount or 0) - 1 do
@@ -219,6 +254,30 @@ end
 function M.Progress(idx)
   if active then return progress[idx] end
   return nil
+end
+
+-- The gap between two cars in the live race, in either order: seconds, or nil and the number of whole
+-- laps when it is a lap or more. nil, nil when it is not known.
+function M.Gap(a, b)
+  local pa, pb = M.Progress(a), M.Progress(b)
+  if not (pa and pb) then return nil, nil end
+  if pb > pa then a, b, pa, pb = b, a, pb, pa end
+  if pa - pb >= 1.0 then return nil, math.floor(pa - pb) end
+  local t = cars[a]
+  local x = pb * GAP_POINTS
+  local k = math.floor(x)
+  local before = t and t.times and t.times[k]
+  if before then
+    -- Between two timing points, or between the last one and where the car ahead is now.
+    local after, span = t.times[k + 1], 1.0
+    if not after then after, span = clock, pa * GAP_POINTS - k end
+    local f = span > 1e-6 and math.min(1.0, (x - k) / span) or 1.0
+    return math.max(0.0, clock - (before + (after - before) * f)), nil
+  end
+  if type(trackLength) ~= "number" or trackLength <= 0 then return nil, nil end
+  local okCar, car = pcall(getCar, b)
+  local mps = okCar and car and (car.speedKmh or 0) / 3.6 or 0
+  return (pa - pb) * trackLength / math.max(mps, GAP_MIN_MPS), nil
 end
 
 return M
