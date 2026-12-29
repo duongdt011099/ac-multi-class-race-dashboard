@@ -1,0 +1,188 @@
+using MulticlassRace.Models;
+using MulticlassRace.Services.Localization;
+using MulticlassRace.ViewModels;
+
+namespace MulticlassRace.Services.Career;
+
+/// <summary>What happens to drivers between teams: renewals, loans both ways, and offers of other teams.</summary>
+public static partial class CareerEngine
+{
+    private static int RacesLeft(CareerState state) => state.Events.Count(e => e.Status == CareerEventStatus.Pending && !e.Skipped);
+
+    /// <summary>
+    /// Cars a driver can be signed for. During the season a car waits for its driver who is out on loan; after it,
+    /// only those with a contract for the next season keep theirs.
+    /// </summary>
+    public static int FreeSeats(CareerState state) => state.Garage.Count - 1 - (state.SeasonOver
+        ? state.Teammates.Count(t => t.Extended)
+        : state.Teammates.Count + state.Away.Count(a => a.Contract is not null));
+
+    // ---------- Renewals ----------
+
+    /// <summary>A driver who has outgrown the team does not sign again.</summary>
+    public static bool WantsToStay(CareerState state, CareerTeammate mate)
+        => state.Reputation >= CareerRules.ReputationNeeded(RatingOf(state, mate.Name));
+
+    public static long RenewalFee(CareerState state, CareerTeammate mate) => CareerRules.RenewalFee(RatingOf(state, mate.Name));
+
+    /// <summary>Keeps a driver for the next season, on the same salary.</summary>
+    public static void Extend(CareerState state, string name)
+    {
+        if (!state.SeasonOver || state.Teammates.FirstOrDefault(t => t.Name == name) is not { Extended: false } mate || !WantsToStay(state, mate))
+        {
+            throw new InvalidOperationException(AppText.Get("career.err.extend", name));
+        }
+
+        if (FreeSeats(state) <= 0)
+        {
+            throw new InvalidOperationException(AppText.Get("career.err.noSeat"));
+        }
+
+        var fee = RenewalFee(state, mate);
+        RequireMoney(state, fee);
+        mate.Extended = true;
+        Book(state, LedgerKind.SigningFee, -fee, name);
+    }
+
+    // ---------- Loans to the player's team ----------
+
+    /// <summary>The team that can lend a driver; null for one without a team or already on the move.</summary>
+    public static string? LoanTeam(CareerState state, string name)
+        => Hired(state).Contains(name) ? null
+            : SeriesOf(state).SelectMany(s => Entries(state, s)).FirstOrDefault(e => e.Drivers.Contains(name, StringComparer.OrdinalIgnoreCase))?.Team;
+
+    /// <summary>The longest loan possible now; 0 when every car has a driver or the season is over.</summary>
+    public static int MaxLoanRaces(CareerState state)
+    {
+        if (state.SeasonOver || state.Teammates.Count >= state.Garage.Count - 1)
+        {
+            return 0;
+        }
+
+        var most = Math.Min(CareerRules.MaxLoanRaces, RacesLeft(state));
+
+        // The car of a driver on loan must be free again when they return.
+        return FreeSeats(state) > 0 ? most : Math.Min(most, state.Away.Where(a => a.Contract is not null).Min(a => a.RacesLeft ?? most));
+    }
+
+    /// <summary>A loaned driver looks at the team like one who signs, but the money goes to their own team.</summary>
+    public static bool AcceptsLoan(CareerState state, CareerDriver driver)
+        => Demands(state, driver) is { ReputationMet: true, ConditionMet: true };
+
+    public static void BorrowDriver(CareerState state, string name, int races)
+    {
+        var driver = FindDriver(state.Roster, name)
+            ?? throw new InvalidOperationException(AppText.Get("career.err.driverUnknown"));
+
+        if (LoanTeam(state, name) is not { } team || !AcceptsLoan(state, driver) || races < 1 || races > MaxLoanRaces(state))
+        {
+            throw new InvalidOperationException(AppText.Get("career.err.loan", name));
+        }
+
+        var fee = CareerRules.LoanFee(driver.Rating, races);
+        RequireMoney(state, fee);
+        state.Teammates.Add(new CareerTeammate { Name = driver.Name, Salary = CareerRules.Salary(driver.Rating), LoanFrom = team, LoanRaces = races });
+        FillSeats(state);
+        Book(state, LedgerKind.LoanFee, -fee, driver.Name);
+    }
+
+    // ---------- Offers of other teams ----------
+
+    /// <summary>Other teams may ask for one of the player's drivers, more often near the end of the season.</summary>
+    private static void ReceiveOffers(CareerState state, Random random, double? chance = null)
+    {
+        var left = RacesLeft(state);
+        var likely = chance ?? (left <= 3 ? CareerRules.LateOfferChance : CareerRules.OfferChance);
+
+        foreach (var mate in state.Teammates.Where(t => t.LoanFrom is null))
+        {
+            if (left == 0 || state.TransferOffers.Any(o => o.Driver == mate.Name) || random.NextDouble() >= likely)
+            {
+                continue;
+            }
+
+            var rating = RatingOf(state, mate.Name);
+            var teams = SeriesOf(state)
+                .SelectMany(s => Seats(state, Entries(state, s).Where(e => e.Class == state.Class), Hired(state)))
+                .Where(s => s.Entry.Team != state.TeamName && !s.Entry.Drivers.Contains(mate.Name, StringComparer.OrdinalIgnoreCase)
+                    && state.Away.All(a => a.Team != s.Entry.Team))
+                .OrderBy(s => s.Driver.Rating)
+                .ToList();
+
+            if (teams.Count == 0)
+            {
+                continue;
+            }
+
+            // A team asks for a driver who is about as good as its own or better; otherwise one of the weakest does.
+            var stronger = teams.Where(t => t.Driver.Rating <= rating + 2).ToList();
+            var buyer = stronger.Count > 0 ? stronger[random.Next(stronger.Count)] : teams[random.Next(Math.Min(5, teams.Count))];
+            var races = left >= 3 && random.NextDouble() < 0.5 ? random.Next(2, Math.Min(CareerRules.MaxLoanRaces, left) + 1) : (int?)null;
+
+            state.TransferOffers.Add(new CareerTransferOffer
+            {
+                Driver = mate.Name,
+                Team = buyer.Entry.Team,
+                Races = races,
+                Fee = CareerRules.Round((races is { } n ? CareerRules.LoanFee(rating, n) : CareerRules.SigningFee(rating, 1)) * (0.8 + random.NextDouble() * 0.6)),
+                Expires = state.Today.AddDays(CareerRules.OfferDays)
+            });
+        }
+    }
+
+    public static void AcceptOffer(CareerState state, Guid offerId)
+    {
+        if (state.TransferOffers.FirstOrDefault(o => o.Id == offerId) is not { } offer
+            || state.Teammates.FirstOrDefault(t => t.Name == offer.Driver) is not { LoanFrom: null } mate)
+        {
+            throw new InvalidOperationException(AppText.Get("career.err.offerGone"));
+        }
+
+        Release(state, mate.Name);
+        state.Away.Add(new CareerAwayDriver
+        {
+            Name = mate.Name,
+            Team = offer.Team,
+            RacesLeft = offer.Races is { } races ? Math.Max(1, Math.Min(races, RacesLeft(state))) : null,
+            Contract = offer.Races is null ? null : mate
+        });
+        FillSeats(state);
+        Book(state, offer.Races is null ? LedgerKind.DriverSale : LedgerKind.LoanIncome, offer.Fee, mate.Name);
+    }
+
+    public static void RejectOffer(CareerState state, Guid offerId) => state.TransferOffers.RemoveAll(o => o.Id == offerId);
+
+    // ---------- The end of a loan ----------
+
+    /// <summary>Counts a race down on every loan. All of them end with the season at the latest.</summary>
+    private static List<CareerLoanEnd> EndLoans(CareerState state, bool all)
+    {
+        var ended = new List<CareerLoanEnd>();
+
+        // The borrowed drivers go first, so the cars are free for those who return.
+        foreach (var guest in state.Teammates.Where(t => t.LoanFrom is not null).ToList())
+        {
+            if (--guest.LoanRaces <= 0 || all)
+            {
+                ended.Add(new CareerLoanEnd(guest.Name, guest.LoanFrom!, ToPlayer: false));
+                Release(state, guest.Name);
+            }
+        }
+
+        foreach (var away in state.Away.Where(a => a.Contract is not null).ToList())
+        {
+            if (--away.RacesLeft <= 0 || all)
+            {
+                ended.Add(new CareerLoanEnd(away.Name, away.Team, ToPlayer: true));
+                state.Away.Remove(away);
+                state.Teammates.Add(away.Contract!);
+            }
+        }
+
+        FillSeats(state);
+
+        return ended;
+    }
+
+    private static int RatingOf(CareerState state, string name) => FindDriver(state.Roster, name)?.Rating ?? 60;
+}

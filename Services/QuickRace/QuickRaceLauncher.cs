@@ -210,6 +210,7 @@ public class QuickRaceLauncher : IQuickRaceLauncher
             string.Empty,
             trackName,
             DateTimeOffset.UtcNow,
-            IsQuickRace: true));
+            IsQuickRace: true,
+            TrackLayout: layout));
     }
 }

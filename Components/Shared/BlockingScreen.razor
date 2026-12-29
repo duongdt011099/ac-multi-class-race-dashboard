@@ -1,0 +1,38 @@
+@* Covers the whole app with a see-through screen, so nothing behind it can be used while something else
+   has the user's attention. Only the window's own buttons stay usable (see .wec-block in theme.css).
+   Render it outside the page, from the layout. *@
+<div class="wec-block" role="alertdialog" aria-modal="true" aria-label="@Title">
+    <div class="wec-block__card">
+        @if (!string.IsNullOrEmpty(ImageUrl))
+        {
+            <img class="wec-block__image" src="@ImageUrl" alt="" @key="ImageUrl" />
+        }
+        <div class="wec-block__body">
+            @if (!string.IsNullOrEmpty(Label))
+            {
+                <span class="wec-block__label">@Label</span>
+            }
+            <h2>
+                @if (IsBusy)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                }
+                @Title
+            </h2>
+            @ChildContent
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>Small line above the title, such as the feature that is waiting.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public string? ImageUrl { get; set; }
+
+    [Parameter] public bool IsBusy { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

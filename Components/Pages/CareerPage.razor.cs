@@ -121,7 +121,7 @@ public partial class CareerPage
     {
         CareerTab.Calendar => state.IsReviewingCalendar,
         CareerTab.Garage => !state.Garage[0].CanRace,
-        CareerTab.Drivers => state.Teammates.Count == 0,
+        CareerTab.Drivers => state.Teammates.Count == 0 || state.TransferOffers.Count > 0,
         CareerTab.Sponsors => CareerEngine.FreePlaces(state).Any(),
         CareerTab.Setup => !CareerEngine.IsReady(state),
         _ => false

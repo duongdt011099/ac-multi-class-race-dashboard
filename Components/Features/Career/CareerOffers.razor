@@ -1,0 +1,42 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* What other teams offer for the player's drivers. *@
+@foreach (var offer in State.TransferOffers)
+{
+    <section class="wec-bid" @key="offer.Id">
+        <i class="bi @(offer.Races is null ? "bi-cash-stack" : "bi-arrow-left-right")" aria-hidden="true"></i>
+        <div class="wec-bid__text">
+            <span>@L["career.bid.from", offer.Team]</span>
+            <strong>@Title(offer)</strong>
+            <small>@L[offer.Races is null ? "career.bid.buyHint" : "career.bid.loanHint", offer.Driver] @L["career.bid.expires", CareerFormat.Date(offer.Expires)]</small>
+        </div>
+        <CareerMoney Amount="offer.Fee" Signed="true" CssClass="wec-money--lg" />
+        <div class="wec-bid__actions">
+            <button type="button" class="wec-career-ghost" @onclick="() => OnChange(s => CareerEngine.RejectOffer(s, offer.Id))">@L["career.bid.reject"]</button>
+            <button type="button" class="wec-cta" @onclick="() => AcceptAsync(offer)">@L["career.bid.accept"]</button>
+        </div>
+    </section>
+}
+
+@code {
+    [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    private string Title(CareerTransferOffer offer) => offer.Races is { } races
+        ? L["career.bid.loan", offer.Driver, races]
+        : L["career.bid.buy", offer.Driver];
+
+    private async Task AcceptAsync(CareerTransferOffer offer)
+    {
+        if (await Confirm.AskAsync(Title(offer), L[offer.Races is null ? "career.bid.buyConfirm" : "career.bid.loanConfirm", offer.Driver, offer.Team],
+            L["career.bid.accept"], offer.Fee))
+        {
+            await OnChange(s => CareerEngine.AcceptOffer(s, offer.Id));
+        }
+    }
+}

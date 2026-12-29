@@ -10,6 +10,7 @@ local Roster = require("src/map/roster")
 local RaceOrder = require("src/race_order")
 local TimedRace = require("src/timed_race")
 local T = require("src/i18n")
+local LapValidity = require("src/lap_validity")
 
 local Extended = {}
 
@@ -102,7 +103,11 @@ end
 -- the car really ahead.
 local function gapText(h, sim, qualiMode, c, list, leaderKey)
   if qualiMode then
-    if c.key >= 1e12 then return "--" end
+    if c.key >= 1e12 then
+      -- No counted lap yet: say so when that is because the player's last one was cut.
+      local cutMs = c.idx == 0 and LapValidity.PlayerCutLapMs() or nil
+      return cutMs and T.t("lb.cutLap", U.FormatLapMs(cutMs)) or "--"
+    end
     if c.rank == 1 then return U.FormatLapMs(c.key) end
     local d = (c.key - leaderKey) / 1000
     if d >= 60 then return "+" .. U.FormatLapMs(c.key - leaderKey) end

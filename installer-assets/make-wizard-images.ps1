@@ -53,53 +53,55 @@ function Make-Small($size) {
     $g.Dispose(); $bmp.Dispose()
 }
 
-# The splash a silent update shows while installing (BuildUpdateSplash in EnduranceRaceDashboard.iss).
-# Setup's dark theme ignores the colours set on its own controls, so everything that is not text is a
-# bitmap: the whole background with the logo, and the two halves of the progress bar. Same layout and
-# colours as the app's own splash (Infrastructure\SplashScreen.cs): 520x320, drawn at 2x for sharpness.
+# The splash screen's picture, in the style of the main menu: the menu's photo, darker where the text goes,
+# with the logo at the top left. The app draws it (Assets\splash.jpg, see Infrastructure\SplashScreen.cs)
+# and so does the setup while it installs an update (splash-bg.bmp, see BuildUpdateSplash in
+# EnduranceRaceDashboard.iss, where everything that is not text has to be a bitmap).
+# 640x360, drawn at 2x for sharpness. splash-photo.jpg is wwwroot\images\menu\background.webp cut to size.
 function Make-Splash {
-    $s = 2; $w = 520 * $s; $h = 320 * $s
+    $s = 2; $w = 640 * $s; $h = 360 * $s
     $bmp, $g = New-Canvas $w $h
+    $photo = [System.Drawing.Image]::FromFile((Join-Path $out 'splash-photo.jpg'))
+    $g.DrawImage($photo, 0, 0, $w, $h)
+    $photo.Dispose()
 
-    $bgBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush ([System.Drawing.Rectangle]::new(0, 0, $w, $h)), (Color '#16161b'), (Color '#060607'), 90
-    $g.FillRectangle($bgBrush, 0, 0, $w, $h)
+    # Darker behind the logo and behind the status line.
+    function Fade($y, $height, $from, $to) {
+        # A little taller than what is painted: the gradient would otherwise repeat on its last pixels.
+        $area = [System.Drawing.RectangleF]::new(0, $y - 1, $w, $height + 2)
+        $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush $area, ([System.Drawing.Color]::FromArgb($from, 8, 9, 12)), ([System.Drawing.Color]::FromArgb($to, 8, 9, 12)), 90
+        $g.FillRectangle($brush, 0, $y, $w, $height)
+    }
+    Fade 0 (130 * $s) 225 0
+    Fade (175 * $s) (125 * $s) 0 240
+    $g.FillRectangle((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(240, 8, 9, 12))), 0, 300 * $s, $w, 60 * $s)
 
-    # A soft red glow rising from below the progress bar.
-    $glowPath = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $glowPath.AddEllipse([float](-40 * $s), [float](200 * $s), [float](600 * $s), [float](260 * $s))
-    $glow = New-Object System.Drawing.Drawing2D.PathGradientBrush $glowPath
-    $glow.CenterColor = [System.Drawing.Color]::FromArgb(64, 225, 6, 0)
-    $glow.SurroundColors = @([System.Drawing.Color]::FromArgb(0, 225, 6, 0))
-    $g.FillPath($glow, $glowPath)
+    # The logo as in the top bar: the flag, with the name beside it (both cut from logo.png).
+    $flag = [System.Drawing.Rectangle]::new(150, 20, 600, 290); $name = [System.Drawing.Rectangle]::new(40, 350, 820, 200)
+    $flagHeight = 50 * $s; $flagWidth = [int]($flagHeight * $flag.Width / $flag.Height)
+    $nameHeight = 46 * $s; $nameWidth = [int]($nameHeight * $name.Width / $name.Height)
+    $g.DrawImage($logo, [System.Drawing.Rectangle]::new(14 * $s, 22 * $s, $flagWidth, $flagHeight), $flag, 'Pixel')
+    $g.DrawImage($logo, [System.Drawing.Rectangle]::new(116 * $s, 25 * $s, $nameWidth, $nameHeight), $name, 'Pixel')
 
-    # Accent line along the top, brightest in the middle.
-    $accent = New-Object System.Drawing.Drawing2D.LinearGradientBrush ([System.Drawing.Rectangle]::new(0, 0, $w, 3 * $s)), (Color '#e10600'), (Color '#e10600'), 0
-    $blend = New-Object System.Drawing.Drawing2D.ColorBlend 3
-    $blend.Colors = @([System.Drawing.Color]::FromArgb(0, 225, 6, 0), (Color '#ff2e24'), [System.Drawing.Color]::FromArgb(0, 225, 6, 0))
-    $blend.Positions = @([float]0, [float]0.5, [float]1)
-    $accent.InterpolationColors = $blend
-    $g.FillRectangle($accent, 0, 0, $w, 3 * $s)
-
-    $g.DrawRectangle((New-Object System.Drawing.Pen (Color '#24242b'), $s), [int]($s / 2), [int]($s / 2), $w - $s, $h - $s)
-
-    $lh = 140 * $s; $lw = [int]($lh * $logo.Width / $logo.Height)
-    $g.DrawImage($logo, [int](($w - $lw) / 2), 34 * $s, $lw, $lh)
+    # A red mark in front of the status line, and a thin edge around the window.
+    $g.FillRectangle((New-Object System.Drawing.SolidBrush (Color '#b52620')), 28 * $s, 294 * $s, 4 * $s, 38 * $s)
+    $g.SmoothingMode = 'None'
+    $g.DrawRectangle((New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(38, 255, 255, 255)), $s), [int]($s / 2), [int]($s / 2), $w - $s, $h - $s)
 
     $bmp.Save((Join-Path $out 'splash-bg.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+    $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+    $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), ([long]92)
+    $bmp.Save((Join-Path $root 'Assets\splash.jpg'), $jpeg, $quality)
     $g.Dispose(); $bmp.Dispose()
 
-    # Progress bar, 400x4 at 1x: an empty track and a full red fill that Setup stretches to the progress.
-    $bw = 400 * $s; $bh = 4 * $s
-    $track, $g = New-Canvas $bw $bh
-    $g.Clear((Color '#22222a'))
-    $track.Save((Join-Path $out 'splash-bar-track.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp)
-    $g.Dispose(); $track.Dispose()
-
-    $fill, $g = New-Canvas $bw $bh
-    $fillBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush ([System.Drawing.Rectangle]::new(0, 0, $bw, $bh)), (Color '#a30400'), (Color '#ff2e24'), 0
-    $g.FillRectangle($fillBrush, 0, 0, $bw, $bh)
-    $fill.Save((Join-Path $out 'splash-bar-fill.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp)
-    $g.Dispose(); $fill.Dispose()
+    # The progress bar along the bottom edge, 640x4 at 1x: an empty track and a full fill that Setup stretches.
+    foreach ($part in @('splash-bar-track.bmp', '#2a2b31'), @('splash-bar-fill.bmp', '#b52620')) {
+        $bar, $g = New-Canvas $w (4 * $s)
+        $g.Clear((Color $part[1]))
+        $bar.Save((Join-Path $out $part[0]), [System.Drawing.Imaging.ImageFormat]::Bmp)
+        $g.Dispose(); $bar.Dispose()
+    }
 }
 
 foreach ($s in 1, 1.25, 1.5, 2) { Make-Panel $s }

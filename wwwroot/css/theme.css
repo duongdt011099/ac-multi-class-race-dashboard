@@ -2405,3 +2405,24 @@ html, body, * { scroll-behavior: smooth; }
 /* A driver whose car is still to be chosen */
 .wec-no-car { color: #f0b429; }
 a.wec-player-problem__fix { text-decoration: none; }
+
+/* ---------- Blocking screen (Components/Shared/BlockingScreen.razor) ---------- */
+/* No blur and no animation once it is up: a game may be running next to it. */
+.wec-block {
+    position: fixed; inset: 0; z-index: 3500; display: flex; align-items: center; justify-content: center; padding: 3.5rem 1.5rem 1.5rem;
+    background: rgba(8, 9, 12, 0.66); animation: wec-fade 0.25s ease both;
+}
+.wec-block__card { width: min(34rem, 100%); max-height: 100%; overflow: auto; background: #17181d; border-top: 3px solid var(--wec-red); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65); }
+.wec-block__image { display: block; width: 100%; height: 13rem; object-fit: cover; }
+.wec-block__body { padding: 1.4rem 1.6rem 1.5rem; }
+.wec-block__body h2 { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 0.5rem; font-size: 1.6rem; font-weight: 800; text-transform: uppercase; }
+.wec-block__body p { margin: 0; color: var(--wec-text-2); }
+.wec-block__label { display: block; margin-bottom: 0.35rem; font-weight: 700; color: #ff8a80; }
+.wec-block__body .wec-block__event { margin-bottom: 0.8rem; font-size: 1.1rem; font-weight: 700; color: #fff; }
+.wec-block__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.1); color: var(--wec-text-2); font-size: 0.9rem; }
+.wec-block__unlock { padding: 0.3rem 0; border: 0; background: none; color: var(--wec-text-2); text-decoration: underline; text-underline-offset: 3px; }
+.wec-block__unlock:hover { color: #fff; }
+/* Nothing behind it takes the mouse or the keyboard; minimize, maximize and close stay on top. */
+body:has(.wec-block) > :not(.wec-block):not(.wec-window-controls) { interactivity: inert; }
+body:has(.wec-block) .wec-window-controls { z-index: 3600; }
+body:has(.wec-block) .wec-window-controls > :not(button[onclick]) { display: none; }

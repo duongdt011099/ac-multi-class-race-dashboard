@@ -109,5 +109,8 @@ public enum LedgerKind
     NewCar,
     Promotion,
     /// <summary>No longer booked, because the balance cannot drop below zero; kept so that older careers still load.</summary>
-    Interest
+    Interest,
+    LoanFee,
+    LoanIncome,
+    DriverSale
 }

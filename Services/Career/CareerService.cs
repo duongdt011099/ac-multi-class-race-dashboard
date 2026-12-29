@@ -54,6 +54,7 @@ public class CareerService : ICareerService
 
         // Teams could go into debt before; those debts are forgiven.
         state.Money = Math.Max(0, state.Money);
+        state.Settings.CarryOver();
 
         // Teams that lost a driver before replacements existed get one now.
         CareerEngine.FillSeats(state);
@@ -243,7 +244,9 @@ public class CareerService : ICareerService
                     throw new InvalidOperationException(AppText.Get("err.result.noLaps"));
                 }
 
-                ev.Qualifying = QuickRaceService.BuildQualifyingRows(qualifying, launch.Snapshot).Select(r => r.DriverName).ToList();
+                var qualified = QuickRaceService.BuildQualifyingRows(qualifying, launch.Snapshot);
+                ev.Qualifying = qualified.Select(r => r.DriverName).ToList();
+                ev.QualifyingResults = ToCareerRows(qualified, launch.Snapshot, state.TeamName);
                 launch.Completed = true;
                 count = ev.Qualifying.Count;
                 return;

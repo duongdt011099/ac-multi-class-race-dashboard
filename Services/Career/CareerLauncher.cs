@@ -12,6 +12,9 @@ namespace MulticlassRace.Services.Career;
 /// </summary>
 public class CareerLauncher : ICareerLauncher
 {
+    /// <summary>A field that fits nearly every track, for one that does not say how many pits it has.</summary>
+    private const int UnknownPits = 24;
+
     private readonly ICareerService _careerService;
     private readonly IAssettoCorsaContentService _contentService;
     private readonly ITrackService _trackService;
@@ -78,10 +81,10 @@ public class CareerLauncher : ICareerLauncher
         var layout = string.IsNullOrWhiteSpace(track.Layout) ? null : track.Layout;
         var isRace = sessionType == SessionType.Race;
         var rollingStart = isRace && RaceSessionLauncher.HasTrackAiSpline(gamePath, track.TrackName, layout);
-        var pits = await _trackService.GetPitCountAsync(track.TrackName, layout) ?? state.Settings.MaxCars;
+        var pits = await _trackService.GetPitCountAsync(track.TrackName, layout) ?? UnknownPits;
 
         // One pit is kept for the safety car in every session, so qualifying and the race have the same field.
-        var capacity = Math.Max(1, Math.Min(state.Settings.MaxCars, pits - (state.Settings.SafetyCar ? 1 : 0)));
+        var capacity = Math.Max(1, Math.Min(state.Settings.GridLimit, pits - (state.Settings.SafetyCar ? 1 : 0)));
         var safetyCar = rollingStart && state.Settings.SafetyCar && pits > 1
             ? RaceSessionLauncher.ResolveSafetyCar(gamePath, (await _configService.GetAsync())?.SafetyCar?.Trim())
             : null;
@@ -192,7 +195,8 @@ public class CareerLauncher : ICareerLauncher
         await _gameSessionLauncher.LaunchAsync(gamePath, executable, raceIni, manifest);
 
         _launchTracker.Record(new SessionLaunch(
-            Guid.Empty, sessionType, ev.Name, state.Year.ToString(), state.TeamName, track.TrackName, DateTimeOffset.UtcNow, IsQuickRace: true));
+            Guid.Empty, sessionType, ev.Name, state.Year.ToString(), state.TeamName, track.TrackName, DateTimeOffset.UtcNow, IsQuickRace: true,
+            TrackLayout: layout, IsCareer: true));
     }
 
     private static InvalidOperationException Problem(string key) => new(AppText.Get(key));

@@ -27,9 +27,9 @@
     <p class="wec-form-hint">@L["career.lengthHint"]</p>
 </div>
 <div class="wec-form-row">
-    <FormField For="career-cars" Label="@L["career.maxCars", Settings.MaxCars]" Hint="@L["career.maxCarsHint"]">
-        <input id="career-cars" type="range" min="10" max="60" step="1" value="@Settings.MaxCars"
-               @onchange="e => SetAsync(s => s.MaxCars = Number(e))" />
+    <FormField For="career-cars" Label="@(Settings.GridLimit >= CareerSettings.FullGrid ? L["career.fullGrid"] : L["career.maxCars", Settings.GridLimit])" Hint="@L["career.maxCarsHint"]">
+        <input id="career-cars" type="range" min="10" max="@CareerSettings.FullGrid" step="1" value="@Settings.GridLimit"
+               @onchange="e => SetAsync(s => s.GridLimit = Number(e))" />
     </FormField>
     <FormField For="career-ai" Label="@L["career.ai", Settings.AiLevel]" Hint="@L["career.aiHint"]">
         <input id="career-ai" type="range" min="75" max="100" step="1" value="@Settings.AiLevel"

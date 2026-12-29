@@ -15,6 +15,54 @@
         }
     </div>
 
+    @if (State.Sponsors.Count > 0)
+    {
+        <h3>@L["career.expired"]</h3>
+        <ul class="wec-expired">
+            @foreach (var sponsor in State.Sponsors)
+            {
+                <li><i class="bi bi-cash-coin" aria-hidden="true"></i> <strong>@sponsor.Name</strong> <span>@L["career.expiredSponsor"]</span></li>
+            }
+        </ul>
+        <p class="wec-text-muted">@L["career.expiredHint", State.Year + 1]</p>
+    }
+
+    <h3>@L["career.renew.title", State.Year + 1]</h3>
+    <ul class="wec-renew">
+        @foreach (var mate in State.Teammates)
+        {
+            var renewal = CareerEngine.RenewalFee(State, mate);
+            var stays = CareerEngine.WantsToStay(State, mate);
+            <li @key="mate.Name" class="@(mate.Extended ? "wec-renew--on" : "")">
+                <CareerRank Code="DR" Rating="CareerEngine.FindDriver(State.Roster, mate.Name)?.Rating ?? 60" />
+                <div>
+                    <strong>@mate.Name</strong>
+                    <small>
+                        @(mate.Extended ? L["career.renew.signed", State.Year + 1]
+                            : stays ? L["career.renew.asks", CareerFormat.Money(renewal, Currency), CareerFormat.Money(mate.Salary, Currency)]
+                            : L["career.renew.refuses"])
+                    </small>
+                </div>
+                @if (mate.Extended)
+                {
+                    <i class="bi bi-check-circle-fill wec-career-pos" aria-hidden="true"></i>
+                }
+                else if (stays)
+                {
+                    <button type="button" class="wec-career-ghost" disabled="@(renewal > State.Money || CareerEngine.FreeSeats(State) <= 0)" @onclick="() => ExtendAsync(mate, renewal)">@L["career.renew.extend"]</button>
+                }
+            </li>
+        }
+        @if (CareerEngine.FreeSeats(State) > 0)
+        {
+            <li class="wec-renew--new">
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                <div><strong>@L["career.renew.new"]</strong><small>@L["career.renew.newHint"]</small></div>
+                <button type="button" class="wec-career-ghost" @onclick="OnOpenDrivers">@L["career.seatReminderOpen"]</button>
+            </li>
+        }
+    </ul>
+
     @if (promotion is not null)
     {
         <h3>@L["career.moveUp", CareerCatalog.ClassName(promotion.Class)]</h3>
@@ -37,8 +85,8 @@
         {
             <ToolbarButton Icon="bi-arrow-up-circle-fill" OnClick="() => StartAsync(true)">@L["career.moveUp", CareerCatalog.ClassName(promotion.Class)]</ToolbarButton>
         }
-        <ToolbarButton Icon="bi-arrow-right" class="@(promotion is { Ready: true } ? "wec-toolbar__btn wec-toolbar__btn--ghost" : "wec-toolbar__btn")"
-                       OnClick="() => StartAsync(false)">@L["career.stay", CareerCatalog.ClassName(State.Class), State.Year + 1]</ToolbarButton>
+        <ToolbarButton Icon="bi-fast-forward-fill" class="@(promotion is { Ready: true } ? "wec-toolbar__btn wec-toolbar__btn--ghost" : "wec-toolbar__btn")"
+                       OnClick="() => StartAsync(false)">@SkipText</ToolbarButton>
     </div>
 </section>
 
@@ -60,6 +108,16 @@
 
     [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
 
+    [Parameter] public EventCallback OnOpenDrivers { get; set; }
+
+    private async Task ExtendAsync(CareerTeammate mate, long fee)
+    {
+        if (await Confirm.AskAsync(L["career.renew.extend"], L["career.renew.confirm", mate.Name, State.Year + 1], L["career.renew.extend"], -fee))
+        {
+            await OnChange(s => CareerEngine.Extend(s, mate.Name));
+        }
+    }
+
     protected override void OnInitialized() => lmp2Series = State.Lmp2Series;
 
     protected override void OnParametersSet() => promotion = CareerEngine.Promotion(State);
@@ -67,13 +125,18 @@
     private async Task StartAsync(bool promote)
     {
         var name = CareerCatalog.ClassName(promote ? promotion!.Class : State.Class);
-        var title = promote ? L["career.moveUp", name] : L["career.stay", name, State.Year + 1];
+        var title = promote ? L["career.moveUp", name] : SkipText;
 
         if (await Confirm.AskAsync(title, L["career.confirm.seasonText"], title, promote ? -promotion!.Fee : 0))
         {
             await OnChange(s => CareerEngine.StartNextSeason(s, promote, lmp2Series, Random.Shared));
         }
     }
+
+    /// <summary>Names the class only when moving up is the other choice.</summary>
+    private string SkipText => promotion is { Ready: true }
+        ? L["career.skipYearClass", State.Year + 1, CareerCatalog.ClassName(State.Class)]
+        : L["career.skipYear", State.Year + 1];
 
     private static string Mark(bool done) => done ? "wec-career-check wec-career-check--done" : "wec-career-check";
 }

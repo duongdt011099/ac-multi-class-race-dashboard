@@ -1,6 +1,6 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Text;
+using System.Drawing.Imaging;
 using System.Reflection;
 using System.Windows.Forms;
 using MulticlassRace.Services.Updates;
@@ -126,23 +126,20 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
 
     private sealed class SplashForm : Form
     {
-        private const int BaseWidth = 520;
-        private const int BaseHeight = 320;
+        private const int BaseWidth = 640;
+        private const int BaseHeight = 360;
 
-        // The same design as the splash the setup shows while it installs an update
-        // (installer-assets\make-wizard-images.ps1 and BuildUpdateSplash in the .iss): keep them in step.
-        private static readonly Color BackgroundTop = Color.FromArgb(0x16, 0x16, 0x1b);
-        private static readonly Color BackgroundBottom = Color.FromArgb(0x06, 0x06, 0x07);
-        private static readonly Color Border = Color.FromArgb(0x24, 0x24, 0x2b);
-        private static readonly Color Accent = Color.FromArgb(0xe1, 0x06, 0x00);
-        private static readonly Color AccentHot = Color.FromArgb(0xff, 0x2e, 0x24);
-        private static readonly Color AccentDeep = Color.FromArgb(0xa3, 0x04, 0x00);
-        private static readonly Color Track = Color.FromArgb(0x22, 0x22, 0x2a);
+        // The look of the main menu. The picture comes from installer-assets\make-wizard-images.ps1, which
+        // makes the setup's from the same drawing; the text and the bar are placed as in BuildUpdateSplash
+        // in the .iss, which the setup shows while it installs an update: keep them in step.
+        private static readonly Color Background = Color.FromArgb(0x08, 0x09, 0x0c);
+        private static readonly Color Accent = Color.FromArgb(0xb5, 0x26, 0x20);
+        private static readonly Color Track = Color.FromArgb(0x2a, 0x2b, 0x31);
         private static readonly Color Foreground = Color.FromArgb(0xf3, 0xf3, 0xf5);
-        private static readonly Color Muted = Color.FromArgb(0x8d, 0x8d, 0x99);
+        private static readonly Color Muted = Color.FromArgb(0xb4, 0xb6, 0xbe);
 
         private readonly Icon? _icon = DashboardIcon.Load();
-        private readonly Bitmap? _logo = LoadLogo();
+        private readonly Bitmap? _picture = LoadPicture();
         private Bitmap? _background;
         private readonly System.Windows.Forms.Timer _animation = new() { Interval = 16 };
         private readonly string _version = $"v{new AppVersionProvider().CurrentVersion}";
@@ -160,7 +157,7 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = true;
             Text = "Endurance Race Dashboard";
-            BackColor = BackgroundBottom;
+            BackColor = Background;
 
             // Without its own icon the taskbar shows the generic Windows Forms one.
             if (_icon is not null)
@@ -244,7 +241,8 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
         private Rectangle ProgressBounds()
         {
             var s = DpiScale;
-            return new Rectangle((int)(60 * s), (int)(266 * s), (int)(400 * s), Math.Max(3, (int)(4 * s)));
+            var height = Math.Max(3, (int)(4 * s));
+            return new Rectangle(0, ClientSize.Height - height, ClientSize.Width, height);
         }
 
         protected override void OnResize(EventArgs e)
@@ -264,40 +262,58 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
             _background ??= RenderBackground();
             g.DrawImageUnscaled(_background, 0, 0);
 
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-
             var width = ClientSize.Width;
-            var centered = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
-                           TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            var left = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
+                       TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            var right = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                        TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            var hasDetail = !string.IsNullOrEmpty(_detail);
 
-            using (var statusFont = new Font("Segoe UI Semibold", 16f * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            // Beside the red mark in the picture; in the middle of it when there is no second line.
+            var status = _status.ToUpper();
+            var room = width - (int)((_percent is null ? 72 : 170) * s);
+
+            int WidthIn(Font font) => TextRenderer.MeasureText(g, status, font, new Size(int.MaxValue, int.MaxValue),
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width;
+
+            using (var statusFont = new Font("Segoe UI Black", 17f * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var smallFont = new Font("Segoe UI Black", 14f * s, FontStyle.Regular, GraphicsUnit.Pixel))
             {
-                TextRenderer.DrawText(g, _status, statusFont,
-                    new Rectangle((int)(24 * s), (int)(200 * s), width - (int)(48 * s), (int)(28 * s)), Foreground, centered);
+                // A long message is set smaller, and only then on two lines.
+                var font = WidthIn(statusFont) <= room ? statusFont : smallFont;
+
+                if (hasDetail || WidthIn(font) <= room)
+                {
+                    TextRenderer.DrawText(g, status, font,
+                        new Rectangle((int)(44 * s), (int)((hasDetail ? 290 : 301) * s), room, (int)(24 * s)), Foreground, left);
+                }
+                else
+                {
+                    TextRenderer.DrawText(g, status, font, new Rectangle((int)(44 * s), (int)(292 * s), room, (int)(44 * s)), Foreground,
+                        TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                }
             }
 
             using (var detailFont = new Font("Segoe UI", 12.5f * s, FontStyle.Regular, GraphicsUnit.Pixel))
             {
-                if (!string.IsNullOrEmpty(_detail))
+                if (hasDetail)
                 {
                     TextRenderer.DrawText(g, _detail, detailFont,
-                        new Rectangle((int)(24 * s), (int)(228 * s), width - (int)(48 * s), (int)(22 * s)), Muted, centered);
+                        new Rectangle((int)(44 * s), (int)(315 * s), room, (int)(20 * s)), Muted, left);
                 }
             }
 
-            using (var footerFont = new Font("Segoe UI", 11f * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var versionFont = new Font("Segoe UI Semibold", 11f * s, FontStyle.Regular, GraphicsUnit.Pixel))
             {
-                TextRenderer.DrawText(g, _version, footerFont,
-                    new Rectangle((int)(20 * s), (int)(288 * s), (int)(200 * s), (int)(20 * s)), Muted,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(g, _version, versionFont,
+                    new Rectangle(width - (int)(228 * s), (int)(26 * s), (int)(200 * s), (int)(18 * s)), Muted, right);
+            }
 
-                if (_percent is { } shown)
-                {
-                    TextRenderer.DrawText(g, $"{shown}%", footerFont,
-                        new Rectangle(width - (int)(220 * s), (int)(288 * s), (int)(200 * s), (int)(20 * s)), Muted,
-                        TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-                }
+            if (_percent is { } shown)
+            {
+                using var percentFont = new Font("Segoe UI Black", 26f * s, FontStyle.Regular, GraphicsUnit.Pixel);
+                TextRenderer.DrawText(g, $"{shown}%", percentFont,
+                    new Rectangle(width - (int)(128 * s), (int)(294 * s), (int)(100 * s), (int)(38 * s)), Foreground, right);
             }
 
             DrawProgress(g, ProgressBounds());
@@ -305,54 +321,20 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
 
         private Bitmap RenderBackground()
         {
-            var s = DpiScale;
             var size = ClientSize;
             var bitmap = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height));
 
             using var g = Graphics.FromImage(bitmap);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.Clear(Background);
 
-            var all = new Rectangle(Point.Empty, size);
-            using (var fill = new LinearGradientBrush(all, BackgroundTop, BackgroundBottom, 90f))
+            if (_picture is not null)
             {
-                g.FillRectangle(fill, all);
-            }
-
-            // A soft red glow rising from below the progress bar.
-            using (var glowPath = new GraphicsPath())
-            {
-                glowPath.AddEllipse(-40 * s, 200 * s, 600 * s, 260 * s);
-                using var glow = new PathGradientBrush(glowPath)
-                {
-                    CenterColor = Color.FromArgb(64, Accent),
-                    SurroundColors = [Color.FromArgb(0, Accent)]
-                };
-                g.FillPath(glow, glowPath);
-            }
-
-            // Accent line along the top, brightest in the middle.
-            var accentBounds = new Rectangle(0, 0, size.Width, Math.Max(2, (int)(3 * s)));
-            using (var accent = new LinearGradientBrush(accentBounds, Accent, Accent, 0f))
-            {
-                accent.InterpolationColors = new ColorBlend
-                {
-                    Colors = [Color.FromArgb(0, Accent), AccentHot, Color.FromArgb(0, Accent)],
-                    Positions = [0f, 0.5f, 1f]
-                };
-                g.FillRectangle(accent, accentBounds);
-            }
-
-            using (var border = new Pen(Border, 1))
-            {
-                g.DrawRectangle(border, 0, 0, size.Width - 1, size.Height - 1);
-            }
-
-            if (_logo is not null)
-            {
-                var height = 140 * s;
-                var width = _logo.Width * height / _logo.Height;
-                g.DrawImage(_logo, (size.Width - width) / 2, 34 * s, width, height);
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                // Mirrored at its edges, or they would blend with the empty space around it.
+                using var edges = new ImageAttributes();
+                edges.SetWrapMode(WrapMode.TileFlipXY);
+                g.DrawImage(_picture, new Rectangle(Point.Empty, size), 0, 0, _picture.Width, _picture.Height, GraphicsUnit.Pixel, edges);
             }
 
             return bitmap;
@@ -360,17 +342,13 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
 
         private void DrawProgress(Graphics g, Rectangle bar)
         {
-            using var trackBrush = new SolidBrush(Track);
-            using var fillBrush = new LinearGradientBrush(bar with { Width = Math.Max(1, bar.Width) }, AccentDeep, AccentHot, 0f);
-            FillRounded(g, trackBrush, bar);
+            using var track = new SolidBrush(Track);
+            using var fill = new SolidBrush(Accent);
+            g.FillRectangle(track, bar);
 
             if (_percent is { } percent)
             {
-                if (percent > 0)
-                {
-                    FillRounded(g, fillBrush, bar with { Width = Math.Max(bar.Height, bar.Width * percent / 100) });
-                }
-
+                g.FillRectangle(fill, bar with { Width = bar.Width * percent / 100 });
                 return;
             }
 
@@ -382,29 +360,15 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
 
             if (end - start > 1)
             {
-                var state = g.Save();
-                g.SetClip(bar);
-                FillRounded(g, fillBrush, new RectangleF(start, bar.Top, end - start, bar.Height));
-                g.Restore(state);
+                g.FillRectangle(fill, start, bar.Top, end - start, bar.Height);
             }
         }
 
-        private static void FillRounded(Graphics g, Brush brush, RectangleF rect)
-        {
-            var radius = rect.Height;
-
-            using var path = new GraphicsPath();
-            path.AddArc(rect.Left, rect.Top, radius, radius, 90, 180);
-            path.AddArc(rect.Right - radius, rect.Top, radius, radius, 270, 180);
-            path.CloseFigure();
-            g.FillPath(brush, path);
-        }
-
-        private static Bitmap? LoadLogo()
+        private static Bitmap? LoadPicture()
         {
             try
             {
-                using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("EnduranceRace.logo.png");
+                using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("EnduranceRace.splash.jpg");
 
                 if (stream is null)
                 {
@@ -426,7 +390,7 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
             if (disposing)
             {
                 _animation.Dispose();
-                _logo?.Dispose();
+                _picture?.Dispose();
                 _background?.Dispose();
             }
 

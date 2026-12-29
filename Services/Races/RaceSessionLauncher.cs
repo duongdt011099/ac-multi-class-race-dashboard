@@ -224,7 +224,8 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             seasonName,
             championshipName,
             race.TrackName ?? string.Empty,
-            DateTimeOffset.UtcNow));
+            DateTimeOffset.UtcNow,
+            TrackLayout: race.TrackLayout));
     }
 
     /// <summary>The configured safety car when it is installed, otherwise the first car found in the game folder.</summary>

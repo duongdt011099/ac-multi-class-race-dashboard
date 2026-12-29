@@ -150,7 +150,7 @@
                 @if (form.Teammate is { } mate)
                 {
                     <p class="wec-setup-signed"><i class="bi bi-check-circle-fill wec-career-pos" aria-hidden="true"></i> <strong>@mate.Name</strong>
-                        @L["career.perRace", CareerFormat.Money(mate.Salary, form.Settings.Currency)] · @L["career.seasonsLeft", mate.SeasonsLeft]
+                        @L["career.perRace", CareerFormat.Money(mate.Salary, form.Settings.Currency)] · @L["career.seasonsLeft"]
                         <button type="button" class="wec-career-ghost" @onclick="UndoTeammate">@L["career.release"]</button></p>
                 }
                 <CareerMarket State="draft" @key="draft.Roster" Level="@(HasAmateurs ? CareerRules.Tier(CareerRules.StartingRating) : null)" OnChange="ChangeDraft" OnSigned="() => GoTo(SetupStep.Logo)" />

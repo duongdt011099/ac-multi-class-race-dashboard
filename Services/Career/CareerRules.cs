@@ -47,7 +47,8 @@ public static class CareerRules
 
     public const int MaxCars = 3;
 
-    public const int MaxContractSeasons = 3;
+    /// <summary>Every driver contract ends with its season, unless it is extended then.</summary>
+    public const int MaxContractSeasons = 1;
 
     /// <summary>A championship finish at least this good earns the next class.</summary>
     public const int PromotionPosition = 3;
@@ -179,6 +180,24 @@ public static class CareerRules
 
     /// <summary>Paid once when signing. A longer contract costs more now and nothing at each renewal.</summary>
     public static long SigningFee(int rating, int seasons) => Round(Salary(rating) * (2.5 + 1.5 * seasons));
+
+    /// <summary>A driver who stays asks for half of what a new one costs.</summary>
+    public static long RenewalFee(int rating) => Round(SigningFee(rating, 1) * 0.5);
+
+    /// <summary>Paid to the team that lends a driver, on top of the salary. A few races cost less than a contract.</summary>
+    public static long LoanFee(int rating, int races) => Round(Salary(rating) * 0.6 * races);
+
+    public const int MaxLoanRaces = 5;
+
+    /// <summary>The chance per driver and week that another team asks for them.</summary>
+    public const double OfferChance = 0.08;
+
+    public const double LateOfferChance = 0.2;
+
+    /// <summary>The chance per driver at the start of a season.</summary>
+    public const double NewYearOfferChance = 0.4;
+
+    public const int OfferDays = 14;
 
     /// <summary>Reputation a driver wants before talking: anyone joins at 78, the very best want a known team.</summary>
     public static int ReputationNeeded(int rating) => Math.Clamp((rating - 78) * 3, 0, 60);

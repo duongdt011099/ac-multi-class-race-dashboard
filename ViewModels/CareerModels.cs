@@ -64,6 +64,11 @@ public class CareerState
 
     public List<CareerTeammate> Teammates { get; set; } = new();
 
+    /// <summary>The player's drivers who race for other teams this season.</summary>
+    public List<CareerAwayDriver> Away { get; set; } = new();
+
+    public List<CareerTransferOffer> TransferOffers { get; set; } = new();
+
     /// <summary>Who drives in the old seat of a hired driver when the car had nobody else, by the hired driver's name.</summary>
     public Dictionary<string, CareerDriver> Replacements { get; set; } = new();
 
@@ -110,7 +115,26 @@ public class CareerSettings
     /// <summary>Race length as a percentage of the real race.</summary>
     public int LengthPercent { get; set; } = 10;
 
-    public int MaxCars { get; set; } = 24;
+    /// <summary>The grid limit that stands for "every car the series and the track have room for".</summary>
+    public const int FullGrid = 60;
+
+    public int GridLimit { get; set; } = FullGrid;
+
+    /// <summary>
+    /// The limit as careers saved it before <see cref="GridLimit"/>. Its default of 24 cut the field short, so only a
+    /// number the player chose is carried over.
+    /// </summary>
+    public int? MaxCars { get; set; }
+
+    public void CarryOver()
+    {
+        if (MaxCars is { } chosen and not 24)
+        {
+            GridLimit = Math.Clamp(chosen, 10, FullGrid);
+        }
+
+        MaxCars = null;
+    }
 
     /// <summary>AI strength of a 99-rated driver; everyone else is below it.</summary>
     public int AiLevel { get; set; } = 98;
@@ -155,7 +179,50 @@ public class CareerTeammate
 
     /// <summary>Seasons on the contract, the current one included.</summary>
     public int SeasonsLeft { get; set; } = 1;
+
+    /// <summary>Has a contract for the next season, too. Only used once a season is over.</summary>
+    public bool Extended { get; set; }
+
+    /// <summary>The team this driver is borrowed from; null for the team's own drivers.</summary>
+    public string? LoanFrom { get; set; }
+
+    /// <summary>Races until a borrowed driver goes back.</summary>
+    public int LoanRaces { get; set; }
 }
+
+/// <summary>A driver of the player who races for another team: lent for some races, or sold for the season.</summary>
+public class CareerAwayDriver
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Team { get; set; } = string.Empty;
+
+    /// <summary>Null when sold.</summary>
+    public int? RacesLeft { get; set; }
+
+    /// <summary>What the driver returns to; null when sold.</summary>
+    public CareerTeammate? Contract { get; set; }
+}
+
+/// <summary>Another team wants one of the player's drivers.</summary>
+public class CareerTransferOffer
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public string Driver { get; set; } = string.Empty;
+
+    public string Team { get; set; } = string.Empty;
+
+    /// <summary>Length of a loan; null when the team wants to buy the driver.</summary>
+    public int? Races { get; set; }
+
+    public long Fee { get; set; }
+
+    public DateOnly Expires { get; set; }
+}
+
+/// <summary>A loan that ended after a race. The driver came back to the player, or went home to the other team.</summary>
+public sealed record CareerLoanEnd(string Driver, string Team, bool ToPlayer);
 
 /// <summary>A rival car that changes drivers because one of them joins or leaves the player's team.</summary>
 public sealed record CareerSeatChange(string Team, string Driver);
@@ -260,6 +327,9 @@ public class CareerEvent
     /// <summary>Drivers in qualifying order; empty until qualifying has been run.</summary>
     public List<string> Qualifying { get; set; } = new();
 
+    /// <summary>The same with times. Missing for a qualifying from before times were kept.</summary>
+    public List<CareerResultRow> QualifyingResults { get; set; } = new();
+
     public List<CareerResultRow> Results { get; set; } = new();
 
     public CareerRaceReport? Report { get; set; }
@@ -311,6 +381,8 @@ public class CareerRaceReport
 
     /// <summary>Teammates who left because the team could not pay their salary.</summary>
     public List<string> LeftUnpaid { get; set; } = new();
+
+    public List<CareerLoanEnd> LoansEnded { get; set; } = new();
 }
 
 /// <summary>What the in-game app counted against the player in a race.</summary>

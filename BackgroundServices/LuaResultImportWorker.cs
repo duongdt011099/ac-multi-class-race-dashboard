@@ -77,6 +77,15 @@ public class LuaResultImportWorker : BackgroundService
             {
                 var gameIsRunning = IsGameRunning();
 
+                // Before the session is reported as over, so the screen goes straight from "playing" to
+                // "checking for results".
+                if (didInitialScan && gameWasRunning && !gameIsRunning)
+                {
+                    _state.SetScanning(true);
+                }
+
+                _launchTracker.ObserveGame(gameIsRunning);
+
                 // Scan once at startup so results produced while the dashboard was closed are still imported.
                 if (!didInitialScan)
                 {

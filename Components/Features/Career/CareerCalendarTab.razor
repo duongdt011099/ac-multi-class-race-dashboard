@@ -6,8 +6,10 @@
 
 @if (State.SeasonOver)
 {
-    <CareerSeasonEnd State="State" OnChange="OnChange" />
+    <CareerSeasonEnd State="State" OnChange="OnChange" OnOpenDrivers="OnOpenDrivers" />
 }
+
+<CareerOffers State="State" OnChange="OnChange" />
 
 @if (CareerEngine.FreePlaces(State).Count() is var free and > 0)
 {
@@ -15,6 +17,15 @@
         <i class="bi bi-cash-coin" aria-hidden="true"></i>
         <span>@L[free == 1 ? "career.sponsors.reminderOne" : "career.sponsors.reminder", free]</span>
         <button type="button" class="wec-career-ghost" @onclick="OnOpenSponsors">@L["career.sponsors.open"]</button>
+    </div>
+}
+
+@if (!State.SeasonOver && State.Teammates.Count < State.Garage.Count - 1)
+{
+    <div class="wec-sponsor-reminder">
+        <i class="bi bi-person-plus" aria-hidden="true"></i>
+        <span>@L["career.seatReminder"]</span>
+        <button type="button" class="wec-career-ghost" @onclick="OnOpenDrivers">@L["career.seatReminderOpen"]</button>
     </div>
 }
 
@@ -76,6 +87,10 @@
                         @if (ev.Results.FirstOrDefault(r => r.IsPlayer) is { } mine)
                         {
                             <strong class="wec-cal__result @(mine.ClassPosition <= 3 ? $"wec-cal__result--p{mine.ClassPosition}" : "")">P@(mine.ClassPosition)</strong>
+                        }
+                        else if (ev.Status == CareerEventStatus.Pending && PlayerQualified(ev) is { } start)
+                        {
+                            <strong class="wec-cal__result wec-cal__result--quali" title="@L["career.qualified", start]">Q@(start)</strong>
                         }
                         else if (ev.Status != CareerEventStatus.Pending)
                         {
@@ -146,6 +161,10 @@
                     {
                         <button type="button" class="wec-cta" disabled="@(!CanDrive(track))" @onclick="() => OnLaunch.InvokeAsync(SessionType.Race)"><i class="bi bi-flag-fill" aria-hidden="true"></i> @L["quickRace.startRace"]</button>
                     }
+                    @if (next.Qualifying.Count > 0)
+                    {
+                        <button type="button" class="wec-career-ghost" @onclick="() => viewing = next.Id"><i class="bi bi-stopwatch" aria-hidden="true"></i> @L["career.qualifyingResult"]</button>
+                    }
                     <button type="button" class="wec-career-ghost" title="@L["career.simulateHint"]" disabled="@(IsBusy || !State.Garage[0].CanRace)" @onclick="SimulateAsync"><i class="bi bi-fast-forward-fill" aria-hidden="true"></i> @L["career.simulate"]</button>
                     <button type="button" class="wec-career-ghost" title="@L["career.withdrawHint"]" disabled="@IsBusy" @onclick="WithdrawAsync"><i class="bi bi-slash-circle" aria-hidden="true"></i> @L["career.withdraw"]</button>
                 </div>
@@ -175,7 +194,7 @@
 
 @if (State.Events.FirstOrDefault(e => e.Id == viewing) is { } shown)
 {
-    <CareerResultModal Event="shown" TeamClass="State.Class" OnClose="() => viewing = null" />
+    <CareerResultModal @key="shown.Id" Event="shown" Qualifying="CareerEngine.QualifyingRows(State, shown)" TeamClass="State.Class" OnClose="() => viewing = null" />
 }
 
 @code {
@@ -188,6 +207,7 @@
     private int month;
     private DateOnly shownToday;
     private int finishedCount;
+    private int qualifiedCount;
     private bool counted;
 
     [CascadingParameter] public CareerCurrency Currency { get; set; }
@@ -210,7 +230,9 @@
 
     [Parameter] public EventCallback OnOpenSponsors { get; set; }
 
-    /// <summary>A race that was finished while the tab is open, driven or simulated, shows its result at once.</summary>
+    [Parameter] public EventCallback OnOpenDrivers { get; set; }
+
+    /// <summary>A race or qualifying that was finished while the tab is open shows its result at once.</summary>
     protected override void OnParametersSet()
     {
         var finished = State.Events.Count(e => e.Status == CareerEventStatus.Finished);
@@ -220,6 +242,15 @@
             viewing = State.Events.Last(e => e.Status == CareerEventStatus.Finished).Id;
         }
 
+        // The same for a qualifying that just came in from the game.
+        var qualified = State.Events.Count(e => e.Qualifying.Count > 0);
+
+        if (counted && qualified > qualifiedCount && State.NextEvent is { Qualifying.Count: > 0 } fresh)
+        {
+            viewing = fresh.Id;
+        }
+
+        qualifiedCount = qualified;
         finishedCount = finished;
         counted = true;
 
@@ -254,7 +285,7 @@
     {
         selected = ev.Id;
 
-        if (ev.Results.Count > 0)
+        if (ev.Results.Count > 0 || ev.Qualifying.Count > 0)
         {
             viewing = ev.Id;
         }
@@ -284,12 +315,14 @@
         while (running && !State.SeasonOver && !State.IsRaceWeek)
         {
             var before = State.Today;
+            var offers = State.TransferOffers.Select(o => o.Id).ToList();
             await OnChange(s => CareerEngine.Advance(s));
 
             // The page hands down the new date with its next redraw, so only look at it after the pause.
             await Task.Delay(DayMilliseconds);
 
-            if (State.Today == before)
+            // An offer from another team needs an answer first.
+            if (State.Today == before || State.TransferOffers.Any(o => !offers.Contains(o.Id)))
             {
                 break;
             }
@@ -309,7 +342,7 @@
             return null;
         }
 
-        var order = CareerEngine.BuildGrid(State, ev, State.Settings.MaxCars).Where(c => c.Class == State.Class).ToList();
+        var order = CareerEngine.BuildGrid(State, ev, State.Settings.GridLimit).Where(c => c.Class == State.Class).ToList();
         var index = order.FindIndex(c => c.IsPlayer);
 
         return index < 0 ? null : index + 1;
@@ -325,7 +358,7 @@
         await OnChange(s =>
         {
             var ev = s.NextEvent!;
-            CareerEngine.FinishEvent(s, ev, CareerEngine.Simulate(s, ev, CareerEngine.BuildGrid(s, ev, s.Settings.MaxCars), Random.Shared), true, Random.Shared);
+            CareerEngine.FinishEvent(s, ev, CareerEngine.Simulate(s, ev, CareerEngine.BuildGrid(s, ev, s.Settings.GridLimit), Random.Shared), true, Random.Shared);
         });
     }
 

@@ -52,6 +52,22 @@
 .wec-career-grid, .wec-result-ranks { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin-bottom: 1.1rem; }
 .wec-result-ranks { padding: 0.9rem 1.1rem; background: var(--wec-surface-2); }
 .wec-career-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.75rem 0; }
+/* Offers of other teams, and contracts for the next season */
+.wec-bid { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; margin: 0.9rem 0; padding: 1rem 1.3rem; background: linear-gradient(100deg, #14382a, var(--wec-surface) 70%); border-inline-start: 4px solid #35c77f; }
+.wec-bid > .bi { font-size: 1.7rem; color: #35c77f; }
+.wec-bid__text { flex: 1; min-width: 16rem; display: grid; gap: 0.1rem; }
+.wec-bid__text span, .wec-bid__text small { color: var(--wec-text-2); }
+.wec-bid__text strong { font-size: 1.15rem; }
+.wec-bid__actions { display: flex; gap: 0.5rem; }
+.wec-renew { display: grid; gap: 0.5rem; max-width: 46rem; margin: 0.4rem 0 0.8rem; padding: 0; list-style: none; }
+.wec-renew li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; min-height: 4.2rem; padding: 0.6rem 1rem; background: rgba(0, 0, 0, 0.35); border-inline-start: 3px solid #8a8a94; }
+.wec-renew li > div:not(.wec-rank) { flex: 1; min-width: 12rem; display: grid; }
+.wec-renew small { color: var(--wec-text-2); }
+.wec-renew li > .bi { font-size: 1.5rem; }
+.wec-renew .wec-renew--on { border-color: #35c77f; }
+.wec-expired { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0.6rem; padding: 0; list-style: none; }
+.wec-expired li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; background: rgba(0, 0, 0, 0.35); border-inline-start: 3px solid #8a8a94; }
+.wec-expired li span { color: var(--wec-text-2); font-size: 0.88rem; }
 .wec-season-end { background: linear-gradient(120deg, #3a2c06, var(--wec-surface) 60%); }
 
 /* The career's buttons and switches, flat like the main menu's tiles. */
@@ -122,6 +138,8 @@
 [dir="rtl"] .wec-cal__day img { object-position: left bottom; }
 .wec-cal__result { position: absolute; inset-block-end: 0.3rem; inset-inline-start: 0.5rem; font-size: 1.15rem; font-weight: 800; }
 .wec-cal__result--p1 { color: #f4c542; } .wec-cal__result--p2 { color: #d3dae2; } .wec-cal__result--p3 { color: #dd9560; }
+.wec-cal__result--quali { color: #9fc6ff; }
+.wec-result-switch { margin-bottom: 1rem; } h3.wec-result-switch { font-size: 1.05rem; }
 .wec-cal__day--next { border-color: var(--wec-red-hot); }
 .wec-cal__day--today .wec-cal__date { margin-inline-start: 0.2rem; }
 .wec-cal__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; padding: 0.8rem 1rem; background: var(--wec-surface-2); }

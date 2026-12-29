@@ -10,6 +10,7 @@ local Extended = require("src/leaderboard/extended")
 local SingleRow = require("src/leaderboard/single_row")
 local Hud = require("src/hud")
 local T = require("src/i18n")
+local LapValidity = require("src/lap_validity")
 
 local M = {}
 
@@ -160,6 +161,12 @@ function M.GetRollingStartDisplay(sim)
     elseif (S.yellowGreenUntil or 0) > (S.yellowClock or 0) then
       return T.t("lb.green"), rgbm(1, 1, 1, 1), "green"
     end
+  end
+  -- Why a qualifying / practice lap gets no time, right when it happens.
+  if Sess.IsQualiPracticeMode(sim) then
+    local notice = LapValidity.PlayerNotice()
+    if notice == "cut" then return T.t("lb.trackCut"), rgbm(1.0, 0.45, 0.35, 1), "cut" end
+    if notice == "out" then return T.t("lb.outLap"), rgbm(0.75, 0.80, 0.90, 1), "outLap" end
   end
   if state == "staged" then
     return T.t("lb.rollingReady"), rgbm(1.0, 0.75, 0.25, 1), "ready"
@@ -419,7 +426,9 @@ local function drawQualiBest(layout, data)
   drawBottomPanelBox(layout)
 
   local fastLap = data.classFastestMs and U.FormatLapMs(data.classFastestMs) or "--:--.---"
-  local myLap = data.playerBestMs and U.FormatLapMs(data.playerBestMs) or "--:--.---"
+  local cutMs = LapValidity.PlayerCutLapMs()
+  local myLap = data.playerBestMs and U.FormatLapMs(data.playerBestMs)
+      or cutMs and T.t("lb.cutLap", U.FormatLapMs(cutMs)) or "--:--.---"
 
   local maxW = w - 2 * padX - 24
   local gFs = 15

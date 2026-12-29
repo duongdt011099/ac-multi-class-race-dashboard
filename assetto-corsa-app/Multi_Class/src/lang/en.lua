@@ -94,6 +94,9 @@ return {
   ["lb.best"] = "BEST",
   ["lb.gap"] = "GAP",
   ["lb.fuel"] = "FUEL",
+  ["lb.cutLap"] = "%s CUT",
+  ["lb.trackCut"] = "TRACK CUT - THIS LAP WON'T COUNT",
+  ["lb.outLap"] = "OUT LAP - NOT TIMED",
 
   -- Track map
   ["map.fullMap"] = "FULL MAP",

@@ -92,7 +92,7 @@ else
     {
         case CareerTab.Calendar:
             <CareerCalendarTab State="state" SteamRunning="steamRunning" IsBusy="isBusy" AwaitingResult="@(awaitingResultFor == state.Id)"
-                               OnChange="ChangeAsync" OnLaunch="LaunchAsync" OnOpenSetup="() => tab = CareerTab.Setup" OnOpenSponsors="() => tab = CareerTab.Sponsors" />
+                               OnChange="ChangeAsync" OnLaunch="LaunchAsync" OnOpenSetup="() => tab = CareerTab.Setup" OnOpenSponsors="() => tab = CareerTab.Sponsors" OnOpenDrivers="() => tab = CareerTab.Drivers" />
             break;
         case CareerTab.Garage:
             <CareerGarageTab State="state" OnChange="ChangeAsync" />
