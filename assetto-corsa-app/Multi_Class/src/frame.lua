@@ -18,6 +18,7 @@ local CrashGuard = require("src/crashguard/crashguard")
 local AITuning = require("src/ai/tuning")
 local SafetyCar = require("src/safetycar/safetycar")
 local Pos = require("src/leaderboard/positions")
+local LeaderboardWindows = require("src/leaderboard/windows")
 local LapValidity = require("src/lap_validity")
 local Incidents = require("src/incidents")
 local RaceOrder = require("src/race_order")
@@ -371,7 +372,7 @@ end
 -- again on the next live frame (after a replay, or once the app is enabled again).
 local function closeRaceWindows()
   S.leaderboardOpened = false
-  ac.setWindowOpen("cl_leaderboard", false)
+  LeaderboardWindows.Update(false)
   ac.setWindowOpen("cl_greenlights", false)
   ac.setWindowOpen("cl_trackmap", false)
 end
@@ -542,8 +543,7 @@ function Frame.Update(dt)
   end
 
   if not S.leaderboardOpened and sim.isInMainMenu ~= true then
-    -- The single row style needs no window: an empty one would only catch mouse clicks.
-    if S.showLeaderboard then ac.setWindowOpen("cl_leaderboard", S.leaderboardStyle ~= "row") end
+    if S.showLeaderboard then LeaderboardWindows.Update(true) end
     ac.setWindowOpen("cl_greenlights", true)
     if S.showMap then ac.setWindowOpen("cl_trackmap", true) end
     S.leaderboardOpened = true

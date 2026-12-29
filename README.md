@@ -119,7 +119,7 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 | **Full course yellow** | A stopped or crashed car brings out a yellow. Every car slows to the yellow speed until the track is clear, then a countdown restarts the race. |
 | **Blue flag lights** | The track's own marshal panels show blue only near a car about to be lapped. They work in replays too. |
 | **Chequered flag lights** | The marshal panels near the finish line blink a chequered flag while a car on its last lap approaches. Switched on and off together with the blue flag lights. |
-| **Class leaderboard** | Overall and class positions with gaps, plus a compact view of your own class with fuel levels. Or pick the bottom bar: your class in one row at the bottom of the screen. A coloured line above each car shows its fuel. |
+| **Class leaderboard** | A table of your own class with car badges, gaps, fuel levels and tyres, and a separate relative table with the nearest cars of every class on the track, each with its class tag. Or pick the position cards (lap, overall and class position), or the bottom bar: your class in one row at the bottom of the screen. A coloured line above each car shows its fuel. |
 | **Lap messages** | Tells you when a lap will not count because you cut the track, and when you are on an out lap. A cut lap is marked **CUT** in the leaderboard. |
 | **Live track map** | The track outline with one dot per car in its class color, showing class or overall position. |
 | **Visible car limit** | Draws only the cars nearest to you (10 by default, most of them ahead) for more performance on slower PCs. Hidden cars keep racing as normal. |
