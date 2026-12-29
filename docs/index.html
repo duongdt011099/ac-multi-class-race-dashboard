@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.title">Multi-Class Race — The Complete Multi-Class Mod for Assetto Corsa</title>
-<meta name="description" data-i18n-content="meta.desc" content="The complete multi-class endurance mod for Assetto Corsa: a desktop dashboard for teams, drivers, results, points and trophies, plus an in-game app with rolling starts, safety car, full course yellows, smarter AI and a class leaderboard.">
+<meta name="description" data-i18n-content="meta.desc2" content="The complete multi-class endurance mod for Assetto Corsa: a desktop dashboard for championships, career mode, results, points and trophies, plus an in-game app with rolling starts, safety car, full course yellows, smarter AI and a class leaderboard.">
 <meta name="theme-color" content="#070708">
 <meta property="og:title" content="Multi-Class Race: the complete multi-class mod for Assetto Corsa">
-<meta property="og:description" content="Run your own multi-class endurance championship: a race dashboard and an in-game race control app in one free installer.">
+<meta property="og:description" content="Run your own multi-class endurance championship or career: a race dashboard and an in-game race control app in one free installer.">
 <meta property="og:image" content="https://duongdt011099.github.io/ac-multi-class-race-dashboard/images/app/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
@@ -27,6 +27,7 @@
     <a href="#top" class="logo" aria-label="Multi-Class Race, Assetto Corsa mod"><span class="mark"><i></i><i></i><i></i></span><span><span class="nb">Multi-Class</span> Race<b>Assetto Corsa Mod</b></span></a>
     <ul>
       <li><a href="#tour" data-i18n="nav.features">Dashboard</a></li>
+      <li><a href="#career" data-i18n="nav.career">Career</a></li>
       <li><a href="#ingame" data-i18n="nav.ingame">In-game app</a></li>
       <li><a href="#how" data-i18n="nav.how">How it works</a></li>
       <li><a href="#trophies" data-i18n="nav.trophies">Trophies</a></li>
@@ -57,7 +58,7 @@
       <b></b><span id="relver">Latest release</span><em data-i18n="hero.new">What's new →</em>
     </a>
     <h1 data-i18n-html="hero.title">Your own <span class="hl">multi-class</span><br>endurance championship.</h1>
-    <p class="lead" data-i18n="hero.lead">The complete multi-class mod for Assetto Corsa: a dashboard to plan the season and start every session, and an in-game app that runs rolling starts, a safety car and full course yellows. Hypercar, LMP2 and GT3 share one grid, and results, points and trophies come back on their own.</p>
+    <p class="lead" data-i18n="hero.lead2">The complete multi-class mod for Assetto Corsa: a dashboard to plan the season, build a career and start every session, and an in-game app that runs rolling starts, a safety car and full course yellows. Hypercar, LMP2 and GT3 share one grid, and results, points and trophies come back on their own.</p>
     <div class="cta">
       <a class="btn pri" href="https://github.com/duongdt011099/ac-multi-class-race-dashboard/releases/latest" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg><span data-i18n="hero.dl">Download for Windows</span>
@@ -70,9 +71,9 @@
   </div>
 
   <div class="wrap hero-shot">
-    <figure class="window zoomable" data-full="images/app/en/races.webp">
-      <div class="bar"><i></i><i></i><i></i><span>Races — WEC › 2027</span></div>
-      <img src="images/app/en/races.webp" data-shot="races" data-i18n-alt="hero.alt" alt="The Races page: a season calendar with track previews and each round's status (not started, in progress, finished)" width="1920" height="1032" fetchpriority="high">
+    <figure class="window zoomable" data-full="images/app/en/main-menu.webp">
+      <div class="bar"><i></i><i></i><i></i><span>Endurance Race Dashboard</span></div>
+      <img src="images/app/en/main-menu.webp" data-shot="main-menu" data-i18n-alt="hero.alt2" alt="The main menu with photo tiles for Championship, Career, Quick Race, Teams and Drivers" width="1920" height="1032" fetchpriority="high">
     </figure>
     <div class="float-card lb" aria-hidden="true">
       <div class="t">CLASS LEADERBOARD <span>LAP 14/30</span></div>
@@ -134,6 +135,7 @@
         <h3 data-i18n="f1.h">Seasons that run themselves</h3>
         <p data-i18n-html="f1.p">Create championships, add seasons with a fixed number of rounds and build the calendar with a track, a point system and a race length for every round. Each round moves from <em>not started</em> to <em>in progress</em> to <em>finished</em> as results arrive.</p>
         <ul class="ticks">
+          <li data-i18n="f1.t4">Real 2027 WEC, IMSA and ELMS calendars to start from</li>
           <li data-i18n="f1.t1">Track previews from your own game install</li>
           <li data-i18n="f1.t2">Clone a past season to reuse its calendar</li>
           <li data-i18n="f1.t3">Finished seasons lock and crown a champion</li>
@@ -141,7 +143,7 @@
         <div class="status-row"><span class="st ns" data-i18n="st.ns">Not started</span><span class="st ip" data-i18n="st.ip">In progress</span><span class="st fin" data-i18n="st.fin">Finished</span></div>
       </div>
       <figure class="shot zoomable" data-full="images/app/en/races.webp">
-        <img src="images/app/en/races.webp" data-shot="races" data-i18n-alt="f1.alt" alt="Races page with track photos, track maps, race lengths and the status of each WEC 2027 round" width="1920" height="1032" loading="lazy">
+        <img src="images/app/en/races.webp" data-shot="races" data-i18n-alt="f1.alt2" alt="Races tab with your driver and car at the top, then the WEC 2027 rounds with track photos, track maps and status" width="1920" height="1032" loading="lazy">
       </figure>
     </article>
 
@@ -158,10 +160,10 @@
       </div>
       <div class="stack">
         <figure class="shot zoomable back" data-full="images/app/en/race-results.webp">
-          <img src="images/app/en/race-results.webp" data-shot="race-results" data-i18n-alt="f2.altA" alt="Race results for the 24 Hours of Le Mans, GT3 class, with best laps and points" width="1312" height="808" loading="lazy">
+          <img src="images/app/en/race-results.webp" data-shot="race-results" data-i18n-alt="f2.altA2" alt="Race results for the 6 Hours of Imola, GT3 class, with best laps and points" width="1574" height="929" loading="lazy">
         </figure>
         <figure class="shot zoomable front" data-full="images/app/en/standings.webp">
-          <img src="images/app/en/standings.webp" data-shot="standings" data-i18n-alt="f2.altB" alt="Season standings with a podium for the top three GT3 drivers" width="1312" height="902" loading="lazy">
+          <img src="images/app/en/standings.webp" data-shot="standings" data-i18n-alt="f2.altB" alt="Season standings with a podium for the top three GT3 drivers" width="1574" height="929" loading="lazy">
         </figure>
       </div>
     </article>
@@ -178,7 +180,7 @@
         </ul>
       </div>
       <figure class="shot zoomable" data-full="images/app/en/qualifying.webp">
-        <img src="images/app/en/qualifying.webp" data-shot="qualifying" data-i18n-alt="f3.alt" alt="Session window for the 6 Hours of Monza showing qualifying times and the Start Session button" width="1312" height="737" loading="lazy">
+        <img src="images/app/en/qualifying.webp" data-shot="qualifying" data-i18n-alt="f3.alt2" alt="Session window for the 6 Hours of Imola showing qualifying times and the Start Session button" width="1574" height="890" loading="lazy">
       </figure>
     </article>
 
@@ -207,7 +209,7 @@
       <div class="copy">
         <span class="kicker" data-i18n="f5.k">05 · Roster</span>
         <h3 data-i18n="f5.h">Teams and drivers with real liveries</h3>
-        <p data-i18n="f5.p">Give each team its classes and each driver a car, skin, number, nationality, AI strength and aggression. Flag the human drivers, or add a whole field at once from an Assetto Corsa preset.</p>
+        <p data-i18n="f5.p2">Start with 69 real teams and 281 real drivers, or create your own. Give each team its classes and each driver a car, skin, nationality, AI strength and aggression, or add a whole field at once from an Assetto Corsa preset.</p>
         <ul class="ticks">
           <li data-i18n="f5.t1">Livery and number previews from your game</li>
           <li data-i18n="f5.t2">Batch edit many drivers or teams at once</li>
@@ -216,6 +218,85 @@
       </div>
       <figure class="shot zoomable" data-full="images/app/en/drivers.webp">
         <img src="images/app/en/drivers.webp" data-shot="drivers" data-i18n-alt="f5.alt" alt="Drivers page with car numbers, livery thumbnails, teams, classes and AI settings" width="1920" height="1032" loading="lazy">
+      </figure>
+    </article>
+  </div>
+</section>
+
+<section id="career" class="tour">
+  <div class="wrap">
+    <div class="head center rv">
+      <div class="eyebrow" data-i18n="cr.eyebrow">Career mode</div>
+      <h2 data-i18n-html="cr.title">From amateur to <span class="hl">Hypercar</span></h2>
+      <p class="sub" data-i18n="cr.sub">Start your own team in GT3, LMP2 or Hypercar with any car you have installed. Race the real WEC and IMSA calendars in the same season, earn money, and move up a class.</p>
+    </div>
+
+    <article class="feature rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="c1.k">01 · Season</span>
+        <h3 data-i18n="c1.h">A calendar that runs day by day</h3>
+        <p data-i18n="c1.p">Press one button and the days go by until the next race weekend. Drive the race in Assetto Corsa or simulate it, and your points, prize money and ratings are updated.</p>
+        <ul class="ticks">
+          <li data-i18n="c1.t1">Choose which rounds to enter before the season</li>
+          <li data-i18n="c1.t2">Driver and safety ratings: Bronze, Silver and Gold</li>
+          <li data-i18n="c1.t3">LMP2 races IMSA, Le Mans and ELMS or ALMS</li>
+        </ul>
+      </div>
+      <figure class="shot zoomable" data-full="images/app/en/career-calendar.webp">
+        <img src="images/app/en/career-calendar.webp" data-shot="career-calendar" data-i18n-alt="c1.alt" alt="Career calendar for May 2027 with two finished races and the 24 Hours of Le Mans as the next race" width="1920" height="1032" loading="lazy">
+      </figure>
+    </article>
+
+    <article class="feature flip rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="c2.k">02 · Driver Market</span>
+        <h3 data-i18n="c2.h">Sign real drivers, if you can afford them</h3>
+        <p data-i18n="c2.p">281 real drivers wait in the market, and the better ones cost more. Talk about salary and signing fee, and watch the contract being signed. Other teams can make offers for your drivers too.</p>
+        <ul class="ticks">
+          <li data-i18n="c2.t1">Drivers in 3D with their own suit and helmet</li>
+          <li data-i18n="c2.t2">Contract talks that can fail</li>
+          <li data-i18n="c2.t3">Lend and borrow drivers for a few races</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <figure class="shot zoomable back" data-full="images/app/en/career-market.webp">
+          <img src="images/app/en/career-market.webp" data-shot="career-market" data-i18n-alt="c2.altA" alt="Driver Market with a 3D driver in race suit and helmet next to the list of drivers" width="1920" height="1032" loading="lazy">
+        </figure>
+        <figure class="shot zoomable front" data-full="images/app/en/career-contract.webp">
+          <img src="images/app/en/career-contract.webp" data-shot="career-contract" data-i18n-alt="c2.altB" alt="A signed driver contract with the driver details, the signing fee and two signatures" width="1920" height="1032" loading="lazy">
+        </figure>
+      </div>
+    </article>
+
+    <article class="feature rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="c3.k">03 · Garage</span>
+        <h3 data-i18n="c3.h">Look after your car</h3>
+        <p data-i18n="c3.p">Every race wears the engine, gearbox, brakes, suspension and electronics. Worn parts make your car slower in the game, and a broken part keeps it off the grid until you replace it.</p>
+        <ul class="ticks">
+          <li data-i18n="c3.t1">See the state of every part at a glance</li>
+          <li data-i18n="c3.t2">Repair, replace, or buy another type of engine</li>
+          <li data-i18n="c3.t3">A calmer engine mode makes parts last longer</li>
+        </ul>
+      </div>
+      <figure class="shot zoomable" data-full="images/app/en/career-garage.webp">
+        <img src="images/app/en/career-garage.webp" data-shot="career-garage" data-i18n-alt="c3.alt" alt="Garage with the car drawn from above: worn brakes in red, a worn engine in yellow" width="1920" height="1032" loading="lazy">
+      </figure>
+    </article>
+
+    <article class="feature flip rv">
+      <div class="copy">
+        <span class="kicker" data-i18n="c4.k">04 · Sponsors</span>
+        <h3 data-i18n="c4.h">Sponsors that pay every week</h3>
+        <p data-i18n="c4.p">Your first sponsor decides how much money you start with. Reach their goals for a bonus, and raise your driver rating to open more places.</p>
+        <ul class="ticks">
+          <li data-i18n="c4.t1">One place at Bronze, two at Silver, four at Gold</li>
+          <li data-i18n="c4.t2">Weekly income, goal bonus and signing bonus</li>
+          <li data-i18n="c4.t3">Drive cleanly for better offers next season</li>
+        </ul>
+      </div>
+      <figure class="shot zoomable" data-full="images/app/en/career-sponsors.webp">
+        <img src="images/app/en/career-sponsors.webp" data-shot="career-sponsors" data-i18n-alt="c4.alt" alt="Sponsors page with two signed sponsors and two places locked until Gold level" width="1920" height="1032" loading="lazy">
       </figure>
     </article>
   </div>
@@ -271,11 +352,11 @@
       <p class="sub" data-i18n="ig.sub">The Multi_Class Lua app is the in-game side of the mod. It installs with the dashboard, switches on when you start a session from it, and runs the race the way an endurance race should run.</p>
     </div>
     <div class="rc-grid rv">
-      <article class="rc"><span class="tag green">START</span><h3 data-i18n="rc1.h">Rolling start</h3><p data-i18n="rc1.p">A formation lap behind the safety car, single file, then double file by class. The music ends at the green and five green lights mark the start.</p></article>
+      <article class="rc"><span class="tag green">START</span><h3 data-i18n="rc1.h">Rolling start</h3><p data-i18n="rc1.p2">The cars leave one by one and form up in double file by class. Add a full formation lap behind the safety car if you like. Five green lights mark the start.</p></article>
       <article class="rc"><span class="tag amber">SC</span><h3 data-i18n="rc2.h">Safety car</h3><p data-i18n="rc2.p">A real car leads the field during the formation lap and keeps the AI from passing it.</p></article>
       <article class="rc"><span class="tag yellow">FCY</span><h3 data-i18n="rc3.h">Full course yellow</h3><p data-i18n="rc3.p">A stopped or crashed car brings out a yellow. Every car slows to the yellow speed until the track is clear, then a countdown restarts the race.</p></article>
       <article class="rc"><span class="tag blue">BLUE</span><h3 data-i18n="rc4.h">Blue flag lights</h3><p data-i18n="rc4.p">The track's own marshal panels show blue only near a car about to be lapped. They work in replays too.</p></article>
-      <article class="rc"><span class="tag red">LB</span><h3 data-i18n="rc5.h">Class leaderboard</h3><p data-i18n="rc5.p">Overall and class positions with gaps, plus a compact view of your own class with fuel levels.</p></article>
+      <article class="rc"><span class="tag red">LB</span><h3 data-i18n="rc5.h">Class leaderboard</h3><p data-i18n="rc5.p2">Overall and class positions with gaps, plus a compact view of your own class with fuel levels. It also tells you when a cut lap will not count.</p></article>
       <article class="rc"><span class="tag white">MAP</span><h3 data-i18n="rc6.h">Live track map</h3><p data-i18n="rc6.p">The track outline with one dot per car in its class color, showing class or overall position.</p></article>
       <article class="rc"><span class="tag white">AI</span><h3 data-i18n="rc7.h">Smarter multi-class AI</h3><p data-i18n="rc7.p">Faster classes go around slower cars instead of queueing behind them, and cars that get stuck are freed.</p></article>
       <article class="rc"><span class="tag red">PIT</span><h3 data-i18n="rc8.h">Crash guard</h3><p data-i18n="rc8.p">An AI car sent to the pits after a crash is repaired and gets one more chance. A second crash ends its race.</p></article>
@@ -291,9 +372,9 @@
       <h2 data-i18n-html="how.title">Race weekend in <span class="hl">six steps</span></h2>
     </div>
     <ol class="steps">
-      <li class="step rv"><div class="num">01</div><h3 data-i18n="s1.h">Create your championship</h3><p data-i18n="s1.p">Add a championship and a season with its number of rounds, or clone a past season.</p></li>
-      <li class="step rv d1"><div class="num">02</div><h3 data-i18n="s2.h">Classes, teams &amp; drivers</h3><p data-i18n="s2.p">Choose class colors, give each team its classes and add drivers one by one or from a preset.</p></li>
-      <li class="step rv d2"><div class="num">03</div><h3 data-i18n="s3.h">Build the calendar</h3><p data-i18n="s3.p">Add each round with a country, a point system and a race length in laps or time.</p></li>
+      <li class="step rv"><div class="num">01</div><h3 data-i18n="s2.h">Classes, teams &amp; drivers</h3><p data-i18n="s1.p2">Use the ready WEC and IMSA classes and the real teams, or create your own, and choose their cars.</p></li>
+      <li class="step rv d1"><div class="num">02</div><h3 data-i18n="s1.h">Create your championship</h3><p data-i18n="s2.p2">Pick a WEC, IMSA or ELMS calendar, clone a past season, or start from nothing. Then set your name, team and car.</p></li>
+      <li class="step rv d2"><div class="num">03</div><h3 data-i18n="s3.h">Build the calendar</h3><p data-i18n="s3.p2">Choose a track for each round, with a point system and a race length in laps or time.</p></li>
       <li class="step rv"><div class="num">04</div><h3 data-i18n="s4.h">Practice &amp; qualifying</h3><p data-i18n="s4.p">Start each session from the dashboard. Results come back on their own and set the grid.</p></li>
       <li class="step rv d1"><div class="num">05</div><h3 data-i18n="s5.h">Lights out</h3><p data-i18n="s5.p">Rolling start, safety car, mixed-class traffic. Cross the line and standings are done.</p></li>
       <li class="step rv d2"><div class="num">06</div><h3 data-i18n="s6.h">Crown a champion</h3><p data-i18n="s6.p">After the final round the season locks and the trophies are handed out.</p></li>
@@ -306,15 +387,15 @@
     <div class="copy">
       <div class="eyebrow" data-i18n="tr.eyebrow">Achievements</div>
       <h2 data-i18n-html="tr.title">Build your <span class="hl">trophy cabinet</span></h2>
-      <p class="sub" data-i18n="tr.sub">Every win and every season podium of your human driver is kept in a cabinet of its own, engraved with the race and the season.</p>
+      <p class="sub" data-i18n="tr.sub2">Every race podium and season podium you earn stands in a 3D cabinet, engraved with the race and the season. Walk from one trophy to the next, or drag one to turn it.</p>
       <ul class="cups">
-        <li><span class="cup diamond"></span><div><b data-i18n="cup1.b">World Champion</b><small data-i18n="cup1.s">Diamond cup, engraved with the season</small></div></li>
+        <li><span class="cup diamond"></span><div><b data-i18n="cup1.b">World Champion</b><small data-i18n="cup1.s2">A crystal star, engraved with the season</small></div></li>
         <li><span class="cup gold"></span><div><b data-i18n="cup2.b">Race winner</b><small data-i18n="cup2.s">A gold cup for every race you win</small></div></li>
         <li><span class="cup silver"></span><div><b data-i18n="cup3.b">Podiums</b><small data-i18n="cup3.s">Silver and bronze for P2 and P3</small></div></li>
       </ul>
     </div>
     <figure class="shot zoomable" data-full="images/app/en/achievements.webp">
-      <img src="images/app/en/achievements.webp" data-shot="achievements" data-i18n-alt="tr.alt" alt="Achievements page: a diamond World Champion trophy and gold and silver race cups" width="1920" height="1032" loading="lazy">
+      <img src="images/app/en/achievements.webp" data-shot="achievements" data-i18n-alt="tr.alt2" alt="3D trophy cabinet with a crystal star for the world title and a gold race cup" width="1920" height="1032" loading="lazy">
     </figure>
   </div>
 </section>

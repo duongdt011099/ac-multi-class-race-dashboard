@@ -93,6 +93,9 @@ return {
   ["lb.best"] = "MEILLEUR",
   ["lb.gap"] = "ÉCART",
   ["lb.fuel"] = "ESSENCE",
+  ["lb.cutLap"] = "%s CUT",
+  ["lb.trackCut"] = "PISTE COUPÉE - CE TOUR NE COMPTE PAS",
+  ["lb.outLap"] = "TOUR DE SORTIE - NON CHRONOMÉTRÉ",
 
   -- Track map
   ["map.fullMap"] = "CARTE ENTIÈRE",

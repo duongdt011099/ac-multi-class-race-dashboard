@@ -85,6 +85,6 @@ public class PointSettingsPageTests : PageTestContext
         Assert.Contains("Delete Extra?", cut.Find(".wec-modal__body").TextContent);
         cut.Find(".wec-modal__btn--danger").Click();
 
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Extra", cut.Find("tbody").TextContent));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Extra", cut.Find(".wec-cfgs").TextContent));
     }
 }

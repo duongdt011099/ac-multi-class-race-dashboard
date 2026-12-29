@@ -24,7 +24,7 @@
                     @L["career.season", career.Year] · @CareerFormat.Date(career.Today)
                 </span>
                 <span class="wec-save__facts">
-                    <span><small>@L["career.nextRace"]</small><b>@(career.NextEvent?.Name ?? L["career.list.seasonOver"])</b></span>
+                    <span><small>@L["career.nextRace"]</small><b><bdi>@(career.NextEvent?.Name ?? L["career.list.seasonOver"])</bdi></b></span>
                     <span><small>@L["career.balance"]</small><b>@CareerFormat.Money(career.Money, career.Settings.Currency)</b></span>
                 </span>
             </button>

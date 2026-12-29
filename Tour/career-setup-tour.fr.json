@@ -1,0 +1,39 @@
+// Translation of career-setup-tour.json: only the text, matched by step id. Routes and highlights come from career-setup-tour.json.
+{
+  "welcome": {
+    "title": "Tu découvres la carrière ?",
+    "message": "Salut, ici Rex ! Je peux te montrer comment créer ton équipe en une minute environ. Tu peux passer à tout moment.",
+    "startLabel": "Oui, montre-moi",
+    "declineLabel": "Non merci, ne plus afficher"
+  },
+  "steps": {
+    "ladder": {
+      "title": "Ta route vers le sommet",
+      "message": "Commence en GT3, LMP2 ou Hypercar, toujours comme pilote Bronze. Tu cours deux championnats dans la même saison, et de bons résultats te font monter de catégorie."
+    },
+    "team": {
+      "title": "1. Équipe et voiture",
+      "message": "Donne un nom à ton équipe et à ton pilote, puis choisis une catégorie et n'importe quelle voiture installée. Celles faites pour ta catégorie viennent en premier. La grande carte au-dessus montre ton équipe au fur et à mesure."
+    },
+    "sponsor": {
+      "title": "2. Ton premier sponsor",
+      "message": "Ton sponsor décide de ton argent de départ. Celui qui a le plus gros budget paie le moins chaque semaine, alors choisis ce qui te convient."
+    },
+    "teammate": {
+      "title": "3. Un coéquipier",
+      "message": "Contacte un pilote Bronze et mets-toi d'accord avec lui sur le salaire et la prime de signature. Si tu proposes trop peu, il risque de partir."
+    },
+    "logo": {
+      "title": "4. Ton logo",
+      "message": "Dessine ici un logo d'équipe ou importe le tien. Tu pourras le changer plus tard."
+    },
+    "rules": {
+      "title": "5. Règles de course",
+      "message": "Choisis la durée, la taille de la grille, la force de l'IA et les qualifications. Lance ensuite ta carrière, je t'attends à l'intérieur."
+    },
+    "go": {
+      "title": "À toi de jouer",
+      "message": "Remplis chaque étape et appuie sur ce bouton pour continuer. S'il manque quelque chose, la page te montre où."
+    }
+  }
+}

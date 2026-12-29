@@ -17,7 +17,7 @@
     },
     "intro": {
       "title": "Der Plan",
-      "message": "Wir richten alles in dieser Reihenfolge ein: Klasseneinstellungen, Punktesysteme, eine Meisterschaft, Teams, Fahrer und zuletzt Rennen. Du kannst jeden Schritt oder die ganze Tour jederzeit überspringen."
+      "message": "Wir richten alles in dieser Reihenfolge ein: Klasseneinstellungen, Punktesysteme, Teams, Fahrer, eine Meisterschaft und zuletzt Rennen. Du kannst jeden Schritt oder die ganze Tour jederzeit überspringen."
     },
     "class-settings": {
       "title": "1. Lege deine Klassen fest",
@@ -41,7 +41,7 @@
     },
     "new-championship": {
       "title": "Neue Meisterschaft",
-      "message": "Drücke „Neue Meisterschaft“ und gib ihr einen Namen. Klicke danach auf ihre Zeile, um eine Saison mit Klassensystem und Rundenzahl hinzuzufügen. Du kannst auch mit einem echten Kalender von WEC, IMSA oder ELMS starten; Saison und Rennen werden dann für dich angelegt."
+      "message": "Drücke „Neue Meisterschaft“ und gib ihr einen Namen. Sie bekommt eine eigene Kopie deiner Teams und Fahrer, spätere Änderungen im Hauptmenü wirken sich also nicht aus. Klicke danach auf ihre Zeile, um eine Saison mit Klassensystem und Rundenzahl hinzuzufügen. Du kannst auch mit einem echten Kalender von WEC, IMSA oder ELMS starten; Saison und Rennen werden dann für dich angelegt."
     },
     "teams": {
       "title": "3. Stelle die Teams auf",
@@ -57,11 +57,11 @@
     },
     "new-driver": {
       "title": "Fahrer hinzufügen",
-      "message": "Drücke „Neuer Fahrer“, um Auto, Lackierung, KI-Stärke und Aggressivität festzulegen. Setze für dich den Haken „Mensch“. Du kannst auch eine ganze Gruppe aus einer Vorlagendatei importieren."
+      "message": "Drücke „Neuer Fahrer“, um Auto, Lackierung, KI-Stärke und Aggressivität festzulegen. Das sind deine Gegner: Deinen eigenen Fahrer und dein Auto wählst du in jeder Saison. Du kannst auch eine ganze Gruppe aus einer Vorlagendatei importieren."
     },
     "races": {
       "title": "6. Plane die Rennen",
-      "message": "Letzte Station: der Rennkalender. Öffne die Seite „Rennen“."
+      "message": "Letzte Station: der Rennkalender. Öffne den Tab „Rennen“."
     },
     "add-race": {
       "title": "Rennen hinzufügen",

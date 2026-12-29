@@ -103,7 +103,7 @@
         @if (Chosen is { } info)
         {
             <footer class="wec-cal__foot">
-                @SeriesBadge(info) <strong>@info.Name</strong>
+                @SeriesBadge(info) <strong><bdi>@info.Name</bdi></strong>
                 <span>@info.Circuit · @CareerFormat.Date(info.Date) · @RaceFormat.FormatDuration(info.RealMinutes * 60)</span>
             </footer>
         }
@@ -121,7 +121,7 @@
                 <div class="wec-career-next__title">
                     <span>@(State.IsRaceWeek ? L["career.raceWeekend"] : L["career.nextRace"])</span>
                     @SeriesBadge(next)
-                    <h2>@next.Name</h2>
+                    <h2><bdi>@next.Name</bdi></h2>
                 </div>
             </div>
             <dl class="wec-career-next__facts">

@@ -93,6 +93,9 @@ return {
   ["lb.best"] = "MELHOR",
   ["lb.gap"] = "DIF.",
   ["lb.fuel"] = "COMB.",
+  ["lb.cutLap"] = "%s CUT",
+  ["lb.trackCut"] = "CORTE DE PISTA - ESTA VOLTA NÃO CONTA",
+  ["lb.outLap"] = "VOLTA DE SAÍDA - SEM TEMPO",
 
   -- Track map
   ["map.fullMap"] = "MAPA COMPLETO",

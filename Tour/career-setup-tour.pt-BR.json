@@ -1,0 +1,39 @@
+// Translation of career-setup-tour.json: only the text, matched by step id. Routes and highlights come from career-setup-tour.json.
+{
+  "welcome": {
+    "title": "Primeira vez na carreira?",
+    "message": "Oi, aqui é o Rex! Posso mostrar como montar sua equipe em cerca de um minuto. Você pode pular quando quiser.",
+    "startLabel": "Sim, me mostre",
+    "declineLabel": "Não, obrigado, não mostrar de novo"
+  },
+  "steps": {
+    "ladder": {
+      "title": "Seu caminho até o topo",
+      "message": "Comece em GT3, LMP2 ou Hypercar, sempre como piloto Bronze. Você corre dois campeonatos na mesma temporada, e bons resultados fazem você subir de classe."
+    },
+    "team": {
+      "title": "1. Equipe e carro",
+      "message": "Dê um nome à sua equipe e ao seu piloto e escolha uma classe e qualquer carro instalado. Os feitos para sua classe vêm primeiro. O cartão grande acima mostra sua equipe enquanto você a monta."
+    },
+    "sponsor": {
+      "title": "2. Seu primeiro patrocinador",
+      "message": "Seu patrocinador decide com quanto dinheiro você começa. O de maior orçamento paga menos por semana, então escolha o que combina com você."
+    },
+    "teammate": {
+      "title": "3. Um companheiro",
+      "message": "Procure um piloto Bronze e combinem o salário e as luvas. Se você oferecer muito pouco, ele pode ir embora."
+    },
+    "logo": {
+      "title": "4. Seu logotipo",
+      "message": "Desenhe um logotipo aqui ou envie o seu. Você pode mudar depois."
+    },
+    "rules": {
+      "title": "5. Regras da corrida",
+      "message": "Escolha a duração, o tamanho do grid, a força da IA e a classificação. Depois comece sua carreira; espero você lá dentro."
+    },
+    "go": {
+      "title": "Sua vez",
+      "message": "Preencha cada etapa e aperte este botão para continuar. Se faltar algo, a página mostra onde."
+    }
+  }
+}

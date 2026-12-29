@@ -93,6 +93,9 @@ return {
   ["lb.best"] = "BESTE",
   ["lb.gap"] = "ABSTAND",
   ["lb.fuel"] = "TANK",
+  ["lb.cutLap"] = "%s CUT",
+  ["lb.trackCut"] = "ABGEKÜRZT - DIESE RUNDE ZÄHLT NICHT",
+  ["lb.outLap"] = "AUSFAHRRUNDE - OHNE ZEIT",
 
   -- Track map
   ["map.fullMap"] = "GANZE KARTE",

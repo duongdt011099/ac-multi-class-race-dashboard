@@ -785,6 +785,7 @@
     "timeOfDayHint": "Time of day, as AC takes it: a sun angle from -80 (08:00) to 80 (18:00)."
   },
   "sessions": {
+    "title": "Sessions — {0}",
     "readOnly": "This season is finished, so its races are read-only.",
     "importResult": "Import Result",
     "import": "Import",
@@ -840,7 +841,12 @@
     "getNew": "Get new teams",
     "getNewHint": "Adds the teams from the main menu that this championship does not have yet.",
     "gotNew": "{0} teams added.",
-    "gotNone": "There are no new teams in the main menu."
+    "gotNone": "There are no new teams in the main menu.",
+    "selectHint": "Select the teams entered in this race. Session tabs unlock once at least one team is selected.",
+    "you": "(you)",
+    "randomSkin": "random skin",
+    "driverCount": "{0} / {1} drivers",
+    "driverCountOne": "{0} / {1} driver"
   },
   "presets": {
     "title": "Presets",

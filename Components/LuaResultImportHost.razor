@@ -16,7 +16,7 @@
 @if (playing is not null && playing.LaunchedAt != unlocked)
 {
     <BlockingScreen Label="@Feature(playing)" Title="@L["playing.title"]" ImageUrl="@ImageUrl(playing)">
-        <p class="wec-block__event">@EventName(playing)</p>
+        <p class="wec-block__event"><bdi>@EventName(playing)</bdi></p>
         <p>@L["playing.text"]</p>
         <footer class="wec-block__foot">
             <span><i class="bi bi-clock" aria-hidden="true"></i> @L["playing.since", playing.LaunchedAt.LocalDateTime.ToString("t")]</span>

@@ -1,6 +1,7 @@
 @using MulticlassRace.Models
 @using MulticlassRace.ViewModels
 
+<div class="wec-career-rules">
 <div class="wec-form-field">
     <span class="wec-logo-editor__label">@L["career.currency"]</span>
     <div class="wec-segments" role="group" aria-label="@L["career.currency"]">
@@ -44,13 +45,16 @@
                ValueChanged="value => SetAsync(s => s.Qualifying = value)" />
 @if (Settings.Qualifying)
 {
-    <FormField For="career-qualifying-minutes" Label="@($"{L["raceEdit.qualifyingTime"]} {L["raceEdit.minutes", Settings.QualifyingMinutes]}")">
-        <input id="career-qualifying-minutes" type="range" min="5" max="60" step="5" value="@Settings.QualifyingMinutes"
-               @onchange="e => SetAsync(s => s.QualifyingMinutes = Number(e))" />
-    </FormField>
+    <div class="wec-career-rules__short">
+        <FormField For="career-qualifying-minutes" Label="@($"{L["raceEdit.qualifyingTime"]} {L["raceEdit.minutes", Settings.QualifyingMinutes]}")">
+            <input id="career-qualifying-minutes" type="range" min="5" max="60" step="5" value="@Settings.QualifyingMinutes"
+                   @onchange="e => SetAsync(s => s.QualifyingMinutes = Number(e))" />
+        </FormField>
+    </div>
 }
 <CheckboxField Id="career-safety-car" Label="@L["raceEdit.safetyCar"]" Value="Settings.SafetyCar"
                ValueChanged="value => SetAsync(s => s.SafetyCar = value)" />
+</div>
 
 @code {
     private static readonly int[] Lengths = [5, 10, 15, 25, 50, 100];

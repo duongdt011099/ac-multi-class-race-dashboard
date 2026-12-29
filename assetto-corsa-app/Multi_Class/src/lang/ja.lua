@@ -91,6 +91,9 @@ return {
   ["lb.best"] = "ベスト",
   ["lb.gap"] = "差",
   ["lb.fuel"] = "燃料",
+  ["lb.cutLap"] = "%s カット",
+  ["lb.trackCut"] = "コースカット - このラップは無効",
+  ["lb.outLap"] = "アウトラップ - 計測なし",
 
   -- Track map
   ["map.fullMap"] = "全体マップ",

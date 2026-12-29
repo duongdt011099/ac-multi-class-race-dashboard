@@ -40,8 +40,13 @@ public class GuidedTourTests : PageTestContext
         base.Dispose(disposing);
     }
 
-    private IRenderedComponent<GuidedTour> RenderTour(string? storedDoneFlag = null)
+    private IRenderedComponent<GuidedTour> RenderTour(string? storedDoneFlag = null, bool starterAnswered = true)
     {
+        if (starterAnswered)
+        {
+            Storage.SetAsync("wec.starter.manual", "1").GetAwaiter().GetResult();
+        }
+
         if (storedDoneFlag is not null)
         {
             Storage.SetAsync("wec.tour.done", storedDoneFlag).GetAwaiter().GetResult();
@@ -62,6 +67,18 @@ public class GuidedTourTests : PageTestContext
         cut.WaitForAssertion(() => Assert.Contains("Hi Rex", cut.Markup));
         Assert.Contains("Go", cut.Markup);
         Assert.Contains("Never", cut.Markup);
+    }
+
+    [Fact]
+    public async Task FirstLaunch_WaitsForTheQuestionAboutTheRealTeams()
+    {
+        var cut = RenderTour(starterAnswered: false);
+        await Task.Delay(100);
+        Assert.Empty(cut.FindAll(".wec-tour"));
+
+        await Services.GetRequiredService<MulticlassRace.Services.Starter.IStarterPresetService>().ChooseManualAsync();
+
+        cut.WaitForAssertion(() => Assert.Contains("Hi Rex", cut.Markup), TimeSpan.FromSeconds(5));
     }
 
     [Fact]

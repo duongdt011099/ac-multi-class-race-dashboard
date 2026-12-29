@@ -65,6 +65,7 @@
       for(const [ds,kind] of ATTRS){
         const key=el.dataset[ds];if(!key)continue;
         const val=dict[key]??orig[key];
+        if(kind==='text'||kind==='html')el.classList.toggle('untranslated',!(key in dict));
         if(kind==='text')el.textContent=val;
         else if(kind==='html')el.innerHTML=val;
         else el.setAttribute(kind,val);

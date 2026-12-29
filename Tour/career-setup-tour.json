@@ -28,7 +28,7 @@
     {
       "id": "teammate",
       "title": "3. A teammate",
-      "message": "Approach a Bronze driver and agree on salary, signing fee and contract length. Offer too little and they may walk away.",
+      "message": "Approach a Bronze driver and agree on salary and signing fee. Offer too little and they may walk away.",
       "target": ".wec-setup-step:nth-child(3)"
     },
     {

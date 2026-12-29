@@ -21,23 +21,58 @@
 
 ---
 
-**Multi-Class Race** is the complete multi-class mod for Assetto Corsa and Content Manager. Run your own **Hypercar, LMP2 and GT3 championship** with two parts that install together:
+**Multi-Class Race** is the complete multi-class mod for Assetto Corsa and Content Manager. Run your own **Hypercar, LMP2 and GT3 championship**, or build a team in **career mode**, with two parts that install together:
 
-- **Endurance Race Dashboard**, the desktop app: plan the season, manage teams and drivers, and start every session.
+- **Endurance Race Dashboard**, the desktop app: plan the season, run a career, manage teams and drivers, and start every session.
 - **Multi_Class**, the in-game app: rolling starts, a safety car, full course yellows and a class leaderboard.
 
 Results, points and trophies come back on their own.
 
 <p align="center">
-  <img src="docs/images/app/en/races.webp" alt="The Races page: a season calendar with track photos, track maps, race lengths and each round's status" width="100%">
+  <img src="docs/images/app/en/main-menu.webp" alt="The main menu with photo tiles for Championship, Career, Quick Race, Teams and Drivers" width="100%">
 </p>
 
-## ✨ Highlights
+## 🏎️ Career mode
+
+Start as an amateur with your own team, in **GT3, LMP2 or Hypercar** and with any car you have installed. Race the real WEC and IMSA calendars in the same season, earn money and ratings, and move up a class.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/app/en/race-results.webp" alt="Race results for the 24 Hours of Le Mans, GT3 class">
+      <img src="docs/images/app/en/career-calendar.webp" alt="Career calendar for May 2027 with two finished races and the 24 Hours of Le Mans as the next race">
+      <h3>📅 A season, day by day</h3>
+      Run the calendar to the next race weekend, then drive it or simulate it. You choose which rounds to enter before the season starts.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/career-garage.webp" alt="Garage with the car drawn from above: worn brakes in red, a worn engine in yellow">
+      <h3>🔧 Parts that wear out</h3>
+      Worn parts slow your car down and a broken one has to be replaced before the next race. Repair, replace, or buy a better engine.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/career-market.webp" alt="Driver Market with a 3D driver in race suit and helmet next to the list of drivers">
+      <h3>🤝 A driver market</h3>
+      281 real drivers, priced by how good they are. Negotiate salary and signing fee, borrow a driver for a few races, or answer offers for your own.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/career-contract.webp" alt="A signed driver contract with the driver's details, the signing fee and two signatures">
+      <h3>✍️ Contracts and sponsors</h3>
+      Sign drivers for the season and sponsors that pay every week. A better driver rating opens more sponsor places: one at Bronze, two at Silver, four at Gold.
+    </td>
+  </tr>
+</table>
+
+## ✨ Highlights
+
+<p align="center">
+  <img src="docs/images/app/en/races.webp" alt="The Races tab: your driver and car at the top, then the season's rounds with track photos, track maps and status" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/app/en/race-results.webp" alt="Race results for the 6 Hours of Imola, GT3 class">
       <h3>🏁 Results that import themselves</h3>
       The in-game app saves every practice, qualifying and race result. The dashboard picks them up, applies your point system and moves the round to <i>finished</i>.
     </td>
@@ -63,12 +98,12 @@ Results, points and trophies come back on their own.
     <td width="50%" valign="top">
       <img src="docs/images/app/en/drivers.webp" alt="Drivers page with car numbers, liveries, teams, classes and AI settings">
       <h3>👥 Teams and drivers</h3>
-      Car, skin, nationality, AI strength and aggression for every driver, with livery previews from your own game install.
+      Car, skin, nationality, AI strength and aggression for every driver, with livery previews from your own game install. Start with 69 real teams, or create your own.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/app/en/achievements.webp" alt="Achievements page with a diamond World Champion trophy and race cups">
-      <h3>💎 A trophy cabinet</h3>
-      Gold cups for race wins, silver and bronze for season podiums, and a diamond cup when you become World Champion.
+      <img src="docs/images/app/en/achievements.webp" alt="3D trophy cabinet with a crystal star for the world title and a gold race cup">
+      <h3>🏆 A 3D trophy cabinet</h3>
+      Walk along the shelves from trophy to trophy: cups for race and season podiums, and a crystal star when you become World Champion.
     </td>
   </tr>
 </table>
@@ -85,6 +120,7 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 | **Blue flag lights** | The track's own marshal panels show blue only near a car about to be lapped. They work in replays too. |
 | **Chequered flag lights** | The marshal panels near the finish line blink a chequered flag while a car on its last lap approaches. Switched on and off together with the blue flag lights. |
 | **Class leaderboard** | Overall and class positions with gaps, plus a compact view of your own class with fuel levels. Or pick the bottom bar: your class in one row at the bottom of the screen. A coloured line above each car shows its fuel. |
+| **Lap messages** | Tells you when a lap will not count because you cut the track, and when you are on an out lap. A cut lap is marked **CUT** in the leaderboard. |
 | **Live track map** | The track outline with one dot per car in its class color, showing class or overall position. |
 | **Visible car limit** | Draws only the cars nearest to you (10 by default, most of them ahead) for more performance on slower PCs. Hidden cars keep racing as normal. |
 | **Smarter multi-class AI** | Faster classes go around slower cars instead of queueing behind them, and cars that get stuck are freed. |
@@ -97,12 +133,13 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 
 ## 🧰 Everything you can do
 
+- **Career**: start an amateur team in GT3, LMP2 or Hypercar with any installed car, against the real teams or your own. GT3 and Hypercar race WEC and IMSA; LMP2 races IMSA, Le Mans and ELMS or ALMS. Good results, your driver rating and enough money take you up a class. Keep as many careers as you like.
 - **Manage your series**: create championships, add seasons, create races, and watch each race move through its status: not started, in progress (after practice/qualifying results are loaded), and finished (after the race is done). You can clone a season to reuse its full race calendar for a new one.
 - **Start from a real calendar**: create a championship from the 2027 WEC, IMSA or ELMS season. The season, its races and their real lengths are created for you; you then choose an installed track for each race.
-- **Define your classes**: build class settings on the **Class Settings** page: a named set of classes (for example Hypercar, LMP2, GT3), each with its own color, reorderable, with one set marked as the default.
-- **Manage teams and drivers**: assign each team its classes (one class per class setting), set each driver's car and skin, AI strength and aggression (a fixed value, or a range like Content Manager's: each session rolls every car a value inside it) and nationality. Your own name, team and car are chosen in each season, on the Races tab. Drivers take their classes from their team.
-- **Set up and run race sessions**: choose which teams race in which event, then run Practice, Qualifying and Race sessions.
-- **Career**: start a GT3 team and race the real WEC and IMSA calendars in the same season, then earn your way up to LMP2 (IMSA, Le Mans and ELMS or ALMS) and Hypercar. Sign real drivers and sponsors, earn money every week, and replace worn engines and parts before they break.
+- **Define your classes**: WEC and IMSA classes are ready to use. Build more on the **Class Settings** page: a named set of classes (for example Hypercar, LMP2, GT3), each with its own color, reorderable, with one set marked as the default.
+- **Start with real teams and drivers**: on first start, add 69 teams and 281 drivers from the real entry lists, or create your own. You choose their cars from the ones you have installed.
+- **Manage teams and drivers**: assign each team its classes (one class per class setting), set each driver's car and skin, AI strength and aggression (a fixed value, or a range like Content Manager's: each session rolls every car a value inside it) and nationality. Your own name, team name and car are set in each season, on the **Races** tab, where you can also add a second driver to your team. Drivers take their classes from their team.
+- **Set up and run race sessions**: choose which teams race in which event, then run Practice, Qualifying and Race sessions. While the game runs, a see-through screen covers the dashboard so you stay on the same page.
 - **Quick Race**: run a one-off race without a championship, class setting or points. Pick the track and race length, build a grid of custom classes (or reuse a class setting), add drivers from your teams or as custom drivers with random American names, drag cars and class columns into the start order, then start the session. Finished quick races are kept in a history with your finishing position.
 - **Race by laps or by the clock**: set a race to a lap count (1–120) or a timed race from 5 minutes up to 24 hours.
 - **Import results automatically**: practice, qualifying and race results are loaded for you, and the dashboard handles standings and points.
@@ -110,9 +147,10 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 - **See the cars**: preview each car's livery right from your game installation.
 - **Score the championship your way**: set up your own point systems (who earns points for finishing where) and apply them per race.
 - **Run full seasons with a fixed number of rounds**: each season has a set number of rounds (8 by default). When every round is finished the season ends and becomes read-only: its races can no longer be added, edited or deleted, and the season cannot be deleted. Seasons created before rounds existed show **Rounds not set**; set the rounds on the **Championship** page before adding races to them.
-- **Become World Champion**: when the last round of a season finishes and you are first in your class, a celebration popup shows the diamond cup and the class podium. Otherwise a toast tells you where you finished.
-- **Collect trophies**: the **Achievements** page is your trophy cabinet. You earn a gold cup for every race you win, silver and bronze cups for finishing second or third in a season, and a large diamond cup for a world title, each with the race or season engraved on it. Click a cup to see it on a podium with confetti.
-- **Use it in your language**: the dashboard comes in 10 languages, Arabic right-to-left included.
+- **Become World Champion**: when the last round of a season finishes and you are first in your class, a celebration popup shows the crystal star and the class podium. Otherwise a toast tells you where you finished.
+- **Collect trophies**: the **Achievements** page is your trophy cabinet. It holds gold, silver and bronze cups for race podiums, tall silver and bronze cups for finishing second or third in a season, and a crystal star for a world title, each engraved with the race or season. Press **Next** to walk to the next trophy, or drag one to turn it.
+- **Learn as you go**: a guided tour explains the dashboard, and career mode has its own. You can skip both.
+- **Use it in your language**: the dashboard comes in 10 languages, Arabic right-to-left included. Career mode and other new texts are in English for now.
 - **Stay up to date**: the main menu shows the app version and lets you check for a newer release. Turn on **Allow pre-release versions** in the settings menu to also get release candidates (such as `v1.0.0-rc1`); it is off by default.
 
 ## 📦 Installing the app
@@ -123,20 +161,22 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 2. Download the installer (`EnduranceRaceDashboardSetup.exe`).
 3. Run the installer. If Windows shows a security prompt, choose **More info → Run anyway**.
 4. Follow the on-screen steps. When the wizard asks for the **game path**, choose your Assetto Corsa root folder.
-5. When finished, open **Endurance Race Dashboard** from the Start menu or desktop shortcut. It opens in its own window; closing the window keeps it running in the tray, and **Exit** in the tray menu stops it. It cannot be opened from a web browser.
+5. When finished, open **Endurance Race Dashboard** from the Start menu or desktop shortcut. On first start, choose the real teams and drivers or create your own. It opens in its own window; closing the window keeps it running in the tray, and **Exit** in the tray menu stops it. It cannot be opened from a web browser.
 6. To update later, download the newest installer and run it again; your data is kept.
 
 ## 🏎️ Running a race — step by step
 
-1. **Create your championship.** From the **Championship** page, press **New Championship** and pick a WEC, IMSA or ELMS preset, or create it manually and add a season to it. It takes a copy of your teams and drivers as they are at that moment; later changes in the main menu do not touch it. When you need another season with the same races, use the clone action on the season to copy it.
-2. **Set up your classes.** On the **Class Settings** page, create a class setting: add each class with a name and color, reorder them, and mark one class setting as the default. Teams pick their classes from these settings.
-3. **Create the races.** Open the season and add each race event (name, country, race length — laps or timed — and a point system; create one on the **Point Settings** page first if you haven't).
-4. **Add teams and drivers.** Use the **Teams** and **Drivers** pages. Assign each team its classes, and create drivers one by one or add a whole batch from a preset file. A championship that already exists only gets teams you add later with **Get new teams** on the race's **Teams** tab.
+These steps are for a championship. For a career, open **Career** in the main menu and the setup leads you through it.
+
+1. **Set up your classes.** WEC and IMSA are ready to use. For other classes, open **Class Settings**, create a class setting, add each class with a name and color, and put them in order.
+2. **Add teams and drivers.** Use the **Teams** and **Drivers** pages, or start with the real ones. Assign each team its classes and choose a car for every driver; **Choose cars** on the **Drivers** page sets many at once.
+3. **Create your championship.** Open **Championship**, press **New Championship** and pick a WEC, IMSA or ELMS preset, or create it manually and add a season. It takes a copy of your teams and drivers as they are at that moment; later changes in the main menu do not touch it. To race the same calendar again, clone the season.
+4. **Add yourself and the races.** On the **Races** tab, set your driver name, team name and car. Then choose a track for each round, or add races with a length in laps or time and a point system. Teams you add in the main menu later join with **Get new teams** on the race's **Teams** tab.
 5. **Set up the event.** Open the race and use the **Teams** tab to choose which teams are taking part.
 6. **Practice and Qualifying.** After the session, its result is imported automatically (or with **Import Result** if you need to load a file by hand) and the race status moves to **in progress**. You can then export the qualifying grid and the race preset, ready to open in Content Manager.
 7. **The race.** After the race finishes, its result is imported automatically from the race results folder. The dashboard builds the standings, applies the points, and marks the race as **finished**.
 8. **Finish the season.** Each season has a fixed number of rounds, set when you add it and editable on the **Championship** page until it ends. You cannot add more races than that. When the last round is finished the season closes and goes read-only, trophies are awarded, and if you are first in your class you are crowned World Champion. Seasons from older versions show **Rounds not set**: enter the number of rounds there before adding races.
-9. **Admire your trophies.** Open **Achievements** from the main menu to see your cups. Winning a race adds a gold cup; the season result adds a silver, bronze or diamond cup.
+9. **Admire your trophies.** Open **Achievements** from the main menu to walk along your cabinet. Race podiums and season podiums add cups, and a world title adds the crystal star.
 
 > [!NOTE]
 > The in-game Lua app (multi-class leaderboard, safety car, rolling start and the rest) is only active when you start the session from the dashboard.
@@ -166,12 +206,12 @@ dotnet test tests/MulticlassRace.Tests
 | Folder | What lives there |
 | --- | --- |
 | `Components/Pages` | One page per route. Each page is a thin `.razor` file (markup) plus a `.razor.cs` code-behind. |
-| `Components/Features/<Feature>` | Dialogs and panels that belong to one feature (Teams, Drivers, Races, Achievements). |
+| `Components/Features/<Feature>` | Dialogs and panels that belong to one feature (Career, Championships, Teams, Drivers, Races, Achievements, ...). |
 | `Components/Shared` | Reusable pieces: `Modal`, `ConfirmDialog`, `FormField`, `AppSelect`, `DataTable`, `SortableHeader`, `Pagination`, `StatusBadge`, `PageBase`, ... Use these instead of writing new markup for dialogs, tables, or dropdowns. |
 | `ViewModels` | What the UI binds to, plus plain classes holding UI rules (list queries, form validation, session rules) that can be unit tested without rendering anything. |
 | `Common` | Small generic helpers such as `PagedList<T>` and `SortState<T>`. |
 | `Mapping` | Entity to view-model mapping, as extension methods, one file per aggregate. |
-| `Services/<Feature>` | Business logic grouped by feature (Championships, Races, Teams, Drivers, Settings, Results, AssettoCorsa, Updates, Notifications). An interface sits next to its implementation, and each feature registers itself in its own `*ServiceRegistration.cs`. |
+| `Services/<Feature>` | Business logic grouped by feature (Career, Championships, Races, QuickRace, Teams, Drivers, Starter, Settings, Results, AssettoCorsa, Updates, ...). An interface sits next to its implementation, and each feature registers itself in its own `*ServiceRegistration.cs`. |
 | `BackgroundServices` | Hosted workers (update check, Lua result import and cleanup). |
 | `Infrastructure` | Process-level plumbing: single-instance guard, tray icon, paths, logging, startup failure reporting. |
 | `Web` | Middleware and HTTP endpoints (uploads, game images, game folder gate). |

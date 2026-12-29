@@ -51,7 +51,7 @@ else
                         <li>
                             <span class="wec-preset-rounds__date">@round.Date.ToString("d MMM", CultureInfo.CurrentUICulture)</span>
                             <span class="wec-preset-rounds__race" dir="auto">
-                                <strong>@Countries.GetFlag(round.Country) @round.Name</strong>
+                                <strong>@Countries.GetFlag(round.Country) <bdi>@round.Name</bdi></strong>
                                 <small>@round.Circuit</small>
                             </span>
                             <span class="wec-preset-rounds__length">@RaceFormat.FormatDuration(round.Minutes * 60)</span>

@@ -91,6 +91,9 @@ return {
   ["lb.best"] = "最佳",
   ["lb.gap"] = "差距",
   ["lb.fuel"] = "燃油",
+  ["lb.cutLap"] = "%s 切弯",
+  ["lb.trackCut"] = "切弯 - 本圈不计成绩",
+  ["lb.outLap"] = "出场圈 - 不计时",
 
   -- Track map
   ["map.fullMap"] = "完整地图",

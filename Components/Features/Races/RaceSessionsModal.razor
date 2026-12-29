@@ -1,7 +1,7 @@
 @using MulticlassRace.Models
 @using MulticlassRace.ViewModels
 
-<Modal Title="@($"Sessions — {Race.RaceName}")" Size="ModalSize.Wider" OverlayClass="wec-modal-overlay--top"
+<Modal Title="@L["sessions.title", Race.RaceName]" Size="ModalSize.Wider" OverlayClass="wec-modal-overlay--top"
        ModalClass="@(isLoading ? "wec-modal--loading" : "")"
        BodyClass="@("wec-modal__body--loading-host " + (isLoading ? "wec-modal__body--loading" : ""))"
        OnClose="OnClose">

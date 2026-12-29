@@ -20,24 +20,40 @@ public class RacesPageTests : PageTestContext
 
     private Guid championshipId;
     private Guid seasonId;
+    private Guid playerId;
 
     private async Task SeedSeasonAsync()
     {
         await using var context = Db.CreateContext();
         var championship = new MulticlassRace.Models.Championship { ChampionshipId = Guid.NewGuid(), ChampionshipName = "WEC 2026" };
         var season = new Season { SeasonId = Guid.NewGuid(), SeasonName = "Season 1", Championship = championship };
+
+        // Without the player's driver and car, clicking a race asks for those first.
+        season.PlayerDriver = new Driver
+        {
+            DriverId = Guid.NewGuid(), DriverName = "Me", CarDisplayName = "499P", Car = "ferrari_499p", Skin = "red",
+            IsHuman = true, ChampionshipId = championship.ChampionshipId
+        };
         context.Seasons.Add(season);
         await context.SaveChangesAsync();
 
         championshipId = championship.ChampionshipId;
         seasonId = season.SeasonId;
+        playerId = season.PlayerDriver.DriverId;
+    }
+
+    private async Task JoinTeamAsync(Guid teamId)
+    {
+        await using var context = Db.CreateContext();
+        (await context.Driver.SingleAsync(d => d.DriverId == playerId)).Team = await context.Teams.SingleAsync(t => t.TeamId == teamId);
+        await context.SaveChangesAsync();
     }
 
     private async Task<Guid> SeedTeamAsync(string name)
     {
         await using var context = Db.CreateContext();
         var hypercar = await context.ClassSettingItems.SingleAsync(i => i.ClassSettingItemId == Hypercar);
-        var team = new Team { TeamId = Guid.NewGuid(), TeamName = name, ClassSettingItems = { hypercar } };
+        var team = new Team { TeamId = Guid.NewGuid(), TeamName = name, ChampionshipId = championshipId, ClassSettingItems = { hypercar } };
         context.Teams.Add(team);
         await context.SaveChangesAsync();
         return team.TeamId;
@@ -47,7 +63,7 @@ public class RacesPageTests : PageTestContext
     {
         await using var context = Db.CreateContext();
         var hypercar = await context.ClassSettingItems.SingleAsync(i => i.ClassSettingItemId == Hypercar);
-        var team = new Team { TeamId = Guid.NewGuid(), TeamName = name, ClassSettingItems = { hypercar } };
+        var team = new Team { TeamId = Guid.NewGuid(), TeamName = name, ChampionshipId = championshipId, ClassSettingItems = { hypercar } };
 
         foreach (var driver in drivers)
         {
@@ -290,8 +306,8 @@ public class RacesPageTests : PageTestContext
 
         cut.WaitForAssertion(() => Assert.Contains("Sessions — Monza", cut.Find(".wec-modal__header span").TextContent));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".wec-race-teams")));
-        Assert.Contains("wec-tab--active", cut.FindAll(".wec-tab")[0].ClassList);
-        Assert.All(cut.FindAll(".wec-tab").Skip(1), tab => Assert.True(tab.HasAttribute("disabled")));
+        Assert.Contains("wec-tab--active", cut.FindAll(".wec-modal .wec-tab")[0].ClassList);
+        Assert.All(cut.FindAll(".wec-modal .wec-tab").Skip(1), tab => Assert.True(tab.HasAttribute("disabled")));
         Assert.Contains("Ferrari", cut.Find(".wec-race-teams__list").TextContent);
         Assert.Equal("Hypercar", cut.Find(".wec-race-teams__row .wec-badge").TextContent);
     }
@@ -309,10 +325,10 @@ public class RacesPageTests : PageTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(new[] { teamId }, RaceService.TeamsByRace[race.RaceId]);
-            Assert.False(cut.FindAll(".wec-tab")[1].HasAttribute("disabled"));
-            Assert.False(cut.FindAll(".wec-tab")[2].HasAttribute("disabled"));
+            Assert.False(cut.FindAll(".wec-modal .wec-tab")[1].HasAttribute("disabled"));
+            Assert.False(cut.FindAll(".wec-modal .wec-tab")[2].HasAttribute("disabled"));
         });
-        Assert.True(cut.FindAll(".wec-tab")[3].HasAttribute("disabled"));
+        Assert.True(cut.FindAll(".wec-modal .wec-tab")[3].HasAttribute("disabled"));
     }
 
     [Theory]
@@ -324,12 +340,16 @@ public class RacesPageTests : PageTestContext
         var enteredId = await SeedTeamAsync("Ferrari");
         var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
         RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { enteredId };
-        var driver = new DriverModel
+
+        if (hasTeam)
         {
-            DriverId = Guid.NewGuid(), DriverName = "Me", Car = "c", CarDisplayName = "c", Skin = "s", IsHuman = true,
-            TeamId = hasTeam ? Guid.NewGuid() : null, TeamName = hasTeam ? "My Team" : null
-        };
-        DriverService.Drivers.Add(driver);
+            await using var context = Db.CreateContext();
+            var team = new Team { TeamId = Guid.NewGuid(), TeamName = "My Team", ChampionshipId = championshipId };
+            context.Teams.Add(team);
+            await context.SaveChangesAsync();
+            await JoinTeamAsync(team.TeamId);
+        }
+
         var cut = RenderSelected();
         cut.Find("tbody tr").Click();
 
@@ -339,8 +359,8 @@ public class RacesPageTests : PageTestContext
 
         cut.Find(".wec-player-problem__fix").Click();
 
-        Assert.EndsWith(hasTeam ? $"teams?edit={driver.TeamId}" : $"drivers?edit={driver.DriverId}",
-            Services.GetRequiredService<FakeNavigationManager>().Uri);
+        // The driver setup takes the place of the race window.
+        Assert.Equal("Me", cut.WaitForElement("#player-name").GetAttribute("value"));
     }
 
     [Theory]
@@ -350,8 +370,9 @@ public class RacesPageTests : PageTestContext
     {
         await SeedSeasonAsync();
         var rivalId = await SeedTeamAsync("Ferrari");
-        var (mineId, drivers) = await SeedTeamWithDriversAsync("My Team", "Me", "Mate");
-        var me = drivers[1];
+        var (mineId, _) = await SeedTeamWithDriversAsync("My Team", "Mate");
+        await JoinTeamAsync(mineId);
+        var me = playerId;
         var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
         RaceService.TeamsByRace[race.RaceId] = teamEntered ? new HashSet<Guid> { rivalId, mineId } : new HashSet<Guid> { rivalId };
         RaceService.ExcludedDriversByRace[race.RaceId] = teamEntered ? new HashSet<Guid> { me } : new HashSet<Guid>();
@@ -360,12 +381,6 @@ public class RacesPageTests : PageTestContext
         {
             new() { SessionType = SessionType.Practice, DriverStandings = { new DriverStandingModel { DriverName = "Bob", TeamName = "Ferrari", TeamClassName = "Hypercar" } } }
         };
-        DriverService.Drivers.Add(new DriverModel
-        {
-            DriverId = me, DriverName = "Me", Car = "c", CarDisplayName = "c", Skin = "s", IsHuman = true,
-            TeamId = mineId, TeamName = "My Team",
-            ClassTags = { new ClassTagModel { ClassSettingId = WecSetting, ItemName = "Hypercar" } }
-        });
         var cut = RenderSelected();
         cut.Find("tbody tr").Click();
 
@@ -385,20 +400,34 @@ public class RacesPageTests : PageTestContext
     {
         await SeedSeasonAsync();
         var enteredId = await SeedTeamAsync("Ferrari");
+        await JoinTeamAsync(enteredId);
         var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
         RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { enteredId };
-        DriverService.Drivers.Add(new DriverModel
-        {
-            DriverId = Guid.NewGuid(), DriverName = "Me", Car = "c", CarDisplayName = "c", Skin = "s", IsHuman = true,
-            TeamId = enteredId, TeamName = "Ferrari",
-            ClassTags = { new ClassTagModel { ClassSettingId = WecSetting, ItemName = "Hypercar" } }
-        });
         var cut = RenderSelected();
         cut.Find("tbody tr").Click();
 
         cut.WaitForElement(".bi-play-fill");
         Assert.Empty(cut.FindAll(".wec-player-problem"));
         Assert.False(cut.Find(".bi-play-fill").ParentElement!.HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task WithoutADriver_ClickingARace_AsksForDriverAndCarFirst()
+    {
+        await SeedSeasonAsync();
+        await using (var context = Db.CreateContext())
+        {
+            (await context.Seasons.SingleAsync()).PlayerDriverId = null;
+            await context.SaveChangesAsync();
+        }
+
+        RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
+        var cut = RenderSelected();
+
+        cut.Find("tbody tr").Click();
+
+        cut.WaitForElement("#player-name");
+        Assert.Empty(cut.FindAll(".wec-race-teams"));
     }
 
     private IRenderedComponent<Races> OpenTeamsTab()
@@ -530,7 +559,7 @@ public class RacesPageTests : PageTestContext
         RaceService.ExcludedDriversByRace[race.RaceId] = new HashSet<Guid> { drivers[0] };
         var cut = RenderSelected();
         cut.Find("tbody tr").Click();
-        cut.WaitForElement(".wec-tab").Click();
+        cut.WaitForElement(".wec-modal .wec-tab").Click();
 
         cut.WaitForAssertion(() => Assert.Equal("1 / 2 drivers", cut.Find(".wec-race-teams__count").TextContent));
         Assert.Empty(cut.FindAll(".wec-race-teams__drivers"));
@@ -564,6 +593,7 @@ public class RacesPageTests : PageTestContext
     {
         await SeedSeasonAsync();
         var teamId = await SeedTeamAsync("Ferrari");
+        await JoinTeamAsync(teamId);
         var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
         RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { teamId };
         var cut = RenderSelected();
@@ -571,7 +601,7 @@ public class RacesPageTests : PageTestContext
         cut.Find("tbody tr").Click();
 
         cut.WaitForElement("#race-session-weather");
-        Assert.Contains("wec-tab--active", cut.FindAll(".wec-tab")[1].ClassList);
+        Assert.Contains("wec-tab--active", cut.FindAll(".wec-modal .wec-tab")[1].ClassList);
         Assert.Equal(new[] { "Clear", "Heavy Clouds", "Heavy Fog", "Light Clouds", "Light Fog", "Mid Clear", "Mid Clouds" },
             cut.FindAll("#race-session-weather option").Select(o => o.TextContent));
         Assert.Equal("Start Session", cut.Find(".wec-btn-title button").TextContent.Trim());
@@ -583,6 +613,7 @@ public class RacesPageTests : PageTestContext
     {
         await SeedSeasonAsync();
         var teamId = await SeedTeamAsync("Ferrari");
+        await JoinTeamAsync(teamId);
         var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
         RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { teamId };
         var cut = RenderSelected();
@@ -603,6 +634,7 @@ public class RacesPageTests : PageTestContext
         await SeedSeasonAsync();
         var first = await SeedTeamAsync("Ferrari");
         var second = await SeedTeamAsync("Porsche");
+        await JoinTeamAsync(first);
         var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
         RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { first, second };
         TrackService.PitCount = 1;
@@ -638,10 +670,10 @@ public class RacesPageTests : PageTestContext
 
         cut.Find("tbody tr").Click();
 
-        cut.WaitForAssertion(() => Assert.Equal("Race", cut.Find(".wec-tab.wec-tab--active").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Race", cut.Find(".wec-modal .wec-tab.wec-tab--active").TextContent));
         Assert.Contains("No Race sessions for this race.", cut.Find(".wec-empty").TextContent);
 
-        cut.FindAll(".wec-tab")[2].Click();
+        cut.FindAll(".wec-modal .wec-tab")[2].Click();
 
         cut.WaitForElement(".wec-session-block table");
         Assert.DoesNotContain("All classes", cut.Find("#standing-class-filter").InnerHtml);

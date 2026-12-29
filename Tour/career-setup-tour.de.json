@@ -1,0 +1,39 @@
+// Translation of career-setup-tour.json: only the text, matched by step id. Routes and highlights come from career-setup-tour.json.
+{
+  "welcome": {
+    "title": "Neu im Karrieremodus?",
+    "message": "Hallo, hier ist Rex! Ich zeige dir in etwa einer Minute, wie du dein Team einrichtest. Du kannst jederzeit überspringen.",
+    "startLabel": "Ja, zeig es mir",
+    "declineLabel": "Nein danke, nicht mehr anzeigen"
+  },
+  "steps": {
+    "ladder": {
+      "title": "Dein Weg an die Spitze",
+      "message": "Starte in GT3, LMP2 oder Hypercar, immer als Bronze-Fahrer. Du fährst zwei Meisterschaften in derselben Saison, und gute Ergebnisse bringen dich eine Klasse höher."
+    },
+    "team": {
+      "title": "1. Team und Auto",
+      "message": "Gib deinem Team und dir einen Namen und wähle dann eine Klasse und ein beliebiges installiertes Auto. Autos für deine Klasse stehen oben. Die große Karte darüber zeigt dein Team, während du es aufbaust."
+    },
+    "sponsor": {
+      "title": "2. Dein erster Sponsor",
+      "message": "Dein Sponsor bestimmt, mit wie viel Geld du beginnst. Der mit dem größten Budget zahlt pro Woche am wenigsten, also wähle, was zu dir passt."
+    },
+    "teammate": {
+      "title": "3. Ein Teamkollege",
+      "message": "Sprich einen Bronze-Fahrer an und einigt euch auf Gehalt und Ablöse. Bietest du zu wenig, steht er vielleicht vom Tisch auf."
+    },
+    "logo": {
+      "title": "4. Dein Logo",
+      "message": "Entwirf hier ein Teamlogo oder lade dein eigenes hoch. Du kannst es später ändern."
+    },
+    "rules": {
+      "title": "5. Rennregeln",
+      "message": "Wähle Renndauer, Größe des Starterfelds, KI-Stärke und Qualifying. Dann starte deine Karriere, ich warte drinnen auf dich."
+    },
+    "go": {
+      "title": "Jetzt bist du dran",
+      "message": "Fülle jeden Schritt aus und drücke diesen Knopf, um weiterzugehen. Fehlt etwas, zeigt dir die Seite, wo."
+    }
+  }
+}

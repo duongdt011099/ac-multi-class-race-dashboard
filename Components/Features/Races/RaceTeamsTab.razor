@@ -3,8 +3,7 @@
 @using MulticlassRace.ViewModels
 
 <div class="wec-race-teams">
-    <div class="wec-race-teams__hint">Select the teams entered in this race. Session tabs unlock once at
-        least one team is selected.</div>
+    <div class="wec-race-teams__hint">@L["raceTeams.selectHint"]</div>
 
     <div class="wec-race-teams__toolbar">
         @if (HasClassSetting)
@@ -72,7 +71,7 @@
                     {
                         var drivers = RaceDriverSelection.DriversOf(team);
 
-                        <div id="@panelId" class="wec-race-teams__drivers" role="group" aria-label="@($"{team.TeamName} drivers")">
+                        <div id="@panelId" class="wec-race-teams__drivers" role="group" aria-label="@($"{team.TeamName}: {L["nav.drivers"]}")">
                             @if (drivers.Count == 0)
                             {
                                 <div class="wec-race-teams__drivers-empty">@L["raceTeams.noDrivers"]</div>
@@ -91,7 +90,7 @@
                                             <img src="@driver.LiveryImageUrl" class="wec-drivers__livery" alt="@L["drivers.liveryAlt", driver.Skin ?? ""]" title="@driver.Skin" loading="lazy" />
                                         }
                                         <span class="wec-race-teams__driver-text">
-                                            <span class="wec-race-teams__driver-name">@driver.DriverName@(driver.IsHuman ? " (you)" : "")</span>
+                                            <span class="wec-race-teams__driver-name">@driver.DriverName@(driver.IsHuman ? " " + L["raceTeams.you"] : "")</span>
                                             <span class="wec-race-teams__driver-car @(driver.HasCar ? "" : "wec-no-car")">@CarLabel(driver)</span>
                                         </span>
                                     </label>
@@ -145,7 +144,7 @@
         }
 
         var car = string.IsNullOrWhiteSpace(driver.CarDisplayName) ? driver.Car : driver.CarDisplayName;
-        var skin = string.IsNullOrWhiteSpace(driver.Skin) ? "random skin" : driver.Skin;
+        var skin = string.IsNullOrWhiteSpace(driver.Skin) ? L["raceTeams.randomSkin"].Value : driver.Skin;
 
         return $"{car} · {skin}";
     }

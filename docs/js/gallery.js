@@ -10,15 +10,8 @@
     f.addEventListener('click',open);
     f.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
   });
-  // each screenshot exists once per language in images/app/<code>/; English is the fallback
-  const shots=()=>document.querySelectorAll('img[data-shot]').forEach(im=>{
-    const src='images/app/'+I18N.lang+'/'+im.dataset.shot+'.webp',fig=im.closest('.zoomable');
-    if(im.getAttribute('src')===src)return;
-    im.onerror=()=>{im.onerror=null;im.src='images/app/en/'+im.dataset.shot+'.webp';if(fig)fig.dataset.full=im.src};
-    im.src=src;if(fig)fig.dataset.full=src;
-  });
   label();
-  document.addEventListener('i18n:change',()=>{label();shots()});
+  document.addEventListener('i18n:change',label);
   box.querySelector('.lb-close').onclick=()=>box.close();
   box.addEventListener('click',e=>{if(e.target===box)box.close()});
 })();

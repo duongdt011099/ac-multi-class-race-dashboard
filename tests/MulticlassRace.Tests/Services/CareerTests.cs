@@ -154,11 +154,6 @@ public class CareerTests
         var random = new Random(seed);
         CareerEngine.Hire(state, "Parker Thompson", 1);
 
-        foreach (var slot in Enum.GetValues<SponsorSlot>())
-        {
-            CareerEngine.SignSponsor(state, state.Offers.First(o => o.Slot == slot).Id);
-        }
-
         while (!state.SeasonOver)
         {
             while (!state.IsRaceWeek)
@@ -170,21 +165,25 @@ public class CareerTests
             {
                 foreach (var part in state.Garage[i].Wear.Where(w => w.Value > 65).Select(w => w.Key).ToList())
                 {
-                    CareerEngine.ReplacePart(state, part);
+                    if (state.Money >= CareerRules.PartPrice(state.Class, part))
+                    {
+                        CareerEngine.ReplacePart(state, part);
+                    }
                 }
             }
 
             var ev = state.NextEvent!;
             CareerEngine.FinishEvent(state, ev, CareerEngine.Simulate(state, ev, CareerEngine.BuildGrid(state, ev, 24), random), true, random);
+            Assert.True(state.Money >= 0, $"{ev.Name}: {state.Money}");
         }
 
-        // Enough to live on without winning, but not enough for the LMP2 entry after a poor season.
-        Assert.InRange(state.Money, 500_000, CareerRules.PromotionFee(CareerClass.Lmp2) - 1);
+        // One simulated season does not pay for the LMP2 entry.
+        Assert.InRange(state.Money, 0, CareerRules.PromotionFee(CareerClass.Lmp2) - 1);
         Assert.Equal(CareerRules.StartingRating, state.Rating);
     }
 
     [Fact]
-    public void Contracts_RunOutBySeason()
+    public void EveryContract_EndsWithTheSeason()
     {
         var state = NewCareer();
         state.Garage.Add(new CareerCar());
@@ -194,8 +193,9 @@ public class CareerTests
 
         CareerEngine.StartNextSeason(state, false, "elms", new Random(1));
 
-        Assert.Equal("Ben Tuck", Assert.Single(state.Teammates).Name);
-        Assert.Equal(2028, state.Year);
+        Assert.Empty(state.Teammates);
+        Assert.Empty(state.Sponsors);
+        Assert.Equal(new DateOnly(2028, 1, 1), state.Today);
     }
 
     // ---------- Calendar and money ----------
@@ -204,7 +204,6 @@ public class CareerTests
     public void AdvanceWeek_PaysSponsorsEveryMonday_AndStopsAtTheRace()
     {
         var state = NewCareer();
-        CareerEngine.SignSponsor(state, state.Offers[0].Id);
         var weekly = state.Sponsors[0].Weekly;
 
         while (!state.IsRaceWeek)
@@ -224,13 +223,44 @@ public class CareerTests
     public void SigningASponsor_TakesTheSlot()
     {
         var state = NewCareer();
-        var offer = state.Offers.First(o => o.Slot == SponsorSlot.Title);
+        state.Rating = Gold;
+        var offer = state.Offers.First(o => o.Slot == SponsorSlot.Technical);
         var before = state.Money;
 
         CareerEngine.SignSponsor(state, offer.Id);
 
-        Assert.DoesNotContain(state.Offers, o => o.Slot == SponsorSlot.Title);
+        Assert.DoesNotContain(state.Offers, o => o.Slot == SponsorSlot.Technical);
         Assert.Equal(before + offer.SigningBonus, state.Money);
+    }
+
+    private const double Gold = 90;
+
+    [Theory]
+    [InlineData(60, 1)]
+    [InlineData(75, 2)]
+    [InlineData(Gold, 4)]
+    public void TheDriverLevel_OpensTheSponsorPlaces(double rating, int places)
+    {
+        var state = NewCareer();
+        state.Rating = rating;
+
+        while (CareerEngine.FreePlaces(state).Select(p => (SponsorSlot?)p).FirstOrDefault() is { } place)
+        {
+            CareerEngine.SignSponsor(state, state.Offers.First(o => o.Slot == place).Id);
+        }
+
+        Assert.Equal(places, state.Sponsors.Count);
+    }
+
+    [Fact]
+    public void Sponsors_SignOnlyBeforeTheFirstRace()
+    {
+        var state = NewCareer();
+        state.Rating = Gold;
+        SimulateNext(state, new Random(1));
+
+        Assert.Empty(CareerEngine.FreePlaces(state));
+        Assert.Throws<InvalidOperationException>(() => CareerEngine.SignSponsor(state, state.Offers[0].Id));
     }
 
     [Fact]
@@ -354,24 +384,26 @@ public class CareerTests
 
         Assert.DoesNotContain(CareerEngine.BuildGrid(state, ev, 24), c => c.IsPlayer);
 
-        state.Money = 0;
         CareerEngine.ReplacePart(state, CarPart.Gearbox);
 
-        Assert.True(state.Money < 0);
         Assert.Contains(CareerEngine.BuildGrid(state, ev, 24), c => c.IsPlayer);
     }
 
     [Fact]
-    public void Workshop_CannotFixABrokenPart()
+    public void WithoutMoney_NothingCanBeBought_ButABrokenPartCanStillBeRepaired()
     {
         var state = NewCareer();
         state.Garage[0].Wear[CarPart.Gearbox] = 100;
-        state.Garage[0].Wear[CarPart.Brakes] = 50;
+        state.Money = 0;
 
-        CareerEngine.Advance(state, 7);
+        Assert.Throws<InvalidOperationException>(() => CareerEngine.ReplacePart(state, CarPart.Gearbox));
+        Assert.Throws<InvalidOperationException>(() => CareerEngine.BuyCar(state));
+        Assert.Throws<InvalidOperationException>(() => CareerEngine.Hire(state, "Parker Thompson", 1));
+        CareerEngine.RepairPart(state, CarPart.Gearbox);
 
-        Assert.Equal(100, state.Garage[0].Wear[CarPart.Gearbox]);
-        Assert.Equal(45, state.Garage[0].Wear[CarPart.Brakes]);
+        Assert.Equal(0, state.Money);
+        Assert.Equal(CareerRules.RepairedWear, state.Garage[0].Wear[CarPart.Gearbox]);
+        Assert.True(state.Garage[0].CanRace);
     }
 
     // ---------- Results ----------
@@ -413,11 +445,11 @@ public class CareerTests
     {
         var state = NewCareer();
         var ev = state.Events[0];
-        var before = state.Money;
 
         CareerEngine.Withdraw(state, ev, new Random(1));
 
-        Assert.Equal(before, state.Money);
+        // The days until the race still pass, so the sponsors pay; nothing else is booked.
+        Assert.All(state.Ledger, l => Assert.True(l.Kind is LedgerKind.StartingBudget or LedgerKind.SponsorWeekly));
         Assert.Equal(CareerEventStatus.Withdrawn, ev.Status);
         Assert.DoesNotContain(CareerEngine.DriverStandings(state, ev.Series, CareerClass.Gt3), s => s.IsPlayer);
         Assert.NotEmpty(CareerEngine.DriverStandings(state, ev.Series, CareerClass.Gt3));

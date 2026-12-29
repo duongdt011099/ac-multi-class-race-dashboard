@@ -91,6 +91,9 @@ return {
   ["lb.best"] = "TỐT NHẤT",
   ["lb.gap"] = "CÁCH",
   ["lb.fuel"] = "XĂNG",
+  ["lb.cutLap"] = "%s CUT",
+  ["lb.trackCut"] = "CẮT ĐƯỜNG ĐUA - VÒNG NÀY KHÔNG TÍNH",
+  ["lb.outLap"] = "VÒNG RA PIT - KHÔNG TÍNH GIỜ",
 
   -- Track map
   ["map.fullMap"] = "TOÀN BẢN ĐỒ",

@@ -377,6 +377,7 @@ public class RaceServiceLaunchTests : IDisposable
     [Fact]
     public async Task Launch_RefusesWhenThingsAreMissing()
     {
+        _fx.AddTeam("Ferrari", "Hypercar", ("Me", "ferrari_499p", "red", true));
         var season = _fx.AddSeason();
 
         Assert.Equal("Race not found.",

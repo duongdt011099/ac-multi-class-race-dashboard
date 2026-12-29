@@ -91,6 +91,9 @@ return {
   ["lb.best"] = "최고",
   ["lb.gap"] = "차이",
   ["lb.fuel"] = "연료",
+  ["lb.cutLap"] = "%s 컷",
+  ["lb.trackCut"] = "트랙 컷 - 이 랩은 무효",
+  ["lb.outLap"] = "아웃랩 - 기록 안 됨",
 
   -- Track map
   ["map.fullMap"] = "전체 지도",
