@@ -44,45 +44,8 @@ else
     }
     else
     {
-        @if (SeasonTrophies.Any())
-        {
-            <h2 class="wec-trophy-heading">@L["achievements.seasonHonours"]</h2>
-            <div class="wec-trophy-grid">
-                @foreach (var trophy in SeasonTrophies)
-                {
-                    var current = trophy;
-                    <button type="button" class="wec-trophy-card wec-trophy-card--@(current.Tier.ToString().ToLowerInvariant()) @(current.IsChampion ? "wec-trophy-card--champion" : "")"
-                            title="@current.Description" @onclick="() => viewing = current">
-                        <TrophyCup Achievement="current" />
-                        <span class="wec-trophy-card__title">@current.ChampionshipName</span>
-                        <span class="wec-trophy-card__meta">@current.SeasonName · @current.ClassName · @L["achievements.points", current.Points]</span>
-                    </button>
-                }
-            </div>
-        }
-
-        @if (RaceWins.Any())
-        {
-            <h2 class="wec-trophy-heading">@L["achievements.raceHeading"]</h2>
-            <div class="wec-trophy-grid">
-                @foreach (var trophy in RaceWins)
-                {
-                    var current = trophy;
-                    <button type="button" class="wec-trophy-card wec-trophy-card--@(current.Tier.ToString().ToLowerInvariant())" title="@current.Description"
-                            @onclick="() => viewing = current">
-                        <TrophyCup Achievement="current" />
-                        <span class="wec-trophy-card__title">@(current.TrackName ?? current.ChampionshipName)</span>
-                        <span class="wec-trophy-card__meta">@current.SeasonName · @current.ClassName · @current.EarnedAt.ToString(L["common.dateFormat"], System.Globalization.CultureInfo.CurrentUICulture)</span>
-                    </button>
-                }
-            </div>
-        }
+        <TrophyCabinet Items="achievements" />
     }
-}
-
-@if (viewing is not null)
-{
-    <TrophyViewer Achievement="viewing" OnClose="() => viewing = null" />
 }
 
 @code {
@@ -93,11 +56,6 @@ else
     private bool isLoaded;
     private DriverModel? humanDriver;
     private IReadOnlyList<AchievementModel> achievements = Array.Empty<AchievementModel>();
-    private AchievementModel? viewing;
-
-    private IEnumerable<AchievementModel> SeasonTrophies => achievements.Where(a => a.IsSeasonTrophy);
-
-    private IEnumerable<AchievementModel> RaceWins => achievements.Where(a => !a.IsSeasonTrophy);
 
     private int Count(AchievementType type) => achievements.Count(a => a.Type == type);
 

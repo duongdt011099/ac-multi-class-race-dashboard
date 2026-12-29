@@ -1,0 +1,72 @@
+@using Microsoft.JSInterop
+@using MulticlassRace.ViewModels
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@* Trophies in 3D: standing in their cabinet, or a single one turning round. js/trophy-3d.js draws them and sets
+   data-model on the box: "on" when they are there, "off" when this PC cannot show them and the picture of the trophy
+   takes their place. Until then a spinner shows. *@
+<div class="wec-trophy3d @(Cabinet ? null : "wec-trophy3d--single")">
+    <canvas @ref="canvas" class="wec-trophy3d__canvas" role="img" aria-label="@(Current?.Description ?? L["achievements.wholeCabinet"])" title="@L["achievements.turnTrophy"]"></canvas>
+    <span class="wec-trophy3d__loading" role="status"><span class="spinner-border" aria-hidden="true"></span><span class="visually-hidden">@L["common.loading"]</span></span>
+    <div class="wec-trophy3d__flat"><TrophyCup Achievement="Current ?? Items[0]" /></div>
+</div>
+
+@code {
+    private ElementReference canvas;
+    private DotNetObjectReference<TrophyStage>? self;
+    private int shown;
+
+    [Parameter, EditorRequired] public IReadOnlyList<AchievementModel> Items { get; set; } = default!;
+
+    /// <summary>The trophy in view, or -1 for the whole cabinet.</summary>
+    [Parameter] public int Index { get; set; }
+
+    [Parameter] public bool Cabinet { get; set; }
+
+    /// <summary>Raised when a trophy in the cabinet is clicked.</summary>
+    [Parameter] public EventCallback<int> OnPick { get; set; }
+
+    private AchievementModel? Current => Index >= 0 ? Items[Index] : null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            shown = Index;
+            self = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("wecTrophy3d.attach", canvas, self, new { items = Items.Select(ToItem), index = Index, cabinet = Cabinet });
+        }
+        else if (shown != Index)
+        {
+            shown = Index;
+            await Js.InvokeVoidAsync("wecTrophy3d.show", canvas, Index);
+        }
+    }
+
+    [JSInvokable]
+    public Task Pick(int index) => InvokeAsync(() => OnPick.InvokeAsync(index));
+
+    /// <summary>A star for the champion, a tall cup with a lid for the season podium, a classic cup for a race.</summary>
+    private static object ToItem(AchievementModel trophy) => new
+    {
+        model = trophy.IsChampion ? "star" : trophy.IsSeasonTrophy ? "urn" : "cup",
+        tier = trophy.Tier.ToString(),
+        scale = trophy.Position switch { 1 => 1.0, 2 => 0.95, _ => 0.89 },
+        lines = new[] { trophy.Badge, trophy.Engraving, trophy.EarnedAt.Year.ToString() }
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("wecTrophy3d.detach", canvas);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The window is already gone, and the cabinet with it.
+        }
+
+        self?.Dispose();
+    }
+}

@@ -1528,70 +1528,50 @@ img.is-error {
 .wec-trophy-summary__stat--diamond { border-bottom-color: #74e0ff; }
 .wec-trophy-summary__stat--silver { border-bottom-color: #cdd4dd; }
 
-.wec-trophy-heading {
-    margin: 1.25rem 0 0.6rem;
-    font-size: 0.85rem;
-    font-weight: 800;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--wec-text-2);
-}
+/* The 3D trophies: the canvas, a spinner while they are built, and a picture for PCs that cannot show them. */
+.wec-trophy3d { position: relative; min-height: 22rem; }
+.wec-trophy3d--single { height: 21rem; min-height: 0; }
+.wec-trophy3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: grab; touch-action: pan-y; transition: opacity 0.5s ease; }
+.wec-trophy3d__canvas:active { cursor: grabbing !important; }
+.wec-trophy3d[data-model="on"] .wec-trophy3d__canvas { opacity: 1; }
+.wec-trophy3d[data-model] .wec-trophy3d__loading, .wec-trophy3d[data-model="off"] .wec-trophy3d__canvas, .wec-trophy3d:not([data-model="off"]) .wec-trophy3d__flat { display: none; }
+.wec-trophy3d__loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--wec-text-2); }
+.wec-trophy3d__flat { width: 15rem; max-width: 100%; margin: 1rem auto; }
 
-.wec-trophy-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-    gap: 1rem;
-}
+/* The cabinet fills the window next to the card that describes the trophy in view. */
+.wec-cabinet { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; height: max(26rem, calc(100vh - 17.5rem)); background: radial-gradient(ellipse at 40% 45%, #1c1a1b, #0a0a0c 75%); }
+.wec-cabinet__card { --tier: #ffc83d; display: flex; flex-direction: column; gap: 1.2rem; min-height: 0; padding: 1.6rem 1.5rem 1.4rem; overflow-y: auto; background: var(--wec-surface); border-inline-start: 3px solid var(--tier); transition: border-color 0.4s ease; }
+.wec-cabinet__card--diamond { --tier: #74e0ff; }
+.wec-cabinet__card--silver { --tier: #cdd4dd; }
+.wec-cabinet__card--bronze { --tier: #cd7f32; }
+.wec-cabinet__card--all { --tier: var(--wec-surface-3); }
+.wec-cabinet__text { flex: 1; animation: wec-cabinet-in 0.5s ease 0.25s both; }
+@keyframes wec-cabinet-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.wec-cabinet__badge { display: inline-block; padding: 0.2rem 0.6rem; color: #101014; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; background: var(--tier); }
+.wec-cabinet__card--all .wec-cabinet__badge { color: #fff; }
+.wec-cabinet__text h2 { margin: 0.8rem 0 0.3rem; font-size: 1.7rem; font-weight: 800; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.wec-cabinet__text p { margin: 0; color: var(--wec-text-2); }
+.wec-cabinet__text dl { display: grid; margin: 1.2rem 0 0; }
+.wec-cabinet__text dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--wec-border); }
+.wec-cabinet__text dt { color: var(--wec-text-2); font-weight: 400; }
+.wec-cabinet__text dd { margin: 0; font-weight: 700; text-align: end; overflow-wrap: anywhere; }
+.wec-cabinet__nav, .wec-cabinet__steps { display: flex; gap: 0.6rem; }
+.wec-cabinet__nav { flex-direction: column; }
+.wec-cabinet__steps { align-items: center; }
+.wec-cabinet__steps span { min-width: 3.6rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.wec-cabinet__steps .wec-cta { flex: 1; margin: 0; }
+.wec-cabinet__step { align-self: stretch; min-width: 2.9rem; color: #fff; background: var(--wec-surface-3); border: 0; }
+.wec-cabinet__step:hover, .wec-cabinet__step:focus-visible { background: #34343f; }
 
-.wec-trophy-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 1rem 0.9rem 0.85rem;
-    color: var(--wec-text);
-    text-align: center;
-    background: linear-gradient(180deg, var(--wec-surface-3), var(--wec-surface));
-    border: 1px solid var(--wec-border);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-    cursor: pointer;
-    transition: transform 0.25s var(--wec-spring), box-shadow 0.25s var(--wec-ease), border-color 0.25s var(--wec-ease);
+@media (max-width: 850px) {
+    .wec-cabinet { grid-template-columns: 1fr; height: auto; }
+    .wec-cabinet .wec-trophy3d { height: 26rem; }
+    .wec-cabinet__card { border-inline-start: 0; border-top: 3px solid var(--tier); }
 }
-.wec-trophy-card:hover,
-.wec-trophy-card:focus-visible {
-    transform: translateY(-4px) scale(1.03);
-    border-color: #ffc83d;
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 28px rgba(255, 200, 61, 0.25);
-}
-.wec-trophy-card--silver:hover { border-color: #cdd4dd; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 28px rgba(205, 212, 221, 0.25); }
-.wec-trophy-card--bronze:hover { border-color: #cd7f32; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 28px rgba(205, 127, 50, 0.25); }
-
-/* The season title is the big one: twice the size, diamond styling. */
-.wec-trophy-card--champion {
-    grid-column: span 2;
-    grid-row: span 2;
-    padding: 1.4rem 1.2rem 1.1rem;
-    border-color: #74e0ff;
-    background:
-        radial-gradient(circle at 50% 28%, rgba(116, 224, 255, 0.28), transparent 62%),
-        linear-gradient(180deg, #16263a, #0e131c);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), 0 0 40px rgba(116, 224, 255, 0.22);
-}
-.wec-trophy-card--champion:hover { border-color: #b5f1ff; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 56px rgba(116, 224, 255, 0.45); }
-.wec-trophy-card--champion .wec-trophy-card__title { font-size: 1.05rem; color: #b5f1ff; }
-.wec-trophy-card--champion .wec-cup { max-width: 17rem; }
-
-.wec-trophy-card__title { font-weight: 800; font-size: 0.9rem; overflow-wrap: anywhere; }
-.wec-trophy-card__meta { font-size: 0.75rem; color: var(--wec-muted); overflow-wrap: anywhere; }
-
-@media (max-width: 575.98px) {
-    .wec-trophy-card--champion { grid-column: span 1; grid-row: span 1; }
-}
+@media (prefers-reduced-motion: reduce) { .wec-cabinet__text { animation: none; } }
 
 /* Viewer / champion popup: a big cup on a podium, lit by a spotlight, under falling confetti. */
 .wec-viewer__card { width: min(38rem, 100%); max-height: 94vh; overflow-y: auto; }
-.wec-viewer--silver .wec-celebrate__card { border-top-color: #cdd4dd; }
-.wec-viewer--bronze .wec-celebrate__card { border-top-color: #cd7f32; }
 .wec-viewer--diamond { background: radial-gradient(circle at 50% 38%, rgba(116, 224, 255, 0.2), rgba(0, 0, 0, 0.85) 70%); }
 .wec-viewer--diamond .wec-celebrate__card {
     border-top-color: #74e0ff;
@@ -1605,85 +1585,7 @@ img.is-error {
     to   { text-shadow: 0 0 30px rgba(116, 224, 255, 0.95); }
 }
 
-.wec-viewer__stage {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 0.4rem;
-    margin: 0.5rem auto 0;
-    max-width: 30rem;
-}
-
-.wec-viewer__spot {
-    position: absolute;
-    left: 50%;
-    top: -10%;
-    width: 80%;
-    height: 110%;
-    transform: translateX(-50%);
-    background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.22), transparent 70%);
-    clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
-    pointer-events: none;
-    animation: wec-spot 3s ease-in-out infinite alternate;
-}
-@keyframes wec-spot { from { opacity: 0.55; } to { opacity: 1; } }
-
-.wec-viewer__slot { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
-
-.wec-viewer__cup {
-    width: 100%;
-    max-width: 11rem;
-    margin-bottom: -0.4rem;
-    animation: wec-cup-rise 0.9s var(--wec-spring) both, wec-cup-float 3.2s ease-in-out 0.9s infinite alternate;
-}
-.wec-viewer__cup--hero { max-width: 14rem; margin: 0.5rem auto 0; }
 .wec-viewer__hero { position: relative; margin-bottom: 0.25rem; }
-
-@keyframes wec-cup-rise {
-    from { opacity: 0; transform: translateY(40px) scale(0.6) rotate(-8deg); }
-    to   { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
-}
-@keyframes wec-cup-float {
-    from { transform: translateY(0); }
-    to   { transform: translateY(-8px); }
-}
-
-.wec-viewer__step {
-    width: 100%;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding-top: 0.5rem;
-    font-size: 1.6rem;
-    font-weight: 900;
-    color: rgba(255, 255, 255, 0.85);
-    background: linear-gradient(180deg, #3a3a45, #1a1a20);
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12);
-}
-.wec-viewer__step--first  { height: 6rem; }
-.wec-viewer__step--second { height: 4.2rem; }
-.wec-viewer__step--third  { height: 3rem; }
-.wec-viewer__step--lit.wec-viewer__step--first  { background: linear-gradient(180deg, #ffd96b, #8a5d05); color: #3a2400; }
-.wec-viewer__step--lit.wec-viewer__step--second { background: linear-gradient(180deg, #e7ecf2, #6c7684); color: #1d232c; }
-.wec-viewer__step--lit.wec-viewer__step--third  { background: linear-gradient(180deg, #e0a470, #6d3a10); color: #2b1405; }
-.wec-viewer--diamond .wec-viewer__step--lit.wec-viewer__step--first { background: linear-gradient(180deg, #b5f1ff, #2f6fd0); color: #04204d; }
-
-.wec-viewer__facts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem 1.25rem;
-    margin: 0.9rem 0 0;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--wec-border);
-}
-.wec-viewer__facts dt { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wec-muted); }
-.wec-viewer__facts dd { margin: 0; font-weight: 700; }
-
-@media (prefers-reduced-motion: reduce) {
-    .wec-viewer__cup, .wec-viewer__spot, .wec-trophy-card { animation: none; transition: none; }
-}
 
 /* ---------- Season banners on the races page ---------- */
 
