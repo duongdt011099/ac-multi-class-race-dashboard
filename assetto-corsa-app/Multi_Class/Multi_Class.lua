@@ -23,6 +23,10 @@ function script.clLeaderboard(dt)
   Draw.Leaderboard(dt)
 end
 
+function script.clRelative(dt)
+  Draw.Relative(dt)
+end
+
 function script.clGreenLights(dt)
   GreenLights.Draw(dt)
 end

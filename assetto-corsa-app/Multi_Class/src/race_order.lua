@@ -160,6 +160,7 @@ local function progressOf(i, car)
     U.Log(sFormat("ORDER: car %d teleported (lap %d, spline %.3f, raw %.3f); kept at %.3f, offset %.3f",
         i, lc, sp, raw, t.prev, t.offset))
     adj = t.prev
+    t.brokenAt = adj
   end
   t.prev = adj
   noteTimes(t, adj)
@@ -173,7 +174,7 @@ local function progressOf(i, car)
   end
   if t.frozen ~= nil then
     U.Log(sFormat("ORDER: car %d back on track at %.3f (lap %d, spline %.3f)", i, adj, lc, sp))
-    t.frozen = nil
+    t.frozen, t.brokenAt = nil, adj
   end
   return adj
 end
@@ -256,6 +257,27 @@ function M.Progress(idx)
   return nil
 end
 
+-- Seconds since car data t was at progress `at`, or nil when that was not timed. now: its progress now.
+local function timeSince(t, at, now)
+  local x = at * GAP_POINTS
+  local k = math.floor(x)
+  local before = t.times and t.times[k]
+  if not before then return nil end
+  -- Between two timing points, or between the last one and where the car is now.
+  local after, span = t.times[k + 1], 1.0
+  if not after then after, span = clock, (now or t.timedAt) * GAP_POINTS - k end
+  local f = span > 1e-6 and math.min(1.0, (x - k) / span) or 1.0
+  return math.max(0.0, clock - (before + (after - before) * f))
+end
+
+-- A distance in laps as seconds, at the speed of car idx (or GAP_MIN_MPS when it is slower).
+function M.DistanceSeconds(laps, idx)
+  if type(trackLength) ~= "number" or trackLength <= 0 then return nil end
+  local ok, car = pcall(getCar, idx)
+  local mps = ok and car and (car.speedKmh or 0) / 3.6 or 0
+  return laps * trackLength / math.max(mps, GAP_MIN_MPS)
+end
+
 -- The gap between two cars in the live race, in either order: seconds, or nil and the number of whole
 -- laps when it is a lap or more. nil, nil when it is not known.
 function M.Gap(a, b)
@@ -264,20 +286,24 @@ function M.Gap(a, b)
   if pb > pa then a, b, pa, pb = b, a, pb, pa end
   if pa - pb >= 1.0 then return nil, math.floor(pa - pb) end
   local t = cars[a]
-  local x = pb * GAP_POINTS
-  local k = math.floor(x)
-  local before = t and t.times and t.times[k]
-  if before then
-    -- Between two timing points, or between the last one and where the car ahead is now.
-    local after, span = t.times[k + 1], 1.0
-    if not after then after, span = clock, pa * GAP_POINTS - k end
-    local f = span > 1e-6 and math.min(1.0, (x - k) / span) or 1.0
-    return math.max(0.0, clock - (before + (after - before) * f)), nil
+  local seconds = t and timeSince(t, pb, pa)
+  if seconds then return seconds, nil end
+  return M.DistanceSeconds(pa - pb, b), nil
+end
+
+-- Time between two cars on the road, whatever lap they are on and in any session: `ahead` is lapPart (part
+-- of a lap) in front of `behind`. How long ago the car ahead was where the other one is now; estimated from the
+-- distance when it was in the pits or moved since then, as that would count its stop. nil when not known.
+function M.TrackGap(ahead, behind, lapPart)
+  local t = cars[ahead]
+  if t and t.timedAt then
+    local at = t.timedAt - lapPart
+    if at > (t.brokenAt or -math.huge) then
+      local seconds = timeSince(t, at)
+      if seconds then return seconds end
+    end
   end
-  if type(trackLength) ~= "number" or trackLength <= 0 then return nil, nil end
-  local okCar, car = pcall(getCar, b)
-  local mps = okCar and car and (car.speedKmh or 0) / 3.6 or 0
-  return (pa - pb) * trackLength / math.max(mps, GAP_MIN_MPS), nil
+  return M.DistanceSeconds(lapPart, behind)
 end
 
 return M

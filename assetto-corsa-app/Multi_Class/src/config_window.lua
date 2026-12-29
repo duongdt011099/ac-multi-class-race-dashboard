@@ -19,6 +19,7 @@ local colX = 24
 local MUTED = rgbm(0.6, 0.6, 0.7, 1)
 
 local Draw = require("src/leaderboard/draw")
+local LeaderboardWindows = require("src/leaderboard/windows")
 
 local CARD_MARGIN = 24      -- gap between the window edge and the cards (the panel padding)
 local CARD_PAD_TOP = 34     -- room for the section title inside a card
@@ -338,10 +339,8 @@ local LEADERBOARD_STYLES = {
 }
 local PREVIEW_SIZE = vec2(480, 270)   -- in the popup shown while the mouse is over an option
 
--- The single row style is drawn on the screen itself, so it needs no window.
 local function updateLeaderboardWindow()
-  ac.setWindowOpen("cl_leaderboard", S.showLeaderboard and S.leaderboardStyle ~= "row"
-      and not ac.getSim().isInMainMenu)
+  LeaderboardWindows.Update(not ac.getSim().isInMainMenu)
 end
 
 local function drawGeneralSection(w)
@@ -379,6 +378,16 @@ local function drawGeneralSection(w)
     end
     if ui.itemHovered() then
       UT.Tooltip(T.t("cfg.opacity.tip"))
+    end
+    if S.leaderboardStyle == "extended" then
+      if checkRow(T.t("cfg.relative"), S.showRelative) then
+        S.showRelative = not S.showRelative
+        S.storedSettings.showRelative = S.showRelative
+        updateLeaderboardWindow()
+      end
+      if ui.itemHovered() then
+        UT.Tooltip(T.t("cfg.relative.tip"))
+      end
     end
     if S.leaderboardStyle == "simple" then
       if checkRow(T.t("cfg.positionLap"), S.showPositionLap) then
