@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<IDriverRepository, DriverRepository>();
         services.AddScoped<IChampionshipRepository, ChampionshipRepository>();
         services.AddScoped<ISeasonRepository, SeasonRepository>();
+        services.AddScoped<ISeasonPlayerRepository, SeasonPlayerRepository>();
         services.AddScoped<IRaceRepository, RaceRepository>();
         services.AddScoped<IAchievementRepository, AchievementRepository>();
         services.AddScoped<IAssettoCorsaGameConfigRepository, AssettoCorsaGameConfigRepository>();
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IAppUpdateStateRepository, AppUpdateStateRepository>();
         services.AddScoped<IImportedLuaResultRepository, ImportedLuaResultRepository>();
         services.AddScoped<IQuickRaceRepository, QuickRaceRepository>();
+        services.AddScoped<ICareerRepository, CareerRepository>();
         return services;
     }
 }

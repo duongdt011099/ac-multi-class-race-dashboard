@@ -106,7 +106,8 @@ public class SeasonService : ISeasonService
             SeasonName = newSeasonName.Trim(),
             Championship = source.Championship,
             ClassSettingId = source.ClassSettingId,
-            NumberOfRounds = source.NumberOfRounds
+            NumberOfRounds = source.NumberOfRounds,
+            PlayerDriverId = source.PlayerDriverId
         };
 
         foreach (var race in source.Races)

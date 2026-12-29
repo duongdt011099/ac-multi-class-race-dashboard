@@ -58,6 +58,7 @@ public class PageTestContext : LocalizedTestContext
         Storage = new BrowserStorage(Path.Combine(UploadsRoot, "preferences.json"));
         Services.AddSingleton(Storage);
         Services.AddScoped<ToastService>();
+        Services.AddScoped<MulticlassRace.Services.Starter.IStarterPresetService, MulticlassRace.Services.Starter.StarterPresetService>();
     }
 
     protected TestDb Db { get; }

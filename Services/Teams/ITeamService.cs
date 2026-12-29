@@ -7,7 +7,8 @@ public interface ITeamService
     Task<IEnumerable<TeamModel>> GetActiveTeamsAsync();
 
     /// <summary>The active teams with their drivers, for choosing who enters a race.</summary>
-    Task<IEnumerable<TeamModel>> GetActiveTeamsWithDriversAsync();
+    /// <param name="championshipId">Null for the teams of the main menu.</param>
+    Task<IEnumerable<TeamModel>> GetActiveTeamsWithDriversAsync(Guid? championshipId = null, Guid? playerDriverId = null);
     Task<TeamModel?> GetTeamByIdAsync(Guid teamId);
     Task DeacivateTeamAsync(Guid teamId);
     Task CreateTeamAsync(TeamFormModel team, IReadOnlyCollection<Guid> driverIds);

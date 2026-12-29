@@ -1,0 +1,64 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* The saved careers, the last one played first, and the way to start another. *@
+<div class="wec-saves">
+    @foreach (var career in Careers)
+    {
+        <article class="wec-save" @key="career.Id" style="--team: @career.Logo.Base">
+            <button type="button" class="wec-save__open" disabled="@IsBusy" @onclick="() => OnOpen.InvokeAsync(career.Id)">
+                @if (career.Cars.GetValueOrDefault(career.TeamModel) is { } car)
+                {
+                    <img class="wec-save__car" src="/car-thumb?car=@Uri.EscapeDataString(car)" alt="" />
+                }
+                <span class="wec-save__team">
+                    <CareerCrest Logo="career.Logo" TeamName="@career.TeamName" CssClass="wec-crest--save" />
+                    <span>
+                        <strong>@career.TeamName</strong>
+                        <small>@career.DriverName</small>
+                    </span>
+                </span>
+                <span class="wec-save__now">
+                    <span class="wec-badge" style="background-color: @CareerCatalog.ClassColor(career.Class)">@CareerCatalog.ClassName(career.Class)</span>
+                    @L["career.season", career.Year] · @CareerFormat.Date(career.Today)
+                </span>
+                <span class="wec-save__facts">
+                    <span><small>@L["career.nextRace"]</small><b>@(career.NextEvent?.Name ?? L["career.list.seasonOver"])</b></span>
+                    <span><small>@L["career.balance"]</small><b>@CareerFormat.Money(career.Money, career.Settings.Currency)</b></span>
+                </span>
+            </button>
+            <IconButton Icon="bi-trash" Variant="danger" Title="@L["career.delete"]" Disabled="IsBusy" OnClick="() => deleting = career" />
+        </article>
+    }
+    <button type="button" class="wec-save wec-save--new" disabled="@IsBusy" @onclick="OnNew">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> @L["career.list.new"]
+    </button>
+</div>
+
+@if (deleting is { } target)
+{
+    <ConfirmDialog Title="@L["career.delete"]" OnCancel="() => deleting = null" OnConfirm="ConfirmDeleteAsync">@L["career.list.deleteConfirm", target.TeamName]</ConfirmDialog>
+}
+
+@code {
+    private CareerState? deleting;
+
+    [Parameter, EditorRequired] public IReadOnlyList<CareerState> Careers { get; set; } = [];
+
+    [Parameter] public bool IsBusy { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+
+    [Parameter] public EventCallback OnNew { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnDelete { get; set; }
+
+    private Task ConfirmDeleteAsync()
+    {
+        var id = deleting!.Id;
+        deleting = null;
+
+        return OnDelete.InvokeAsync(id);
+    }
+}

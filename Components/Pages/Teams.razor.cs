@@ -60,7 +60,17 @@ public partial class Teams
         }
     }
 
-    protected override async Task OnInitializedAsync()
+    private bool showStarter;
+
+    private async Task StarterCreatedAsync()
+    {
+        showStarter = false;
+        await LoadAsync();
+    }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
         teams = (await TeamService.GetActiveTeamsAsync()).ToList();
         classItems = ClassItemOption.FromSettings(await ClassSettingService.GetAllAsync());

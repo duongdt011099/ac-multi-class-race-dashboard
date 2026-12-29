@@ -1,0 +1,95 @@
+@using Microsoft.JSInterop
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+@inject IJSRuntime Js
+
+@* The signing of a contract: a folder opens in 3D and the driver signs with a pen. js/contract-3d.js plays it. *@
+<dialog @ref="dialog" class="wec-contract" aria-label="@L["career.talk.accepted"]">
+    <div class="wec-contract__folder" dir="ltr">
+        <div class="wec-contract__right">
+            <div class="wec-contract__page">
+                <header><CareerCrest Logo="State.Logo" TeamName="@State.TeamName" CssClass="wec-crest--sm" /><h3>@L["career.contractPaper.offer"]</h3></header>
+                <p dir="auto">@L["career.contractPaper.text", Driver.Name, State.TeamName, L["career.seasonCount", Contract.SeasonsLeft]]</p>
+                <dl>
+                    <div><dt>@L["career.contractPaper.before"]</dt><dd>@CareerFormat.Money(State.Money + Fee, Currency)</dd></div>
+                    <div><dt>@L["career.ledger.signingFee"]</dt><dd>@CareerFormat.Change(-Fee, Currency)</dd></div>
+                    <div class="wec-contract__sum"><dt>@L["career.contractPaper.after"]</dt><dd>@CareerFormat.Money(State.Money, Currency)</dd></div>
+                </dl>
+                <div class="wec-contract__stamp">@L["career.contractPaper.signed"]</div>
+                <div class="wec-contract__signs">
+                    <div><span class="wec-contract__manager">@State.DriverName</span><small>@L["career.contractPaper.manager"]</small></div>
+                    <div>
+                        @* The word "Driver", written by hand. *@
+                        <svg class="wec-contract__ink" viewBox="0 0 280 110" aria-hidden="true">
+                            <path d="M46 16C43 38 37 62 28 78 24 85 15 82 20 77 32 71 46 86 66 78 92 67 96 28 68 17 48 10 26 17 15 32" />
+                            <path d="M92 74C98 66 101 57 103 49 105 55 111 55 117 53 115 61 109 76 114 79 120 80 126 68 131 52 128 62 124 78 130 79 136 79 142 66 147 52 151 53 151 68 156 79 164 72 170 61 169 50 173 58 180 66 189 65 201 62 203 49 195 48 185 48 181 62 184 71 188 82 202 80 211 69 216 63 219 56 221 48 223 55 229 55 235 53 233 61 227 77 233 79 242 81 254 72 268 60" />
+                            <path d="M135 36L138 34" />
+                            <path d="M44 100C100 88 190 86 252 93" />
+                        </svg>
+                        <small>@L["career.contractPaper.driver"]</small>
+                        <div class="wec-contract__pen" aria-hidden="true">
+                            <i class="wec-contract__shadow"></i>
+                            <div class="wec-contract__barrel">
+                                @for (var i = 0; i < 12; i++)
+                                {
+                                    <i style="--n: @i; --shade: @Shades[i]%"></i>
+                                    <b style="--n: @i; --shade: @Shades[i]%"></b>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="wec-contract__left">
+            <div class="wec-contract__page">
+                <header><CareerCrest Logo="State.Logo" TeamName="@State.TeamName" CssClass="wec-crest--sm" /><h3>@L["career.contractPaper.info"]</h3></header>
+                <div class="wec-contract__card">
+                    <div class="wec-contract__photo"><i class="bi bi-person-fill" aria-hidden="true"></i><canvas width="260" height="300"></canvas></div>
+                    <div>
+                        <h4 dir="auto">@Driver.Name</h4>
+                        <p>@Driver.Nationality</p>
+                        <div class="wec-contract__rating wec-rank--@CareerFormat.Key(CareerRules.Tier(Driver.Rating))"><strong>@Driver.Rating</strong> @CareerFormat.Tier(Driver.Rating)</div>
+                    </div>
+                </div>
+                <h4>@L["career.contract"]</h4>
+                <dl>
+                    <div><dt>@L["career.contractPaper.length"]</dt><dd>@L["career.seasonCount", Contract.SeasonsLeft]</dd></div>
+                    <div><dt>@L["career.salary"]</dt><dd>@CareerFormat.Money(Contract.Salary, Currency)</dd></div>
+                    <div><dt>@L["career.ledger.signingFee"]</dt><dd>@CareerFormat.Money(Fee, Currency)</dd></div>
+                </dl>
+            </div>
+            <div class="wec-contract__cover"><CareerCrest Logo="State.Logo" TeamName="@State.TeamName" CssClass="wec-crest--lg" /></div>
+        </div>
+    </div>
+    <button type="button" class="wec-career-ghost" @onclick="OnSkip">@L["career.talk.wait.skip"]</button>
+</dialog>
+
+@code {
+    // Light from the upper left on the twelve sides of the pen.
+    private static readonly int[] Shades = [95, 70, 48, 34, 28, 30, 38, 55, 85, 125, 150, 125];
+
+    private ElementReference dialog;
+
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    /// <summary>The team after the fee was paid.</summary>
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerDriver Driver { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerTeammate Contract { get; set; } = default!;
+
+    [Parameter] public long Fee { get; set; }
+
+    [Parameter] public EventCallback OnSkip { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Js.InvokeVoidAsync("wecContract.play", dialog);
+        }
+    }
+}

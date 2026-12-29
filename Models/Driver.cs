@@ -6,6 +6,9 @@ public class Driver
 {
     public Guid DriverId { get; set; }
 
+    /// <summary>The championship this belongs to; null for the ones in the main menu, which championships only copy.</summary>
+    public Guid? ChampionshipId { get; set; }
+
     public required string DriverName { get; set; }
 
     public required string CarDisplayName { get; set; }
@@ -40,5 +43,9 @@ public class Driver
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>The player of one or more seasons. Never part of the driver list; see <see cref="Season.PlayerDriverId"/>.</summary>
     public bool IsHuman { get; set; } = false;
+
+    /// <summary>The player whose second driver this is: an AI car that races only in that player's seasons.</summary>
+    public Guid? TeammateOfId { get; set; }
 }

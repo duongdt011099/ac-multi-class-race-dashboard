@@ -1,0 +1,45 @@
+.wec-topbar {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    min-height: 3.5rem;
+    padding: 0.5rem 2rem;
+}
+
+.wec-topbar__logo {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.45rem 0;
+    color: #fff;
+    text-transform: uppercase;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.wec-topbar__logo svg { flex: none; height: 2.9rem; }
+.wec-topbar__logo span { transform: skewX(-10deg); }
+.wec-topbar__logo strong { display: block; font-size: 1.7rem; font-weight: 800; line-height: 1; letter-spacing: -0.01em; }
+.wec-topbar__logo small { display: block; margin-top: 0.32rem; font-size: 0.78rem; font-weight: 600; line-height: 1; letter-spacing: 0.315em; color: #d3d4db; }
+
+.wec-topbar__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 1.1rem 0.5rem 0.8rem;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    text-transform: uppercase;
+    background: var(--wec-panel);
+    transition: background-color 0.15s ease;
+}
+
+.wec-topbar__back:hover, .wec-topbar__back:focus-visible {
+    background: var(--wec-red);
+    outline: none;
+}
+
+.wec-topbar__back .bi { transition: transform 0.2s var(--wec-ease); }
+.wec-topbar__back:hover .bi { transform: translateX(calc(-3px * var(--wec-dir, 1))); }
+[dir="rtl"] .wec-topbar__back .bi::before { transform: scaleX(-1); }

@@ -45,6 +45,4 @@ public class DriverFormModel
     public string? TeamName { get; set; }
 
     public bool IsActive { get; set; } = true;
-
-    public bool IsHuman { get; set; }
 }

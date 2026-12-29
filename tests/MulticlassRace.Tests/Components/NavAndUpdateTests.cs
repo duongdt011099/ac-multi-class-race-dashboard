@@ -5,39 +5,6 @@ using multi_class_race_dashboard.Components.Shared;
 
 namespace MulticlassRace.Tests.Components;
 
-public class NavItemTests : LocalizedTestContext
-{
-    [Fact]
-    public void Enabled_RendersLinkToHref()
-    {
-        var cut = RenderComponent<NavItem>(p => p
-            .Add(n => n.Href, "teams")
-            .Add(n => n.Icon, "bi-car-nav-menu")
-            .Add(n => n.Text, "Teams"));
-
-        var link = cut.Find("a.nav-link");
-        Assert.EndsWith("teams", link.GetAttribute("href"));
-        Assert.Contains("Teams", link.TextContent);
-        Assert.Contains("bi-car-nav-menu", cut.Find("span.bi").ClassList);
-    }
-
-    [Fact]
-    public void Disabled_RendersGreyedOutSpanWithoutLink()
-    {
-        var cut = RenderComponent<NavItem>(p => p
-            .Add(n => n.Href, "teams")
-            .Add(n => n.Icon, "bi-car-nav-menu")
-            .Add(n => n.Text, "Teams")
-            .Add(n => n.Enabled, false));
-
-        Assert.Empty(cut.FindAll("a"));
-        var disabled = cut.Find("span.wec-nav-disabled");
-        Assert.Equal("true", disabled.GetAttribute("aria-disabled"));
-        Assert.Contains("Teams", disabled.TextContent);
-    }
-
-}
-
 public class UpdateNotificationHelperTests
 {
     [Theory]

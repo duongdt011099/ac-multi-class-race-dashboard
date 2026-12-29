@@ -1,9 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using MulticlassRace.Services.Updates;
 
@@ -402,10 +400,6 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
             g.FillPath(brush, path);
         }
 
-        /// <summary>
-        /// The logo is white and red on solid black. Its brightness becomes its opacity, so it sits on the
-        /// gradient without a black box around it. Shrunk first: it is only ever drawn about 210 px wide.
-        /// </summary>
         private static Bitmap? LoadLogo()
         {
             try
@@ -417,42 +411,9 @@ internal sealed class SplashScreen : IStartupProgress, IDisposable
                     return null;
                 }
 
+                // Copied, because a bitmap read from a stream needs that stream for as long as it lives.
                 using var source = Image.FromStream(stream);
-                const int height = 420;
-                var width = source.Width * height / source.Height;
-                var logo = new Bitmap(width, height, PixelFormat.Format32bppArgb);
-
-                using (var g = Graphics.FromImage(logo))
-                {
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(source, 0, 0, width, height);
-                }
-
-                var data = logo.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
-                var pixels = new byte[data.Stride * height];
-                Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
-
-                for (var i = 0; i < pixels.Length; i += 4)
-                {
-                    int blue = pixels[i], green = pixels[i + 1], red = pixels[i + 2];
-                    var brightness = Math.Max(red, Math.Max(green, blue));
-
-                    if (brightness == 0)
-                    {
-                        pixels[i + 3] = 0;
-                        continue;
-                    }
-
-                    pixels[i] = (byte)(blue * 255 / brightness);
-                    pixels[i + 1] = (byte)(green * 255 / brightness);
-                    pixels[i + 2] = (byte)(red * 255 / brightness);
-                    pixels[i + 3] = (byte)brightness;
-                }
-
-                Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
-                logo.UnlockBits(data);
-
-                return logo;
+                return new Bitmap(source);
             }
             catch
             {

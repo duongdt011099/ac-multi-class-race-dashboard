@@ -19,7 +19,8 @@ public partial class Drivers : IDisposable
 
     /// <summary>The saved name is often just the folder id, so the game's own name wins once the car list is read.</summary>
     private string CarName(DriverModel driver) =>
-        carOptions.FirstOrDefault(c => string.Equals(c.CarId, driver.Car, StringComparison.OrdinalIgnoreCase))?.DisplayName
+        !driver.HasCar ? L["drivers.noCar"]
+        : carOptions.FirstOrDefault(c => string.Equals(c.CarId, driver.Car, StringComparison.OrdinalIgnoreCase))?.DisplayName
         ?? (string.IsNullOrWhiteSpace(driver.CarDisplayName) ? driver.Car : driver.CarDisplayName);
 
     [Inject] private IDriverService DriverService { get; set; } = default!;
@@ -32,7 +33,7 @@ public partial class Drivers : IDisposable
 
     [Inject] private NavigationManager Nav { get; set; } = default!;
 
-    /// <summary>Set by the sidebar's current-driver card: open this driver's editor straight away.</summary>
+    /// <summary>Set by the top bar's driver card: open this driver's editor straight away.</summary>
     [SupplyParameterFromQuery(Name = "edit")] public Guid? EditDriverId { get; set; }
 
     [Inject] private DriverDataChangeNotifier DriverNotifier { get; set; } = default!;
@@ -59,18 +60,13 @@ public partial class Drivers : IDisposable
     private string presetPath = "";
     private FolderPicker presetPicker = default!;
 
+    private bool onlyWithoutCar;
     private bool isBatchMode;
     private bool showBatchModal;
     private readonly HashSet<Guid> selectedIds = new();
 
     private IReadOnlySet<string> UsedDriverNames =>
         (drivers?.Select(d => d.DriverName) ?? Enumerable.Empty<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-    private DriverModel? HumanDriver => drivers?.FirstOrDefault(d => d.IsHuman);
-
-    private bool CanToggleHuman =>
-        HumanDriver is null ||
-        (editingDriver is not null && !isCreating && editingDriver.DriverId == HumanDriver.DriverId);
 
     private IEnumerable<SelectOption> ClassFilterOptions
     {
@@ -84,12 +80,16 @@ public partial class Drivers : IDisposable
         }
     }
 
+    private int WithoutCarCount => drivers?.Count(d => !d.HasCar) ?? 0;
+
+    private IEnumerable<DriverModel> FilteredDrivers => DriverListQuery.Apply(
+        onlyWithoutCar ? drivers!.Where(d => !d.HasCar) : drivers ?? new(), selectedClassFilter, searchTerm, sort);
+
     private PagedList<DriverModel> PagedDrivers
     {
         get
         {
-            var filtered = DriverListQuery.Apply(drivers ?? new(), selectedClassFilter, searchTerm, sort);
-            var page = PagedList<DriverModel>.Create(filtered, currentPage, PageSize);
+            var page = PagedList<DriverModel>.Create(FilteredDrivers, currentPage, PageSize);
             currentPage = page.Page;
             return page;
         }
@@ -206,6 +206,37 @@ public partial class Drivers : IDisposable
         currentPage = 1;
     }
 
+    /// <summary>Lists only the drivers without a car, ready to be ticked and given one together.</summary>
+    private void ChooseCars()
+    {
+        onlyWithoutCar = true;
+        isBatchMode = true;
+        currentPage = 1;
+        selectedIds.Clear();
+    }
+
+    private void ShowAllDrivers()
+    {
+        onlyWithoutCar = false;
+        isBatchMode = false;
+        currentPage = 1;
+        selectedIds.Clear();
+    }
+
+    private void SelectAllFiltered()
+    {
+        var ids = FilteredDrivers.Select(d => d.DriverId).ToList();
+
+        if (ids.All(selectedIds.Contains))
+        {
+            selectedIds.Clear();
+        }
+        else
+        {
+            selectedIds.UnionWith(ids);
+        }
+    }
+
     private void HandleBatchButton()
     {
         if (!isBatchMode)
@@ -245,9 +276,9 @@ public partial class Drivers : IDisposable
         }
     }
 
-    private async Task SaveBatchAsync((AiRange? Aggression, AiRange? Strength) values)
+    private async Task SaveBatchAsync((CarOptionModel? Car, AiRange? Aggression, AiRange? Strength) values)
     {
-        if (values.Aggression is null && values.Strength is null)
+        if (values.Car is null && values.Aggression is null && values.Strength is null)
         {
             Toast.Show(L["drivers.batchNeedsAi"], isError: true);
             return;
@@ -261,6 +292,11 @@ public partial class Drivers : IDisposable
 
             var saved = await TryAsync(async () =>
             {
+                if (values.Car is { } car)
+                {
+                    await DriverService.BatchUpdateCarAsync(ids, car.CarId, car.DisplayName, await CarContentService.GetSkinsAsync(car.CarId));
+                }
+
                 await DriverService.BatchUpdateAiAsync(ids, values.Aggression, values.Strength);
                 await LoadDriversAsync();
             }, L["drivers.saveManyFailed"]);
@@ -270,8 +306,11 @@ public partial class Drivers : IDisposable
                 DriverNotifier.NotifyChanged();
                 Toast.Show(L["drivers.updatedMany", ids.Count]);
                 showBatchModal = false;
-                isBatchMode = false;
                 selectedIds.Clear();
+
+                // Stay in the flow while there are drivers left to give a car.
+                onlyWithoutCar &= WithoutCarCount > 0;
+                isBatchMode = onlyWithoutCar;
             }
         }
         finally
@@ -327,8 +366,7 @@ public partial class Drivers : IDisposable
             DriverStrengthMax = driver.DriverStrengthMax,
             TeamId = driver.TeamId,
             TeamName = driver.TeamName,
-            IsActive = driver.IsActive,
-            IsHuman = driver.IsHuman
+            IsActive = driver.IsActive
         };
     }
 

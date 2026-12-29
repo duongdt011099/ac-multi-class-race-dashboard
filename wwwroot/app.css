@@ -59,13 +59,7 @@ h1:focus {
     text-align: start;
 }
 
-.wec-navbar-brand__logo {
-    height: 129px;
-    width: auto;
-}
-
 .nav-title {
-    font-family: var(--wec-font-display);
-    font-weight: 400;
-    font-style: normal;
+    font-weight: 800;
+    text-transform: uppercase;
 }

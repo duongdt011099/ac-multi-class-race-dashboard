@@ -13,9 +13,6 @@ public sealed record PlayerClassProblem(Guid DriverId, string DriverName, Guid? 
         ? AppText.Get("sessions.playerNoClass", DriverName, TeamName ?? "", ClassSettingName)
         : AppText.Get("sessions.playerNoTeam", DriverName);
 
-    /// <summary>The page that fixes it, with the team's (or driver's) editor open.</summary>
-    public string FixUrl => HasTeam ? $"teams?edit={TeamId}" : $"drivers?edit={DriverId}";
-
     /// <summary>Null when the player can race, or when there is no human driver or class setting to check.</summary>
     public static PlayerClassProblem? Find(DriverModel? human, Guid? classSettingId, string? classSettingName)
     {

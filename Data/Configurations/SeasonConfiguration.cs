@@ -13,5 +13,10 @@ public sealed class SeasonConfiguration : IEntityTypeConfiguration<Season>
             .WithMany()
             .HasForeignKey(s => s.ClassSettingId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(s => s.PlayerDriver)
+            .WithMany()
+            .HasForeignKey(s => s.PlayerDriverId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

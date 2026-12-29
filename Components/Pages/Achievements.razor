@@ -11,7 +11,7 @@
 {
     <p>@L["common.loading"]</p>
 }
-else if (humanDriver is null)
+else if (humanDriver is null && achievements.Count == 0)
 {
     <div class="wec-empty">@L["achievements.noHuman"]</div>
 }
@@ -20,7 +20,7 @@ else
     <div class="wec-trophy-summary">
         <div class="wec-trophy-summary__driver">
             <span class="wec-trophy-summary__label">@L["achievements.cabinetOf"]</span>
-            <span class="wec-trophy-summary__name">@humanDriver.DriverName</span>
+            <span class="wec-trophy-summary__name">@(humanDriver?.DriverName ?? achievements[0].DriverName)</span>
         </div>
         <div class="wec-trophy-summary__stat wec-trophy-summary__stat--diamond">
             <strong>@Count(AchievementType.SeasonChampion)</strong><span>@L["achievements.worldTitles"]</span>
@@ -105,12 +105,8 @@ else
     {
         try
         {
-            humanDriver = (await DriverService.GetActiveDriversAsync()).FirstOrDefault(d => d.IsHuman);
-
-            if (humanDriver is not null)
-            {
-                achievements = await AchievementService.GetForDriverAsync(humanDriver.DriverId);
-            }
+            humanDriver = await DriverService.GetPlayerAsync();
+            achievements = await AchievementService.GetAllAsync();
         }
         catch (Exception ex)
         {

@@ -74,8 +74,7 @@ public static class DriverMappings
             DriverStrengthMax = driver.DriverStrengthMax,
             TeamId = driver.Team?.TeamId,
             TeamName = driver.Team?.TeamName,
-            IsActive = driver.IsActive,
-            IsHuman = driver.IsHuman
+            IsActive = driver.IsActive
         };
     }
 

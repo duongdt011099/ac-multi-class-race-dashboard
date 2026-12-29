@@ -279,6 +279,10 @@ public static class Countries
         return string.Empty;
     }
 
+    /// <summary>The country of a three-letter nation code; null when there is none.</summary>
+    public static string? GetNameByCode(string code)
+        => Entries.Where(e => string.Equals(e.Code, code, StringComparison.OrdinalIgnoreCase)).Select(e => e.Name).FirstOrDefault();
+
     public static string GetNationCode(string? country)
     {
         if (country is null)

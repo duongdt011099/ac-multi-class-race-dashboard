@@ -1,0 +1,69 @@
+@using MulticlassRace.Models
+@using MulticlassRace.ViewModels
+
+@* Asks before anything that cannot be taken back. The career screens reach it as a cascading parameter. *@
+<CascadingValue Value="this" IsFixed="true">
+    @ChildContent
+</CascadingValue>
+
+@if (question is { } q)
+{
+    <Modal @key="q" Title="@q.Title" Size="ModalSize.Small" ModalClass="wec-confirm" OnClose="() => Answer(false)">
+        <ChildContent>
+            <p>@q.Text</p>
+            @if (q.Amount != 0)
+            {
+                <dl class="wec-confirm__money">
+                    <div><dt>@L[q.Amount < 0 ? "career.confirm.price" : "career.confirm.youGet"]</dt><dd><CareerMoney Amount="Math.Abs(q.Amount)" CssClass="wec-money--lg" /></dd></div>
+                    @if (TooExpensive(q))
+                    {
+                        <div><dt>@L["career.confirm.youHave"]</dt><dd><CareerMoney Amount="Balance" /></dd></div>
+                    }
+                    else
+                    {
+                        <div><dt>@L["career.confirm.after"]</dt><dd><CareerMoney Amount="Balance + q.Amount" /></dd></div>
+                    }
+                </dl>
+                @if (TooExpensive(q))
+                {
+                    <p class="wec-career-warn">@L["career.err.money"]</p>
+                }
+            }
+        </ChildContent>
+        <Footer>
+            <ModalActions ConfirmText="@q.Button" Disabled="TooExpensive(q)" Danger="q.Danger" OnCancel="() => Answer(false)" OnConfirm="() => Answer(true)" />
+        </Footer>
+    </Modal>
+}
+
+@code {
+    private sealed record Question(string Title, string Text, string Button, long Amount, bool Danger, TaskCompletionSource<bool> Reply);
+
+    private Question? question;
+
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    /// <summary>The team's money now, to show what is left afterwards.</summary>
+    [Parameter] public long Balance { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>True when the player agrees. <paramref name="amount"/> is what the balance changes by.</summary>
+    public Task<bool> AskAsync(string title, string text, string button, long amount = 0, bool danger = false)
+    {
+        question?.Reply.TrySetResult(false);
+        question = new Question(title, text, button, amount, danger, new TaskCompletionSource<bool>());
+        StateHasChanged();
+
+        return question.Reply.Task;
+    }
+
+    private bool TooExpensive(Question q) => q.Amount < 0 && Balance + q.Amount < 0;
+
+    private void Answer(bool yes)
+    {
+        var asked = question;
+        question = null;
+        asked?.Reply.TrySetResult(yes);
+    }
+}

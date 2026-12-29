@@ -16,7 +16,6 @@
     width: 290px;
     padding: 12px;
     border: 1px solid var(--wec-border);
-    border-radius: 12px;
     background: var(--wec-surface);
     box-shadow: var(--wec-shadow-pop);
     animation: wec-pop 0.22s var(--wec-ease) both;
@@ -43,7 +42,6 @@
     gap: 12px;
     width: 100%;
     padding: 7px 10px;
-    border-radius: 6px;
     color: var(--wec-text-2);
     font-size: 0.875rem;
     text-decoration: none;

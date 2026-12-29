@@ -1,8 +1,9 @@
-# Regenerates the installer's wizard images from wwwroot\logo.png in the app's black & red theme.
+# Regenerates the installer's wizard images from wwwroot\logo.png and favicon.png (see make-logo.ps1) in the app's black & red theme.
 # Run from anywhere:  powershell -File installer-assets\make-wizard-images.ps1
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
 $logo = [System.Drawing.Image]::FromFile((Join-Path $root 'wwwroot\logo.png'))
+$icon = [System.Drawing.Image]::FromFile((Join-Path $root 'wwwroot\favicon.png'))
 $out  = $PSScriptRoot
 
 function Color($hex) { [System.Drawing.ColorTranslator]::FromHtml($hex) }
@@ -47,8 +48,7 @@ function Make-Panel($scale) {
 function Make-Small($size) {
     $bmp, $g = New-Canvas $size $size
     $g.Clear($bg)
-    $lh = [int]($size * $logo.Height / $logo.Width)
-    $g.DrawImage($logo, 0, [int](($size - $lh) / 2), $size, $lh)
+    $g.DrawImage($icon, 0, 0, $size, $size)
     $bmp.Save((Join-Path $out ("wizard-small-{0}.bmp" -f $size)), [System.Drawing.Imaging.ImageFormat]::Bmp)
     $g.Dispose(); $bmp.Dispose()
 }
@@ -57,39 +57,6 @@ function Make-Small($size) {
 # Setup's dark theme ignores the colours set on its own controls, so everything that is not text is a
 # bitmap: the whole background with the logo, and the two halves of the progress bar. Same layout and
 # colours as the app's own splash (Infrastructure\SplashScreen.cs): 520x320, drawn at 2x for sharpness.
-Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
-using System.Drawing;
-using System.Drawing.Imaging;
-public static class SplashLogo
-{
-    // The logo is white and red on solid black. Turning brightness into opacity lets it sit on any
-    // dark background without a black box around it.
-    public static Bitmap WithoutBlack(Image source, int width, int height)
-    {
-        var bmp = new Bitmap(width, height, PixelFormat.Format32bppArgb);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-            g.DrawImage(source, 0, 0, width, height);
-        }
-        var data = bmp.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
-        var bytes = new byte[data.Stride * height];
-        System.Runtime.InteropServices.Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
-        for (int i = 0; i < bytes.Length; i += 4)
-        {
-            int b = bytes[i], gr = bytes[i + 1], r = bytes[i + 2];
-            int m = System.Math.Max(r, System.Math.Max(gr, b));
-            if (m == 0) { bytes[i + 3] = 0; continue; }
-            bytes[i] = (byte)(b * 255 / m); bytes[i + 1] = (byte)(gr * 255 / m); bytes[i + 2] = (byte)(r * 255 / m);
-            bytes[i + 3] = (byte)m;
-        }
-        System.Runtime.InteropServices.Marshal.Copy(bytes, 0, data.Scan0, bytes.Length);
-        bmp.UnlockBits(data);
-        return bmp;
-    }
-}
-"@
-
 function Make-Splash {
     $s = 2; $w = 520 * $s; $h = 320 * $s
     $bmp, $g = New-Canvas $w $h
@@ -116,9 +83,7 @@ function Make-Splash {
     $g.DrawRectangle((New-Object System.Drawing.Pen (Color '#24242b'), $s), [int]($s / 2), [int]($s / 2), $w - $s, $h - $s)
 
     $lh = 140 * $s; $lw = [int]($lh * $logo.Width / $logo.Height)
-    $clean = [SplashLogo]::WithoutBlack($logo, $lw, $lh)
-    $g.DrawImage($clean, [int](($w - $lw) / 2), 34 * $s, $lw, $lh)
-    $clean.Dispose()
+    $g.DrawImage($logo, [int](($w - $lw) / 2), 34 * $s, $lw, $lh)
 
     $bmp.Save((Join-Path $out 'splash-bg.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp)
     $g.Dispose(); $bmp.Dispose()
@@ -140,4 +105,4 @@ function Make-Splash {
 foreach ($s in 1, 1.25, 1.5, 2) { Make-Panel $s }
 foreach ($s in 55, 69, 83, 110) { Make-Small $s }
 Make-Splash
-$logo.Dispose()
+$logo.Dispose(); $icon.Dispose()

@@ -36,7 +36,7 @@
       "message": "Mit „Punktesystem hinzufügen“ legst du fest, wie viele Punkte jede Platzierung bringt."
     },
     "championship": {
-      "title": "3. Erstelle deine Meisterschaft",
+      "title": "5. Erstelle deine Meisterschaft",
       "message": "Jetzt das Hauptereignis. Öffne die Seite „Meisterschaft“."
     },
     "new-championship": {
@@ -44,7 +44,7 @@
       "message": "Drücke „Neue Meisterschaft“ und gib ihr einen Namen. Klicke danach auf ihre Zeile, um eine Saison mit Klassensystem und Rundenzahl hinzuzufügen. Du kannst auch mit einem echten Kalender von WEC, IMSA oder ELMS starten; Saison und Rennen werden dann für dich angelegt."
     },
     "teams": {
-      "title": "4. Stelle die Teams auf",
+      "title": "3. Stelle die Teams auf",
       "message": "Teams sind deine Gegner. Öffne die Seite „Teams“."
     },
     "new-team": {
@@ -52,7 +52,7 @@
       "message": "Drücke „Neues Team“ und gib ihm einen Namen, ein Logo und seine Klassen."
     },
     "drivers": {
-      "title": "5. Verpflichte die Fahrer",
+      "title": "4. Verpflichte die Fahrer",
       "message": "Jedes Team braucht Fahrer. Öffne die Seite „Fahrer“."
     },
     "new-driver": {

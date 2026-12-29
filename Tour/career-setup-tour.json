@@ -1,0 +1,53 @@
+{
+  // Tour of the "new career" page. Same format as tour-steps.json; edit freely, no rebuild needed.
+  "welcome": {
+    "title": "New to career mode?",
+    "message": "Hi, Rex here! I can show you how to set up your team in about a minute. You can skip any time.",
+    "startLabel": "Yes, show me",
+    "declineLabel": "No thanks, don't show again"
+  },
+  "steps": [
+    {
+      "id": "ladder",
+      "title": "Your way to the top",
+      "message": "Start in GT3, LMP2 or Hypercar, always as a Bronze driver. You race two championships in the same season, and good results take you up a class.",
+      "target": ".wec-setup-ladder"
+    },
+    {
+      "id": "team",
+      "title": "1. Team and car",
+      "message": "Name your team and yourself, then choose a class and any car you have installed. Cars made for your class come first. The big card above shows your team as you build it.",
+      "target": ".wec-setup-step:nth-child(1)"
+    },
+    {
+      "id": "sponsor",
+      "title": "2. Your first sponsor",
+      "message": "Your sponsor decides how much money you start with. The one with the biggest budget pays the least each week, so choose what suits you.",
+      "target": ".wec-setup-step:nth-child(2)"
+    },
+    {
+      "id": "teammate",
+      "title": "3. A teammate",
+      "message": "Approach a Bronze driver and agree on salary, signing fee and contract length. Offer too little and they may walk away.",
+      "target": ".wec-setup-step:nth-child(3)"
+    },
+    {
+      "id": "logo",
+      "title": "4. Your logo",
+      "message": "Design a team logo here or upload your own. You can change it later.",
+      "target": ".wec-setup-step:nth-child(4)"
+    },
+    {
+      "id": "rules",
+      "title": "5. Race rules",
+      "message": "Choose the race length, grid size, AI strength and qualifying. Then start your career, and I'll be waiting inside.",
+      "target": ".wec-setup-step:nth-child(5)"
+    },
+    {
+      "id": "go",
+      "title": "Over to you",
+      "message": "Fill in each step and press this button to go on. If something is missing, the page shows you where.",
+      "target": ".wec-setup-go"
+    }
+  ]
+}

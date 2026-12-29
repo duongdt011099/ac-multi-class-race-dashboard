@@ -1,0 +1,87 @@
+@page "/"
+@rendermode Interactive
+@using multi_class_race_dashboard.Components.Features.Starter
+@implements IDisposable
+
+<PageTitle>@L["nav.mainMenu"]</PageTitle>
+
+<div class="wec-menu">
+    <h1 class="visually-hidden">@L["nav.mainMenu"]</h1>
+
+    <nav class="wec-menu__grid" aria-label="@L["nav.mainMenu"]">
+        @foreach (var tile in Pictures)
+        {
+            <div class="wec-menu__tile wec-menu__tile--@tile.Key" data-tour="nav-@tile.Key">
+                @if (tile.Key == "career" && careerLocked != false)
+                {
+                    <a class="@(careerLocked == true ? "wec-menu__locked" : null)" role="link" aria-disabled="true">
+                        <img src="images/menu/@(tile.Key).webp" alt="" draggable="false" />
+                        <span>
+                            @tile.Text
+                            @if (careerLocked == true)
+                            {
+                                <small><i class="bi bi-lock-fill" aria-hidden="true"></i> @L["career.locked.short"]</small>
+                            }
+                        </span>
+                    </a>
+                }
+                else
+                {
+                    <a href="@tile.Href">
+                        <img src="images/menu/@(tile.Key).webp" alt="" draggable="false" />
+                        <span>@tile.Text</span>
+                    </a>
+                }
+            </div>
+        }
+    </nav>
+
+    <nav class="wec-menu__row" aria-label="@L["nav.groupSettings"]">
+        <div class="wec-menu__item">
+            <button type="button" title="@L["nav.changeSafetyCar"]" disabled="@(carOptions.Count == 0)" @onclick="PanelRequest.Request">
+                <span>
+                    <strong>@L["common.safetyCar"]</strong>
+                    @if (loaded)
+                    {
+                        <small>@(carOptions.Count == 0 ? L["common.noCarsFound"] : SafetyCarName)</small>
+                    }
+                </span>
+                @if (carOptions.Count > 0)
+                {
+                    <img src="/car-thumb?car=@Uri.EscapeDataString(safetyCar ?? "")" alt="" />
+                }
+            </button>
+        </div>
+        @foreach (var item in Links)
+        {
+            <div class="wec-menu__item" data-tour="nav-@item.Key">
+                <a href="@item.Href"><span><strong>@item.Text</strong></span><i class="bi @item.Icon" aria-hidden="true"></i></a>
+            </div>
+        }
+        <div class="wec-menu__item" data-tour="nav-tour">
+            <button type="button" @onclick="TourRequest.Request"><span><strong>@L["nav.guidedTour"]</strong></span><i class="bi bi-signpost-split" aria-hidden="true"></i></button>
+        </div>
+        <div class="wec-menu__item" data-tour="nav-guide">
+            <button type="button" @onclick="GuideRequest.Request"><span><strong>@L["nav.userGuide"]</strong></span><i class="bi bi-book" aria-hidden="true"></i></button>
+        </div>
+        <div class="wec-menu__item">
+            <a href="credits"><span><strong>@L["credits.title"]</strong></span><i class="bi bi-camera" aria-hidden="true"></i></a>
+        </div>
+    </nav>
+
+    <footer class="wec-menu__foot">
+        <button type="button" title="@VersionTitle" @onclick="UpdateRequest.Request">
+            @L["nav.version"] @VersionProvider.CurrentVersion
+            @if (hasUpdate)
+            {
+                <span class="wec-menu__update">@L["nav.updateAvailable"]</span>
+            }
+        </button>
+        <span>Copyrights @DateTime.Now.Year @@duongdt011099</span>
+    </footer>
+</div>
+
+@if (askStarter)
+{
+    <StarterPresetPopup OnCreated="StarterCreatedAsync" OnManual="@(() => Nav.NavigateTo("teams"))" />
+}

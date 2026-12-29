@@ -1,0 +1,124 @@
+@page "/career"
+@rendermode Interactive
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+@using multi_class_race_dashboard.Components.Features.Career
+@using multi_class_race_dashboard.Components.Features.Starter
+@inherits PageBase
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageHeader Title="@L["career.title"]" />
+
+@if (isLoading)
+{
+    <div class="wec-empty wec-empty--block">@L["common.loading"]</div>
+}
+else if (isLocked)
+{
+    <section class="wec-career-locked">
+        <i class="bi bi-lock-fill" aria-hidden="true"></i>
+        <h2>@L["career.locked.title"]</h2>
+        <p>@L["career.locked.text"]</p>
+        <button type="button" class="wec-cta" @onclick="() => showStarter = true">@L["starter.open"]</button>
+        <a class="wec-cta" href="teams">@L["nav.teams"]</a>
+        <a class="wec-cta" href="drivers">@L["nav.drivers"]</a>
+    </section>
+    @if (showStarter)
+    {
+        <StarterPresetPopup OnCreated="StarterCreatedAsync" OnManual="@(() => Nav.NavigateTo("teams"))" OnClose="() => showStarter = false" />
+    }
+}
+else if (state is null && !isCreating)
+{
+    <CareerList Careers="careers" IsBusy="isBusy" OnOpen="OpenAsync" OnNew="StartNew" OnDelete="DeleteAsync" />
+}
+else if (state is null)
+{
+    <div class="wec-career-top">
+        @if (careers.Count > 0)
+        {
+            <button type="button" class="wec-career-ghost wec-career-back wec-career-back--create" disabled="@isBusy" @onclick="ShowListAsync">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> @L["career.list.all"]
+            </button>
+        }
+        @TourButton
+    </div>
+    <CareerCreate DriverName="@humanDriver?.DriverName" Nationality="@humanDriver?.Nationality" IsBusy="isBusy" OnCreate="CreateAsync"
+                  Drivers="drivers" OnDataChosen="() => dataChosen = true" OnCancel="CancelCreateAsync" />
+}
+else
+{
+    <CascadingValue Value="state.Settings.Currency">
+    <div class="wec-career-bar" style="--team: @state.Logo.Base; --team-2: @state.Logo.Accent">
+        <CareerCrest Logo="state.Logo" TeamName="@state.TeamName" CssClass="wec-crest--md" />
+        <div class="wec-career-bar__team">
+            <strong>@state.TeamName</strong>
+            <span>
+                <span class="wec-badge" style="background-color: @CareerCatalog.ClassColor(state.Class)">@CareerCatalog.ClassName(state.Class)</span>
+                @L["career.season", state.Year] · @CareerFormat.Date(state.Today)
+            </span>
+        </div>
+        @if (state.Sponsors.FirstOrDefault(s => s.Slot == SponsorSlot.Title) is { } title)
+        {
+            <CareerSponsorLogo Name="@title.Name" />
+        }
+        <CareerRank Code="DR" Rating="state.Rating" Title="@L["career.driverRatingHint"]" />
+        <CareerRank Code="SR" Rating="state.SafetyRating" Title="@L["career.safetyRatingHint"]" />
+        <div class="wec-career-stat"><span>@L["career.reputation"]</span><strong>@state.Reputation</strong></div>
+        <div class="wec-career-stat wec-career-stat--money"><span>@L["career.balance"]</span><CareerMoney Amount="state.Money" CssClass="wec-money--lg" /></div>
+    </div>
+
+    <div class="wec-tabs wec-career-tabs">
+        @foreach (var item in Enum.GetValues<CareerTab>())
+        {
+            <button type="button" class="wec-tab @(tab == item ? "wec-tab--active" : "")" @onclick="() => tab = item">
+                @L["career.tab." + CareerFormat.Key(item)]
+                @if (NeedsAttention(item))
+                {
+                    <span class="wec-career-dot" aria-hidden="true"></span>
+                }
+            </button>
+        }
+        @TourButton
+        <button type="button" class="wec-career-ghost wec-career-back" disabled="@isBusy" @onclick="ShowListAsync">
+            <i class="bi bi-collection" aria-hidden="true"></i> @L["career.list.all"]
+        </button>
+    </div>
+
+    <CareerConfirm Balance="state.Money">
+    @switch (tab)
+    {
+        case CareerTab.Calendar:
+            <CareerCalendarTab State="state" SteamRunning="steamRunning" IsBusy="isBusy" AwaitingResult="@(awaitingResultFor == state.Id)"
+                               OnChange="ChangeAsync" OnLaunch="LaunchAsync" OnOpenSetup="() => tab = CareerTab.Setup" OnOpenSponsors="() => tab = CareerTab.Sponsors" />
+            break;
+        case CareerTab.Garage:
+            <CareerGarageTab State="state" OnChange="ChangeAsync" />
+            break;
+        case CareerTab.Drivers:
+            <CareerDriversTab State="state" OnChange="ChangeAsync" />
+            break;
+        case CareerTab.Sponsors:
+            <CareerSponsorsTab State="state" OnChange="ChangeAsync" />
+            break;
+        case CareerTab.Standings:
+            <CareerStandingsTab State="state" />
+            break;
+        case CareerTab.Finances:
+            <CareerFinanceTab State="state" />
+            break;
+        default:
+            <CareerSetupTab State="state" OnChange="ChangeAsync" OnMatch="MatchAsync" OnDelete="() => DeleteAsync(state.Id)" />
+            break;
+    }
+    </CareerConfirm>
+    </CascadingValue>
+}
+
+@code {
+    private RenderFragment TourButton => @<button type="button" class="wec-career-ghost wec-career-tour" data-tour="career-tour" @onclick="() => TourRequest.RequestCareer(TourScript!)">
+        <i class="bi bi-signpost-split" aria-hidden="true"></i> @L["career.tour"]
+    </button>;
+}

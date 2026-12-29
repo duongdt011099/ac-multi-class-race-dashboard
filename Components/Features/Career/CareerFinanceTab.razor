@@ -1,0 +1,39 @@
+@using MulticlassRace.Models
+@using MulticlassRace.ViewModels
+
+@{
+    var year = State.Ledger.Where(l => l.Date.Year == State.Year).ToList();
+    var income = year.Where(l => l.Amount > 0).ToList();
+    var costs = year.Where(l => l.Amount < 0).ToList();
+}
+<div class="wec-career-kpis">
+    <div class="wec-kpi wec-kpi--main"><span>@L["career.balance"]</span><CareerMoney Amount="State.Money" CssClass="wec-money--xl" /></div>
+    <div class="wec-kpi"><span>@L["career.income", State.Year]</span><CareerMoney Amount="income.Sum(l => l.Amount)" Signed="true" CssClass="wec-money--lg" /></div>
+    <div class="wec-kpi"><span>@L["career.spending", State.Year]</span><CareerMoney Amount="costs.Sum(l => l.Amount)" Signed="true" CssClass="wec-money--lg" /></div>
+</div>
+
+<div class="wec-career-cars">
+    @Breakdown(L["career.incomeFrom"], income, "wec-split--in")
+    @Breakdown(L["career.spentOn"], costs, "wec-split--out")
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    private RenderFragment Breakdown(string title, List<LedgerLine> lines, string css)
+    {
+        var groups = lines.GroupBy(l => l.Kind).Select(g => (g.Key, Sum: g.Sum(l => l.Amount))).OrderByDescending(g => Math.Abs(g.Sum)).ToList();
+        var max = groups.Count == 0 ? 1 : Math.Abs(groups[0].Sum);
+
+        return @<section class="wec-career-card">
+            <h2>@title</h2>
+            @foreach (var (kind, sum) in groups)
+            {
+                <div class="wec-split @css">
+                    <span>@L["career.ledger." + CareerFormat.Key(kind)]</span><CareerMoney Amount="Math.Abs(sum)" />
+                    <span class="wec-split__bar"><span style="width: @(Math.Max(1, Math.Abs(sum) * 100 / max))%"></span></span>
+                </div>
+            }
+        </section>;
+    }
+}

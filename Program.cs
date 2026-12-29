@@ -75,6 +75,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var isFirstRun = !(await db.Database.GetAppliedMigrationsAsync()).Any();
     await db.Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<MulticlassRace.Services.Championships.IChampionshipTeamService>().SeparateLogosAsync();
 
     if (isFirstRun)
     {

@@ -210,10 +210,11 @@ public class RaceService : IRaceService
     {
         var teams = await _raceRepository.GetEnteredTeamsWithDriversAsync(raceId);
         var excluded = await _raceRepository.GetExcludedDriverIdsAsync(raceId);
+        var player = await _raceRepository.GetPlayerAsync(raceId);
 
         return teams
             .SelectMany(t => t.Drivers)
-            .Count(d => d.IsActive && !excluded.Contains(d.DriverId));
+            .Count(d => d.IsActive && (d.IsHuman ? d.DriverId == player?.DriverId : d.TeammateOfId is null || d.TeammateOfId == player?.DriverId) && !excluded.Contains(d.DriverId));
     }
 
     public async Task<IEnumerable<TeamModel>> GetRaceTeamsAsync(Guid raceId)

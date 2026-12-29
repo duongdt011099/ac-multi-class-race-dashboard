@@ -100,8 +100,9 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 - **Manage your series**: create championships, add seasons, create races, and watch each race move through its status: not started, in progress (after practice/qualifying results are loaded), and finished (after the race is done). You can clone a season to reuse its full race calendar for a new one.
 - **Start from a real calendar**: create a championship from the 2027 WEC, IMSA or ELMS season. The season, its races and their real lengths are created for you; you then choose an installed track for each race.
 - **Define your classes**: build class settings on the **Class Settings** page: a named set of classes (for example Hypercar, LMP2, GT3), each with its own color, reorderable, with one set marked as the default.
-- **Manage teams and drivers**: assign each team its classes (one class per class setting), set each driver's car and skin, AI strength and aggression (a fixed value, or a range like Content Manager's: each session rolls every car a value inside it), nationality, and flag who is driving for real (human driver). Drivers take their classes from their team.
+- **Manage teams and drivers**: assign each team its classes (one class per class setting), set each driver's car and skin, AI strength and aggression (a fixed value, or a range like Content Manager's: each session rolls every car a value inside it) and nationality. Your own name, team and car are chosen in each season, on the Races tab. Drivers take their classes from their team.
 - **Set up and run race sessions**: choose which teams race in which event, then run Practice, Qualifying and Race sessions.
+- **Career**: start a GT3 team and race the real WEC and IMSA calendars in the same season, then earn your way up to LMP2 (IMSA, Le Mans and ELMS or ALMS) and Hypercar. Sign real drivers and sponsors, earn money every week, and replace worn engines and parts before they break.
 - **Quick Race**: run a one-off race without a championship, class setting or points. Pick the track and race length, build a grid of custom classes (or reuse a class setting), add drivers from your teams or as custom drivers with random American names, drag cars and class columns into the start order, then start the session. Finished quick races are kept in a history with your finishing position.
 - **Race by laps or by the clock**: set a race to a lap count (1–120) or a timed race from 5 minutes up to 24 hours.
 - **Import results automatically**: practice, qualifying and race results are loaded for you, and the dashboard handles standings and points.
@@ -112,7 +113,7 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 - **Become World Champion**: when the last round of a season finishes and you are first in your class, a celebration popup shows the diamond cup and the class podium. Otherwise a toast tells you where you finished.
 - **Collect trophies**: the **Achievements** page is your trophy cabinet. You earn a gold cup for every race you win, silver and bronze cups for finishing second or third in a season, and a large diamond cup for a world title, each with the race or season engraved on it. Click a cup to see it on a podium with confetti.
 - **Use it in your language**: the dashboard comes in 10 languages, Arabic right-to-left included.
-- **Stay up to date**: the sidebar shows the app version and lets you check for a newer release. Turn on **Allow pre-release versions** in the settings menu to also get release candidates (such as `v1.0.0-rc1`); it is off by default.
+- **Stay up to date**: the main menu shows the app version and lets you check for a newer release. Turn on **Allow pre-release versions** in the settings menu to also get release candidates (such as `v1.0.0-rc1`); it is off by default.
 
 ## 📦 Installing the app
 
@@ -127,15 +128,15 @@ The **Multi_Class** Lua app (Custom Shaders Patch) installs with the dashboard a
 
 ## 🏎️ Running a race — step by step
 
-1. **Create your championship.** From the **Championship** page, press **New Championship** and pick a WEC, IMSA or ELMS preset, or create it manually and add a season to it. When you need another season with the same races, use the clone action on the season to copy it.
+1. **Create your championship.** From the **Championship** page, press **New Championship** and pick a WEC, IMSA or ELMS preset, or create it manually and add a season to it. It takes a copy of your teams and drivers as they are at that moment; later changes in the main menu do not touch it. When you need another season with the same races, use the clone action on the season to copy it.
 2. **Set up your classes.** On the **Class Settings** page, create a class setting: add each class with a name and color, reorder them, and mark one class setting as the default. Teams pick their classes from these settings.
 3. **Create the races.** Open the season and add each race event (name, country, race length — laps or timed — and a point system; create one on the **Point Settings** page first if you haven't).
-4. **Add teams and drivers.** Use the **Teams** and **Drivers** pages. Assign each team its classes, and create drivers one by one or add a whole batch from a preset file.
+4. **Add teams and drivers.** Use the **Teams** and **Drivers** pages. Assign each team its classes, and create drivers one by one or add a whole batch from a preset file. A championship that already exists only gets teams you add later with **Get new teams** on the race's **Teams** tab.
 5. **Set up the event.** Open the race and use the **Teams** tab to choose which teams are taking part.
 6. **Practice and Qualifying.** After the session, its result is imported automatically (or with **Import Result** if you need to load a file by hand) and the race status moves to **in progress**. You can then export the qualifying grid and the race preset, ready to open in Content Manager.
 7. **The race.** After the race finishes, its result is imported automatically from the race results folder. The dashboard builds the standings, applies the points, and marks the race as **finished**.
 8. **Finish the season.** Each season has a fixed number of rounds, set when you add it and editable on the **Championship** page until it ends. You cannot add more races than that. When the last round is finished the season closes and goes read-only, trophies are awarded, and if you are first in your class you are crowned World Champion. Seasons from older versions show **Rounds not set**: enter the number of rounds there before adding races.
-9. **Admire your trophies.** Open **Achievements** (below your human driver in the sidebar) to see your cups. Winning a race adds a gold cup; the season result adds a silver, bronze or diamond cup.
+9. **Admire your trophies.** Open **Achievements** from the main menu to see your cups. Winning a race adds a gold cup; the season result adds a silver, bronze or diamond cup.
 
 > [!NOTE]
 > The in-game Lua app (multi-class leaderboard, safety car, rolling start and the rest) is only active when you start the session from the dashboard.
@@ -190,4 +191,4 @@ This project is licensed under the **MIT License** with additional terms. See th
 - The **author credit** ("Duong Do") must not be removed or changed in any copy or derivative work.
 - Redistributing or publishing the **complete source code** as a standalone repository or release is **not permitted**.
 
-<sub>Banner and website photos from Unsplash by <a href="https://unsplash.com/photos/XCK53qGxh0Y">Thibault Lam Tran</a>, <a href="https://unsplash.com/photos/oporpwHfkK4">Hans</a>, <a href="https://unsplash.com/photos/PE_NusAR3pU">Sooi Meeus</a> and <a href="https://unsplash.com/photos/6l6XOeYS6BY">Benoit Fraikin</a>.</sub>
+<sub>Photos in the app are from Unsplash; the photographers are named under <b>Credits</b> in the main menu. Banner and website photos from Unsplash by <a href="https://unsplash.com/photos/XCK53qGxh0Y">Thibault Lam Tran</a>, <a href="https://unsplash.com/photos/oporpwHfkK4">Hans</a>, <a href="https://unsplash.com/photos/PE_NusAR3pU">Sooi Meeus</a> and <a href="https://unsplash.com/photos/6l6XOeYS6BY">Benoit Fraikin</a>.</sub>

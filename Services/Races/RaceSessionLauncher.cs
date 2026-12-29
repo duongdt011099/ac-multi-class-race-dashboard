@@ -54,7 +54,8 @@ public class RaceSessionLauncher : IRaceSessionLauncher
 
         SeasonRules.EnsureOpen(race.Season);
 
-        var player = (await _raceRepository.GetHumanDriverAsync())?.ToModel(gamePath: null);
+        var player = (await _raceRepository.GetPlayerAsync(raceId))?.ToModel(gamePath: null)
+            ?? throw new InvalidOperationException(AppText.Get("err.playerRequired"));
 
         if (PlayerClassProblem.Find(player, race.ClassSettingId, race.ClassSetting?.ClassSettingName) is { } problem)
         {
@@ -92,7 +93,13 @@ public class RaceSessionLauncher : IRaceSessionLauncher
 
         // Drivers unticked in the race's team list sit it out; they get no car in race.ini or the session file.
         var excludedDriverIds = await _raceRepository.GetExcludedDriverIdsAsync(raceId);
-        bool Races(Driver d) => d.IsActive && !excludedDriverIds.Contains(d.DriverId);
+        bool Races(Driver d) => d.IsActive && race.Season.Includes(d) && !excludedDriverIds.Contains(d.DriverId);
+
+        // The game cannot load a grid with a car missing.
+        if (teams.Sum(t => t.Drivers.Count(d => Races(d) && string.IsNullOrWhiteSpace(d.Car))) is > 0 and var withoutCar)
+        {
+            throw new InvalidOperationException(AppText.Get("sessions.withoutCar", withoutCar));
+        }
 
         var rollingStartLapCompensation = sessionType == SessionType.Race &&
             HasTrackAiSpline(gamePath, race.TrackName, race.TrackLayout);
@@ -128,7 +135,7 @@ public class RaceSessionLauncher : IRaceSessionLauncher
 
         var human = drivers.FirstOrDefault(d => d.IsHuman);
 
-        if (player is not null && human is null)
+        if (human is null)
         {
             throw new InvalidOperationException(AppText.Get("sessions.playerNotEntered", player.DriverName));
         }
@@ -163,9 +170,7 @@ public class RaceSessionLauncher : IRaceSessionLauncher
                 .ThenBy(d => d.DriverName)
                 .ToList();
 
-            playerStartPosition = human is null
-                ? 1
-                : drivers.TakeWhile(d => d.DriverId != human.DriverId).Count() + 1;
+            playerStartPosition = drivers.TakeWhile(d => d.DriverId != human.DriverId).Count() + 1;
         }
 
         var raceIni = new RaceIniBuilder().Build(

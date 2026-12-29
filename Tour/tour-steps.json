@@ -6,7 +6,7 @@
   //   id           unique name for the step (required)
   //   title        small heading shown above the message (optional)
   //   message      what the engineer says (required)
-  //   route        page to open first, e.g. "teams" ("" = home / Championship). Omit to stay where you are
+  //   route        page to open first, e.g. "teams" ("" = the main menu). Omit to stay where you are
   //   target       CSS selector of the element to highlight with a glowing ring. Omit for no highlight
   //   passThrough  true = clicking the highlighted element moves to the next step
   //
@@ -14,7 +14,7 @@
 
   "welcome": {
     "title": "Hi, I'm Rex, your race engineer!",
-    "message": "Looks like this is your first time here and there is no data yet. Want me to walk you through setting up your first championship, teams, drivers and races?",
+    "message": "Looks like this is your first time here. Want me to walk you through setting up teams, drivers, your first championship and its races?",
     "startLabel": "Yes, show me around",
     "declineLabel": "No thanks, don't show again"
   },
@@ -39,6 +39,7 @@
       "id": "class-settings",
       "title": "1. Define your classes",
       "message": "Classes are the categories your cars race in, like Hypercar or GT3. Open Class Settings to create them.",
+      "route": "",
       "target": "[data-tour='nav-class-settings']",
       "passThrough": true
     },
@@ -53,6 +54,7 @@
       "id": "point-settings",
       "title": "2. Decide how points work",
       "message": "Every race needs a point system. Head to Point Settings.",
+      "route": "",
       "target": "[data-tour='nav-pointsettings']",
       "passThrough": true
     },
@@ -64,23 +66,10 @@
       "target": "[data-tour='new-point-setting']"
     },
     {
-      "id": "championship",
-      "title": "3. Create your championship",
-      "message": "Now the main event. Open the Championship page.",
-      "target": "[data-tour='nav-championship']",
-      "passThrough": true
-    },
-    {
-      "id": "new-championship",
-      "title": "New championship",
-      "message": "Press New Championship and give it a name. Afterwards click its row to add a season with a class system and number of rounds. You can also start from a real WEC, IMSA or ELMS calendar, which creates the season and its races for you.",
-      "route": "",
-      "target": "[data-tour='new-championship']"
-    },
-    {
       "id": "teams",
-      "title": "4. Build the teams",
+      "title": "3. Build the teams",
       "message": "Teams are who you race against. Open the Teams page.",
+      "route": "",
       "target": "[data-tour='nav-teams']",
       "passThrough": true
     },
@@ -93,23 +82,40 @@
     },
     {
       "id": "drivers",
-      "title": "5. Sign the drivers",
+      "title": "4. Sign the drivers",
       "message": "Every team needs drivers. Open the Drivers page.",
+      "route": "",
       "target": "[data-tour='nav-drivers']",
       "passThrough": true
     },
     {
       "id": "new-driver",
       "title": "Add a driver",
-      "message": "Press New Driver to set the car, skin, AI strength and aggression. Tick the human driver option for yourself. You can also import a whole batch from a preset file.",
+      "message": "Press New Driver to set the car, skin, AI strength and aggression. These are your rivals: you choose your own driver and car in each season. You can also import a whole batch from a preset file.",
       "route": "drivers",
       "target": "[data-tour='new-driver']"
     },
     {
+      "id": "championship",
+      "title": "5. Create your championship",
+      "message": "Now the main event. Open the Championship page.",
+      "route": "",
+      "target": "[data-tour='nav-championship']",
+      "passThrough": true
+    },
+    {
+      "id": "new-championship",
+      "title": "New championship",
+      "message": "Press New Championship and give it a name. It takes its own copy of your teams and drivers, so later changes in the main menu do not touch it. Afterwards click its row to add a season with a class system and number of rounds. You can also start from a real WEC, IMSA or ELMS calendar, which creates the season and its races for you.",
+      "route": "championship",
+      "target": "[data-tour='new-championship']"
+    },
+    {
       "id": "races",
       "title": "6. Schedule the races",
-      "message": "Last stop: the race calendar. Open the Races page.",
-      "target": "[data-tour='nav-races']",
+      "message": "Last stop: the race calendar. Open the Races tab.",
+      "route": "championship",
+      "target": "[data-tour='tab-races']",
       "passThrough": true
     },
     {
@@ -123,6 +129,7 @@
       "id": "quick-race",
       "title": "Just want a quick race?",
       "message": "You do not need a championship for a one-off race. Quick Race has no points, class settings or configured drivers: pick a track, build a grid and go.",
+      "route": "",
       "target": "[data-tour='nav-quick-race']",
       "passThrough": true
     },
@@ -137,6 +144,7 @@
       "id": "guide",
       "title": "That's the pit stop!",
       "message": "You are ready to race. The User Guide holds the full written manual. If you ever want me back, press the ? button at the top right, or Guided Tour here. Good luck out there!",
+      "route": "",
       "target": "[data-tour='nav-tour']"
     }
   ]

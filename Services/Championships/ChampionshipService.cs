@@ -10,15 +10,21 @@ public class ChampionshipService : IChampionshipService
     private readonly IChampionshipRepository _championshipRepository;
     private readonly IClassSettingRepository _classSettingRepository;
     private readonly IPointSettingRepository _pointSettingRepository;
+    private readonly ITeamRepository _teamRepository;
+    private readonly IChampionshipTeamService _championshipTeams;
 
     public ChampionshipService(
         IChampionshipRepository championshipRepository,
         IClassSettingRepository classSettingRepository,
-        IPointSettingRepository pointSettingRepository)
+        IPointSettingRepository pointSettingRepository,
+        ITeamRepository teamRepository,
+        IChampionshipTeamService championshipTeams)
     {
         _championshipRepository = championshipRepository;
         _classSettingRepository = classSettingRepository;
         _pointSettingRepository = pointSettingRepository;
+        _teamRepository = teamRepository;
+        _championshipTeams = championshipTeams;
     }
 
     public async Task<IEnumerable<ChampionshipModel>> GetActiveChampionshipsAsync()
@@ -44,7 +50,15 @@ public class ChampionshipService : IChampionshipService
             IsActive = model.IsActive
         };
 
+        await AddAsync(championship, classSetting: null);
+    }
+
+    // The championship races with the teams as they are now. The copies are saved together with the championship, so a failure leaves nothing half made.
+    private async Task AddAsync(Championship championship, ClassSetting? classSetting)
+    {
+        await _teamRepository.StageCopiesAsync(championship.ChampionshipId, classSetting);
         await _championshipRepository.AddAsync(championship);
+        await _championshipTeams.SeparateLogosAsync();
     }
 
     public async Task<CreatedChampionship> CreateFromPresetAsync(ChampionshipPresetFormModel model)
@@ -98,8 +112,7 @@ public class ChampionshipService : IChampionshipService
             });
         }
 
-        // One save for the whole graph, so a failure leaves nothing half made.
-        await _championshipRepository.AddAsync(championship);
+        await AddAsync(championship, classSetting);
 
         return new CreatedChampionship(championship.ChampionshipId, season.SeasonId, season.Races.Count);
     }

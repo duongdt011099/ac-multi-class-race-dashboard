@@ -1,0 +1,101 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* Four sponsor places. The driver's level opens them, and the start of a season is the time to fill them. *@
+<div class="wec-sponsor-tab">
+    <div class="wec-sponsor-tab__head">
+        <CareerRank Code="DR" Rating="State.Rating" />
+        <p>
+            <strong>@L["career.sponsors.level", CareerFormat.Tier(State.Rating), CareerRules.SponsorPlaces(CareerRules.Tier(State.Rating))]</strong>
+            <span>@L[CareerEngine.SponsorsOpen(State) ? "career.sponsors.openNow" : "career.sponsors.closed"]</span>
+        </p>
+        <div class="wec-kpi"><span>@L["career.weeklyIncome"]</span><CareerMoney Amount="State.Sponsors.Sum(s => s.Weekly)" CssClass="wec-money--lg" /></div>
+    </div>
+
+    <div class="wec-places">
+        @foreach (var slot in Enum.GetValues<SponsorSlot>())
+        {
+            <section class="wec-place" @key="slot">
+                <h2>@SlotName(slot)</h2>
+                @if (State.Sponsors.FirstOrDefault(s => s.Slot == slot) is { } deal)
+                {
+                    <CareerSponsorCard Name="@deal.Name" Goal="@CareerFormat.Goal(deal)" GoalBonus="deal.GoalBonus" Weekly="deal.Weekly">
+                        <span class="wec-deal__label">@L["career.deal.progress"]: @Math.Min(deal.GoalProgress, deal.GoalCount) / @deal.GoalCount</span>
+                        <span class="wec-deal__progress"><span style="width: @(Math.Min(100, deal.GoalProgress * 100 / Math.Max(1, deal.GoalCount)))%"></span></span>
+                    </CareerSponsorCard>
+                }
+                else if (!CareerEngine.HasPlace(State, slot))
+                {
+                    <div class="wec-place__box wec-place__box--locked">
+                        <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                        <strong>@L["career.sponsors.locked"]</strong>
+                        <span class="wec-place__level wec-rank--@CareerFormat.Key(CareerRules.TierFor(slot))">@L["career.sponsors.needs", L["career.tier." + CareerFormat.Key(CareerRules.TierFor(slot))]]</span>
+                    </div>
+                }
+                else if (CareerEngine.FreePlaces(State).Contains(slot))
+                {
+                    <button type="button" class="wec-place__box wec-place__box--free" @onclick="() => picking = slot">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        <strong>@L["career.sponsors.add"]</strong>
+                        <span>@L["career.sponsors.offers", State.Offers.Count(o => o.Slot == slot)]</span>
+                    </button>
+                }
+                else
+                {
+                    <div class="wec-place__box wec-place__box--closed">
+                        <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                        <strong>@L["career.sponsors.empty"]</strong>
+                        <span>@L["career.sponsors.nextSeason"]</span>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@if (picking is { } place)
+{
+    <Modal Title="@L["career.sponsors.choose", SlotName(place)]" Size="ModalSize.Wider" OnClose="() => picking = null">
+        <ChildContent>
+            <p class="wec-text-muted">@L["career.sponsors.chooseHint"]</p>
+            <div class="wec-sponsors wec-sponsors--pick">
+                @foreach (var offer in State.Offers.Where(o => o.Slot == place))
+                {
+                    <CareerSponsorCard @key="offer.Id" Name="@offer.Name" Goal="@CareerFormat.Goal(offer)" GoalBonus="offer.GoalBonus" Weekly="offer.Weekly"
+                                       OnClick="() => SignAsync(offer)">
+                        <span class="wec-deal__label">@L["career.deal.signingBonus"]</span>
+                        <span class="wec-deal__cash"><i class="bi bi-plus" aria-hidden="true"></i><CareerMoney Amount="offer.SigningBonus" /></span>
+                    </CareerSponsorCard>
+                }
+            </div>
+        </ChildContent>
+    </Modal>
+}
+
+@code {
+    // The place a sponsor is being chosen for.
+    private SponsorSlot? picking;
+
+    [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    private string SlotName(SponsorSlot slot) => L["career.slot." + CareerFormat.Key(slot)];
+
+    /// <summary>Saying no leads back to the offers.</summary>
+    private async Task SignAsync(SponsorDeal offer)
+    {
+        if (await Confirm.AskAsync(
+            L["career.confirm.sponsor", offer.Name],
+            L["career.confirm.sponsorText", SlotName(offer.Slot)],
+            L["career.sign"],
+            offer.SigningBonus))
+        {
+            picking = null;
+            await OnChange(s => CareerEngine.SignSponsor(s, offer.Id));
+        }
+    }
+}

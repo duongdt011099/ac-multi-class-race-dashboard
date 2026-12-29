@@ -7,22 +7,20 @@
     pointer-events: none;
 }
 
-
 /* The highlight frame around the target. It draws no fill, only a glow, and never takes clicks. */
 .wec-tour-ring {
     display: none;
     position: absolute;
-    border-radius: 10px;
-    border: 2px solid var(--wec-red-hot, #ff2e24);
-    box-shadow: 0 0 0 4px rgba(255, 46, 36, 0.25), 0 0 28px 6px var(--wec-red-glow, rgba(255, 46, 36, 0.45));
+    border: 2px solid var(--wec-red-hot, var(--wec-red-hot));
+    box-shadow: 0 0 0 4px rgba(229, 90, 82, 0.25), 0 0 28px 6px var(--wec-red-glow, rgba(229, 90, 82, 0.45));
     pointer-events: none;
     transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, height 0.3s ease;
     animation: wec-tour-pulse 1.6s ease-in-out infinite;
 }
 
 @keyframes wec-tour-pulse {
-    0%, 100% { box-shadow: 0 0 0 3px rgba(255, 46, 36, 0.25), 0 0 20px 4px rgba(255, 46, 36, 0.35); }
-    50%      { box-shadow: 0 0 0 7px rgba(255, 46, 36, 0.12), 0 0 34px 10px rgba(255, 46, 36, 0.55); }
+    0%, 100% { box-shadow: 0 0 0 3px rgba(229, 90, 82, 0.25), 0 0 20px 4px rgba(229, 90, 82, 0.35); }
+    50%      { box-shadow: 0 0 0 7px rgba(229, 90, 82, 0.12), 0 0 34px 10px rgba(229, 90, 82, 0.55); }
 }
 
 /* ---- Engineer and bubble ---- */
@@ -101,7 +99,7 @@
 
 .wec-tour__title {
     margin: 0 0 6px;
-    font-family: var(--wec-font-racing);
+    font-weight: 800;
     font-size: 1.15rem;
     letter-spacing: 0.02em;
     color: var(--wec-red, #e10600);
@@ -139,7 +137,6 @@
 
 .wec-tour__btn {
     border: 0;
-    border-radius: 999px;
     padding: 7px 14px;
     font-size: 0.82rem;
     font-weight: 600;
@@ -150,7 +147,7 @@
 .wec-tour__btn:hover { transform: translateY(-1px); }
 
 .wec-tour__btn--primary { background: var(--wec-red, #e10600); color: #fff; }
-.wec-tour__btn--primary:hover { background: var(--wec-red-hot, #ff2e24); }
+.wec-tour__btn--primary:hover { background: var(--wec-red-hot, var(--wec-red-hot)); }
 .wec-tour__btn--ghost { background: #ececf1; color: #3a3a44; }
 .wec-tour__btn--ghost:hover { background: #dedee6; }
 
@@ -174,7 +171,7 @@
 }
 
 /* The "?" in the window controls, accented so a skipped tour is easy to find again. */
-.wec-window-btn--tour { color: var(--wec-red-hot, #ff2e24); font-weight: 700; }
+.wec-window-btn--tour { color: var(--wec-red-hot, var(--wec-red-hot)); font-weight: 700; }
 
 /* Short windows: a smaller engineer keeps the bubble clear of the lit element. */
 @media (max-height: 780px) {

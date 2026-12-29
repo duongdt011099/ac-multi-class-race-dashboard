@@ -43,6 +43,11 @@ public class SeasonModel
 
     public string? ClassSettingName { get; set; }
 
+    /// <summary>The player's driver name in this season; null until they chose a driver and car.</summary>
+    public string? PlayerName { get; set; }
+
+    public string? PlayerCar { get; set; }
+
     public SeasonState State => IsFinished ? SeasonState.Completed
         : !HasRounds ? SeasonState.RoundsNotSet
         : FinishedRaceCount > 0 ? SeasonState.InProgress

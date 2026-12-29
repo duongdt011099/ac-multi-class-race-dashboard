@@ -1,0 +1,85 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+<div class="wec-career-filter">
+    <ImageSelect CssClass="wec-select" ShowImages="false" Id="career-standings-series" Value="@series" Options="SeriesOptions" ValueChanged="value => series = value" />
+    <ImageSelect CssClass="wec-select" ShowImages="false" Id="career-standings-class" Value="@cls.ToString()" Options="ClassOptions" ValueChanged="value => cls = Enum.Parse<CareerClass>(value)" />
+</div>
+
+<div class="wec-career-cars">
+    @Table(L["nav.drivers"], CareerEngine.DriverStandings(State, series, cls), true)
+    @Table(L["nav.teams"], CareerEngine.TeamStandings(State, series, cls), false)
+</div>
+
+@if (State.History.Count > 0)
+{
+    <section class="wec-career-card">
+        <h2>@L["career.history"]</h2>
+        @foreach (var record in State.History.AsEnumerable().Reverse())
+        {
+            <div class="wec-career-mate">
+                <strong>@record.Year</strong>
+                <span>@CareerCatalog.FindSeries(record.Series).Name @CareerCatalog.ClassName(record.Class, record.Series)</span>
+                <span>P@(record.Position)</span>
+                <span>@L["achievements.points", record.Points]</span>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private string series = string.Empty;
+    private CareerClass cls;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    private IEnumerable<SelectOption> SeriesOptions => CareerEngine.SeriesOf(State)
+        .Where(CareerRules.HasChampionship)
+        .Select(s => new SelectOption(s, CareerCatalog.FindSeries(s).Name));
+
+    private IEnumerable<SelectOption> ClassOptions => Enum.GetValues<CareerClass>()
+        .Where(c => CareerCatalog.FindSeries(series).Rounds.Any(r => r.Classes.Contains(c)))
+        .OrderDescending()
+        .Select(c => new SelectOption(c.ToString(), CareerCatalog.ClassName(c, series)));
+
+    protected override void OnParametersSet()
+    {
+        if (!SeriesOptions.Any(o => o.Value == series))
+        {
+            series = CareerEngine.SeriesOf(State)[0];
+            cls = State.Class;
+        }
+    }
+
+    private RenderFragment Table(string title, List<CareerStanding> rows, bool showTeam) => @<section class="wec-career-card">
+        <h2>@title</h2>
+        @if (rows.Count == 0)
+        {
+            <p class="wec-text-muted">@L["career.noStandings"]</p>
+        }
+        else
+        {
+            <ol class="wec-podium">
+                @foreach (var row in rows.Take(3))
+                {
+                    <li class="wec-podium__p@(row.Position) @(row.IsTeam ? "wec-podium--you" : "")"><span>@row.Position</span><strong>@row.Name</strong><small>@L["achievements.points", row.Points]</small></li>
+                }
+            </ol>
+            <table class="wec-table">
+                <thead><tr><th>@L["standings.pos"]</th><th>@title</th><th>@L["career.wins"]</th><th>@L["career.points"]</th></tr></thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        <tr class="@(row.IsTeam ? "wec-qr-table__you" : "")">
+                            <td class="wec-table__position">@row.Position</td>
+                            <td>@if (row.IsTeam) { <CareerCrest Logo="State.Logo" TeamName="@State.TeamName" CssClass="wec-crest--sm" /> } @row.Name @if (showTeam) { <small class="wec-text-muted">@row.Team</small> }</td>
+                            <td>@row.Wins</td>
+                            <td class="wec-table__position">@row.Points</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>;
+}

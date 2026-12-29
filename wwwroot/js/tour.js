@@ -5,8 +5,6 @@ window.wecTour = (function () {
     const PAD = 8;
     const WAIT_MS = 4000;
     const TICK_MS = 120;
-    // How long a sidebar section takes to slide open (see .wec-nav-group in NavMenu.razor.css).
-    const SECTION_OPEN_MS = 380;
 
     let layer = null;
     let ring = null;
@@ -18,9 +16,6 @@ window.wecTour = (function () {
     let lastKey = "";
     let pending = null;
     let started = 0;
-    let settleUntil = 0;
-    let settling = null;
-    let settlingHeight = -1;
     let scrolled = false;
 
     function ensureLayer() {
@@ -44,37 +39,6 @@ window.wecTour = (function () {
         } catch {
             return null;
         }
-    }
-
-    // A link inside a collapsed sidebar section is hidden: open the section, then let it finish sliding
-    // before the ring is drawn so it does not chase a moving target. Returns true while still settling.
-    function openSection(el) {
-        const closed = el.closest("details.wec-nav-group:not([open])");
-
-        if (closed) {
-            closed.open = true;
-            settling = closed;
-            settlingHeight = -1;
-            settleUntil = Date.now() + SECTION_OPEN_MS;
-            // The wait for the page counts from here, so a slow slide never times the step out.
-            started = Date.now();
-        }
-
-        if (!settling) {
-            return false;
-        }
-
-        // Settled once the slide has had its time and the section has stopped growing.
-        const height = settling.getBoundingClientRect().height;
-        const growing = height !== settlingHeight;
-        settlingHeight = height;
-
-        if (Date.now() < settleUntil || growing) {
-            return true;
-        }
-
-        settling = null;
-        return false;
     }
 
     function isVisible(el) {
@@ -144,12 +108,7 @@ window.wecTour = (function () {
             }
         }
 
-        if (el && openSection(el)) {
-            hideRing();
-            return;
-        }
-
-        // Scroll once the target has its final size and place (after any section has opened).
+        // Scroll once the target has its final size and place.
         if (el && !scrolled && isVisible(el)) {
             el.scrollIntoView({ block: "center", inline: "nearest" });
             scrolled = true;
@@ -200,8 +159,6 @@ window.wecTour = (function () {
         passThrough = !!pass;
         dotnet = ref || null;
         started = Date.now();
-        settleUntil = 0;
-        settling = null;
         scrolled = false;
         hideRing();
 

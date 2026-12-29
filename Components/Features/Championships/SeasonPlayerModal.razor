@@ -1,0 +1,223 @@
+@using MulticlassRace.Models
+@using MulticlassRace.ViewModels
+@using MulticlassRace.Services.AssettoCorsa
+@using MulticlassRace.Services.Championships
+@using MulticlassRace.Services.Drivers
+@using MulticlassRace.Services.Notifications
+@using MulticlassRace.Services.Teams
+@inject ISeasonPlayerService PlayerService
+@inject IDriverService DriverService
+@inject ITeamService TeamService
+@inject MulticlassRace.Services.Settings.IClassSettingService ClassSettingService
+@inject IAssettoCorsaContentService ContentService
+@inject ToastService Toast
+@inject IJSRuntime Js
+
+@* The player's own name, team and car for one season. Asked before its first race can start. *@
+<Modal Title="@L["player.title"]" Size="ModalSize.Wide" OnClose="OnCancel">
+    <ChildContent>
+        @if (form is null)
+        {
+            <p>@L["common.loading"]</p>
+        }
+        else
+        {
+            <div @ref="root" class="wec-player-form">
+            <p class="wec-form-hint">@L["player.intro", Season.SeasonName]</p>
+
+            <SeasonDriverFields Id="player" Driver="form" Cars="cars" NameLabel="@L["player.name"]" NameProblem="@(checkedOnce ? PlayerNameProblem : null)"
+                                ShowProblems="checkedOnce" ShowPreview="true" OnNameChanged="StateHasChanged">
+                <div class="wec-form-row">
+                    <FormField For="player-team" Label="@L["player.team"]" Hint="@TeamHint"
+                               Problem="@(checkedOnce && string.IsNullOrWhiteSpace(form.TeamName) ? L["player.teamRequired"].Value : null)">
+                        <input id="player-team" type="text" maxlength="40" autocomplete="off" value="@form.TeamName" @oninput="e => ChangeTeam(e.Value?.ToString())" />
+                    </FormField>
+                    @if (classes.Count > 0)
+                    {
+                        <FormField For="player-class" Label="@L["common.class"]" Problem="@(checkedOnce && form.ClassItemId is null ? L["player.classRequired"].Value : null)">
+                            <ImageSelect ShowImages="false" Id="player-class" Value="@form.ClassItemId?.ToString()" ValueChanged="value => form.ClassItemId = Guid.TryParse(value, out var id) ? id : null"
+                                         Options="classes.Select(c => new SelectOption(c.Id.ToString(), c.Name))" EmptyLabel="@L["player.chooseClass"]" Disabled="IsClassFixed" />
+                        </FormField>
+                    }
+                </div>
+            </SeasonDriverFields>
+
+            <section class="wec-second-driver">
+                @if (form.SecondDriver is { } second)
+                {
+                    <header class="wec-second-driver__head">
+                        <h3>@L["player.second"]</h3>
+                        <ToolbarButton class="wec-toolbar__btn wec-toolbar__btn--ghost" Icon="bi-person-dash-fill" OnClick="() => form.SecondDriver = null">@L["player.removeSecond"]</ToolbarButton>
+                    </header>
+                    <SeasonDriverFields @key="second" Id="second" Driver="second" Cars="cars" NameLabel="@L["common.name"]"
+                                        NameProblem="@(checkedOnce ? SecondNameProblem : null)" ShowProblems="checkedOnce" OnNameChanged="StateHasChanged" />
+                    <FormField For="second-strength" Label="@L["drivers.aiStrength"]" Hint="@L["player.secondStrengthHint"]">
+                        <AiRangeSlider Id="second-strength" AriaLabel="@L["drivers.aiStrength"]" @bind-Value="second.Strength" AllowEmpty="true"
+                                       Lower="@AiLevels.StrengthSliderMin" EmptyPosition="100" />
+                    </FormField>
+                }
+                else
+                {
+                    <button type="button" class="wec-second-driver__add" @onclick="AddSecondDriverAsync">
+                        <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                        <span><strong>@L["player.addSecond"]</strong><small>@L["player.addSecondHint"]</small></span>
+                    </button>
+                }
+            </section>
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <ModalActions ConfirmText="@L["common.save"]" BusyText="@L["common.saving"]" IsBusy="isSaving" OnCancel="OnCancel" OnConfirm="SaveAsync" />
+    </Footer>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public Guid ChampionshipId { get; set; }
+
+    [Parameter, EditorRequired] public SeasonModel Season { get; set; } = default!;
+
+    /// <summary>The class setting to choose a class of: the race's that is about to start, or else the season's.</summary>
+    [Parameter] public Guid? ClassSettingId { get; set; }
+
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private ElementReference root;
+    private SeasonPlayerForm? form;
+    private List<TeamModel> teams = new();
+    private IReadOnlyList<CarOptionModel> cars = Array.Empty<CarOptionModel>();
+    private HashSet<string> takenNames = new();
+    private List<ClassItemOption> classes = new();
+    private bool checkedOnce;
+    private bool isSaving;
+
+    private string? PlayerNameProblem => NameProblem(form!.DriverName, null);
+
+    private string? SecondNameProblem => NameProblem(form!.SecondDriver!.DriverName, form.DriverName);
+
+    // Results are matched by name, so everyone needs their own.
+    private string? NameProblem(string name, string? other) =>
+        string.IsNullOrWhiteSpace(name) ? L[other is null ? "player.nameRequired" : "player.secondNameRequired"]
+        : takenNames.Contains(name.Trim()) || string.Equals(name.Trim(), other?.Trim(), StringComparison.OrdinalIgnoreCase) ? L["err.playerNameTaken", name.Trim()]
+        : null;
+
+    // Same car as the player, since both race for one team, but in other colours to tell them apart.
+    private async Task AddSecondDriverAsync()
+    {
+        var skins = form!.Car.Length == 0 ? Array.Empty<string>() : await ContentService.GetSkinsAsync(form.Car);
+
+        form.SecondDriver = new SeasonDriverForm
+        {
+            Car = form.Car,
+            CarDisplayName = form.CarDisplayName,
+            Skin = skins.FirstOrDefault(s => s != form.Skin) ?? form.Skin,
+            Nationality = form.Nationality
+        };
+    }
+
+    /// <summary>The championship's team with the typed name, if there is one.</summary>
+    private TeamModel? Match => teams
+        .Where(t => string.Equals(t.TeamName.Trim(), form!.TeamName.Trim(), StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(t => t.ClassTags.Any(InSeason)).FirstOrDefault();
+
+    private static bool HasRivals(TeamModel team) => team.Drivers.Any(d => d.IsActive && !d.IsHuman);
+
+    // Rivals already race in the team's class, so joining them means joining their class.
+    private bool IsClassFixed => Match is { } team && HasRivals(team) && team.ClassTags.Any(InSeason);
+
+    private string? TeamHint => Match is { } team && HasRivals(team)
+        ? L["player.joinTeam", string.Join(", ", team.Drivers.Where(d => d.IsActive && !d.IsHuman).Select(d => d.DriverName))]
+        : null;
+
+    private void ChangeTeam(string? name)
+    {
+        form!.TeamName = name ?? string.Empty;
+
+        if (ClassOf(Match) is { } id)
+        {
+            form.ClassItemId = id;
+        }
+    }
+
+    private Guid? ClassOf(TeamModel? team) => team?.ClassTags.Where(InSeason).Select(t => (Guid?)t.ClassSettingItemId).FirstOrDefault();
+
+    private bool InSeason(ClassTagModel tag) => ClassSettingId is not { } setting || tag.ClassSettingId == setting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            teams = (await TeamService.GetActiveTeamsWithDriversAsync(ChampionshipId)).ToList();
+
+            if (ClassSettingId is { } setting)
+            {
+                classes = ClassItemOption.FromSettings(await ClassSettingService.GetAllAsync())
+                    .Where(c => c.SettingId == setting).OrderBy(c => c.Order).ToList();
+            }
+
+            cars = await ContentService.GetCarOptionsAsync();
+            takenNames = (await DriverService.GetActiveDriversAsync(ChampionshipId)).Where(d => !d.IsHuman).Select(d => d.DriverName.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            form = await PlayerService.GetFormAsync(Season.SeasonId);
+            form.ClassItemId = ClassOf(Match) ?? (classes.Count == 1 ? classes[0].Id : null);
+        }
+        catch (Exception ex)
+        {
+            Toast.Show(L["player.loadFailed", ex.Message], isError: true);
+            await OnCancel.InvokeAsync();
+        }
+    }
+
+    // Drivers from before this setup may have no display name for their car.
+    private void NameCar(SeasonDriverForm driver)
+    {
+        if (string.IsNullOrWhiteSpace(driver.CarDisplayName))
+        {
+            driver.CarDisplayName = cars.FirstOrDefault(c => string.Equals(c.CarId, driver.Car, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? driver.Car;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (form is null || isSaving)
+        {
+            return;
+        }
+
+        checkedOnce = true;
+
+        if (PlayerNameProblem is not null || string.IsNullOrWhiteSpace(form.TeamName) || (classes.Count > 0 && form.ClassItemId is null) || form.Car.Length == 0
+            || (form.SecondDriver is { } second && (SecondNameProblem is not null || second.Car.Length == 0)))
+        {
+            StateHasChanged();
+            await Js.InvokeVoidAsync("wecShowProblem", root);
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            NameCar(form);
+
+            if (form.SecondDriver is not null)
+            {
+                NameCar(form.SecondDriver);
+            }
+
+            await PlayerService.SaveAsync(Season.SeasonId, form);
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Toast.Show(ex.Message, isError: true);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

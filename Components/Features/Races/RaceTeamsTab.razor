@@ -22,6 +22,11 @@
                    @onchange="OnToggleAllVisible" />
             <span>@(allVisibleSelected ? L["raceTeams.unselectVisible"] : L["raceTeams.selectVisible"])</span>
         </label>
+
+        @if (!IsSaving)
+        {
+            <ToolbarButton class="wec-toolbar__btn wec-toolbar__btn--ghost wec-race-teams__new" Icon="bi-box-arrow-in-down" OnClick="OnGetNewTeams" title="@L["raceTeams.getNewHint"]">@L["raceTeams.getNew"]</ToolbarButton>
+        }
     </div>
 
     @if (!eligibleTeams.Any())
@@ -87,7 +92,7 @@
                                         }
                                         <span class="wec-race-teams__driver-text">
                                             <span class="wec-race-teams__driver-name">@driver.DriverName@(driver.IsHuman ? " (you)" : "")</span>
-                                            <span class="wec-race-teams__driver-car">@CarLabel(driver)</span>
+                                            <span class="wec-race-teams__driver-car @(driver.HasCar ? "" : "wec-no-car")">@CarLabel(driver)</span>
                                         </span>
                                     </label>
                                 }
@@ -128,9 +133,17 @@
 
     [Parameter] public EventCallback OnToggleAllVisible { get; set; }
 
+    /// <summary>Raised to copy the main menu's teams that the championship does not have yet.</summary>
+    [Parameter] public EventCallback OnGetNewTeams { get; set; }
+
     /// <summary>Car and skin, such as "Ferrari 499P · red"; a missing skin means the game picks one.</summary>
-    private static string CarLabel(DriverModel driver)
+    private string CarLabel(DriverModel driver)
     {
+        if (!driver.HasCar)
+        {
+            return L["drivers.noCar"];
+        }
+
         var car = string.IsNullOrWhiteSpace(driver.CarDisplayName) ? driver.Car : driver.CarDisplayName;
         var skin = string.IsNullOrWhiteSpace(driver.Skin) ? "random skin" : driver.Skin;
 

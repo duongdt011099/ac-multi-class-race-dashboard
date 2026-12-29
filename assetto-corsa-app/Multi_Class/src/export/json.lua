@@ -98,6 +98,11 @@ function Json.BuildRaceResultJson(trackName, totalLaps)
   local out = { "{" }
   out[#out + 1] = sFormat('  "track": "%s",', U.JsonEscape(trackName or ""))
   out[#out + 1] = '  "numberOfSessions": 1,'
+  -- The player's incidents, for the career's safety rating. Not part of the Content Manager format.
+  if S.liveIncidents then
+    out[#out + 1] = sFormat('  "incidents": { "contacts": %d, "walls": %d, "cuts": %d },',
+        S.liveIncidents.contacts, S.liveIncidents.walls, S.liveIncidents.cuts)
+  end
   out[#out + 1] = '  "players": ['
   out[#out + 1] = table.concat(players, ",\n")
   out[#out + 1] = '  ],'

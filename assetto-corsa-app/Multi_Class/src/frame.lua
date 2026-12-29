@@ -19,6 +19,7 @@ local AITuning = require("src/ai/tuning")
 local SafetyCar = require("src/safetycar/safetycar")
 local Pos = require("src/leaderboard/positions")
 local LapValidity = require("src/lap_validity")
+local Incidents = require("src/incidents")
 local RaceOrder = require("src/race_order")
 local SessionTimeUp = require("src/session_time_up")
 local T = require("src/i18n")
@@ -502,6 +503,8 @@ function Frame.Update(dt)
 
   logUpdateEntry(sim)
   pcall(LapValidity.Update, sim)
+  pcall(Incidents.Update, Sess.IsRaceMode(sim) and sim.isSessionStarted == true and not U.IsReplayActive(sim)
+      and S.rollingStartState ~= "staged" and S.rollingStartState ~= "rolling")
   pcall(RaceOrder.Update, sim, Sess.IsRaceMode(sim) and sim.isSessionStarted == true
       and S.rollingStartState ~= "staged" and S.rollingStartState ~= "rolling",
       Sess.IsRaceMode(sim) and sim.isSessionStarted == true and S.rollingStartState == "rolling", dt)
@@ -560,6 +563,7 @@ function Frame.OnSessionStart(sessionIndex, restarted)
   S.firstFrame = true
   S.rollingRestartPending = restarted == true
   pcall(LapValidity.Reset)
+  pcall(Incidents.Reset)
   pcall(RaceOrder.Reset)
   pcall(SessionTimeUp.Reset)
   pcall(GhostQuali.Reset)

@@ -36,7 +36,7 @@
       "message": "Dùng Thêm thiết lập điểm để định số điểm cho từng vị trí về đích."
     },
     "championship": {
-      "title": "3. Tạo giải đấu",
+      "title": "5. Tạo giải đấu",
       "message": "Giờ là sự kiện chính. Mở trang Giải đấu."
     },
     "new-championship": {
@@ -44,7 +44,7 @@
       "message": "Nhấn Giải đấu mới và đặt tên. Sau đó nhấn vào dòng của nó để thêm mùa giải với hệ thống hạng xe và số chặng. Bạn cũng có thể bắt đầu từ lịch đua thật của WEC, IMSA hoặc ELMS, khi đó mùa giải và các cuộc đua được tạo sẵn."
     },
     "teams": {
-      "title": "4. Lập các đội",
+      "title": "3. Lập các đội",
       "message": "Các đội là đối thủ của bạn. Mở trang Đội."
     },
     "new-team": {
@@ -52,7 +52,7 @@
       "message": "Nhấn Đội mới, rồi đặt tên, logo và hạng xe cho đội."
     },
     "drivers": {
-      "title": "5. Ký hợp đồng tay đua",
+      "title": "4. Ký hợp đồng tay đua",
       "message": "Đội nào cũng cần tay đua. Mở trang Tay đua."
     },
     "new-driver": {

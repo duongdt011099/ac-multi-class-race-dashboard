@@ -1,0 +1,42 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* Who the career races against: the real teams, or a copy of the user's own. *@
+<Modal Title="@L["career.data.title"]" Size="ModalSize.Wide" ModalClass="wec-starter" OnClose="OnClose">
+    <ChildContent>
+        <p class="wec-starter__lead">@L["career.data.lead"]</p>
+        <div class="wec-starter__choices">
+            <button type="button" class="wec-starter__card" @onclick="() => OnChosen.InvokeAsync(null)">
+                <img src="images/menu/teams.webp" alt="" />
+                <span class="wec-starter__text">
+                    <strong>@L["career.data.real"]</strong>
+                    <span>@L["career.data.realText", CareerCatalog.Drivers.Count]</span>
+                </span>
+            </button>
+            <button type="button" class="wec-starter__card" disabled="@(Own.Entries.Count == 0)" @onclick="() => OnChosen.InvokeAsync(Own)">
+                <img src="images/menu/drivers.webp" alt="" />
+                <span class="wec-starter__text">
+                    <strong>@L["career.data.own"]</strong>
+                    <span>@(Own.Entries.Count == 0 ? L["career.data.ownEmpty"] : L["career.data.ownText", Own.Entries.Select(e => e.Team).Distinct(StringComparer.OrdinalIgnoreCase).Count(), Own.Drivers.Count])</span>
+                    <span class="wec-starter__classes">
+                        @foreach (var cls in Enum.GetValues<CareerClass>().Where(c => Own.CountOf(c) > 0).OrderByDescending(c => c))
+                        {
+                            <em style="background:@CareerCatalog.ClassColor(cls)">@CareerCatalog.ClassName(cls) · @Own.CountOf(cls)</em>
+                        }
+                    </span>
+                </span>
+            </button>
+        </div>
+        <p class="wec-starter__note">@L["career.data.note"]</p>
+    </ChildContent>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public CareerRoster Own { get; set; } = default!;
+
+    /// <summary>The user's own roster, or null for the real teams and drivers.</summary>
+    [Parameter] public EventCallback<CareerRoster?> OnChosen { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+}

@@ -36,7 +36,7 @@
       "message": "Utilise Ajouter un barème pour définir combien de points rapporte chaque position."
     },
     "championship": {
-      "title": "3. Crée ton championnat",
+      "title": "5. Crée ton championnat",
       "message": "Place à l'événement principal. Ouvre la page Championnat."
     },
     "new-championship": {
@@ -44,7 +44,7 @@
       "message": "Appuie sur Nouveau championnat et donne-lui un nom. Clique ensuite sur sa ligne pour ajouter une saison avec un système de catégories et un nombre de manches. Tu peux aussi partir d’un vrai calendrier WEC, IMSA ou ELMS, qui crée la saison et ses courses pour toi."
     },
     "teams": {
-      "title": "4. Constitue les équipes",
+      "title": "3. Constitue les équipes",
       "message": "Les équipes sont tes adversaires. Ouvre la page Équipes."
     },
     "new-team": {
@@ -52,7 +52,7 @@
       "message": "Appuie sur Nouvelle équipe, puis donne-lui un nom, un logo et ses catégories."
     },
     "drivers": {
-      "title": "5. Engage les pilotes",
+      "title": "4. Engage les pilotes",
       "message": "Chaque équipe a besoin de pilotes. Ouvre la page Pilotes."
     },
     "new-driver": {

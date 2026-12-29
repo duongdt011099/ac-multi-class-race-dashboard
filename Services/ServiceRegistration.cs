@@ -1,5 +1,7 @@
 using MulticlassRace.BackgroundServices;
 using MulticlassRace.Services.AssettoCorsa;
+using MulticlassRace.Services.Career;
+using MulticlassRace.Services.Starter;
 using MulticlassRace.Services.Championships;
 using MulticlassRace.Services.Database;
 using MulticlassRace.Services.Drivers;
@@ -25,6 +27,8 @@ public static class ServiceRegistration
             .AddChampionshipServices()
             .AddRaceServices()
             .AddQuickRaceServices()
+            .AddCareerServices()
+            .AddStarterServices()
             .AddSettingsServices()
             .AddDatabaseServices()
             .AddTeamServices()

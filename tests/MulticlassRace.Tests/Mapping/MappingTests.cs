@@ -162,7 +162,6 @@ public class MappingTests
         Assert.Equal(40, form.DriverAgression);
         Assert.Equal(team.TeamId, form.TeamId);
         Assert.Equal("T", form.TeamName);
-        Assert.True(form.IsHuman);
     }
 
     [Fact]

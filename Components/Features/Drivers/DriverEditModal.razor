@@ -95,12 +95,6 @@
                                EmptyPosition="50" />
             </FormField>
         </div>
-
-        <div class="wec-form-row">
-            <CheckboxField Id="driver-human" Label="@L["drivers.isHuman"]" @bind-Value="Driver.IsHuman" Disabled="!CanToggleHuman"
-                           CssClass="@("wec-form-field--checkbox-human " + (CanToggleHuman ? null : "wec-form-field--disabled"))"
-                           Title="@(CanToggleHuman ? null : L["drivers.humanTaken", HumanDriverName ?? ""].Value)" />
-        </div>
     </ChildContent>
     <Footer>
         @if (!IsCreating)
@@ -133,10 +127,6 @@
     [Parameter] public bool IsLoadingCars { get; set; }
 
     [Parameter] public IReadOnlyList<TeamModel> TeamOptions { get; set; } = Array.Empty<TeamModel>();
-
-    [Parameter] public bool CanToggleHuman { get; set; } = true;
-
-    [Parameter] public string? HumanDriverName { get; set; }
 
     [Parameter] public EventCallback OnSave { get; set; }
 

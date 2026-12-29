@@ -4,6 +4,11 @@
     <ChildContent>
         <p>@L["drivers.batchHint"]</p>
 
+        <FormField For="batch-car" Label="@L["common.car"]" Hint="@L["drivers.batchCarHint"]">
+            <ImageSelect Id="batch-car" @bind-Value="Car" EmptyLabel="@L["drivers.keepCurrent"]"
+                         Options="@CarOptions.Select(c => new SelectOption(c.CarId, c.DisplayName, $"/car-thumb?car={Uri.EscapeDataString(c.CarId)}"))" />
+        </FormField>
+
         <div class="wec-form-row wec-form-row--compact">
             <FormField For="batch-strength" Label="@L["drivers.aiStrength"]">
                 <AiRangeSlider Id="batch-strength" AriaLabel="@L["drivers.aiStrength"]" @bind-Value="Strength" AllowEmpty="true"
@@ -27,13 +32,17 @@
 
     [Parameter] public bool IsSaving { get; set; }
 
-    [Parameter] public EventCallback<(AiRange? Aggression, AiRange? Strength)> OnSave { get; set; }
+    [Parameter] public IReadOnlyList<CarOptionModel> CarOptions { get; set; } = Array.Empty<CarOptionModel>();
+
+    [Parameter] public EventCallback<(CarOptionModel? Car, AiRange? Aggression, AiRange? Strength)> OnSave { get; set; }
 
     [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string Car { get; set; } = string.Empty;
 
     private AiRange? Aggression { get; set; }
 
     private AiRange? Strength { get; set; }
 
-    private Task Confirm() => OnSave.InvokeAsync((Aggression, Strength));
+    private Task Confirm() => OnSave.InvokeAsync((CarOptions.FirstOrDefault(c => c.CarId == Car), Aggression, Strength));
 }

@@ -11,5 +11,10 @@ public sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
         builder.HasMany(t => t.ClassSettingItems)
             .WithMany(i => i.Teams)
             .UsingEntity(j => j.ToTable("TeamClassSettingItem"));
+
+        builder.HasOne<Championship>()
+            .WithMany()
+            .HasForeignKey(t => t.ChampionshipId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

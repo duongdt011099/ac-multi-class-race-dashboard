@@ -5,6 +5,7 @@ local U = require("src/util")
 local Sess = require("src/session")
 local TimedRace = require("src/timed_race")
 local LapValidity = require("src/lap_validity")
+local Incidents = require("src/incidents")
 local RaceOrder = require("src/race_order")
 
 local Snap = {}
@@ -222,6 +223,7 @@ function Snap.CaptureLiveSession(sim)
   S.liveSessionKey     = sessionKey
   S.liveTrackName      = Sess.GetTrackNameSafe()
   S.liveTotalLaps      = laps
+  S.liveIncidents      = Incidents.Totals()
   captureTimeLeft(sim)
   Snap.CaptureLiveCarResults()
 end
@@ -250,6 +252,7 @@ function Snap.ClearLiveSession()
   S.liveTrackName       = ""
   S.liveTotalLaps       = 0
   S.liveSessionPending  = false
+  S.liveIncidents       = nil
   S.liveSessionCars     = {}
   S.liveSessionCarCount = 0
   S.liveSessionTimeLeft = nil

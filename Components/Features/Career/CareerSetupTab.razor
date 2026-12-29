@@ -1,0 +1,216 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.AssettoCorsa
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+@inject IAssettoCorsaContentService ContentService
+@inject ITrackService TrackService
+
+@{
+    var missingCars = CareerEngine.MissingCars(State);
+    var missingTracks = CareerEngine.MissingTracks(State);
+}
+
+@if (missingCars.Count + missingTracks.Count > 0)
+{
+    <div class="wec-career-gate">
+        <strong><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @L["career.gate.title"]</strong>
+        <p>@L["career.gate.text", missingCars.Count, missingTracks.Count]</p>
+    </div>
+}
+
+<div class="wec-setup-bar">
+    <div class="wec-segments" role="group">
+        <button type="button" class="wec-segment @On(Section.Cars)" aria-pressed="@Pressed(Section.Cars)" @onclick="() => section = Section.Cars">@L["career.section.cars"] @Count(missingCars.Count)</button>
+        <button type="button" class="wec-segment @On(Section.Tracks)" aria-pressed="@Pressed(Section.Tracks)" @onclick="() => section = Section.Tracks">@L["career.section.tracks"] @Count(missingTracks.Count)</button>
+        <button type="button" class="wec-segment @On(Section.Team)" aria-pressed="@Pressed(Section.Team)" @onclick="() => section = Section.Team">@L["career.section.team"]</button>
+    </div>
+    @if (section != Section.Team)
+    {
+        <button type="button" class="wec-career-ghost" @onclick="OnMatch"><i class="bi bi-search" aria-hidden="true"></i> @L["career.match"]</button>
+    }
+    @if (section == Section.Cars && missingCars.Count > 0)
+    {
+        <button type="button" class="wec-career-ghost" @onclick="() => OnChange(CareerEngine.FillMissingCars)"><i class="bi bi-magic" aria-hidden="true"></i> @L["career.fillCars"]</button>
+    }
+</div>
+
+@switch (section)
+{
+    case Section.Cars:
+        <section class="wec-career-card">
+            <h2>@L["career.teamCar"]</h2>
+            <div class="wec-form-row">
+                <FormField For="career-team-model" Label="@L["common.car"]">
+                    <ImageSelect CssClass="wec-select" Id="career-team-model" Value="@TeamCar" Options="carOptions" EmptyLabel="@L["career.chooseCar"]" ValueChanged="SetTeamCarAsync" />
+                </FormField>
+                <FormField For="career-team-skin" Label="@L["quickRace.humanSkin"]">
+                    <ImageSelect CssClass="wec-select" Id="career-team-skin" Value="@State.TeamSkin" Options="SkinOptions" EmptyLabel="@L["common.default"]"
+                                 ValueChanged="value => OnChange(s => s.TeamSkin = string.IsNullOrEmpty(value) ? null : value)" />
+                </FormField>
+            </div>
+        </section>
+        @foreach (var group in CareerCatalog.Models.Where(m => CareerEngine.NeedsModel(State, m)).GroupBy(m => m.Class).OrderByDescending(g => g.Key))
+        {
+            <section class="wec-career-section" @key="group.Key">
+                <h2><span class="wec-badge" style="background-color: @CareerCatalog.ClassColor(group.Key)">@CareerCatalog.ClassName(group.Key)</span></h2>
+                <div class="wec-match-list">
+                    @foreach (var model in group)
+                    {
+                        <div class="wec-match @(State.Cars.ContainsKey(model.Key) ? "" : "wec-match--missing")" @key="model.Key">
+                            <label for="@($"career-car-{model.Key}")">@StatusIcon(State.Cars.ContainsKey(model.Key)) @model.Name</label>
+                            <ImageSelect CssClass="wec-select" Id="@($"career-car-{model.Key}")" Value="@State.Cars.GetValueOrDefault(model.Key)" Options="carOptions"
+                                         EmptyLabel="@L["career.chooseCar"]" ValueChanged="value => SetCarAsync(model.Key, value)" />
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+        break;
+    case Section.Tracks:
+        <p class="wec-text-muted">@L["career.tracksHint"]</p>
+        <div class="wec-match-list">
+            @foreach (var circuit in Circuits)
+            {
+                var track = State.Tracks.GetValueOrDefault(circuit);
+                <div class="wec-match @(track is null ? "wec-match--missing" : "")" @key="circuit">
+                    <label for="@($"career-track-{circuit}")">@StatusIcon(track is not null) @circuit</label>
+                    @if (track is not null)
+                    {
+                        <img class="wec-match__map" src="@RaceFormat.TrackImageUrl(track.TrackName, track.Layout, "outline")" alt="" loading="lazy" />
+                    }
+                    <ImageSelect CssClass="wec-select" ShowImages="false" Id="@($"career-track-{circuit}")" Value="@track?.TrackName" Options="trackOptions"
+                                 EmptyLabel="@L["career.chooseTrack"]" ValueChanged="value => SetTrackAsync(circuit, value)" />
+                    @if (track is not null && layouts.GetValueOrDefault(track.TrackName) is { Count: > 1 } options)
+                    {
+                        <ImageSelect CssClass="wec-select" ShowImages="false" Id="@($"career-layout-{circuit}")" Value="@(track.Layout ?? "")" ValueChanged="value => SetLayoutAsync(circuit, value)"
+                                   Options="options.Select(o => new SelectOption(o.LayoutId, o.DisplayName))" />
+                    }
+                </div>
+            }
+        </div>
+        break;
+    default:
+        <section class="wec-career-card">
+            <h2>@L["teams.logo"]</h2>
+            <CareerLogoEditor Logo="State.Logo" TeamName="@State.TeamName" OnChange="logo => OnChange(s => s.Logo = logo)" />
+        </section>
+        <section class="wec-career-card">
+            <h2>@L["career.settings"]</h2>
+            <CareerSettingsFields Settings="State.Settings" OnChange="change => OnChange(s => change(s.Settings))" />
+        </section>
+        <button type="button" class="wec-career-ghost" @onclick="() => deleting = true"><i class="bi bi-trash" aria-hidden="true"></i> @L["career.delete"]</button>
+        break;
+}
+
+@if (deleting)
+{
+    <ConfirmDialog Title="@L["career.delete"]" OnCancel="() => deleting = false" OnConfirm="ConfirmDeleteAsync">@L["career.deleteConfirm"]</ConfirmDialog>
+}
+
+@code {
+    private IReadOnlyList<SelectOption> carOptions = [];
+    private IReadOnlyList<SelectOption> trackOptions = [];
+    private IReadOnlyList<string> skins = [];
+    private string? skinsFor;
+    private readonly Dictionary<string, IReadOnlyList<TrackLayoutOptionModel>> layouts = new();
+    private bool deleting;
+    private Section section;
+
+    private enum Section
+    {
+        Cars,
+        Tracks,
+        Team
+    }
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    [Parameter] public EventCallback OnMatch { get; set; }
+
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private string? TeamCar => State.Cars.GetValueOrDefault(State.TeamModel);
+
+    private IEnumerable<string> Circuits => State.Events.Where(e => !e.Skipped).Select(e => e.Circuit).Distinct();
+
+    private IEnumerable<SelectOption> SkinOptions => skins.Select(s => new SelectOption(s, s, ContentService.BuildSkinPreviewUrl(TeamCar, s)));
+
+    private string On(Section item) => item == section ? "wec-segment--on" : string.Empty;
+
+    private string Pressed(Section item) => item == section ? "true" : "false";
+
+    private static RenderFragment Count(int missing) => missing == 0
+        ? @<i class="bi bi-check-circle-fill wec-career-ok" aria-hidden="true"></i>
+        : @<span class="wec-setup-bar__count">@missing</span>;
+
+    private static RenderFragment StatusIcon(bool chosen)
+        => @<i class="bi @(chosen ? "bi-check-circle-fill wec-career-pos" : "bi-exclamation-circle-fill wec-career-warn")" aria-hidden="true"></i>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Straight to what is missing.
+        section = CareerEngine.MissingCars(State).Count == 0 && CareerEngine.MissingTracks(State).Count > 0 ? Section.Tracks : Section.Cars;
+        carOptions = (await ContentService.GetCarOptionsAsync())
+            .Select(c => new SelectOption(c.CarId, c.DisplayName, $"/car-thumb?car={Uri.EscapeDataString(c.CarId)}")).ToList();
+        trackOptions = (await TrackService.GetTrackOptionsAsync()).Select(t => new SelectOption(t.TrackId, t.DisplayName)).ToList();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (skinsFor != TeamCar)
+        {
+            skinsFor = TeamCar;
+            skins = TeamCar is { } car ? await ContentService.GetSkinsAsync(car) : [];
+        }
+
+        foreach (var track in State.Tracks.Values.Select(t => t.TrackName).Distinct().Where(t => !layouts.ContainsKey(t)).ToList())
+        {
+            layouts[track] = await TrackService.GetTrackLayoutOptionsAsync(track);
+        }
+    }
+
+    // A team always has a car, so clearing the choice changes nothing.
+    private Task SetTeamCarAsync(string car) => string.IsNullOrEmpty(car)
+        ? Task.CompletedTask
+        : OnChange(s => CareerEngine.SetTeamCar(s, car, carOptions.FirstOrDefault(c => c.Value == car)?.Label ?? car));
+
+    private Task SetCarAsync(string model, string car) => OnChange(s =>
+    {
+        if (string.IsNullOrEmpty(car))
+        {
+            s.Cars.Remove(model);
+        }
+        else
+        {
+            s.Cars[model] = car;
+        }
+    });
+
+    private async Task SetTrackAsync(string circuit, string track)
+    {
+        var layout = string.IsNullOrEmpty(track) ? null : CareerContentMatcher.FindLayout(await TrackService.GetTrackLayoutOptionsAsync(track));
+
+        await OnChange(s =>
+        {
+            if (string.IsNullOrEmpty(track))
+            {
+                s.Tracks.Remove(circuit);
+            }
+            else
+            {
+                s.Tracks[circuit] = new CareerTrack { TrackName = track, Layout = layout };
+            }
+        });
+    }
+
+    private Task SetLayoutAsync(string circuit, string layout)
+        => OnChange(s => s.Tracks[circuit].Layout = string.IsNullOrEmpty(layout) ? null : layout);
+
+    private async Task ConfirmDeleteAsync()
+    {
+        deleting = false;
+        await OnDelete.InvokeAsync();
+    }
+}

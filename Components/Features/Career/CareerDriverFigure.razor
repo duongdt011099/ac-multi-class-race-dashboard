@@ -1,0 +1,153 @@
+@using MulticlassRace.Services.Career
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@* A racing driver with helmet on and arms crossed. The name decides the suit, so a driver always wears the same one.
+   js/driver-3d.js shows it as a 3D model that can be turned and sets data-model on the box: "on" when the model is
+   there, "off" when this PC cannot show it and the drawing takes its place. Until then a spinner shows. *@
+<div class="wec-figure-box">
+<canvas @ref="canvas" class="wec-figure3d" role="img" aria-label="@Name" title="@L["career.turnDriver"]"></canvas>
+<span class="wec-figure-box__loading" role="status"><span class="spinner-border" aria-hidden="true"></span><span class="visually-hidden">@L["common.loading"]</span></span>
+<svg class="wec-figure @CssClass" viewBox="0 0 400 620" role="img" aria-label="@Name" style="--suit: @look.Suit; --accent: @look.Accent; --trim: @look.Trim">
+    <defs>
+        <linearGradient id="@Id("shade")" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".5" /><stop offset=".3" stop-color="#fff" stop-opacity=".1" /><stop offset=".62" stop-color="#000" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity=".55" /></linearGradient>
+        <linearGradient id="@Id("visor")" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0d12" /><stop offset=".42" stop-color="#39465c" /><stop offset=".5" stop-color="#b9d3f2" /><stop offset=".56" stop-color="#2a3345" /><stop offset="1" stop-color="#07080b" /></linearGradient>
+        <radialGradient id="@Id("dome")" cx=".36" cy=".22" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".6" /><stop offset=".35" stop-color="#fff" stop-opacity=".05" /><stop offset="1" stop-color="#000" stop-opacity=".6" /></radialGradient>
+        <clipPath id="@Id("shell")"><path d="@Shell" /></clipPath>
+        <clipPath id="@Id("body")"><path d="@Torso" /></clipPath>
+    </defs>
+    <g transform="@(mirrored ? "translate(400 0) scale(-1 1)" : null)">
+        <g class="wec-figure__legs">
+            <path class="wec-figure__suit" d="M131 424H199L194 620H120Z" />
+            <path class="wec-figure__suit" d="M201 424H269L280 620H206Z" />
+            <path class="wec-figure__accent" d="M131 424H143L134 620H120ZM257 424H269L280 620H266Z" />
+            <path fill="url(#@Id("shade"))" d="M131 424H199L194 620H120ZM201 424H269L280 620H206Z" />
+            <path class="wec-figure__crease" d="M150 520Q168 528 190 520M212 536Q232 544 256 534M156 600Q172 606 190 600" />
+        </g>
+        <g class="wec-figure__upper">
+            <path class="wec-figure__suit" d="@Torso" />
+            <g clip-path="url(#@Id("body"))">
+                @if (style == 0)
+                {
+                    <path class="wec-figure__accent" d="M80 180H150L168 440H80ZM320 180H250L232 440H320Z" />
+                    <path class="wec-figure__trim" d="M150 180H157L175 440H168ZM250 180H243L225 440H232Z" />
+                }
+                else if (style == 1)
+                {
+                    <path class="wec-figure__accent" d="M80 170H320V232L200 262 80 232Z" />
+                    <path class="wec-figure__trim" d="M80 232 200 262 320 232V241L200 271 80 241Z" />
+                }
+                else
+                {
+                    <path class="wec-figure__accent" d="M60 330 330 170H400V230L60 440Z" />
+                    <path class="wec-figure__trim" d="M60 316 316 164H330L60 326Z" />
+                }
+                <rect width="400" height="620" fill="url(#@Id("shade"))" />
+            </g>
+            <path class="wec-figure__crease" d="M200 188V424M142 372Q168 388 192 376M258 380Q236 394 210 384" />
+            <rect x="222" y="222" width="46" height="17" rx="3" fill="#fff" /><path d="M227 234l7-8 5 5 6-7 8 10M256 227h8M256 232h6" fill="none" stroke="#15161a" stroke-width="2.4" />
+            <rect x="134" y="222" width="40" height="17" rx="3" class="wec-figure__trim" /><path d="M140 235 152 226H168L156 235Z" fill="#15161a" />
+            <path d="M129 412H271L272 432H128Z" fill="#111217" /><rect x="186" y="410" width="28" height="24" rx="3" fill="#c9ced6" /><rect x="192" y="416" width="16" height="12" rx="2" fill="#111217" />
+
+            <path d="M160 164Q200 196 240 164L244 186Q200 212 156 186Z" class="wec-figure__accent" /><path d="M168 150H232V176Q200 192 168 176Z" fill="#17181d" />
+
+            @* The arm behind, with its hand tucked away, then the arm in front. *@
+            <path class="wec-figure__edge" d="@BackArm" /><path class="wec-figure__arm" d="@BackArm" />
+            <path class="wec-figure__stripe" d="M297 220Q318 280 312 330" /><path class="wec-figure__fold" d="M296 318Q306 330 322 330M286 326Q292 338 300 348" />
+            <path class="wec-figure__edge" d="@FrontArm" /><path class="wec-figure__arm" d="@FrontArm" />
+            <path class="wec-figure__stripe" d="M103 220Q82 280 88 330" /><path class="wec-figure__fold" d="M104 318Q94 330 78 330M114 326Q108 338 100 348" />
+            <path class="wec-figure__shine" d="M96 226Q76 280 80 326M108 330Q170 312 236 296" />
+            <path class="wec-figure__cuff" d="M238 303 252 299.500" />
+            <g transform="translate(262 296) rotate(-15)">
+                <path d="M-12-25H14Q42-26 46-14L48 12Q44 26 20 26H-12Q-18 0-12-25Z" fill="#17181d" stroke="#050506" stroke-width="3" />
+                <path d="M16-12H46M17 0H48M17 12H46" stroke="#4b4f5a" stroke-width="2.500" fill="none" />
+                <path d="M-6-25Q8-44 24-34 26-26 14-22Z" fill="#17181d" stroke="#050506" stroke-width="3" /><path class="wec-figure__trim" d="M-10-14H4V14H-10Z" />
+            </g>
+        </g>
+        <g class="wec-figure__head">
+            <path class="wec-figure__helmet" d="@Shell" />
+            <g clip-path="url(#@Id("shell"))">
+                @if (style == 0)
+                {
+                    <path class="wec-figure__accent" d="M184 0H216V80H184ZM120 118H280V170H120Z" /><path class="wec-figure__trim" d="M176 0H184V80H176ZM216 0H224V80H216Z" />
+                }
+                else if (style == 1)
+                {
+                    <path class="wec-figure__accent" d="M120 20 200 62 280 20V0H120ZM120 170 150 104H120ZM280 170 250 104H280Z" /><path class="wec-figure__trim" d="M120 30 200 72 280 30V20L200 62 120 20Z" />
+                }
+                else
+                {
+                    <path class="wec-figure__accent" d="M120 0H214L150 170H120Z" /><path class="wec-figure__trim" d="M214 0H228L164 170H150Z" />
+                }
+            </g>
+            <path fill="url(#@Id("dome"))" d="@Shell" />
+            <path d="M141 72Q200 52 259 72L257 108Q200 126 143 108Z" fill="#0a0b0f" /><path d="M147 77Q200 60 253 77L251 104Q200 119 149 104Z" fill="url(#@Id("visor"))" />
+            <circle cx="143" cy="92" r="8" fill="#22252c" stroke="#8b919d" stroke-width="2" /><circle cx="257" cy="92" r="8" fill="#22252c" stroke="#8b919d" stroke-width="2" />
+            <path d="M178 134H222M184 142H216" stroke="#0a0b0f" stroke-width="5" stroke-linecap="round" />
+            <path d="@Shell" fill="none" stroke="#050506" stroke-width="3" />
+        </g>
+    </g>
+</svg>
+</div>
+
+@code {
+    private const string Shell = "M139 96C136 44 162 14 200 14S264 44 261 96C261 128 252 152 232 160Q200 168 168 160C148 152 139 128 139 96Z";
+    private const string Torso = "M162 174C142 186 112 188 98 212L116 300C122 350 130 390 129 430H271C270 390 278 350 284 300L302 212C288 188 258 186 238 174Q200 200 162 174Z";
+    private const string BackArm = "M290 220Q312 280 304 336L150 300";
+    private const string FrontArm = "M110 220Q88 280 96 336L250 300";
+
+    private static readonly (string Suit, string Accent, string Trim)[] Looks =
+    [
+        ("#1746c7", "#0b1f66", "#ffffff"), ("#c8102e", "#17181d", "#ffffff"), ("#f2f3f5", "#0a4fd6", "#e2001a"), ("#15171c", "#00b8a9", "#dfe5ea"),
+        ("#ff7a00", "#1a2a5e", "#ffffff"), ("#0b6b4a", "#0a2f24", "#f4c542"), ("#ffd21a", "#15171c", "#e2001a"), ("#5a1fb8", "#1c0f45", "#ff5fd2"),
+        ("#2a86d9", "#f2f3f5", "#ff5a1f"), ("#7d1128", "#2b0711", "#f3dcc0"), ("#e8ebee", "#17181d", "#19c37d"), ("#2c313b", "#d9001b", "#f2f3f5")
+    ];
+
+    private (string Suit, string Accent, string Trim) look;
+    private int style;
+    private bool mirrored;
+    private uint seed;
+    private string? shown;
+    private ElementReference canvas;
+
+    [Parameter, EditorRequired] public string Name { get; set; } = default!;
+
+    [Parameter] public string? CssClass { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        seed = CareerRules.Seed(Name);
+        look = Looks[seed % Looks.Length];
+        style = (int)(seed / 16 % 3);
+        mirrored = seed / 64 % 2 == 1;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shown == Name)
+        {
+            return;
+        }
+
+        shown = Name;
+        await Js.InvokeVoidAsync(firstRender ? "wecDriver3d.attach" : "wecDriver3d.update", canvas,
+            new { suit = look.Suit, accent = look.Accent, trim = look.Trim, style, mirrored, label = Surname.ToUpperInvariant() });
+    }
+
+    private string Surname => Name.Contains(' ') ? Name[(Name.IndexOf(' ') + 1)..] : Name;
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("wecDriver3d.detach", canvas);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The window is already gone, and the model with it.
+        }
+    }
+
+    private string Id(string part) => $"fig-{seed:x}-{part}";
+}

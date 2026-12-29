@@ -1,0 +1,79 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+<section class="wec-career-card wec-season-end">
+    <h2>@L["career.seasonDone", State.Year]</h2>
+    <div class="wec-career-grid">
+        @foreach (var record in State.History.Where(h => h.Year == State.Year))
+        {
+            <div class="wec-career-stat">
+                <span>@CareerCatalog.FindSeries(record.Series).Name @CareerCatalog.ClassName(record.Class, record.Series)</span>
+                <strong>P@(record.Position)</strong>
+                <span>@L["achievements.points", record.Points] · @CareerFormat.Change(record.Bonus, Currency)</span>
+            </div>
+        }
+    </div>
+
+    @if (promotion is not null)
+    {
+        <h3>@L["career.moveUp", CareerCatalog.ClassName(promotion.Class)]</h3>
+        <ul class="wec-career-checks">
+            <li class="@Mark(promotion.ResultEarned)">@L["career.needResult", CareerRules.PromotionPosition]</li>
+            <li class="@Mark(promotion.RatingReached)">@L["career.needRating", promotion.RatingNeeded, State.Rating.ToString("0.0")] · @CareerFormat.Tier(promotion.RatingNeeded)</li>
+            <li class="@Mark(promotion.CanPay)">@L["career.needMoney", CareerFormat.Money(promotion.Fee, Currency)]</li>
+        </ul>
+    }
+
+    @if (State.Class == CareerClass.Lmp2 || promotion is { Class: CareerClass.Lmp2, Ready: true })
+    {
+        <FormField For="career-lmp2-series" Label="@L["career.lmp2Series"]" Hint="@L["career.lmp2Hint"]">
+            <ImageSelect CssClass="wec-select" ShowImages="false" Id="career-lmp2-series" Value="@lmp2Series" ValueChanged="value => lmp2Series = value" Options="SeriesOptions" />
+        </FormField>
+    }
+
+    <div class="wec-career-actions">
+        @if (promotion is { Ready: true })
+        {
+            <ToolbarButton Icon="bi-arrow-up-circle-fill" OnClick="() => StartAsync(true)">@L["career.moveUp", CareerCatalog.ClassName(promotion.Class)]</ToolbarButton>
+        }
+        <ToolbarButton Icon="bi-arrow-right" class="@(promotion is { Ready: true } ? "wec-toolbar__btn wec-toolbar__btn--ghost" : "wec-toolbar__btn")"
+                       OnClick="() => StartAsync(false)">@L["career.stay", CareerCatalog.ClassName(State.Class), State.Year + 1]</ToolbarButton>
+    </div>
+</section>
+
+@code {
+    private static readonly SelectOption[] SeriesOptions =
+    [
+        new(CareerCatalog.Elms, "ELMS (European Le Mans Series)"),
+        new(CareerCatalog.Alms, "ALMS (Asian Le Mans Series)")
+    ];
+
+    private CareerPromotion? promotion;
+    private string lmp2Series = CareerCatalog.Elms;
+
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    protected override void OnInitialized() => lmp2Series = State.Lmp2Series;
+
+    protected override void OnParametersSet() => promotion = CareerEngine.Promotion(State);
+
+    private async Task StartAsync(bool promote)
+    {
+        var name = CareerCatalog.ClassName(promote ? promotion!.Class : State.Class);
+        var title = promote ? L["career.moveUp", name] : L["career.stay", name, State.Year + 1];
+
+        if (await Confirm.AskAsync(title, L["career.confirm.seasonText"], title, promote ? -promotion!.Fee : 0))
+        {
+            await OnChange(s => CareerEngine.StartNextSeason(s, promote, lmp2Series, Random.Shared));
+        }
+    }
+
+    private static string Mark(bool done) => done ? "wec-career-check wec-career-check--done" : "wec-career-check";
+}

@@ -41,6 +41,8 @@ public class AppDbContext : DbContext
 
     public DbSet<QuickRacePreset> QuickRacePresets => Set<QuickRacePreset>();
 
+    public DbSet<Career> Careers => Set<Career>();
+
     /// <summary>Relationships, indexes, converters and seed data live in <c>Data/Configurations</c>, one class per entity.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

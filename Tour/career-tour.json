@@ -1,0 +1,89 @@
+{
+  // Tour of a running career. Same format as tour-steps.json, plus:
+  //   tab   career tab to open first: calendar, garage, drivers, sponsors, standings, finances or setup
+  "welcome": {
+    "title": "Welcome to your team!",
+    "message": "Want me to show you around the career? It takes about two minutes, and you can skip any time.",
+    "startLabel": "Yes, show me around",
+    "declineLabel": "No thanks, don't show again"
+  },
+  "steps": [
+    {
+      "id": "bar",
+      "title": "Your team at a glance",
+      "message": "Your driver rating (DR) and safety rating (SR) change after every race you drive yourself. Next to them are your reputation and your money.",
+      "tab": "calendar",
+      "target": ".wec-career-bar"
+    },
+    {
+      "id": "calendar",
+      "title": "The calendar",
+      "message": "Before the first race of a season you choose which rounds to race. After that, this tab shows every day of the season, with races and sponsor paydays.",
+      "tab": "calendar",
+      "target": ".wec-review__head, .wec-cal__head"
+    },
+    {
+      "id": "race",
+      "title": "Race weekends",
+      "message": "Once the calendar is confirmed, run the days forward to the next race. Then drive it in Assetto Corsa, simulate it, or withdraw. Results come back by themselves.",
+      "tab": "calendar",
+      "target": ".wec-review__go, .wec-career-next"
+    },
+    {
+      "id": "garage",
+      "title": "Look after your car",
+      "message": "Parts wear out from 100% down to 0%. Green is good, yellow is worn, red is urgent. Worn parts slow you down, and a broken part stops you from racing.",
+      "tab": "garage",
+      "target": ".wec-garage__stage"
+    },
+    {
+      "id": "repair",
+      "title": "Repair or replace",
+      "message": "Click a part on the car, then replace it here. When it drops below 50% you can also repair it for less money.",
+      "tab": "garage",
+      "target": ".wec-garage__detail"
+    },
+    {
+      "id": "drivers",
+      "title": "Sign better drivers",
+      "message": "This is the driver market. Better drivers cost more, and some only talk to teams with enough money and reputation.",
+      "tab": "drivers",
+      "target": ".wec-market2__list"
+    },
+    {
+      "id": "sponsors",
+      "title": "Keep the money coming",
+      "message": "Sponsors pay you every Monday, and a bonus when you reach their goal. Bronze drivers can have one sponsor, Silver two and Gold four. Sign them before the first race of the season.",
+      "tab": "sponsors",
+      "target": ".wec-places"
+    },
+    {
+      "id": "standings",
+      "title": "Move up a class",
+      "message": "Follow both championships here. To move up you need a top 3 finish in one of them, a high enough driver rating and the entry fee.",
+      "tab": "standings",
+      "target": ".wec-career-cars"
+    },
+    {
+      "id": "finances",
+      "title": "Where your money goes",
+      "message": "See what you earn and spend. You can never spend more than you have.",
+      "tab": "finances",
+      "target": ".wec-career-kpis"
+    },
+    {
+      "id": "setup",
+      "title": "Cars and tracks",
+      "message": "Every rival needs a car and every round needs a track that you have installed. The season can't start until these are complete, so check here first.",
+      "tab": "setup",
+      "target": ".wec-setup-bar"
+    },
+    {
+      "id": "end",
+      "title": "You're ready to race!",
+      "message": "That's everything. Press this button whenever you want to see the tour again. Good luck this season!",
+      "tab": "calendar",
+      "target": "[data-tour='career-tour']"
+    }
+  ]
+}

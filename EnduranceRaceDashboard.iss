@@ -42,8 +42,8 @@ OutputBaseFilename=EnduranceRaceDashboardSetup
 Compression=lzma
 SolidCompression=yes
 
-; Black & red look to match the dashboard. The images are generated from wwwroot\logo.png by
-; installer-assets\make-wizard-images.ps1; several sizes are listed so Setup picks a sharp one per DPI.
+; Black & red look to match the dashboard. The images are drawn by
+; installer-assets\make-logo.ps1 and then make-wizard-images.ps1; several sizes are listed so Setup picks a sharp one per DPI.
 WizardStyle=modern dark
 WizardImageFile=installer-assets\wizard-164.bmp,installer-assets\wizard-205.bmp,installer-assets\wizard-246.bmp,installer-assets\wizard-328.bmp
 WizardSmallImageFile=installer-assets\wizard-small-55.bmp,installer-assets\wizard-small-69.bmp,installer-assets\wizard-small-83.bmp,installer-assets\wizard-small-110.bmp

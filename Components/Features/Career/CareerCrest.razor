@@ -1,0 +1,94 @@
+@using MulticlassRace.ViewModels
+
+@* The team's logo: its uploaded picture, or the design drawn as SVG so it is sharp at every size. *@
+@if (Logo.ImageUrl is { } url)
+{
+    <img class="wec-crest @CssClass" src="@url" alt="@TeamName" />
+}
+else
+{
+    <svg class="wec-crest @CssClass" viewBox="0 0 100 110" role="img" aria-label="@TeamName">
+        <defs><clipPath id="@clipId"><path d="@Outline" /></clipPath></defs>
+        <g clip-path="url(#@clipId)">
+            <rect width="100" height="110" fill="@Logo.Base" />
+            <g fill="@Logo.Accent">
+                @switch (Logo.Pattern)
+                {
+                    case LogoPattern.Split:
+                        <rect x="50" width="50" height="110" />
+                        break;
+                    case LogoPattern.Stripe:
+                        <rect x="34" width="32" height="110" />
+                        break;
+                    case LogoPattern.Sash:
+                        <polygon points="0,84 76,0 100,0 100,26 24,110 0,110" />
+                        break;
+                    case LogoPattern.Chevron:
+                        <polygon points="0,78 50,48 100,78 100,110 0,110" />
+                        break;
+                    case LogoPattern.Checks:
+                        @for (var i = 0; i < 15; i += 2)
+                        {
+                            <rect x="@(i % 5 * 20)" y="@(50 + i / 5 * 20)" width="20" height="20" />
+                        }
+                        break;
+                }
+            </g>
+        </g>
+        <path d="@Outline" fill="none" stroke="@Logo.Detail" stroke-width="4" stroke-linejoin="round" />
+        <g fill="@Logo.Detail" class="wec-crest__symbol" stroke="@Logo.Base">
+            @switch (Logo.Symbol)
+            {
+                case LogoSymbol.Star:
+                    <polygon points="50,24 57.6,43.5 78.5,44.7 62.4,58 67.6,78.3 50,67 32.4,78.3 37.6,58 21.5,44.7 42.4,43.5" />
+                    break;
+                case LogoSymbol.Bolt:
+                    <polygon points="57,20 28,59 47,59 41,87 72,46 53,46" />
+                    break;
+                case LogoSymbol.Crown:
+                    <polygon points="25,74 19,36 36,51 50,27 64,51 81,36 75,74" />
+                    break;
+                case LogoSymbol.Arrows:
+                    <polygon points="23,30 37,30 54,54 37,78 23,78 40,54" />
+                    <polygon points="47,30 61,30 78,54 61,78 47,78 64,54" />
+                    break;
+                case LogoSymbol.Wheel:
+                    <path fill-rule="evenodd" d="M50 26a28 28 0 1 1 0 56a28 28 0 1 1 0-56ZM50 34a20 20 0 0 0-19 14h38a20 20 0 0 0-19-14ZM30 56a20 20 0 0 0 15 17V61ZM70 56a20 20 0 0 1-15 17V61Z" />
+                    break;
+                case LogoSymbol.Flag:
+                    <path d="M24 24h6v62h-6ZM32 26h12v10h-12ZM56 26h12v10h-12ZM44 36h12v10h-12ZM68 36h10v10h-10ZM32 46h12v10h-12ZM56 46h12v10h-12ZM44 56h12v8h-12ZM68 56h10v8h-10Z" />
+                    break;
+                case LogoSymbol.Wings:
+                    <path d="M45 46L10 32Q13 47 27 52L19 53Q24 64 37 63L32 66Q38 73 45 70ZM55 46L90 32Q87 47 73 52L81 53Q76 64 63 63L68 66Q62 73 55 70ZM50 36L56 52L50 80L44 52Z" />
+                    break;
+                default:
+                    <g><text x="50" y="55" text-anchor="middle" dominant-baseline="central" font-size="@FontSize">@Letters</text></g>
+                    break;
+            }
+        </g>
+    </svg>
+}
+
+@code {
+    // Several logos can be on one page, and a clip path is found by id.
+    private readonly string clipId = "crest-" + Guid.NewGuid().ToString("N");
+
+    [Parameter, EditorRequired] public CareerLogo Logo { get; set; } = default!;
+
+    [Parameter] public string? TeamName { get; set; }
+
+    [Parameter] public string? CssClass { get; set; }
+
+    private string Letters => Logo.InitialsFor(TeamName);
+
+    private int FontSize => new System.Globalization.StringInfo(Letters).LengthInTextElements switch { 1 => 58, 2 => 44, _ => 32 };
+
+    private string Outline => Logo.Shape switch
+    {
+        LogoShape.Circle => "M50 7a48 48 0 1 1 0 96a48 48 0 1 1 0-96Z",
+        LogoShape.Hexagon => "M50 3L95 29V81L50 107L5 81V29Z",
+        LogoShape.Diamond => "M50 3L97 55L50 107L3 55Z",
+        LogoShape.Square => "M20 8H80Q94 8 94 22V88Q94 102 80 102H20Q6 102 6 88V22Q6 8 20 8Z",
+        _ => "M50 3L94 16V54C94 82 72 98 50 107C28 98 6 82 6 54V16Z"
+    };
+}

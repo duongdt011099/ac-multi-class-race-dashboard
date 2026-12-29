@@ -19,6 +19,7 @@ public class SeasonRepository : GenericRepository<Season>, ISeasonRepository
             .AsNoTracking()
             .Include(s => s.Races)
             .Include(s => s.ClassSetting)
+            .Include(s => s.PlayerDriver)
             .Where(s => s.Championship.ChampionshipId == championshipId)
             .OrderBy(s => s.SeasonName)
             .ToListAsync();

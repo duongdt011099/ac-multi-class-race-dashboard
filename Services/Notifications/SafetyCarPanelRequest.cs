@@ -1,6 +1,6 @@
 namespace MulticlassRace.Services.Notifications;
 
-/// <summary>Lets the side menu ask the layout to open the safety car panel (which must sit outside the sidebar).</summary>
+/// <summary>Lets the main menu ask the layout to open the safety car panel.</summary>
 public class SafetyCarPanelRequest
 {
     public event Action? Requested;

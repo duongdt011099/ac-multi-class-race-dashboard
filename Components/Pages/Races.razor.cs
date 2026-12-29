@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.WebUtilities;
 using MulticlassRace.Common;
+using MulticlassRace.Models;
 using MulticlassRace.Services.Browser;
 using MulticlassRace.ViewModels;
 using MulticlassRace.Services.AssettoCorsa;
@@ -35,6 +36,8 @@ public partial class Races
 
     [Inject] private BrowserStorage Storage { get; set; } = default!;
 
+    [Inject] private ISeasonPlayerService PlayerService { get; set; } = default!;
+
     [Inject] private NavigationManager Nav { get; set; } = default!;
 
     private readonly SortState<SortColumn> sort = new(SortColumn.Race);
@@ -58,6 +61,10 @@ public partial class Races
     private RaceModel? confirmDeleteRace;
     private bool isDeletingRace;
     private RaceModel? viewingSessionsFor;
+    private DriverModel? player;
+    private bool playerLoaded;
+    private bool isEditingPlayer;
+    private RaceModel? raceAfterPlayer;
     private bool isOpeningStandings;
     private List<DriverStandingsModel>? driverStandings;
 
@@ -190,6 +197,7 @@ public partial class Races
     {
         selectedSeason = null;
         races = null;
+        ClearPlayer();
         seasons = new List<SeasonModel>();
 
         if (Guid.TryParse(value, out var parsedId))
@@ -209,6 +217,7 @@ public partial class Races
     {
         selectedSeason = null;
         races = null;
+        ClearPlayer();
 
         if (Guid.TryParse(value, out var parsedId))
         {
@@ -242,7 +251,63 @@ public partial class Races
             var seasonId = selectedSeason.SeasonId;
             await LoadSeasonsAsync();
             selectedSeason = seasons.FirstOrDefault(s => s.SeasonId == seasonId) ?? selectedSeason;
+            await LoadPlayerAsync();
         }
+    }
+
+    private async Task LoadPlayerAsync()
+    {
+        if (selectedSeason is not { } season)
+        {
+            return;
+        }
+
+        player = await PlayerService.GetAsync(season.SeasonId);
+        playerLoaded = true;
+    }
+
+    private void ClearPlayer()
+    {
+        player = null;
+        playerLoaded = false;
+    }
+
+    private void OpenPlayerSetup() => isEditingPlayer = true;
+
+    private void OpenSessions(RaceModel race)
+    {
+        // Nobody can race before their driver and car are chosen. Races that already have results stay readable.
+        if (!SeasonFinished && player is null && race.Status == RaceStatus.NotStarted)
+        {
+            raceAfterPlayer = race;
+            isEditingPlayer = true;
+            return;
+        }
+
+        viewingSessionsFor = race;
+    }
+
+    private void ChangePlayer()
+    {
+        raceAfterPlayer = viewingSessionsFor;
+        viewingSessionsFor = null;
+        isEditingPlayer = true;
+    }
+
+    private void ClosePlayerSetup()
+    {
+        isEditingPlayer = false;
+        raceAfterPlayer = null;
+    }
+
+    private async Task PlayerSavedAsync()
+    {
+        isEditingPlayer = false;
+        await LoadPlayerAsync();
+        Toast.Show(L["player.saved"]);
+
+        // Carry on with the race that was clicked.
+        (viewingSessionsFor, raceAfterPlayer) = (raceAfterPlayer, null);
     }
 
     private async Task OpenStandings()

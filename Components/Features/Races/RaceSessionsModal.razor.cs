@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using MulticlassRace.Models;
 using MulticlassRace.ViewModels;
 using MulticlassRace.Services.AssettoCorsa;
-using MulticlassRace.Services.Drivers;
+using MulticlassRace.Services.Championships;
 using MulticlassRace.Services.Notifications;
 using MulticlassRace.Services.Races;
 using MulticlassRace.Services.Results;
@@ -25,9 +25,9 @@ public partial class RaceSessionsModal : IDisposable
 
     [Inject] private ITeamService TeamService { get; set; } = default!;
 
-    [Inject] private IDriverService DriverService { get; set; } = default!;
+    [Inject] private ISeasonPlayerService PlayerService { get; set; } = default!;
 
-    [Inject] private NavigationManager Nav { get; set; } = default!;
+    [Inject] private IChampionshipTeamService ChampionshipTeamService { get; set; } = default!;
 
     [Inject] private ITrackService TrackService { get; set; } = default!;
 
@@ -50,6 +50,14 @@ public partial class RaceSessionsModal : IDisposable
     [Parameter] public string? ChampionshipName { get; set; }
 
     [Parameter] public string? SeasonName { get; set; }
+
+    [Parameter] public Guid SeasonId { get; set; }
+
+    /// <summary>Only this championship's own teams can enter.</summary>
+    [Parameter] public Guid ChampionshipId { get; set; }
+
+    /// <summary>The player needs another team or car; the page opens the driver setup in place of this dialog.</summary>
+    [Parameter] public EventCallback OnChangePlayer { get; set; }
 
     /// <summary>The season is finished: results can be read but nothing can be imported, started or changed.</summary>
     [Parameter] public bool IsReadOnly { get; set; }
@@ -108,7 +116,30 @@ public partial class RaceSessionsModal : IDisposable
         selectedSessionType,
         steamRunning,
         PlayerProblem,
-        IsPlayerEntered ? null : humanDriver?.DriverName);
+        IsPlayerEntered ? null : humanDriver?.DriverName,
+        EnteredWithoutCar.Count);
+
+    private IReadOnlyList<(TeamModel Team, Guid DriverId)> EnteredWithoutCar => availableTeams
+        .SelectMany(t => RaceDriverSelection.DriversOf(t)
+            .Where(d => !d.HasCar && entrySelection.IsDriverSelected(t, d.DriverId))
+            .Select(d => (t, d.DriverId)))
+        .ToList();
+
+    /// <summary>Unticks everyone who has no car; a team left without drivers is out of the race.</summary>
+    private async Task LeaveOutWithoutCarAsync()
+    {
+        if (isSavingTeams)
+        {
+            return;
+        }
+
+        foreach (var (team, driverId) in EnteredWithoutCar)
+        {
+            entrySelection.ToggleDriver(team, driverId);
+        }
+
+        await SaveTeamsAsync();
+    }
 
     /// <summary>Set when the player's own team cannot race here; no session can start until it is fixed.</summary>
     private PlayerClassProblem? PlayerProblem =>
@@ -130,7 +161,7 @@ public partial class RaceSessionsModal : IDisposable
         if (FindTeam(teamId) is not { } team)
         {
             // The team was deactivated, so the driver needs another one.
-            Nav.NavigateTo($"drivers?edit={human.DriverId}");
+            await OnChangePlayer.InvokeAsync();
             return;
         }
 
@@ -138,7 +169,30 @@ public partial class RaceSessionsModal : IDisposable
         await SaveTeamsAsync();
     }
 
-    private void FixPlayerProblem(PlayerClassProblem problem) => Nav.NavigateTo(problem.FixUrl);
+    private async Task GetNewTeamsAsync()
+    {
+        if (isSavingTeams)
+        {
+            return;
+        }
+
+        isSavingTeams = true;
+
+        try
+        {
+            var added = await ChampionshipTeamService.CopyMissingAsync(ChampionshipId);
+            availableTeams = (await TeamService.GetActiveTeamsWithDriversAsync(ChampionshipId, humanDriver?.DriverId)).ToList();
+            Toast.Show(added == 0 ? L["raceTeams.gotNone"] : L["raceTeams.gotNew", added]);
+        }
+        catch (Exception ex)
+        {
+            Toast.Show(ex.Message, isError: true);
+        }
+        finally
+        {
+            isSavingTeams = false;
+        }
+    }
 
     private ClassSettingModel? RaceClassSetting => ClassSettings.FirstOrDefault(s => s.ClassSettingId == Race.ClassSettingId);
 
@@ -184,9 +238,14 @@ public partial class RaceSessionsModal : IDisposable
 
         try
         {
+            if (!IsReadOnly)
+            {
+                await ChampionshipTeamService.FillMissingCarsAsync(ChampionshipId);
+            }
+
             entrySelection = await LoadEntrySelectionAsync();
-            availableTeams = (await TeamService.GetActiveTeamsWithDriversAsync()).ToList();
-            humanDriver = (await DriverService.GetActiveDriversAsync()).FirstOrDefault(d => d.IsHuman);
+            humanDriver = await PlayerService.GetAsync(SeasonId);
+            availableTeams = (await TeamService.GetActiveTeamsWithDriversAsync(ChampionshipId, humanDriver?.DriverId)).ToList();
             sessionsCache = (await RaceService.GetRaceSessionsAsync(Race.RaceId)).ToList();
 
             await RefreshPitCapacityAsync();

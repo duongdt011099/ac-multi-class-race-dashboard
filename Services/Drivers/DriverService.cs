@@ -14,15 +14,18 @@ public class DriverService : IDriverService
     private readonly IDriverRepository _driverRepository;
     private readonly AssettoCorsaPathResolver _pathResolver;
     private readonly ITeamRepository _teamRepository;
+    private readonly ISeasonPlayerRepository? _playerRepository;
 
     public DriverService(
         IDriverRepository driverRepository,
         AssettoCorsaPathResolver pathResolver,
-        ITeamRepository teamRepository)
+        ITeamRepository teamRepository,
+        ISeasonPlayerRepository? playerRepository = null)
     {
         _driverRepository = driverRepository;
         _pathResolver = pathResolver;
         _teamRepository = teamRepository;
+        _playerRepository = playerRepository;
     }
 
     public async Task<IEnumerable<DriverModel>> SearchAvailableDriversAsync(string? searchTerm)
@@ -33,12 +36,19 @@ public class DriverService : IDriverService
         return drivers.Select(d => d.ToModel(gamePath));
     }
 
-    public async Task<IEnumerable<DriverModel>> GetActiveDriversAsync()
+    public async Task<IEnumerable<DriverModel>> GetActiveDriversAsync(Guid? championshipId = null)
     {
-        var drivers = await _driverRepository.GetActiveDriversAsync();
+        var drivers = await _driverRepository.GetActiveDriversAsync(championshipId);
         var gamePath = await GetGamePathAsync();
 
         return drivers.Select(d => d.ToModel(gamePath));
+    }
+
+    public async Task<DriverModel?> GetPlayerAsync()
+    {
+        var player = _playerRepository is null ? null : await _playerRepository.GetLatestAsync();
+
+        return player?.ToModel(await GetGamePathAsync());
     }
 
     public async Task<DriverFormModel?> GetDriverByIdAsync(Guid driverId)
@@ -50,11 +60,6 @@ public class DriverService : IDriverService
 
     public async Task CreateDriverAsync(DriverFormModel model)
     {
-        if (model.IsHuman)
-        {
-            await _driverRepository.UnsetHumanFlagAsync();
-        }
-
         var driver = new Driver
         {
             DriverId = Guid.NewGuid(),
@@ -69,8 +74,7 @@ public class DriverService : IDriverService
             DriverStrength = model.StrengthRange?.Min,
             DriverStrengthMax = model.StrengthRange?.StoredMax,
             Team = model.TeamId is { } teamId ? await _teamRepository.GetByIdAsync(teamId) : null,
-            IsActive = model.IsActive,
-            IsHuman = model.IsHuman
+            IsActive = model.IsActive
         };
 
         await _driverRepository.AddAsync(driver);
@@ -85,11 +89,6 @@ public class DriverService : IDriverService
             return;
         }
 
-        if (model.IsHuman)
-        {
-            await _driverRepository.UnsetHumanFlagAsync(model.DriverId);
-        }
-
         driver.DriverName = model.DriverName.Trim();
         driver.CarDisplayName = model.CarDisplayName.Trim();
         driver.Car = model.Car.Trim();
@@ -100,10 +99,12 @@ public class DriverService : IDriverService
         (driver.DriverStrength, driver.DriverStrengthMax) = (model.StrengthRange?.Min, model.StrengthRange?.StoredMax);
         driver.Team = model.TeamId is { } teamId ? await _teamRepository.GetByIdAsync(teamId) : null;
         driver.IsActive = model.IsActive;
-        driver.IsHuman = model.IsHuman;
 
         await _driverRepository.UpdateAsync(driver);
     }
+
+    public Task BatchUpdateCarAsync(IReadOnlyCollection<Guid> driverIds, string car, string carName, IReadOnlyList<string> skins)
+        => _driverRepository.UpdateCarAsync(driverIds, car, carName, skins);
 
     public async Task BatchUpdateAiAsync(IReadOnlyCollection<Guid> driverIds, AiRange? aggression, AiRange? strength)
     {
@@ -117,6 +118,13 @@ public class DriverService : IDriverService
 
     public async Task DeleteDriverAsync(Guid driverId)
     {
+        // Results point at their driver, so one with results is only taken off the list.
+        if (await _driverRepository.HasResultsAsync(driverId))
+        {
+            await _driverRepository.DeacivateDriverAsync(driverId);
+            return;
+        }
+
         await _driverRepository.DeleteAsync(driverId);
     }
 

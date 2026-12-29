@@ -1,0 +1,26 @@
+@page "/credits"
+@rendermode Interactive
+
+<PageHeader Title="@L["credits.title"]" />
+
+<p class="wec-credits__intro">
+    @L["credits.intro"]
+    <a href="@LicenseUrl" target="_blank" rel="noopener">@L["credits.license"]</a>
+</p>
+
+<ul class="wec-credits">
+    @foreach (var photo in Photos)
+    {
+        <li class="wec-credits__card">
+            <img src="images/menu/@(photo.Picture).webp" alt="" loading="lazy" />
+            <div>
+                <small>@L[photo.PlaceKey]</small>
+                <strong>@photo.Title</strong>
+                <span>@L["credits.photoBy"] <a href="@photo.AuthorUrl" target="_blank" rel="noopener">@photo.Author</a></span>
+                <a href="@photo.Url" target="_blank" rel="noopener">@L["credits.viewOriginal"] <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+            </div>
+        </li>
+    }
+</ul>
+
+<p class="wec-credits__note">@L["credits.trademarks"]</p>

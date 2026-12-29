@@ -7,7 +7,8 @@ namespace MulticlassRace.Services.Tour;
 public interface ITourDefinitionProvider
 {
     /// <summary>Reads the tour script, or returns null when it is missing or unusable.</summary>
-    Task<TourDefinition?> LoadAsync();
+    /// <param name="script">The file name without extension; the main tour when left out.</param>
+    Task<TourDefinition?> LoadAsync(string? script = null);
 }
 
 /// <summary>
@@ -37,34 +38,36 @@ public sealed class TourDefinitionProvider : ITourDefinitionProvider
         _logger = logger;
     }
 
-    public async Task<TourDefinition?> LoadAsync()
+    public async Task<TourDefinition?> LoadAsync(string? script = null)
     {
+        var path = script is null ? _path : Path.Combine(Path.GetDirectoryName(_path)!, script + ".json");
+
         try
         {
-            if (!File.Exists(_path))
+            if (!File.Exists(path))
             {
-                _logger.LogWarning("Tour script {Path} was not found; the guided tour is unavailable.", _path);
+                _logger.LogWarning("Tour script {Path} was not found; the guided tour is unavailable.", path);
                 return null;
             }
 
             TourDefinition? definition;
 
-            await using (var stream = File.OpenRead(_path))
+            await using (var stream = File.OpenRead(path))
             {
                 definition = await JsonSerializer.DeserializeAsync<TourDefinition>(stream, Options);
             }
 
             if (definition is not null)
             {
-                await ApplyTranslationAsync(definition);
+                await ApplyTranslationAsync(definition, path);
             }
 
-            return Validate(definition);
+            return Validate(definition, path);
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             // A hand-edited file may be broken; the tour is a nicety, so say why in the log and move on.
-            _logger.LogWarning(ex, "Tour script {Path} could not be read; the guided tour is unavailable.", _path);
+            _logger.LogWarning(ex, "Tour script {Path} could not be read; the guided tour is unavailable.", path);
             return null;
         }
     }
@@ -74,7 +77,7 @@ public sealed class TourDefinitionProvider : ITourDefinitionProvider
     /// welcome texts and each step's title and message, matched by id. Anything it lacks stays English, and a
     /// broken translation leaves the whole tour English rather than taking it away.
     /// </summary>
-    private async Task ApplyTranslationAsync(TourDefinition definition)
+    private async Task ApplyTranslationAsync(TourDefinition definition, string script)
     {
         var language = SupportedLanguages.Resolve(CultureInfo.CurrentUICulture).Code;
 
@@ -83,7 +86,7 @@ public sealed class TourDefinitionProvider : ITourDefinitionProvider
             return;
         }
 
-        var path = Path.Combine(Path.GetDirectoryName(_path)!, $"{Path.GetFileNameWithoutExtension(_path)}.{language}.json");
+        var path = Path.Combine(Path.GetDirectoryName(script)!, $"{Path.GetFileNameWithoutExtension(script)}.{language}.json");
 
         if (!File.Exists(path))
         {
@@ -125,7 +128,7 @@ public sealed class TourDefinitionProvider : ITourDefinitionProvider
         static string? Pick(string? translated, string? english) => string.IsNullOrWhiteSpace(translated) ? english : translated;
     }
 
-    private TourDefinition? Validate(TourDefinition? definition)
+    private TourDefinition? Validate(TourDefinition? definition, string path)
     {
         if (definition is null)
         {
@@ -139,7 +142,7 @@ public sealed class TourDefinitionProvider : ITourDefinitionProvider
 
         if (definition.Steps.Count == 0)
         {
-            _logger.LogWarning("Tour script {Path} has no usable steps; the guided tour is unavailable.", _path);
+            _logger.LogWarning("Tour script {Path} has no usable steps; the guided tour is unavailable.", path);
             return null;
         }
 

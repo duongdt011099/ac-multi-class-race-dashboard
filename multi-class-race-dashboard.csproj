@@ -41,7 +41,7 @@
 
   <!-- The guided tour script (and its per-language text) stays loose next to the executable so it can be edited by hand. -->
   <ItemGroup>
-    <None Update="Tour\tour-steps*.json">
+    <None Update="Tour\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>

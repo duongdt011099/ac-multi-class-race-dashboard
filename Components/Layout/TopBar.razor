@@ -1,0 +1,42 @@
+@inject NavigationManager Nav
+@inject MulticlassRace.Services.AssettoCorsa.AssettoCorsaPathResolver PathResolver
+
+@* The band along the top: the logo on the main menu, the way back to it everywhere else. The empty part drags the window. *@
+<header class="top-row wec-topbar">
+    @if (IsHome)
+    {
+        @* A chequered flag with one speed streak per class. The name is a brand, so it is not translated. *@
+        <div class="wec-topbar__logo" dir="ltr">
+            <svg viewBox="0 0 92 44" aria-hidden="true">
+                <defs>
+                    <linearGradient id="wec-logo-streak"><stop offset="0" stop-color="#e10600" stop-opacity="0" /><stop offset="0.55" stop-color="#e10600" /><stop offset="1" stop-color="#ff2e24" /></linearGradient>
+                </defs>
+                <g transform="translate(14) skewX(-18)">
+                    <g fill="url(#wec-logo-streak)">
+                        <rect x="16" y="1" width="24" height="12" />
+                        <rect x="2" y="16" width="38" height="12" />
+                        <rect x="10" y="31" width="30" height="12" />
+                    </g>
+                    <path fill="#fff" d="M42 1h12v14H42zM66 1h12v14H66zM54 15h12v14H54zM42 29h12v14H42zM66 29h12v14H66z" />
+                    <path fill="#fff" fill-opacity="0.16" d="M54 1h12v14H54zM42 15h12v14H42zM66 15h12v14H66zM54 29h12v14H54z" />
+                </g>
+            </svg>
+            <span><strong>Endurance</strong><small>Race Dashboard</small></span>
+        </div>
+    }
+    else if (isConfigured)
+    {
+        <a class="wec-topbar__back" href="" data-tour="main-menu">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i> @L["nav.mainMenu"]
+        </a>
+    }
+</header>
+
+@code {
+    private bool isConfigured;
+
+    private bool IsHome => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Length == 0;
+
+    // Without the game folder every page leads to the setup page, so there is no menu to go back to.
+    protected override async Task OnInitializedAsync() => isConfigured = (await PathResolver.GetAsync()).IsConfigured;
+}
