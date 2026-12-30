@@ -1519,5 +1519,57 @@
       "tooFew": "تحتاج {0} إلى {1} جولات على الأقل، أو تخطَّ السلسلة كلها.",
       "noChampionship": "أبقِ بطولة واحدة على الأقل."
     }
+  },
+  "quit": {
+    "label": "إنهاء لوحة التحكم",
+    "closed": "تم إغلاق لوحة التحكم. يمكنك إغلاق علامة التبويب هذه."
+  },
+  "gameSetup": {
+    "title": "تجهيز اللعبة",
+    "menuHint": "مجلد اللعبة وProton والتطبيق داخل اللعبة",
+    "chooseFolder": "اختيار مجلد اللعبة",
+    "installLua": "تثبيت التطبيق داخل اللعبة أو إصلاحه",
+    "luaInstalled": "تم تثبيت التطبيق داخل اللعبة.",
+    "addMenu": "إضافة إلى قائمة التطبيقات",
+    "removeMenu": "إزالة من قائمة التطبيقات",
+    "open": "فتح لوحة التحكم",
+    "notGameFolder": "لا يحتوي هذا المجلد على acs.exe."
+  },
+  "linux": {
+    "preferences": {
+      "languageSystem": "لغة النظام"
+    },
+    "gameConfig": {
+      "intro": "ما تحتاجه لوحة التحكم لتشغيل Assetto Corsa عبر Proton. يتم العثور على اللعبة تلقائيًا عادةً؛ وإن لم يحدث ذلك فاختر مجلدها هنا.",
+      "source": {
+        "none": "غير موجود. اختر المجلد الذي يحتوي على acs.exe."
+      }
+    },
+    "err": {
+      "gameFolder": "لم يتم تحديد مجلد Assetto Corsa. افتح «الإعدادات» ثم «تجهيز اللعبة».",
+      "noDocuments": "تعذر العثور على مجلد المستندات الخاص باللعبة. شغّل Assetto Corsa مرة واحدة من Steam ثم حاول مجددًا.",
+      "noProton": "تعذر العثور على إصدار Proton الذي تستخدمه Assetto Corsa. شغّل اللعبة مرة واحدة من Steam ثم حاول مجددًا.",
+      "protonFailed": "تعذر على Proton تشغيل Assetto Corsa. السبب موجود في {0}."
+    },
+    "settings": {
+      "startWithWindows": "البدء عند تسجيل الدخول",
+      "startWithWindowsHint": "يعمل في الخلفية ويستورد النتائج"
+    },
+    "check": {
+      "steam": "Steam",
+      "steamPackaged": "{0} هو إصدار Flatpak أو Snap. قد لا يعمل تشغيل اللعبة من لوحة التحكم.",
+      "game": "Assetto Corsa",
+      "gameMissing": "غير موجود. اختر المجلد الذي يحتوي على acs.exe.",
+      "prefix": "بادئة Proton",
+      "prefixMissing": "شغّل Assetto Corsa مرة واحدة من Steam باستخدام Proton.",
+      "proton": "Proton",
+      "documents": "مستندات اللعبة",
+      "csp": "Custom Shaders Patch",
+      "cspMissing": "غير موجود. من دونه لا يعمل التطبيق داخل اللعبة ولا تُستورد النتائج.",
+      "lua": "التطبيق داخل اللعبة",
+      "luaMissing": "غير مثبت بعد.",
+      "luaOutdated": "إصدار مختلف مثبت.",
+      "luaRunning": "أغلق Assetto Corsa أولًا."
+    }
   }
 }

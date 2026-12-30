@@ -1518,5 +1518,57 @@
       "tooFew": "{0} a besoin d'au moins {1} manches, ou passez la série entière.",
       "noChampionship": "Gardez au moins un championnat."
     }
+  },
+  "quit": {
+    "label": "Quitter le tableau de bord",
+    "closed": "Le tableau de bord est fermé. Vous pouvez fermer cet onglet."
+  },
+  "gameSetup": {
+    "title": "Préparation du jeu",
+    "menuHint": "Dossier du jeu, Proton et l'application en jeu",
+    "chooseFolder": "Choisir le dossier du jeu",
+    "installLua": "Installer ou réparer l'application en jeu",
+    "luaInstalled": "L'application en jeu est installée.",
+    "addMenu": "Ajouter au menu des applications",
+    "removeMenu": "Retirer du menu des applications",
+    "open": "Ouvrir le tableau de bord",
+    "notGameFolder": "Ce dossier ne contient pas acs.exe."
+  },
+  "linux": {
+    "preferences": {
+      "languageSystem": "Langue du système"
+    },
+    "gameConfig": {
+      "intro": "Ce dont le tableau de bord a besoin pour lancer Assetto Corsa avec Proton. Le jeu est normalement trouvé tout seul ; sinon, choisissez son dossier ici.",
+      "source": {
+        "none": "Introuvable. Choisissez le dossier qui contient acs.exe."
+      }
+    },
+    "err": {
+      "gameFolder": "Le dossier d'Assetto Corsa n'est pas configuré. Ouvrez « Paramètres », puis « Préparation du jeu ».",
+      "noDocuments": "Le dossier Documents du jeu est introuvable. Lancez Assetto Corsa une fois depuis Steam, puis réessayez.",
+      "noProton": "La version de Proton utilisée par Assetto Corsa est introuvable. Lancez le jeu une fois depuis Steam, puis réessayez.",
+      "protonFailed": "Proton n'a pas pu lancer Assetto Corsa. La raison se trouve dans {0}."
+    },
+    "settings": {
+      "startWithWindows": "Démarrer à l'ouverture de session",
+      "startWithWindowsHint": "Tourne en arrière-plan et importe les résultats"
+    },
+    "check": {
+      "steam": "Steam",
+      "steamPackaged": "{0} est un Flatpak ou un Snap. Le lancement du jeu depuis le tableau de bord peut ne pas fonctionner.",
+      "game": "Assetto Corsa",
+      "gameMissing": "Introuvable. Choisissez le dossier qui contient acs.exe.",
+      "prefix": "Préfixe Proton",
+      "prefixMissing": "Lancez Assetto Corsa une fois depuis Steam avec Proton.",
+      "proton": "Proton",
+      "documents": "Documents du jeu",
+      "csp": "Custom Shaders Patch",
+      "cspMissing": "Introuvable. Sans lui, l'application en jeu ne peut pas fonctionner et les résultats ne sont pas importés.",
+      "lua": "Application en jeu",
+      "luaMissing": "Pas encore installée.",
+      "luaOutdated": "Une autre version est installée.",
+      "luaRunning": "Fermez d'abord Assetto Corsa."
+    }
   }
 }
