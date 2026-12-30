@@ -1,8 +1,10 @@
 using System.Diagnostics;
 
-namespace MulticlassRace.Services.AssettoCorsa;
+using MulticlassRace.Services.AssettoCorsa;
 
-public sealed class SteamStatusService : ISteamStatusService
+namespace MulticlassRace.Platforms.Windows;
+
+public sealed class WindowsSteamStatusService : ISteamStatusService
 {
     public bool IsRunning()
     {

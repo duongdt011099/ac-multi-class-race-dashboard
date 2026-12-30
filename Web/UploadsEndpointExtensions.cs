@@ -28,6 +28,11 @@ public static class UploadsEndpointExtensions
 
     public static string ResolveRoot(IWebHostEnvironment environment)
     {
+        if (Infrastructure.AppPaths.OwnUploadsDirectory is { } own)
+        {
+            return own;
+        }
+
         var webRoot = environment.WebRootPath;
 
         return string.IsNullOrWhiteSpace(webRoot)

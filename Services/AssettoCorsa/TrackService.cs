@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using MulticlassRace.Platform;
 using MulticlassRace.Repositories.Abstractions;
 using MulticlassRace.ViewModels;
 
@@ -120,7 +121,7 @@ public class TrackService : ITrackService
     /// </summary>
     private static async Task<string> ResolveDisplayNameAsync(string directory, string fallback)
     {
-        var uiDirectory = Path.Combine(directory, "ui");
+        var uiDirectory = GameFiles.Combine(directory, "ui");
         var rootName = await ReadNameAsync(uiDirectory);
 
         if (rootName is not null)
@@ -181,7 +182,7 @@ public class TrackService : ITrackService
     {
         foreach (var fileName in new[] { "ui_track.json", "dlc_ui_track.json" })
         {
-            var path = Path.Combine(uiDirectory, fileName);
+            var path = GameFiles.Combine(uiDirectory, fileName);
 
             if (File.Exists(path) is false)
             {
@@ -281,7 +282,7 @@ public class TrackService : ITrackService
 
         foreach (var directory in trackDirectories)
         {
-            var uiDirectory = Path.Combine(directory, "ui");
+            var uiDirectory = GameFiles.Combine(directory, "ui");
 
             // Tracks that only name their layouts (rt_sebring has no ui/ui_track.json) report
             // AC's layout name in results, so those have to be searched too.
@@ -326,7 +327,7 @@ public class TrackService : ITrackService
             return Array.Empty<TrackLayoutOptionModel>();
         }
 
-        var uiDir = Path.Combine(tracksRoot, trackName, "ui");
+        var uiDir = GameFiles.Combine(tracksRoot, trackName, "ui");
 
         if (!Directory.Exists(uiDir))
         {
@@ -384,7 +385,7 @@ public class TrackService : ITrackService
             return null;
         }
 
-        var uiDir = Path.Combine(
+        var uiDir = GameFiles.Combine(
             tracksRoot,
             trackName,
             "ui",
@@ -392,7 +393,7 @@ public class TrackService : ITrackService
 
         foreach (var fileName in new[] { "ui_track.json", "dlc_ui_track.json" })
         {
-            var jsonPath = Path.Combine(uiDir, fileName);
+            var jsonPath = GameFiles.Combine(uiDir, fileName);
 
             if (File.Exists(jsonPath) is false)
             {
@@ -498,7 +499,7 @@ public class TrackService : ITrackService
             return null;
         }
 
-        return Path.Combine(gamePath, "content", "tracks");
+        return GameFiles.Combine(gamePath, "content", "tracks");
     }
 
     private static string? GetConfigTrack(JsonElement root)

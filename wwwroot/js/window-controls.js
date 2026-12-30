@@ -75,3 +75,12 @@
 
     webview.postMessage('state');
 })();
+
+// The dashboard is shown in a browser and was quit from the page: say so in place of the page.
+window.wecShowClosed = function (message) {
+    var note = document.createElement('p');
+    note.className = 'wec-closed-note';
+    note.textContent = message;
+    // After this call has returned: without its page Blazor closes the connection the answer goes through.
+    setTimeout(function () { document.body.replaceChildren(note); }, 50);
+};

@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\multi-class-race-dashboard.csproj" />
+    <ProjectReference Include="..\..\platforms\windows\MulticlassRace.Windows.csproj" />
   </ItemGroup>
 
   <ItemGroup>

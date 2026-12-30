@@ -12,7 +12,7 @@
 ; Publish fresh output every time the script is compiled, so the installer can never bundle a stale
 ; publish folder. Runs at compile time (preprocessor) from the script's own folder, and aborts the
 ; compile if dotnet fails rather than packaging whatever was left from the last build.
-#define MyPublishCmd "/c dotnet publish -c Release -r win-x64 --self-contained true -o " + MyPublishDir
+#define MyPublishCmd "/c dotnet publish platforms\windows\MulticlassRace.Windows.csproj -c Release -r win-x64 --self-contained true -o " + MyPublishDir
 #define MyPublishResult Exec("cmd.exe", MyPublishCmd, SourcePath, 1, 1)
 #if MyPublishResult != 0
   #error "dotnet publish failed - see the console window output. Fix the build and compile again."
@@ -123,7 +123,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameter
 
 [Registry]
 ; The app writes this value itself on every start while "Start with Windows" is on (the default), under
-; the same name: RunValueName in Infrastructure\DesktopSettings.cs. Type none only removes it on uninstall.
+; the same name: RunValueName in platforms\windows\DesktopSettings.cs. Type none only removes it on uninstall.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Endurance Race Dashboard"; Flags: uninsdeletevalue
 
 [UninstallRun]

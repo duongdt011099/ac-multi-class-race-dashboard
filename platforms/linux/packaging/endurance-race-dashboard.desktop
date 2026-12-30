@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Endurance Race Dashboard
+Comment=Multi-class championships for Assetto Corsa
+Exec=endurance-race-dashboard
+Icon=endurance-race-dashboard
+Terminal=false
+Categories=Game;

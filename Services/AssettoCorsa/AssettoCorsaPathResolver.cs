@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Win32;
 using MulticlassRace.Repositories.Abstractions;
 using MulticlassRace.Infrastructure;
+using MulticlassRace.Platform;
 
 namespace MulticlassRace.Services.AssettoCorsa;
 
@@ -43,8 +43,6 @@ public sealed class AssettoCorsaPathResolver
 {
     private static readonly string[] ExecutableNames = ["acs.exe", "AssettoCorsa.exe"];
 
-    private static readonly string[] GameFolderNames = ["Assetto Corsa", "assettocorsa"];
-
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<AssettoCorsaPathResolver> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -74,6 +72,7 @@ public sealed class AssettoCorsaPathResolver
             }
 
             _cached = await ResolveAsync();
+            PlatformContext.GamePaths.UseGameFolder(_cached.Path);
 
             if (_cached.IsConfigured)
             {
@@ -90,6 +89,16 @@ public sealed class AssettoCorsaPathResolver
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>Forgets the answer, so the next question looks again: the user chose a folder or installed the game.</summary>
+    public async Task<AssettoCorsaGameLocation> RefreshAsync()
+    {
+        await _gate.WaitAsync();
+        _cached = null;
+        _gate.Release();
+
+        return await GetAsync();
     }
 
     private async Task<AssettoCorsaGameLocation> ResolveAsync()
@@ -135,96 +144,10 @@ public sealed class AssettoCorsaPathResolver
         }
     }
 
-    /// <summary>
-    /// The places Assetto Corsa ends up when nobody is asked. Steam is checked first because it owns
-    /// the library location in the registry, and the game is rarely installed under Program Files.
-    /// </summary>
-    private static string? Detect()
-    {
-        foreach (var candidate in Candidates())
-        {
-            if (IsUsable(candidate))
-            {
-                return candidate;
-            }
-        }
+    /// <summary>The places Assetto Corsa ends up when nobody is asked, which the platform knows.</summary>
+    private static string? Detect() => PlatformContext.GamePaths.FindGameFolders().FirstOrDefault(IsUsable);
 
-        return null;
-    }
-
-    private static IEnumerable<string?> Candidates()
-    {
-        foreach (var steamPath in SteamPaths())
-        {
-            // Both spellings are in the wild: retail Steam installs use "Assetto Corsa", while plenty
-            // of existing installs - including a lot of sim racing setups - use "assettocorsa".
-            foreach (var folderName in GameFolderNames)
-            {
-                yield return Path.Combine(steamPath, "steamapps", "common", folderName);
-            }
-        }
-
-        foreach (var programFiles in new[]
-        {
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)
-        })
-        {
-            if (string.IsNullOrWhiteSpace(programFiles))
-            {
-                continue;
-            }
-
-            foreach (var folderName in GameFolderNames)
-            {
-                yield return Path.Combine(programFiles, "Steam", "steamapps", "common", folderName);
-            }
-        }
-
-        foreach (var folderName in GameFolderNames)
-        {
-            yield return Path.Combine("C:\\", folderName);
-        }
-    }
-
-    /// <summary>
-    /// Steam is a 32-bit program, so on a 64-bit machine it records its path in the 32-bit view of the
-    /// registry. Both views are read rather than assuming, because getting this wrong silently costs
-    /// auto-detection.
-    /// </summary>
-    private static IEnumerable<string> SteamPaths()
-    {
-        foreach (var path in new[]
-        {
-            ReadSteamPath(RegistryHive.CurrentUser, RegistryView.Default),
-            ReadSteamPath(RegistryHive.LocalMachine, RegistryView.Registry32),
-            ReadSteamPath(RegistryHive.LocalMachine, RegistryView.Registry64)
-        })
-        {
-            if (string.IsNullOrWhiteSpace(path) is false)
-            {
-                yield return path.Trim();
-            }
-        }
-    }
-
-    private static string? ReadSteamPath(RegistryHive hive, RegistryView view)
-    {
-        try
-        {
-            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
-            using var key = baseKey.OpenSubKey(@"Software\Valve\Steam");
-
-            return key?.GetValue("SteamPath") as string;
-        }
-        catch
-        {
-            // No permission, or no Steam on this machine. Auto-detection is best effort by nature.
-            return null;
-        }
-    }
-
-    private static bool IsUsable(string? path)
+    internal static bool IsUsable(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -238,7 +161,7 @@ public sealed class AssettoCorsaPathResolver
                 return false;
             }
 
-            return ExecutableNames.Any(name => File.Exists(Path.Combine(path, name)));
+            return ExecutableNames.Any(name => File.Exists(GameFiles.Combine(path, name)));
         }
         catch
         {

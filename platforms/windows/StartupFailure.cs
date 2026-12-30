@@ -1,5 +1,4 @@
 using System.Windows.Forms;
-using Microsoft.Extensions.Logging;
 
 namespace MulticlassRace.Infrastructure;
 
@@ -10,12 +9,8 @@ namespace MulticlassRace.Infrastructure;
 /// </summary>
 public static class StartupFailure
 {
-    public static void Report(IServiceProvider services, Exception exception)
+    public static void Report(Exception exception)
     {
-        services.GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Startup")
-            .LogCritical(exception, "The dashboard could not start.");
-
         try
         {
             MessageBox.Show(

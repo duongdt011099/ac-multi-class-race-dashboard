@@ -18,7 +18,7 @@ public sealed class ResultScanBaseline(ILogger<ResultScanBaseline> logger)
 {
     public const string FileName = "result-scan.json";
 
-    private static readonly string FilePath = Path.Combine(AppContext.BaseDirectory, FileName);
+    private static string FilePath => Path.Combine(Infrastructure.AppPaths.DataDirectory, FileName);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 

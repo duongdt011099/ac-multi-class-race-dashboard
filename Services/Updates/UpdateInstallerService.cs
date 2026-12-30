@@ -1,8 +1,6 @@
-using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
-using Microsoft.Win32;
 using MulticlassRace.Configuration;
 using MulticlassRace.Infrastructure;
 
@@ -25,60 +23,6 @@ public interface IUpdateInstallerEnvironment
     bool HasLegacyService();
 
     void Launch(string installerPath, string arguments);
-}
-
-public sealed class WindowsUpdateInstallerEnvironment : IUpdateInstallerEnvironment
-{
-    private static readonly string[] GameProcessNames = ["acs", "AssettoCorsa"];
-
-    public bool IsGameRunning()
-    {
-        foreach (var name in GameProcessNames)
-        {
-            Process[] processes;
-
-            try
-            {
-                processes = Process.GetProcessesByName(name);
-            }
-            catch
-            {
-                continue;
-            }
-
-            var found = processes.Length > 0;
-
-            foreach (var process in processes)
-            {
-                process.Dispose();
-            }
-
-            if (found)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public bool HasLegacyService()
-    {
-        try
-        {
-            using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\EnduranceRace");
-            return key is not null;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    public void Launch(string installerPath, string arguments)
-    {
-        Process.Start(new ProcessStartInfo(installerPath, arguments) { UseShellExecute = true })?.Dispose();
-    }
 }
 
 /// <summary>

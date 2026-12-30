@@ -1,3 +1,5 @@
+using MulticlassRace.Platform;
+
 namespace MulticlassRace.Services.AssettoCorsa;
 
 /// <summary>
@@ -11,15 +13,15 @@ namespace MulticlassRace.Services.AssettoCorsa;
 /// </summary>
 public static class ContentManagerPaths
 {
-    public static string DataRoot { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    public static string DataRoot => Path.Combine(
+        PlatformContext.GamePaths.LocalAppDataDirectory ?? Infrastructure.AppPaths.DataDirectory,
         "AcTools Content Manager");
 
     /// <summary>Content Manager's shared library of grid presets. Note the plural.</summary>
-    public static string PresetsRoot { get; } = Path.Combine(DataRoot, "Presets", "Race Grids");
+    public static string PresetsRoot => Path.Combine(DataRoot, "Presets", "Race Grids");
 
     /// <summary>Where Content Manager writes the JSON result of every session it runs.</summary>
-    public static string SessionsRoot { get; } = Path.Combine(DataRoot, "Progress", "Sessions");
+    public static string SessionsRoot => Path.Combine(DataRoot, "Progress", "Sessions");
 
     public static bool IsInstalled => Directory.Exists(DataRoot);
 

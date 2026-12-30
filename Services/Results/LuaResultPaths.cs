@@ -1,5 +1,6 @@
 using System.Globalization;
 using MulticlassRace.Models;
+using MulticlassRace.Platform;
 
 namespace MulticlassRace.Services.Results;
 
@@ -15,8 +16,11 @@ public static class LuaResultPaths
 
     public const string FileNameFormat = "yyMMdd-HHmmss";
 
-    public static string DefaultRoot { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+    /// <summary>
+    /// In the Documents folder the game uses. Not kept: on some platforms that is only known once the game is found.
+    /// </summary>
+    public static string DefaultRoot => Path.Combine(
+        PlatformContext.GamePaths.DocumentsDirectory ?? Infrastructure.AppPaths.DataDirectory,
         "Assetto Corsa",
         "mcr-results");
 

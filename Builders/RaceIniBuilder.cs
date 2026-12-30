@@ -196,7 +196,8 @@ public sealed class RaceIniBuilder
             builder.Append("SPAWN_SET=PIT\r\n");
         }
 
-        return builder.ToString();
+        // AppendLine ends lines the way the dashboard's own system does; the game is a Windows program on every one.
+        return builder.Replace("\r\n", "\n").Replace("\n", "\r\n").ToString();
     }
 
 }

@@ -75,7 +75,7 @@ public class CareerLauncher : ICareerLauncher
             throw Problem("err.gameFolder");
         }
 
-        var executable = new[] { "acs.exe", "AssettoCorsa.exe" }.Select(f => Path.Combine(gamePath, f)).FirstOrDefault(File.Exists)
+        var executable = new[] { "acs.exe", "AssettoCorsa.exe" }.Select(f => Platform.GameFiles.Combine(gamePath, f)).FirstOrDefault(File.Exists)
             ?? throw Problem("err.gameFolder");
 
         var layout = string.IsNullOrWhiteSpace(track.Layout) ? null : track.Layout;

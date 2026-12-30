@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Windows.Forms;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using MulticlassRace.Platform;
+using MulticlassRace.Services.Localization;
 using MulticlassRace.Web;
 
 namespace MulticlassRace.Infrastructure;
@@ -19,7 +21,7 @@ namespace MulticlassRace.Infrastructure;
 /// and the icon appears in the tray but the menu never opens, because the main thread is busy
 /// running the web app and has no message loop at all.
 /// </summary>
-internal sealed class DashboardTray : IDisposable
+internal sealed class DashboardTray : IDashboardShell
 {
     private readonly ILogger _logger;
     private readonly IHostApplicationLifetime _lifetime;

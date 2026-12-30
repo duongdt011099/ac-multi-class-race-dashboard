@@ -253,7 +253,8 @@ public class UpdateCheckWorker : BackgroundService
     {
         var assets = release.Assets;
 
-        if (assets is null || assets.Count == 0)
+        // Without an installer the update dialog only links to the release.
+        if (!Platform.PlatformContext.Features.InstallsUpdates || assets is null || assets.Count == 0)
         {
             return null;
         }

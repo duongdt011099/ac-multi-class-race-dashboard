@@ -19,7 +19,7 @@ public class BrowserStorage
         _filePath = filePath;
     }
 
-    public static string DefaultFilePath { get; } = Path.Combine(
+    public static string DefaultFilePath => Infrastructure.AppPaths.OwnBrowserStoragePath ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "EnduranceRaceDashboard",
         "preferences.json");

@@ -1,8 +1,10 @@
 @rendermode Interactive
 @using MulticlassRace.BackgroundServices
 @using MulticlassRace.Infrastructure
+@using MulticlassRace.Platform
 @inject IDesktopSettings DesktopSettings
 @inject UpdateCheckWorker UpdateWorker
+@inject IServiceProvider Services
 
 @* How the app behaves on the desktop, beside the window buttons: what the close button does, whether
    the app starts when you sign in to Windows, and whether updates include pre-releases. All apply at
@@ -18,6 +20,8 @@
     {
         <div class="wec-settings__scrim" @onclick="Close"></div>
         <div class="wec-settings__panel" role="menu">
+            @if (PlatformContext.Features.HasOwnWindow)
+            {
             <div class="wec-settings__heading">@L["settings.closeHeading"]</div>
             <ul class="wec-settings__options">
                 <li>
@@ -51,6 +55,17 @@
             </ul>
 
             <div class="wec-settings__divider"></div>
+            }
+            @if (Services.GetService<IGameSetup>() is not null)
+            {
+                <a class="wec-settings__option" role="menuitem" href="gameconfig" @onclick="Close">
+                    <span class="wec-settings__label">
+                        <span>@L["gameSetup.title"]</span>
+                        <span class="wec-settings__hint">@L["gameSetup.menuHint"]</span>
+                    </span>
+                </a>
+                <div class="wec-settings__divider"></div>
+            }
             <div class="wec-settings__heading">@L["settings.startupHeading"]</div>
             <button type="button" role="menuitemcheckbox" aria-checked="@(startWithWindows ? "true" : "false")"
                     class="wec-settings__option wec-settings__switch-row" @onclick="ToggleStartWithWindows">

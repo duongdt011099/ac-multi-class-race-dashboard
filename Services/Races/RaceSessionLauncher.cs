@@ -2,6 +2,7 @@ using MulticlassRace.Services.Championships;
 using MulticlassRace.Builders;
 using MulticlassRace.Mapping;
 using MulticlassRace.Models;
+using MulticlassRace.Platform;
 using MulticlassRace.Repositories.Abstractions;
 using MulticlassRace.Services.AssettoCorsa;
 using MulticlassRace.ViewModels;
@@ -186,11 +187,11 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             (car, skin) => ResolveSkin(gamePath, car, skin),
             safetyCar);
 
-        var executable = Path.Combine(gamePath, "acs.exe");
+        var executable = GameFiles.Combine(gamePath, "acs.exe");
 
         if (!File.Exists(executable))
         {
-            executable = Path.Combine(gamePath, "AssettoCorsa.exe");
+            executable = GameFiles.Combine(gamePath, "AssettoCorsa.exe");
         }
 
         if (!File.Exists(executable))
@@ -238,14 +239,14 @@ public class RaceSessionLauncher : IRaceSessionLauncher
 
     internal static string? ResolveSafetyCar(string gamePath, string? configured)
     {
-        var carsRoot = Path.Combine(gamePath, "content", "cars");
+        var carsRoot = GameFiles.Combine(gamePath, "content", "cars");
 
         if (!Directory.Exists(carsRoot))
         {
             return null;
         }
 
-        if (IsSafeFolderSegment(configured) && Directory.Exists(Path.Combine(carsRoot, configured!)))
+        if (IsSafeFolderSegment(configured) && Directory.Exists(GameFiles.Combine(carsRoot, configured!)))
         {
             return configured;
         }
@@ -263,8 +264,8 @@ public class RaceSessionLauncher : IRaceSessionLauncher
 
         try
         {
-            var tracksRoot = Path.GetFullPath(Path.Combine(gamePath, "content", "tracks"));
-            var trackRoot = Path.GetFullPath(Path.Combine(tracksRoot, trackName!.Trim()));
+            var tracksRoot = Path.GetFullPath(GameFiles.Combine(gamePath, "content", "tracks"));
+            var trackRoot = Path.GetFullPath(GameFiles.Combine(tracksRoot, trackName!.Trim()));
 
             if (!IsChildPath(tracksRoot, trackRoot))
             {
@@ -275,17 +276,17 @@ public class RaceSessionLauncher : IRaceSessionLauncher
 
             if (!string.IsNullOrWhiteSpace(layout))
             {
-                var layoutRoot = Path.GetFullPath(Path.Combine(trackRoot, layout.Trim()));
+                var layoutRoot = Path.GetFullPath(GameFiles.Combine(trackRoot, layout.Trim()));
 
                 if (IsChildPath(trackRoot, layoutRoot))
                 {
-                    aiDirectories.Add(Path.Combine(layoutRoot, "ai"));
+                    aiDirectories.Add(GameFiles.Combine(layoutRoot, "ai"));
                 }
             }
 
-            aiDirectories.Add(Path.Combine(trackRoot, "ai"));
+            aiDirectories.Add(GameFiles.Combine(trackRoot, "ai"));
 
-            return aiDirectories.Any(directory => File.Exists(Path.Combine(directory, "fast_lane.ai")));
+            return aiDirectories.Any(directory => File.Exists(GameFiles.Combine(directory, "fast_lane.ai")));
         }
         catch
         {
@@ -319,7 +320,7 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             return skin;
         }
 
-        var skinsRoot = Path.Combine(gamePath, "content", "cars", car, "skins");
+        var skinsRoot = GameFiles.Combine(gamePath, "content", "cars", car, "skins");
 
         if (!Directory.Exists(skinsRoot))
         {
@@ -327,7 +328,7 @@ public class RaceSessionLauncher : IRaceSessionLauncher
         }
 
         if (!string.IsNullOrWhiteSpace(skin) && !skin.Contains('/') && !skin.Contains('\\')
-            && Directory.Exists(Path.Combine(skinsRoot, skin)))
+            && Directory.Exists(GameFiles.Combine(skinsRoot, skin)))
         {
             return skin;
         }

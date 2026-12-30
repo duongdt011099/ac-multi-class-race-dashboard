@@ -1,0 +1,33 @@
+@rendermode Interactive
+@inject IHostApplicationLifetime Lifetime
+@inject IJSRuntime Js
+
+@* For a dashboard shown in a browser: closing the tab leaves it running, so this is the way to stop it. *@
+<button type="button" class="wec-window-btn wec-window-btn--close" title="@L["quit.label"]" aria-label="@L["quit.label"]"
+        disabled="@isQuitting" @onclick="QuitAsync">
+    <i class="bi bi-power" aria-hidden="true"></i>
+</button>
+
+@code {
+    private bool isQuitting;
+
+    private async Task QuitAsync()
+    {
+        isQuitting = true;
+
+        try
+        {
+            // Before stopping: afterwards the page could only report a lost connection.
+            await Js.InvokeVoidAsync("wecShowClosed", L["quit.closed"].Value);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // The app still has to stop.
+        }
+        finally
+        {
+            // Not from here: stopping waits for the open pages, and this is running inside one.
+            _ = Task.Run(Lifetime.StopApplication);
+        }
+    }
+}
