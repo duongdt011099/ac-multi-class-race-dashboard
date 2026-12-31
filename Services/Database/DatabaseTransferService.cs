@@ -1,22 +1,34 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MulticlassRace.Data;
+using MulticlassRace.Services.Teams;
 
 namespace MulticlassRace.Services.Database;
 
 public class DatabaseTransferService : IDatabaseTransferService
 {
+    /// <summary>
+    /// Only in exported files: the uploaded logos of careers and teams, which the app itself keeps in a folder. An
+    /// older version of the app ignores the table.
+    /// </summary>
+    private const string LogoTable = "__ExportedLogos";
+
     private readonly AppDbContext _context;
+    private readonly ITeamLogoStorage _logos;
+    private readonly ILogger<DatabaseTransferService> _logger;
     private readonly string _safetyCopyFolder;
 
-    public DatabaseTransferService(AppDbContext context)
-        : this(context, Path.Combine(AppContext.BaseDirectory, "backups"))
+    public DatabaseTransferService(AppDbContext context, ITeamLogoStorage logos, ILogger<DatabaseTransferService> logger)
+        : this(context, logos, logger, Path.Combine(AppContext.BaseDirectory, "backups"))
     {
     }
 
-    public DatabaseTransferService(AppDbContext context, string safetyCopyFolder)
+    public DatabaseTransferService(
+        AppDbContext context, ITeamLogoStorage logos, ILogger<DatabaseTransferService> logger, string safetyCopyFolder)
     {
         _context = context;
+        _logos = logos;
+        _logger = logger;
         _safetyCopyFolder = safetyCopyFolder;
     }
 
@@ -29,7 +41,7 @@ public class DatabaseTransferService : IDatabaseTransferService
 
         var path = Path.Combine(folder, $"multiclass-race-{DateTime.Now:yyyyMMdd-HHmmss}.db");
 
-        await Task.Run(() => CopyLiveDatabaseTo(path));
+        await Task.Run(() => WriteExport(path));
 
         return path;
     }
@@ -48,7 +60,7 @@ public class DatabaseTransferService : IDatabaseTransferService
 
         await Task.Run(() =>
         {
-            CopyLiveDatabaseTo(safetyCopy);
+            WriteExport(safetyCopy);
 
             try
             {
@@ -68,6 +80,8 @@ public class DatabaseTransferService : IDatabaseTransferService
                     AppText.Get("err.db.replaceFailed", ex.Message), ex);
             }
         });
+
+        await RestoreLogosAsync();
 
         // A file exported by an older version is brought up to the current schema.
         _context.ChangeTracker.Clear();
@@ -99,6 +113,20 @@ public class DatabaseTransferService : IDatabaseTransferService
     private static string ReadOnlyConnectionString(string path) =>
         new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString();
 
+    private void WriteExport(string path)
+    {
+        try
+        {
+            CopyLiveDatabaseTo(path);
+        }
+        catch
+        {
+            // Half an export must not be mistaken for a backup.
+            File.Delete(path);
+            throw;
+        }
+    }
+
     private void CopyLiveDatabaseTo(string path)
     {
         using var live = new SqliteConnection(LiveConnectionString);
@@ -115,7 +143,84 @@ public class DatabaseTransferService : IDatabaseTransferService
             using var command = destination.CreateCommand();
             command.CommandText = "PRAGMA journal_mode = DELETE;";
             command.ExecuteNonQuery();
+
+            AddLogos(destination);
         }
+    }
+
+    private void AddLogos(SqliteConnection destination)
+    {
+        using var transaction = destination.BeginTransaction();
+
+        using (var create = destination.CreateCommand())
+        {
+            create.CommandText =
+                $"DROP TABLE IF EXISTS {LogoTable}; CREATE TABLE {LogoTable} (Name TEXT NOT NULL PRIMARY KEY, Content BLOB NOT NULL);";
+            create.ExecuteNonQuery();
+        }
+
+        foreach (var file in _logos.ListFiles())
+        {
+            using var insert = destination.CreateCommand();
+            insert.CommandText = $"INSERT INTO {LogoTable} (Name, Content) VALUES ($name, $content);";
+            insert.Parameters.AddWithValue("$name", Path.GetFileName(file));
+            insert.Parameters.AddWithValue("$content", File.ReadAllBytes(file));
+            insert.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Moves the logos that came in with an import to the logo folder. The data is already replaced by now, so a
+    /// logo that cannot be written is logged and does not fail the import.
+    /// </summary>
+    private async Task RestoreLogosAsync()
+    {
+        using var live = new SqliteConnection(LiveConnectionString);
+        live.Open();
+
+        // A file exported before logos were included.
+        if (!HasTable(live, LogoTable))
+        {
+            return;
+        }
+
+        using (var select = live.CreateCommand())
+        {
+            select.CommandText = $"SELECT Name, Content FROM {LogoTable};";
+            using var reader = select.ExecuteReader();
+
+            while (reader.Read())
+            {
+                var name = reader.GetString(0);
+
+                try
+                {
+                    if (!await _logos.RestoreAsync(name, reader.GetFieldValue<byte[]>(1)))
+                    {
+                        _logger.LogWarning("Skipped {Name} from the imported database: it is not a logo.", name);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogWarning(ex, "The logo {Name} from the imported database could not be saved.", name);
+                }
+            }
+        }
+
+        using var drop = live.CreateCommand();
+        drop.CommandText = $"DROP TABLE {LogoTable};";
+        drop.ExecuteNonQuery();
+    }
+
+    private static bool HasTable(SqliteConnection connection, string name)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name;";
+        command.Parameters.AddWithValue("$name", name);
+
+        return Convert.ToInt32(command.ExecuteScalar()) > 0;
     }
 
     /// <summary>Rejects anything that is not an intact database written by this app (or an older version of it).</summary>
@@ -131,10 +236,7 @@ public class DatabaseTransferService : IDatabaseTransferService
                 throw new InvalidOperationException(AppText.Get("err.db.damaged"));
             }
 
-            var hasHistory = Convert.ToInt32(Scalar(connection,
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsHistory';")) > 0;
-
-            if (!hasHistory)
+            if (!HasTable(connection, "__EFMigrationsHistory"))
             {
                 throw new InvalidOperationException(AppText.Get("err.db.foreign"));
             }

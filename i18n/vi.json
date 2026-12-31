@@ -600,7 +600,7 @@
     "intro": "Xuất sẽ lưu mọi thứ (đội, tay đua, chặng đua, kết quả và thiết lập) vào một tệp để bạn giữ lại hoặc chuyển sang máy khác. Nhập sẽ tải lại tệp đó.",
     "export": "Xuất cơ sở dữ liệu...",
     "import": "Nhập cơ sở dữ liệu...",
-    "importHint": "<strong>Nhập sẽ thay toàn bộ dữ liệu hiện tại</strong> bằng nội dung của tệp. Trước đó, một bản sao dữ liệu hiện tại được lưu trong <code>{0}</code>. Ảnh logo đội không nằm trong tệp cơ sở dữ liệu.",
+    "importHint": "<strong>Nhập sẽ thay toàn bộ dữ liệu hiện tại</strong> bằng nội dung của tệp. Trước đó, một bản sao dữ liệu hiện tại được lưu trong <code>{0}</code>.",
     "exportFolder": "Thư mục xuất",
     "exportFolderTitle": "Chọn thư mục để xuất",
     "file": "Tệp cơ sở dữ liệu",

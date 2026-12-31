@@ -604,7 +604,7 @@
     "intro": "Exportar guarda todo (equipos, pilotos, carreras, resultados y ajustes) en un archivo que puedes conservar o llevar a otro ordenador. Importar vuelve a cargar ese archivo.",
     "export": "Exportar base de datos...",
     "import": "Importar base de datos...",
-    "importHint": "<strong>Importar sustituye todos los datos actuales</strong> por el contenido del archivo. Antes se guarda una copia de los datos actuales en <code>{0}</code>. Las imágenes de los logotipos no forman parte del archivo de la base de datos.",
+    "importHint": "<strong>Importar sustituye todos los datos actuales</strong> por el contenido del archivo. Antes se guarda una copia de los datos actuales en <code>{0}</code>.",
     "exportFolder": "Carpeta de exportación",
     "exportFolderTitle": "Selecciona la carpeta a la que exportar",
     "file": "Archivo de base de datos",

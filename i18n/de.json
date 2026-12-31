@@ -604,7 +604,7 @@
     "intro": "Der Export speichert alles (Teams, Fahrer, Rennen, Ergebnisse und Einstellungen) in einer Datei, die du aufbewahren oder auf einen anderen Computer übertragen kannst. Der Import lädt eine solche Datei wieder ein.",
     "export": "Datenbank exportieren...",
     "import": "Datenbank importieren...",
-    "importHint": "<strong>Der Import ersetzt alle aktuellen Daten</strong> durch den Inhalt der Datei. Vorher wird eine Kopie der aktuellen Daten in <code>{0}</code> gespeichert. Teamlogos sind nicht Teil der Datenbankdatei.",
+    "importHint": "<strong>Der Import ersetzt alle aktuellen Daten</strong> durch den Inhalt der Datei. Vorher wird eine Kopie der aktuellen Daten in <code>{0}</code> gespeichert.",
     "exportFolder": "Exportordner",
     "exportFolderTitle": "Ordner für den Export wählen",
     "file": "Datenbankdatei",

@@ -605,7 +605,7 @@
     "intro": "A exportação salva tudo (equipes, pilotos, corridas, resultados e configurações) em um único arquivo que você pode guardar ou levar para outro computador. A importação carrega esse arquivo de volta.",
     "export": "Exportar banco de dados...",
     "import": "Importar banco de dados...",
-    "importHint": "<strong>A importação substitui todos os dados atuais</strong> pelo conteúdo do arquivo. Antes disso, uma cópia dos dados atuais é salva em <code>{0}</code>. Os logotipos das equipes não fazem parte do arquivo.",
+    "importHint": "<strong>A importação substitui todos os dados atuais</strong> pelo conteúdo do arquivo. Antes disso, uma cópia dos dados atuais é salva em <code>{0}</code>.",
     "exportFolder": "Pasta de exportação",
     "exportFolderTitle": "Selecione a pasta de destino",
     "file": "Arquivo do banco de dados",

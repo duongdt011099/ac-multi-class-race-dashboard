@@ -605,7 +605,7 @@
     "intro": "L'export enregistre tout (équipes, pilotes, courses, résultats et réglages) dans un seul fichier à conserver ou à transférer sur un autre ordinateur. L'import recharge un tel fichier.",
     "export": "Exporter la base de données...",
     "import": "Importer une base de données...",
-    "importHint": "<strong>L'import remplace toutes les données actuelles</strong> par le contenu du fichier. Auparavant, une copie des données actuelles est enregistrée dans <code>{0}</code>. Les logos des équipes ne font pas partie du fichier.",
+    "importHint": "<strong>L'import remplace toutes les données actuelles</strong> par le contenu du fichier. Auparavant, une copie des données actuelles est enregistrée dans <code>{0}</code>.",
     "exportFolder": "Dossier d'export",
     "exportFolderTitle": "Choisissez le dossier d'export",
     "file": "Fichier de base de données",
