@@ -44,10 +44,12 @@ function Make-Panel($scale) {
     $g.Dispose(); $bmp.Dispose()
 }
 
-# Small square in the top-right of the inner pages.
+# Small square in the top-right of the inner pages. Setup shows it edge to edge, so the icon's dark tile
+# (the same gradient as in make-logo.ps1) runs on into the corners that are rounded off in the app's own icon.
 function Make-Small($size) {
     $bmp, $g = New-Canvas $size $size
-    $g.Clear($bg)
+    $tile = [System.Drawing.RectangleF]::new(0, -$size / 64, $size, $size * 66 / 64)
+    $g.FillRectangle((New-Object System.Drawing.Drawing2D.LinearGradientBrush $tile, (Color '#24242c'), (Color '#08080a'), ([float]90)), 0, 0, $size, $size)
     $g.DrawImage($icon, 0, 0, $size, $size)
     $bmp.Save((Join-Path $out ("wizard-small-{0}.bmp" -f $size)), [System.Drawing.Imaging.ImageFormat]::Bmp)
     $g.Dispose(); $bmp.Dispose()

@@ -207,7 +207,8 @@ end
 --   { key = "ready" }                                    in place, nobody has left yet
 --   { key = "otherClass", leaving = label, own = label }  another class is leaving; the car stays locked
 --   { key = "ownClass", ahead = n }                       own class is leaving, n cars go first; still locked
---   { key = "go" }                                        the car has just been let go
+--   { key = "go", frontRow = bool }                       the car has just been let go; the front row of
+--                                                        its class has no car ahead to follow
 function M.PlayerStatus()
   if not S.rollingShortStart then return nil end
   local player = S.rollingStartCars[0]
@@ -216,7 +217,7 @@ function M.PlayerStatus()
   if S.rollingStartState ~= "rolling" then return nil end
   if player.released then
     local since = (S.rollingStartSessionTime or 0) - (player.releasedAt or -1000)
-    return since < C.SHORT_START_GO_BANNER_SECONDS and { key = "go" } or nil
+    return since < C.SHORT_START_GO_BANNER_SECONDS and { key = "go", frontRow = (player.classPosition or 1) <= 2 } or nil
   end
   -- The class leaving now is the first one with a car still waiting.
   for groupIndex, group in ipairs(S.rollingStartGroups) do

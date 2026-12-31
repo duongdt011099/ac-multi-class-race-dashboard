@@ -3,7 +3,18 @@
 @using MulticlassRace.ViewModels
 
 @* What other teams offer for the player's drivers. *@
-@foreach (var offer in State.TransferOffers)
+@foreach (var lost in withdrawn)
+{
+    <section class="wec-bid wec-bid--lost" role="status" @key="(lost.Id, true)">
+        <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+        <div class="wec-bid__text">
+            <strong>@L["career.bid.withdrawn", lost.Team]</strong>
+            <small>@L["career.bid.withdrawnText", lost.Driver]</small>
+        </div>
+        <button type="button" class="wec-career-ghost" @onclick="() => withdrawn.Remove(lost)">@L["common.close"]</button>
+    </section>
+}
+@foreach (var offer in State.TransferOffers.Where(o => withdrawn.All(w => w.Id != o.Id)))
 {
     <section class="wec-bid" @key="offer.Id">
         <i class="bi @(offer.Races is null ? "bi-cash-stack" : "bi-arrow-left-right")" aria-hidden="true"></i>
@@ -15,12 +26,53 @@
         <CareerMoney Amount="offer.Fee" Signed="true" CssClass="wec-money--lg" />
         <div class="wec-bid__actions">
             <button type="button" class="wec-career-ghost" @onclick="() => OnChange(s => CareerEngine.RejectOffer(s, offer.Id))">@L["career.bid.reject"]</button>
+            @if (offer.AsksLeft > 0 && asking != offer.Id)
+            {
+                <button type="button" class="wec-career-ghost" @onclick="() => (asking, share) = (offer.Id, StartShare)">@L["career.bid.negotiate"]</button>
+            }
             <button type="button" class="wec-cta" @onclick="() => AcceptAsync(offer)">@L["career.bid.accept"]</button>
         </div>
+        @if (replies.TryGetValue(offer.Id, out var reply))
+        {
+            <p class="wec-bid__reply" role="status" @key="offer.Fee">@(reply == CareerBidReply.Agreed
+                ? L["career.bid.agreed", offer.Team]
+                : L["career.bid.raised", offer.Team, CareerFormat.Money(offer.Fee, Currency)])</p>
+        }
+        @if (asking == offer.Id && offer.AsksLeft > 0)
+        {
+            <div class="wec-bid__ask">
+                <label class="wec-talk__field">
+                    <span>@L["career.bid.yourPrice"] <CareerMoney Amount="Price(offer)" CssClass="wec-money--lg" /></span>
+                    <input type="range" min="105" max="200" step="5" value="@share" @oninput="SetShare" />
+                </label>
+                <p class="wec-talk__left">
+                    @L["career.talk.offersLeft"]
+                    @for (var i = 0; i < CareerRules.BidAsks; i++)
+                    {
+                        <span class="@(i < offer.AsksLeft ? "wec-talk__dot wec-talk__dot--on" : "wec-talk__dot")"></span>
+                    }
+                    <span class="visually-hidden">@offer.AsksLeft</span>
+                </p>
+                <button type="button" class="wec-cta" disabled="@busy" @onclick="() => AskAsync(offer)">@L["career.bid.ask"]</button>
+                <small>@L["career.bid.askHint", offer.Team]</small>
+            </div>
+        }
     </section>
 }
 
 @code {
+    private const int StartShare = 120;
+
+    // The offer whose price is being talked about, and the price as a percentage of what the team offers now.
+    private Guid? asking;
+    private int share = StartShare;
+    private bool busy;
+
+    private readonly Dictionary<Guid, CareerBidReply> replies = new();
+    private readonly List<CareerTransferOffer> withdrawn = new();
+
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
     [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
 
     [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
@@ -30,6 +82,42 @@
     private string Title(CareerTransferOffer offer) => offer.Races is { } races
         ? L["career.bid.loan", offer.Driver, races]
         : L["career.bid.buy", offer.Driver];
+
+    private long Price(CareerTransferOffer offer) => CareerRules.RoundPay(offer.Fee * share / 100.0);
+
+    private void SetShare(ChangeEventArgs e) => share = int.TryParse(e.Value?.ToString(), out var value) ? value : share;
+
+    private async Task AskAsync(CareerTransferOffer offer)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        busy = true;
+        CareerBidReply? reply = null;
+        var price = Price(offer);
+
+        try
+        {
+            await OnChange(s => reply = CareerEngine.AskMore(s, offer.Id, price, Random.Shared));
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (reply == CareerBidReply.Withdrawn)
+        {
+            replies.Remove(offer.Id);
+            withdrawn.Add(offer);
+        }
+        else if (reply is { } answer)
+        {
+            replies[offer.Id] = answer;
+            share = StartShare;
+        }
+    }
 
     private async Task AcceptAsync(CareerTransferOffer offer)
     {

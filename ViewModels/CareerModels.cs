@@ -384,6 +384,24 @@ public class CareerTransferOffer
     public long Fee { get; set; }
 
     public DateOnly Expires { get; set; }
+
+    /// <summary>How often the player may still ask for more; 0 once a price is agreed.</summary>
+    public int AsksLeft { get; set; } = CareerRules.BidAsks;
+
+    /// <summary>The most the team pays, which the player never sees. Set when the player first asks for more.</summary>
+    public long? Limit { get; set; }
+}
+
+public enum CareerBidReply
+{
+    /// <summary>The offer now stands at the price the player asked for.</summary>
+    Agreed,
+
+    /// <summary>The team raised its offer, but not that far.</summary>
+    Raised,
+
+    /// <summary>The team took its offer back.</summary>
+    Withdrawn
 }
 
 /// <summary>A loan that ended after a race. The driver came back to the player, or went home to the other team.</summary>

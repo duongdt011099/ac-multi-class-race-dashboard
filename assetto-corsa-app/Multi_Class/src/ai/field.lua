@@ -32,20 +32,29 @@ function F.Reset()
   clock = 0.0
 end
 
--- Half the track width (m) at lap fraction p, to turn lat differences into metres.
-local function halfWidth(p)
+-- Metres from the racing line to the track edge on the +lat and the -lat side at lap fraction p, nil
+-- without side data. The line is NOT in the middle: it runs from edge to edge, 0.5 m on one side and
+-- 6 m on the other is normal. lat is 0 on the line and +/-1 at each edge, so a metre is worth a
+-- different amount of lat on each side (checked against world positions: Imola, 0.05 m median error).
+function F.Sides(p)
   if not ac.getTrackAISplineSides then return nil end
   local ok, s = pcall(ac.getTrackAISplineSides, p % 1.0)
-  if ok and s and type(s.x) == "number" and type(s.y) == "number" and s.x + s.y >= 4 then return (s.x + s.y) * 0.5 end
+  if ok and s and type(s.x) == "number" and type(s.y) == "number" and s.x >= 0 and s.y >= 0 and s.x + s.y >= 4 then
+    return s.y, s.x
+  end
   return nil
 end
 
--- On the same line: the cars would touch if one ran up to the other. 0.3 of lat is only 1.1-1.5 m on
--- a normal track, less than a car's width, so the gap is measured in metres where it can be.
-local function sameLine(da, db, latDiff)
-  if latDiff < 0.3 then return true end
-  local half = da.half or db.half
-  return half ~= nil and latDiff * half < C.AI_SAME_LINE_M
+-- Metres car b sits to side `side` (-1/+1) of car a across the track (negative: to the other side).
+local LAT_M = 3.7   -- metres per lat without side data
+function F.Across(da, db, side)
+  if da.off and db.off then return (db.off - da.off) * side end
+  return (db.lat - da.lat) * side * LAT_M
+end
+
+-- On the same line: the cars would touch if one ran up to the other.
+local function sameLine(da, db)
+  return abs(F.Across(da, db, 1)) < C.AI_SAME_LINE_M
 end
 
 local function fresh(d)
@@ -74,7 +83,8 @@ function F.Update(dt)
       if ok and coords then
         d.valid = true
         d.prog, d.lat = coords.z, coords.x
-        d.half = halfWidth(d.prog)
+        d.sidePos, d.sideNeg = F.Sides(d.prog)
+        d.off = d.sidePos and d.lat * (d.lat > 0 and d.sidePos or d.sideNeg) or nil
         d.px, d.py, d.pz = car.position.x, car.position.y, car.position.z
         d.speed = car.speedKmh or 0
         d.accel = (car.acceleration and car.acceleration.z) or 0
@@ -116,10 +126,9 @@ function F.Update(dt)
           if dp < 0.1 and dp > -0.1 then
             local dx, dy, dz = da.px - db.px, da.py - db.py, da.pz - db.pz
             local dist = sqrt(dx * dx + dy * dy + dz * dz)
-            local latDiff = abs(da.lat - db.lat)
             if dist < da.nearest then da.nearest = dist end
             if dist < db.nearest then db.nearest = dist end
-            if sameLine(da, db, latDiff) then
+            if sameLine(da, db) then
               if dp > 0 then   -- b is ahead of a
                 if dist < da.gapAhead then da.carAhead, da.gapAhead = b, dist end
                 if dist < db.gapBehind then db.carBehind, db.gapBehind = a, dist end
@@ -129,7 +138,7 @@ function F.Update(dt)
               end
             end
             -- Side by side: the same spot along the track on different lines, within 8 m.
-            if abs(dp) < 0.01 and latDiff > 0.3 and dist < 8 then
+            if abs(dp) < 0.01 and dist < 8 and abs(F.Across(da, db, 1)) > C.AI_SIDE_BY_SIDE_M then
               local aAhead = da.prog > db.prog
               da.sbs, da.sbsRole = b, aAhead and "defense" or "attack"
               db.sbs, db.sbsRole = a, aAhead and "attack" or "defense"

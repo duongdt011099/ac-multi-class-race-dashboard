@@ -111,6 +111,7 @@ return {
   ["start.next"] = "Đến lượt bạn tiếp theo  -  xe bị khóa",
   ["start.go"] = "XUẤT PHÁT!",
   ["start.go.hint"] = "Xe đã được mở khóa  -  hãy đi theo xe phía trước",
+  ["start.go.lead"] = "Xe đã được mở khóa  -  hãy dẫn đầu hạng của bạn đến vạch xuất phát",
   ["finished.race"] = "KẾT THÚC CUỘC ĐUA",
   ["finished.qualifying"] = "KẾT THÚC PHÂN HẠNG",
   ["finished.practice"] = "KẾT THÚC CHẠY THỬ",

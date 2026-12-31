@@ -111,6 +111,7 @@ return {
   ["start.next"] = "다음 차례입니다  -  차량 잠김",
   ["start.go"] = "출발!",
   ["start.go.hint"] = "차량 잠금 해제  -  앞차를 따라가세요",
+  ["start.go.lead"] = "차량 잠금 해제  -  클래스 선두에서 출발선까지 이끄세요",
   ["finished.race"] = "레이스 종료",
   ["finished.qualifying"] = "예선 종료",
   ["finished.practice"] = "연습 종료",

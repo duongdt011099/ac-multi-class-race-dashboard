@@ -230,6 +230,15 @@ public static class CareerRules
 
     public const int OfferDays = 14;
 
+    /// <summary>How often a team lets the player ask for more before it loses interest.</summary>
+    public const int BidAsks = 3;
+
+    /// <summary>Asking for more than this share of what a team can pay ends the talks at once.</summary>
+    public const double BidWalkAway = 1.3;
+
+    /// <summary>The most a team pays: up to 60% above the driver's value, and always a little more than it offered.</summary>
+    public static long BidLimit(long offered, long value, double luck) => RoundPay(Math.Max(offered * 1.05, value * (1 + 0.6 * luck)));
+
     /// <summary>Reputation a driver wants before talking: anyone joins at 78, the very best want a known team.</summary>
     public static int ReputationNeeded(int rating) => Math.Clamp((rating - 78) * 3, 0, 60);
 

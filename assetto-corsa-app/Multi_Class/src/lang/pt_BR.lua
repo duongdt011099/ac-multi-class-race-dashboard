@@ -114,6 +114,7 @@ return {
   ["start.next"] = "Você é o próximo  -  carro travado",
   ["start.go"] = "VAI!",
   ["start.go.hint"] = "Seu carro está liberado  -  siga o carro da frente",
+  ["start.go.lead"] = "Seu carro está liberado  -  conduza sua classe até a linha de largada",
   ["finished.race"] = "CORRIDA ENCERRADA",
   ["finished.qualifying"] = "CLASSIFICAÇÃO ENCERRADA",
   ["finished.practice"] = "TREINO ENCERRADO",

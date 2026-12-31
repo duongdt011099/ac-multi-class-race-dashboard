@@ -8,7 +8,7 @@
 -- the furthest back it may be, so the nose inside the box is the right gap. The colour says the same:
 --   red    - too close (closer than the AI lane guard keeps cars): back off
 --   green  - in the slot the AI rows settle at: hold it
---   yellow - too far back: catch up (a trailing row keeps the class from taking green)
+--   yellow - too far back: catch up
 -- A panel at the top of the screen gives the hint and the gap in metres.
 --
 -- The car followed is the one physically ahead in the player's own lane (formation.lua's

@@ -59,6 +59,10 @@
 .wec-bid__text span, .wec-bid__text small { color: var(--wec-text-2); }
 .wec-bid__text strong { font-size: 1.15rem; }
 .wec-bid__actions { display: flex; gap: 0.5rem; }
+.wec-bid--lost { background: linear-gradient(100deg, #431513, var(--wec-surface) 70%); border-color: var(--wec-red-hot); } .wec-bid--lost > .bi { color: var(--wec-red-hot); }
+.wec-bid__reply { flex-basis: 100%; margin: 0; padding: 0.7rem 1rem; background: var(--wec-surface-3); animation: wec-fade 0.3s ease both; }
+.wec-bid__ask { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.6rem; padding-top: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.wec-bid__ask .wec-talk__field { flex: 1; min-width: 16rem; margin: 0; } .wec-bid__ask .wec-talk__left { margin: 0; } .wec-bid__ask small { flex-basis: 100%; color: var(--wec-text-2); }
 .wec-renew { margin: 0.6rem 0 1.6rem; background: #0000004d; }
 .wec-renew ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1px; margin: 0; padding: 0; list-style: none; background: #ffffff1a; }
 .wec-renew li { display: flex; flex-direction: column; min-width: 0; background: #14130f; }

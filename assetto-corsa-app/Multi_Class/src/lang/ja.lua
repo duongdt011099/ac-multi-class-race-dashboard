@@ -111,6 +111,7 @@ return {
   ["start.next"] = "次はあなたの番です  -  車はロック中",
   ["start.go"] = "スタート！",
   ["start.go.hint"] = "ロック解除  -  前の車に続いてください",
+  ["start.go.lead"] = "ロック解除  -  クラスの先頭でスタートラインへ向かってください",
   ["finished.race"] = "レース終了",
   ["finished.qualifying"] = "予選終了",
   ["finished.practice"] = "練習走行終了",

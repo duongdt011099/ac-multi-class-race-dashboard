@@ -111,6 +111,7 @@ return {
   ["start.next"] = "下一个就是您  -  赛车已锁定",
   ["start.go"] = "出发！",
   ["start.go.hint"] = "赛车已解锁  -  请跟随前车",
+  ["start.go.lead"] = "赛车已解锁  -  请带领您的组别驶向起跑线",
   ["finished.race"] = "正赛结束",
   ["finished.qualifying"] = "排位赛结束",
   ["finished.practice"] = "练习赛结束",

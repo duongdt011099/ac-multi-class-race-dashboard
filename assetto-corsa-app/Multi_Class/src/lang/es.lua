@@ -114,6 +114,7 @@ return {
   ["start.next"] = "Eres el siguiente  -  coche bloqueado",
   ["start.go"] = "¡ADELANTE!",
   ["start.go.hint"] = "Tu coche está desbloqueado  -  sigue al coche de delante",
+  ["start.go.lead"] = "Tu coche está desbloqueado  -  guía a tu clase hasta la línea de salida",
   ["finished.race"] = "CARRERA TERMINADA",
   ["finished.qualifying"] = "CLASIFICACIÓN TERMINADA",
   ["finished.practice"] = "PRÁCTICA TERMINADA",

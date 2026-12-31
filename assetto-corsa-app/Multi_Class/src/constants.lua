@@ -56,15 +56,6 @@ C.ROLLING_START_HAIRPIN_WINDOW_M     = 60
 C.ROLLING_START_HAIRPIN_EXIT_M       = 20
 C.ROLLING_START_MIN_DOUBLE_FILE_M    = 200
 C.ROLLING_START_SHAPE_STEP_M         = 5
--- Green past the line: when that leaves less than TARGET_DOUBLE_FILE_M of double file before the
--- line, the green point moves past the line by the shortfall (Long Beach: ~300 m left, so ~150 m),
--- at most GREEN_MAX_SHIFT_M and at least GREEN_CORNER_CLEAR_M before the first corner after the
--- line (the AI line turning GREEN_CORNER_DEG or more within HAIRPIN_WINDOW_M).
-C.ROLLING_START_GREEN_SHIFT_ENABLED  = true
-C.ROLLING_START_TARGET_DOUBLE_FILE_M = 450
-C.ROLLING_START_GREEN_MAX_SHIFT_M    = 250
-C.ROLLING_START_GREEN_CORNER_CLEAR_M = 300
-C.ROLLING_START_GREEN_CORNER_DEG     = 45
 C.AUTOPILOT_OFF_WARNING_SECONDS     = 10.0
 C.AUTOPILOT_HANDOVER_METERS         = 300.0   -- autopilot hands the car back this far before the start line
 C.AUTOPILOT_LATE_HANDOVER_METERS    = 100.0   -- ...or later, up to this far before the line, while the car is not yet in its double-file slot
@@ -114,22 +105,11 @@ C.ROLLING_START_GREEN_CAUTION_FLOOR   = 0.5
 -- whose grid sits after the line (first crossing is already ~a lap in, green right there) both go
 -- green after a single formation lap.
 C.ROLLING_START_GREEN_MIN_TRAVEL_LAP  = 0.5
--- Green is held until the class tail has closed up to within this many metres of the class leader
--- (i.e. the whole class is in double file), or GREEN_HOLD_MAX_SECONDS have passed since the leader
--- crossed the line.
-C.ROLLING_START_GREEN_MAX_TAIL_GAP_M  = 140.0
--- ...and until every car is within this many metres of its own double-file slot (ROW_M per row
--- behind the class leader), so a class never takes green with a row still trailing.
+-- The autopilot hands the car back once it is within this many metres of its own double-file slot
+-- (ROW_M per row behind the class leader).
 C.ROLLING_START_GREEN_MAX_SLOT_EXCESS_M = 20.0
--- Green check, row by row: every car must be within this many metres (spline distance) of the car
--- one row up in its own lane. A settled double file runs ~10-12 m per row (proximity guard).
-C.ROLLING_START_GREEN_MAX_ROW_GAP_M = 22.0
--- That limit grows by this many metres per second of hold. A chicane just before the line (Le Mans)
--- strings the class out, and the lane guard only lets a trailing car close at ~1 km/h, so its gap
--- settled at ~23 m and a fixed 22 m limit held the green until the timeout.
-C.ROLLING_START_GREEN_ROW_GAP_RELAX_MPS = 1.0
 -- A human driver further than this ahead of every other car of the class has driven off: that car
--- neither starts the green hold nor counts as the row ahead of the cars it left behind.
+-- does not give its class green; the next car over the line does.
 C.ROLLING_START_GREEN_RUNAWAY_GAP_M = 40.0
 -- The front row waits for the rest of its class: while any class car is further behind than its
 -- double-file slot (a single-file car counts in full), the front row slows from full speed (excess
@@ -153,7 +133,6 @@ C.ROLLING_START_WAIT_LIFT_MARGIN_KMH = 8.0
 C.ROLLING_START_PARTNER_MAX_KMH     = 16.0
 C.ROLLING_START_PARTNER_GAIN_KMH    = 1.0
 C.ROLLING_START_PARTNER_RANGE_M     = 150.0
-C.ROLLING_START_GREEN_HOLD_MAX_SECONDS = 15.0
 -- Catch-up multiplier used by the phase-two spacing (reference GetLinearMultiplier default).
 C.ROLLING_START_CATCHUP_LIMIT       = 1.5
 -- Single-file run-up catch-up. Cars released later begin further back; the rear of the pack may
@@ -299,8 +278,8 @@ C.ROLLING_START_PROX_LATERAL_M       = 2.2    -- how far sideways still counts a
 -- Formation gap guide (src/rolling/gap_guide.lua): the human car's slot in double file,
 -- painted on the track behind the car ahead in the same lane, coloured by the centre-to-centre gap
 -- to it. Closer than LANE_MIN_M is red (inside the AI lane guard), up to LANE_MAX_M green (the AI
--- settles at ~10-12 m), beyond that yellow (catch up; past GREEN_MAX_ROW_GAP_M the class cannot
--- take green). A front-row car has no car ahead in its lane and gets no guide.
+-- settles at ~10-12 m), beyond that yellow (catch up).
+-- A front-row car has no car ahead in its lane and gets no guide.
 C.GAP_GUIDE_LANE_MIN_M       = 8.0
 C.GAP_GUIDE_LANE_MAX_M       = 16.0
 C.GAP_GUIDE_MAX_LENGTH_M     = 70.0   -- nothing is drawn further ahead than this
@@ -644,14 +623,15 @@ C.AI_PASS_ATTACK_MAX_M       = 180
 C.AI_PASS_REL_ACCEL          = 4.0
 C.AI_PASS_PULL_OUT_S         = 0.6
 C.AI_PASS_BRAKE_MARGIN_S     = 0.8
--- Drivable track edge, learned: the EDGE_PERCENTILE of |lat| of cars above EDGE_MIN_KMH (after
--- EDGE_MIN_SAMPLES samples), between 1 (the AI spline sides) and EDGE_MAX_LAT.
+-- Drivable track past the AI spline's side data, learned: the EDGE_PERCENTILE of how far (m) cars above
+-- EDGE_MIN_KMH run past it (after EDGE_MIN_SAMPLES samples), at most EDGE_MAX_OVER_M.
 C.AI_PASS_EDGE_MIN_KMH       = 100
 C.AI_PASS_EDGE_PERCENTILE    = 0.97
 C.AI_PASS_EDGE_MIN_SAMPLES   = 3000
-C.AI_PASS_EDGE_MAX_LAT       = 2.0
+C.AI_PASS_EDGE_MAX_OVER_M    = 1.0
 C.AI_PASS_OFFSET_M           = 2.8
-C.AI_PASS_RATE_MPS           = 2.0
+C.AI_PASS_OFFSET_MAX_M       = 4.5    -- round a car that is itself off the line on that side
+C.AI_PASS_RATE_MPS           = 2.5
 C.AI_PASS_RETURN_MPS         = 1.2
 C.AI_PASS_CLEAR_M            = 12
 C.AI_PASS_MAX_SECONDS        = 8.0
@@ -668,6 +648,11 @@ C.AI_PASS_ABORT_SEP_M        = 2.0
 C.AI_PASS_ABORT_SECONDS      = 0.5
 -- Cars closer than this across the track are on the same line (a car is about 2 m wide).
 C.AI_SAME_LINE_M             = 2.1
+-- Beside each other: at least this far apart across the track; a car up to SIDE_REACH_M to one side
+-- blocks moving over there (closer than SIDE_BUSY_M does not count for a same-class try).
+C.AI_SIDE_BY_SIDE_M          = 1.2
+C.AI_PASS_SIDE_REACH_M       = 3.8
+C.HAI_PASS_SIDE_BUSY_M       = 0.6
 -- Open lane: the nearest car ahead within LANE_M sits OFF_M or more off the racing line for SECONDS:
 -- the car behind drives by on the line. Held while it stays KEEP_M off. Not for a car crawling under
 -- MIN_KMH (that is avoidance), nor one pulling away by SLOWER_KMH. LANE_CLEAR_CAUTION: caution taken
@@ -700,6 +685,7 @@ C.AI_PASS_START_TTC_S        = 1.2
 -- slower-class car follows it through on the same side (the slower car has already made way there),
 -- instead of looking for a lane of its own.
 C.AI_PASS_TRAIN_M            = 80
+C.AI_PASS_TRAIN_TARGET_M     = 90     -- ...once the slower car itself is this close
 -- Stuck behind a slower class: a faster-class car within HELD_M of it that is not closing (it has
 -- already slowed to its speed) still goes for it after HELD_SECONDS, when all of these hold:
 --   room     the straight ahead lasts PASS_TIME_S at the current speed (never less than STRAIGHT_M,
@@ -741,10 +727,28 @@ C.AI_MAKE_WAY_RANGE_M        = 60
 C.AI_MAKE_WAY_CLOSING_KMH    = 5
 C.AI_MAKE_WAY_CLOSE_M        = 20
 C.AI_MAKE_WAY_TURN_M         = 100
-C.AI_MAKE_WAY_EARLY_M        = 0.8
+C.AI_MAKE_WAY_EARLY_M        = 2.6    -- a full lane (was 0.8: that only took room away on the wide side)
 C.AI_MAKE_WAY_M              = 1.8
 -- A slower car with a car of its own (or a slower) class within BATTLE_M is racing it: it holds its line.
 C.AI_MAKE_WAY_BATTLE_M       = 25
+-- Time limit behind a slower class (ai/passing.lua UpdateLetBy): held up within RANGE_M of the same
+-- slower-class car for AFTER_S, the slower car must let the faster one by: LET_BY_M off the line (not
+-- started within TURN_M of a real turn) and, with the two LIFT_SEP_M apart sideways, at most THROTTLE
+-- until it is SLOWER_KMH slower (never lifting below FLOOR_KMH). Given up after MAX_S, then left alone
+-- for COOL_S. The count is forgotten FORGET_S after the slower car is out of range.
+C.AI_LET_BY_RANGE_M          = 45
+C.AI_LET_BY_AFTER_S          = 3.0
+C.AI_LET_BY_MAX_S            = 12.0
+C.AI_LET_BY_COOL_S           = 3.0
+C.AI_LET_BY_FORGET_S         = 2.0
+C.AI_LET_BY_MIN_KMH          = 50
+C.AI_LET_BY_M                = 3.0
+C.AI_LET_BY_RATE_MPS         = 2.0
+C.AI_LET_BY_TURN_M           = 60
+C.AI_LET_BY_LIFT_SEP_M       = 1.9
+C.AI_LET_BY_THROTTLE         = 0.2
+C.AI_LET_BY_SLOWER_KMH       = 35
+C.AI_LET_BY_FLOOR_KMH        = 80
 C.AI_ATTACK_AGGRESSION       = 0.25
 -- Launch boost (ai/launch.lua): AC's AI never uses more throttle than its AI level, so after each
 -- green (rolling-start green, standing start, restart after a yellow) a car runs at LAUNCH_LEVEL for

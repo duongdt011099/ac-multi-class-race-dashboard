@@ -47,22 +47,25 @@ local retryAt = {}    -- [i] = clock before which no same-class try is drawn
 local openSeen = {}   -- [i] = { target, t }: how long the lane past that car has been open
 local lastContact = {}   -- [i] = { j, at }
 local reason = {}     -- [i] = what Want() decided for car i on its last call (pass trace)
+local overdue = {}    -- [i] = { behind = slower-class car, t = seconds right behind it, seen }
+local letBy = {}      -- [j] = { from = faster car, side, t, seen }: slower car j must let it by now
+local letByCool = {}  -- [j] = clock before which it is not asked again
 local clock = 0.0
 local calm = false    -- the start: no same-class tries
--- Where the drivable track really ends, in Field's lat units. lat +/-1 are the edges of the AI
--- spline's side data, which on many tracks is narrower than the tarmac: cars at full speed run at
--- lat 1.4-1.6. So the edge is learned from where the cars actually drive (EDGE_PERCENTILE of |lat|
--- of cars above EDGE_MIN_KMH, not in trouble), never below 1 nor above EDGE_MAX_LAT.
+-- How far past the AI spline's side data the drivable track goes (m): on many tracks that data is
+-- narrower than the tarmac. Learned from where the cars actually drive: the EDGE_PERCENTILE of how far
+-- cars above EDGE_MIN_KMH, not in trouble, run past it, at most EDGE_MAX_OVER_M.
 local EDGE_BIN = 0.05
 local edgeHist, edgeCount = {}, 0
-local edgeLat = 1.0
+local edgeOver = 0.0
 local edgeNextAt = 0.0
 
 local function feedEdge()
   for j = 0, S.driverCount - 1 do
     local dj = Field.Get(j)
-    if dj and dj.speed > C.AI_PASS_EDGE_MIN_KMH and not dj.trouble then
-      local b = math.floor(math.min(abs(dj.lat), C.AI_PASS_EDGE_MAX_LAT) / EDGE_BIN)
+    if dj and dj.off and dj.speed > C.AI_PASS_EDGE_MIN_KMH and not dj.trouble then
+      local over = math.max(0, abs(dj.off) - (dj.off > 0 and dj.sidePos or dj.sideNeg))
+      local b = math.floor(math.min(over, C.AI_PASS_EDGE_MAX_OVER_M) / EDGE_BIN)
       edgeHist[b] = (edgeHist[b] or 0) + 1
       edgeCount = edgeCount + 1
     end
@@ -70,43 +73,17 @@ local function feedEdge()
   if edgeCount < C.AI_PASS_EDGE_MIN_SAMPLES or clock < edgeNextAt then return end
   edgeNextAt = clock + 5.0
   local want, acc = edgeCount * C.AI_PASS_EDGE_PERCENTILE, 0
-  local maxB = math.floor(C.AI_PASS_EDGE_MAX_LAT / EDGE_BIN)
-  for b = 0, maxB do
+  for b = 0, math.floor(C.AI_PASS_EDGE_MAX_OVER_M / EDGE_BIN) do
     acc = acc + (edgeHist[b] or 0)
     if acc >= want then
-      local e = math.max(1.0, math.min(C.AI_PASS_EDGE_MAX_LAT, (b + 1) * EDGE_BIN))
-      if abs(e - edgeLat) >= 0.05 then
-        U.Log(sFormat("AI: drivable track edge at lat %.2f (AI spline sides at 1.00), from %d samples", e, edgeCount))
+      local e = b * EDGE_BIN
+      if abs(e - edgeOver) >= 0.1 then
+        U.Log(sFormat("AI: drivable track goes %.2f m past the AI spline sides, from %d samples", e, edgeCount))
       end
-      edgeLat = e
+      edgeOver = e
       return
     end
   end
-end
-
-local getSides = ac.getTrackAISplineSides
-local toWorld = ac.trackProgressToWorldCoordinate
-local toTrack = ac.worldCoordinateToTrack
-
--- The racing line across the track at progress p: its lateral position (-1..1, the same scale as
--- Field's lat: the racing-line point itself projected back onto the track) and the track half width
--- in metres (the line's distances to both edges). Nothing assumes which edge is left. nil without
--- track side data.
-local function lineAt(p)
-  if not (getSides and toWorld and toTrack) then return nil end
-  local ok, res = pcall(function()
-    local q = p % 1.0
-    local s = getSides(q)
-    local l, r = s and s.x, s and s.y
-    if type(l) ~= "number" or type(r) ~= "number" or l ~= l or r ~= r or l <= 0 or r <= 0 or l + r < 4 then
-      return nil
-    end
-    local t = toTrack(toWorld(q))
-    if not t or type(t.x) ~= "number" or t.x ~= t.x then return nil end
-    return { lat = math.max(-1, math.min(1, t.x)), half = (l + r) * 0.5 }
-  end)
-  if ok then return res end
-  return nil
 end
 
 -- Room (m) to move to side s (-1/+1, lat terms) away from the racing line, the smallest over the
@@ -117,9 +94,9 @@ local function roomOn(s, prog, reach)
   local best = nil
   local steps = 4
   for k = 0, steps do
-    local ln = lineAt(prog + (reach or C.AI_PASS_ROOM_AHEAD_M) * k / steps / len)
-    if ln then
-      local room = (edgeLat - s * ln.lat) * ln.half
+    local pos, neg = Field.Sides(prog + (reach or C.AI_PASS_ROOM_AHEAD_M) * k / steps / len)
+    if pos then
+      local room = (s > 0 and pos or neg) + edgeOver
       if not best or room < best then best = room end
     end
   end
@@ -128,11 +105,7 @@ end
 
 -- Where car j really is across the track, in metres from the racing line towards +lat (it may run
 -- off the line: its own AI line, making room, defending). Measured, not assumed; nil without data.
-local function offLine(ad)
-  local ln = lineAt(ad.prog)
-  if not ln then return nil end
-  return (ad.lat - ln.lat) * ln.half
-end
+local function offLine(ad) return ad.off end
 
 -- Offset (m) car i can take on side s to pass car j, and the gap it leaves to j; nil without data.
 local function fit(j, ad, s)
@@ -144,9 +117,11 @@ local function fit(j, ad, s)
   end
   local room = roomOn(s, ad.prog, reach)
   if not room then return nil end
-  local meters = math.min(C.AI_PASS_OFFSET_M, room - C.AI_PASS_EDGE_MARGIN_M)
-  -- Car j off the line towards s cuts the gap; it is assumed to keep that distance from the line.
+  -- Car j off the line towards s cuts the gap (it is assumed to keep that distance from the line): go
+  -- out further round it where the track is wide enough.
   local jOff = offLine(ad) or Lateral.Offset(j)
+  local want = math.max(C.AI_PASS_OFFSET_M, math.min(C.AI_PASS_OFFSET_MAX_M, s * jOff + C.AI_PASS_MIN_SEP_M + 0.3))
+  local meters = math.min(want, room - C.AI_PASS_EDGE_MARGIN_M)
   return meters, meters - s * jOff
 end
 
@@ -169,8 +144,9 @@ local function sideBlocked(i, d, side)
       if abs(dp) < 0.01 then
         local dx, dy, dz = d.px - dj.px, d.py - dj.py, d.pz - dj.pz
         if dx * dx + dy * dy + dz * dz < C.AI_PASS_SIDE_CHECK_M * C.AI_PASS_SIDE_CHECK_M then
-          local dl = (dj.lat - d.lat) * side
-          if dl > 0.02 and dl < 0.9 then return true end
+          -- Really beside that side, not just ahead / behind on its own line (a queue).
+          local across = Field.Across(d, dj, side)
+          if across > C.AI_SIDE_BY_SIDE_M and across < C.AI_PASS_SIDE_REACH_M then return true end
         end
       end
     end
@@ -186,27 +162,36 @@ local function sideBusy(i, d, side)
     if dj then
       local dx, dy, dz = d.px - dj.px, d.py - dj.py, d.pz - dj.pz
       if dx * dx + dy * dy + dz * dz < C.HAI_PASS_SIDE_CLEAR_M * C.HAI_PASS_SIDE_CLEAR_M then
-        local dl = (dj.lat - d.lat) * side
-        if dl > 0.05 and dl < 0.9 then return true end
+        local across = Field.Across(d, dj, side)
+        if across > C.HAI_PASS_SIDE_BUSY_M and across < C.AI_PASS_SIDE_REACH_M then return true end
       end
     end
   end
   return false
 end
 
--- The lane on the given side is clear for LANE_AHEAD_M ahead: no car (other than the one being
--- passed) ahead of car i that sits on that side of it, where the car would drive while passing.
-local function laneClearAhead(i, d, side, target)
+-- Car dj is in the lane car i would pass in: `lane` metres from the racing line (towards +lat). A queue
+-- on the racing line, ahead of or behind car i, is not in it: counting those cars as "in the way" kept a
+-- faster car behind a train of slower ones (and at the head of a train of faster ones) for good.
+local function inLane(d, dj, side, lane)
+  if dj.off then return abs(dj.off - lane) < C.AI_SAME_LINE_M end
+  local across = Field.Across(d, dj, side)
+  return across > C.AI_SIDE_BY_SIDE_M and across < C.AI_PASS_SIDE_REACH_M
+end
+
+-- The passing lane is clear for LANE_AHEAD_M ahead: no car in it (other than the one being passed),
+-- bar one that is going faster than car i.
+local function laneClearAhead(i, d, side, target, lane)
   for j = 0, S.driverCount - 1 do
     local dj = j ~= i and j ~= target and Field.Get(j)
     if dj then
       local dp = dj.prog - d.prog
       if dp > 0.5 then dp = dp - 1.0 elseif dp < -0.5 then dp = dp + 1.0 end
-      if dp > 0 and dp < 0.1 then
+      if dp > 0 and dp < 0.1 and dj.speed < d.speed + 5 then
         local dx, dy, dz = d.px - dj.px, d.py - dj.py, d.pz - dj.pz
-        if dx * dx + dy * dy + dz * dz < C.AI_PASS_LANE_AHEAD_M * C.AI_PASS_LANE_AHEAD_M then
-          local dl = (dj.lat - d.lat) * side
-          if dl > -0.1 and dl < 0.9 then return false end
+        if dx * dx + dy * dy + dz * dz < C.AI_PASS_LANE_AHEAD_M * C.AI_PASS_LANE_AHEAD_M
+            and inLane(d, dj, side, lane) then
+          return false
         end
       end
     end
@@ -214,25 +199,22 @@ local function laneClearAhead(i, d, side, target)
   return true
 end
 
--- Nothing on the given side close behind car i, nor coming down that lane fast enough to reach it
--- within REAR_TTC_S, nor beside it within PASS_SIDE_CLEAR_M: pulling out then cuts nobody off.
-local function sideAndRearClear(i, d, side, target)
+-- No car in the passing lane close behind car i, nor coming down it fast enough to reach it within
+-- REAR_TTC_S, nor beside it within PASS_SIDE_CLEAR_M: pulling out then cuts nobody off.
+local function sideAndRearClear(i, d, side, target, lane)
   for j = 0, S.driverCount - 1 do
     local dj = j ~= i and j ~= target and Field.Get(j)
-    if dj then
-      local dl = (dj.lat - d.lat) * side
-      if dl > -0.05 and dl < 0.9 then
-        local dp = dj.prog - d.prog
-        if dp > 0.5 then dp = dp - 1.0 elseif dp < -0.5 then dp = dp + 1.0 end
-        local dx, dy, dz = d.px - dj.px, d.py - dj.py, d.pz - dj.pz
-        local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
-        if dist < C.AI_PASS_SIDE_CLEAR_M then return false end
-        if dp < 0 and dp > -0.1 then
-          if dist < C.AI_PASS_REAR_CLOSE_M then return false end
-          local closing = (dj.speed - d.speed) / 3.6
-          if dist < C.AI_PASS_REAR_CHECK_M and closing > 0 and dist / closing < C.AI_PASS_REAR_TTC_S then
-            return false
-          end
+    if dj and inLane(d, dj, side, lane) then
+      local dp = dj.prog - d.prog
+      if dp > 0.5 then dp = dp - 1.0 elseif dp < -0.5 then dp = dp + 1.0 end
+      local dx, dy, dz = d.px - dj.px, d.py - dj.py, d.pz - dj.pz
+      local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+      if dist < C.AI_PASS_SIDE_CLEAR_M then return false end
+      if dp < 0 and dp > -0.1 then
+        if dist < C.AI_PASS_REAR_CLOSE_M then return false end
+        local closing = (dj.speed - d.speed) / 3.6
+        if dist < C.AI_PASS_REAR_CHECK_M and closing > 0 and dist / closing < C.AI_PASS_REAR_TTC_S then
+          return false
         end
       end
     end
@@ -267,17 +249,16 @@ end
 -- laneCheck: the side also needs a clear lane ahead, beside and behind (a pass started from behind,
 -- without speed).
 local function openSide(i, d, j, ad, strict, laneCheck)
-  local function blocked(s)
+  local function blocked(s, meters)
     return sideBlocked(i, d, s) or (strict and sideBusy(i, d, s))
-        or (laneCheck and not (laneClearAhead(i, d, s, j) and sideAndRearClear(i, d, s, j)))
+        or (laneCheck and not (laneClearAhead(i, d, s, j, s * meters) and sideAndRearClear(i, d, s, j, s * meters)))
   end
   -- Returns the side and its offset (m) when it fits, else nil.
   local function try(s)
-    if blocked(s) then return nil end
     local meters, sep = fit(j, ad, s)
-    if not meters then return s, C.AI_PASS_OFFSET_M, nil end   -- no track data: as before
-    if sep < C.AI_PASS_MIN_SEP_M then return nil end
-    return s, meters, sep
+    if sep and sep < C.AI_PASS_MIN_SEP_M then return nil end
+    if blocked(s, meters or C.AI_PASS_OFFSET_M) then return nil end
+    return s, meters or C.AI_PASS_OFFSET_M, sep   -- no track data: the full offset, sep nil
   end
   local ls = lastSide[i]
   if ls and ls.target == j and clock < ls.untilClock and abs(Lateral.Offset(i)) > C.AI_PASS_SIDE_FREE_M then
@@ -342,7 +323,8 @@ end
 
 function M.Reset()
   state, held, retryAt, lastSide, classHeld = {}, {}, {}, {}, {}
-  edgeHist, edgeCount, edgeLat, edgeNextAt = {}, 0, 1.0, 0.0
+  edgeHist, edgeCount, edgeOver, edgeNextAt = {}, 0, 0.0, 0.0
+  overdue, letBy, letByCool = {}, {}, {}
   diagAt = {}
   reason = {}
   makeWay = {}
@@ -383,7 +365,7 @@ local function trainJoin(i, d, myRank)
   local dx = Field.Get(x)
   if not dx then return nil end
   local dpX, distX = targetStatus(d, dx)
-  if dpX <= 0 or distX < 6 then return nil end
+  if dpX <= 0 or distX < 6 or distX > C.AI_PASS_TRAIN_TARGET_M then return nil end
   -- Same checks as a pass of its own, bar the lane: the leader is in it, going the same way.
   if sideBlocked(i, d, s) then return nil end
   local meters, sep = fit(x, dx, s)
@@ -483,6 +465,7 @@ function M.Tick(dt, startCalm)
   calm = startCalm == true
   pcall(logContacts)
   pcall(feedEdge)
+  M.UpdateLetBy(dt)
 end
 
 -- Open lane: the nearest car ahead sits clear of car i's path (the racing line). Returns it, its data,
@@ -556,14 +539,14 @@ end
 -- on the next tick.
 function M.LaneSafe(i)
   local d = Field.Get(i)
-  if not d or not d.half or not M.LaneClear(i) then return false end
+  if not d or not d.off or not M.LaneClear(i) then return false end
   if d.turnDist < C.AI_LANE_SAFE_TURN_M and abs(d.turnAngle) > 25 then return false end
   for j = 0, S.driverCount - 1 do
     local dj = j ~= i and Field.Get(j)
     if dj then
       local dp, dist = targetStatus(d, dj)
       if dp < 0.1 and dp > -0.1 and dist < C.AI_LANE_SAFE_NEAR_M and (dp > 0 or dist < C.AI_PASS_HOLD_OVERLAP_M)
-          and abs(dj.lat - d.lat) * d.half < C.AI_OPEN_LANE_OFF_M then
+          and abs(Field.Across(d, dj, 1)) < C.AI_OPEN_LANE_OFF_M then
         return false
       end
     end
@@ -656,6 +639,7 @@ function want(i, car, d, dt, openOnly)
       local tight = sep ~= nil and sep < C.AI_PASS_ABORT_SEP_M and not alongside and dp > 0
       st.tightT = tight and (st.tightT or 0) + dt or 0
       local noRoom = tight and st.tightT >= C.AI_PASS_ABORT_SECONDS
+      local lost = dp > 0 and dist > C.AI_PASS_ATTACK_MAX_M + 20   -- it drove away: back to the line
       if noRoom then
         U.Log(sFormat("AI: car %d calls off its pass on car %d: no room on side %d (%.1f m)", i, st.target, st.side, meters))
       end
@@ -668,11 +652,11 @@ function want(i, car, d, dt, openOnly)
           return st.side, false, 0
         end
       end
-      if not behindClear and not noRoom and (alongside or (not turnSoon and not timeUp and not stalled)) then
+      if not behindClear and not noRoom and not lost and (alongside or (not turnSoon and not timeUp and not stalled)) then
         reason[i] = sFormat("passing %d side %d", st.target, st.side)
         return st.side, true, st.meters
       end
-      local why = behindClear and "DONE" or noRoom and "no room" or turnSoon and "turn soon"
+      local why = behindClear and "DONE" or noRoom and "no room" or lost and "out of reach" or turnSoon and "turn soon"
           or timeUp and "time up" or stalled and "stalled (not gaining)" or "?"
       forget(i, why)
       reason[i] = "ended: " .. why
@@ -808,8 +792,7 @@ end
 -- What Want() decided for car i on its last call, and its pass now (nil when none): pass trace.
 function M.Reason(i) return reason[i] end
 function M.State(i) return state[i] end
-M.LineAt = lineAt
-function M.EdgeLat() return edgeLat end
+function M.EdgeOver() return edgeOver end
 
 -- The car i is being passed by right now (another car latched on it as a target), or nil.
 function M.AttackerOf(i)
@@ -890,6 +873,115 @@ end
 -- OffLine(d) = metres the car of Field data d sits off the racing line, towards +lat.
 M.RoomOn = roomOn
 M.OffLine = offLine
+
+-- Time limit on being held up by a slower class. A faster car (the player too) within LET_BY_RANGE_M of
+-- the same slower-class car for LET_BY_AFTER_S has not found its own way past: the slower car then has
+-- to let it by, whatever it is doing -- racing its own class included -- by moving LET_BY_M off the line
+-- (to the wide side, or away from the side the faster car is on) and, once the two are clear of each
+-- other sideways, lifting until the faster car is past. The next slower car in a queue gets half the
+-- time, so a train is cleared car by car. At most LET_BY_MAX_S, then LET_BY_COOL_S of peace.
+function M.UpdateLetBy(dt)
+  if calm or S.fcy ~= "green" then overdue, letBy = {}, {}; return end
+  for i = 0, S.driverCount - 1 do
+    local d, myRank = i ~= S.safetyCarIndex and Field.Get(i), classRank(i)
+    local best, bestDist = nil, C.AI_LET_BY_RANGE_M
+    if d and myRank and not d.trouble and d.speed > C.AI_LET_BY_MIN_KMH then
+      for j = 0, S.driverCount - 1 do
+        local dj = j ~= i and Field.Get(j)
+        local r = dj and classRank(j)
+        if r and r > myRank then
+          local dp, dist = targetStatus(d, dj)
+          if dp > 0 and dp < 0.1 and dist < bestDist then best, bestDist = j, dist end
+        end
+      end
+    end
+    local o = overdue[i]
+    if best then
+      if not o then o = { behind = best, t = 0.0 }; overdue[i] = o end
+      if o.behind ~= best then
+        local old = Field.Get(o.behind)
+        if not old or targetStatus(d, old) <= 0 then o.t = math.min(o.t, C.AI_LET_BY_AFTER_S * 0.5) end
+        o.behind = best
+      end
+      o.t, o.seen = o.t + dt, clock
+      local bd = Field.Get(best)
+      if o.t >= C.AI_LET_BY_AFTER_S and best ~= 0 and not bd.trouble and clock >= (letByCool[best] or 0) then
+        local lb = letBy[best]
+        if not lb then
+          lb = { from = i, t = 0.0 }
+          letBy[best] = lb
+          U.Log(sFormat("AI: car %d (%s) must let car %d (%s) by: held up %.1f s, %.0f m behind, %.0f vs %.0f km/h",
+              best, tostring(S.driverClass[best]), i, tostring(S.driverClass[i]), o.t, bestDist, d.speed, bd.speed))
+        end
+        -- The nearest one waiting is the one it looks at.
+        if lb.seen ~= clock or bestDist < lb.dist then lb.from, lb.dist = i, bestDist end
+        lb.seen = clock
+      end
+    elseif o and clock - o.seen > C.AI_LET_BY_FORGET_S then
+      overdue[i] = nil
+    end
+  end
+  for j, lb in pairs(letBy) do
+    lb.t = lb.t + dt
+    local dj, df = Field.Get(j), Field.Get(lb.from)
+    local dp, dist
+    if dj and df then dp, dist = targetStatus(dj, df) end
+    local goingBy = dist ~= nil and dp > 0 and dist < C.AI_PASS_CLEAR_M   -- past, not clear yet
+    if not dj or lb.t > C.AI_LET_BY_MAX_S or (lb.seen ~= clock and not goingBy) then
+      U.Log(sFormat("AI: car %d let-by over after %.1f s: car %d %s", j, lb.t, lb.from,
+          not dist and "gone" or sFormat("%s by %.0f m", dp > 0 and "past" or "still behind", dist)))
+      if lb.t > C.AI_LET_BY_MAX_S then letByCool[j] = clock + C.AI_LET_BY_COOL_S end
+      letBy[j] = nil
+    end
+  end
+end
+
+-- For slower car i when it has to let a faster car by: side (0 = stay on the line for now), offset (m)
+-- and throttle limit (nil = none). nil when it does not have to.
+function M.LetBy(i, d)
+  local lb = letBy[i]
+  local df = lb and Field.Get(lb.from)
+  if not df then return nil end
+  local own = state[i]
+  if own then
+    -- Beside the car it is passing itself: finish that first, moving over would hit it.
+    local td = Field.Get(own.target)
+    if td and select(2, targetStatus(d, td)) < C.AI_PASS_HOLD_OVERLAP_M then return nil end
+    forget(i, "lets a faster car by")
+  end
+
+  local across = Field.Across(d, df, 1)
+  local attacked = nil
+  for _, st in pairs(state) do
+    if st.target == i and not st.sameClass and not st.open then
+      if attacked and attacked ~= st.side then attacked = 0 else attacked = st.side end
+    end
+  end
+  if attacked == 0 then
+    lb.side = 0   -- one on each side: straight on
+  elseif attacked then
+    lb.side = -attacked
+  elseif not lb.side or lb.side == 0 then
+    -- Never off the line into a braking zone: it picks its side after the corner.
+    if not (d.turnDist < C.AI_LET_BY_TURN_M and abs(d.turnAngle) > 25) then
+      if abs(across) > C.AI_SIDE_BY_SIDE_M and lb.dist < C.AI_PASS_CLEAR_M then
+        lb.side = across > 0 and -1 or 1
+      else
+        local a, b = wayRoom(i, d, 1, C.AI_LET_BY_M), wayRoom(i, d, -1, C.AI_LET_BY_M)
+        if math.max(a, b) >= 0.5 then lb.side = b > a and -1 or 1 end
+      end
+    end
+  end
+  local side = lb.side or 0
+  local meters = side ~= 0 and wayRoom(i, d, side, C.AI_LET_BY_M) or 0
+  -- Lift only with the faster car clear sideways (never in front of its nose), and not to a crawl.
+  local lift = nil
+  if abs(across) >= C.AI_LET_BY_LIFT_SEP_M and d.speed > C.AI_LET_BY_FLOOR_KMH
+      and d.speed > df.speed - C.AI_LET_BY_SLOWER_KMH then
+    lift = C.AI_LET_BY_THROTTLE
+  end
+  return side, meters, lift
+end
 
 -- Side (-1/+1, 0 = none) and offset (m) for car i to make way for a faster class.
 function M.MakeWay(i, d)

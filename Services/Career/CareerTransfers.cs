@@ -143,10 +143,43 @@ public static partial class CareerEngine
                 Driver = mate.Name,
                 Team = buyer.Entry.Team,
                 Races = races,
-                Fee = CareerRules.Round((races is { } n ? CareerRules.LoanFee(rating, n) : CareerRules.SigningFee(rating, 1)) * (0.8 + random.NextDouble() * 0.6)),
+                Fee = CareerRules.Round(BidValue(rating, races) * (0.8 + random.NextDouble() * 0.6)),
                 Expires = state.Today.AddDays(CareerRules.OfferDays)
             });
         }
+    }
+
+    /// <summary>What a driver is worth to a team that buys or borrows them.</summary>
+    private static long BidValue(int rating, int? races) => races is { } n ? CareerRules.LoanFee(rating, n) : CareerRules.SigningFee(rating, 1);
+
+    /// <summary>
+    /// Asks a team for more than it offered. Up to its secret limit it agrees; above it the team raises its offer
+    /// halfway to that limit, until it has been asked too often. It leaves at once when the price is far too high.
+    /// </summary>
+    public static CareerBidReply AskMore(CareerState state, Guid offerId, long price, Random random)
+    {
+        if (state.TransferOffers.FirstOrDefault(o => o.Id == offerId) is not { AsksLeft: > 0 } offer || price <= offer.Fee)
+        {
+            throw new InvalidOperationException(AppText.Get("career.err.offerGone"));
+        }
+
+        var limit = offer.Limit ??= CareerRules.BidLimit(offer.Fee, BidValue(WholeRating(state, offer.Driver), offer.Races), random.NextDouble());
+
+        if (price <= limit)
+        {
+            offer.Fee = price;
+            offer.AsksLeft = 0;
+            return CareerBidReply.Agreed;
+        }
+
+        if (--offer.AsksLeft == 0 || price > limit * CareerRules.BidWalkAway)
+        {
+            state.TransferOffers.Remove(offer);
+            return CareerBidReply.Withdrawn;
+        }
+
+        offer.Fee = Math.Max(offer.Fee, CareerRules.RoundPay((offer.Fee + limit) / 2.0));
+        return CareerBidReply.Raised;
     }
 
     public static void AcceptOffer(CareerState state, Guid offerId)

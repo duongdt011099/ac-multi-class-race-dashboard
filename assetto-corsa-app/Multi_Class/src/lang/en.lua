@@ -115,6 +115,7 @@ return {
   ["start.next"] = "You are next  -  car locked",
   ["start.go"] = "GO!",
   ["start.go.hint"] = "Your car is unlocked  -  follow the car ahead",
+  ["start.go.lead"] = "Your car is unlocked  -  lead your class to the start line",
   ["finished.race"] = "RACE FINISHED",
   ["finished.qualifying"] = "QUALIFYING FINISHED",
   ["finished.practice"] = "PRACTICE FINISHED",

@@ -309,20 +309,29 @@ local function steer(i, car, fd, applyDt, hai, safe, shy)
     end
   end
   if side == 0 and raceMode and safe then src = "careful (no passing)" end
+  -- Held up a faster class for too long: let it by, before any racing of its own.
+  local letting, lift = false, nil
+  if side == 0 and raceMode then
+    local ls, lm, lt = Passing.LetBy(i, fd)
+    if ls then
+      letting, lift = true, lt
+      side, meters, rate, src = ls, lm, C.AI_LET_BY_RATE_MPS, "letby"
+    end
+  end
   -- Careful but not timid (the opening lap once it has settled): only past a car that leaves the
   -- racing line free.
-  if side == 0 and raceMode and (not safe or openLaneOk(i)) then
+  if side == 0 and raceMode and not letting and (not safe or openLaneOk(i)) then
     local ps, pa, pm = Passing.Want(i, car, fd, applyDt, safe)
     if ps ~= 0 then side, meters, rate, attack, src = ps, pm or C.AI_PASS_OFFSET_M, C.AI_PASS_RATE_MPS, pa, "pass"
     else chase = pa end
   end
   -- Defending: against everyone outside the careful phase; against the player already on the
   -- opening lap (only the timid first seconds are off).
-  if side == 0 and hai and raceMode and not shy then
+  if side == 0 and hai and raceMode and not letting and not shy then
     local ds, dm = Racecraft.Defend(i, car, fd, applyDt, finalLaps, safe)
     if ds ~= 0 then side, meters, rate, src = ds, dm, C.HAI_DEFEND_RATE_MPS, "defend" end
   end
-  if side == 0 and raceMode then
+  if side == 0 and raceMode and not letting then
     -- Being passed by a faster class: edge away from it instead of drifting into it.
     local rs, rm = Passing.MakeWay(i, fd)
     if rs ~= 0 and rm > 0 then side, meters, rate, src = rs, rm, C.AI_PASS_MAKE_ROOM_RATE_MPS, "makeway" end
@@ -331,7 +340,7 @@ local function steer(i, car, fd, applyDt, hai, safe, shy)
   if chase and side == 0 then attack, src = true, "tow" end
   steerInfo[i] = { src = src, side = side, meters = meters }
   Lateral.Drive(i, fd, side, meters, rate, applyDt)
-  return attack, caution, level, side ~= 0, rejoinCap
+  return attack, caution, level, side ~= 0, rejoinCap, lift
 end
 
 -- Pace log: one line per car and lap (the player's too) with the lap time and the share of the lap the
@@ -372,7 +381,7 @@ local function tune(i, car, applyDt)
   local p = profileFor(i)
   local fd = Field.Get(i)
   local hai = S.enhancedAIEnabled
-  local attack, haiCaution, haiLevel, offLine, rejoinCap = false, 0.0, 0.0, false, nil
+  local attack, haiCaution, haiLevel, offLine, rejoinCap, lift = false, 0.0, 0.0, false, nil, nil
   local safe = careful(i, car)
   local shy = timid(i)
   -- Ghost in qualifying (src/ghost_quali.lua): nobody can be hit, so it drives as if alone. None of
@@ -384,7 +393,7 @@ local function tune(i, car, applyDt)
     Racecraft.Release(i)
     steerInfo[i] = { src = "ghost", side = 0, meters = 0 }
   elseif fd then
-    attack, haiCaution, haiLevel, offLine, rejoinCap = steer(i, car, fd, applyDt, hai, safe, shy)
+    attack, haiCaution, haiLevel, offLine, rejoinCap, lift = steer(i, car, fd, applyDt, hai, safe, shy)
   end
   -- Attacking down a lane that is really clear: hold it, without the game's AI braking for the slower
   -- car beside it.
@@ -441,6 +450,8 @@ local function tune(i, car, applyDt)
     -- An emergency keeps all of its caution: nothing may talk it down.
     if m.spike and haiCaution < 0 then haiCaution = 0 end
   end
+
+  if lift then throttle = min(throttle, lift) end
 
   -- Beside its line going into a turn: brakes earlier.
   local tight, tightCap = 0, nil
@@ -508,6 +519,8 @@ local function tune(i, car, applyDt)
     if c.throttle == nil or throttle < c.throttle then c.throttle = throttle
     else c.throttle = c.throttle + (throttle - c.throttle) * min(1.0, applyDt * 3.0) end
     send(i, "throttle", c.throttle, physics.setAIThrottleLimit, 0.01)
+  elseif not hai and (lift or applied[i].throttle) then
+    send(i, "throttle", throttle, physics.setAIThrottleLimit, 0.01)
   end
 end
 
