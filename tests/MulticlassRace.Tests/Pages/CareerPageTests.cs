@@ -14,7 +14,7 @@ public class CareerPageTests : PageTestContext
     {
         public List<SessionType> Launches { get; } = new();
 
-        public Task LaunchAsync(Guid careerId, SessionType sessionType)
+        public Task LaunchAsync(Guid careerId, SessionType sessionType, bool cutGrid = false)
         {
             Launches.Add(sessionType);
             return Task.CompletedTask;
@@ -167,8 +167,56 @@ public class CareerPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task SimulatedQualifying_OnATrackWithTooFewPits_AsksFirst_AndYesRunsASmallerField()
+    {
+        TrackService.PitCount = 20;
+        var cut = RenderCareer(state =>
+        {
+            state.Settings.Practice = false;
+            state.Settings.SafetyCar = true;
+            CareerEngine.Advance(state, 60);
+        });
+
+        Click(cut, "Simulate qualifying");
+        cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
+        cut.WaitForAssertion(() => Assert.Contains("only 20 pit boxes", cut.Find(".wec-sc-warning__message").TextContent));
+        cut.Find(".wec-sc-warning__no").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-sc-warning__no")));
+        Assert.Empty(cut.FindAll(".wec-confirm"));
+        Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Simulate qualifying"));
+
+        Click(cut, "Simulate qualifying");
+        cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
+        cut.WaitForElement(".wec-sc-warning__yes").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Test Player", cut.Find(".wec-modal").TextContent), TimeSpan.FromSeconds(10));
+
+        // One of the 20 pits is kept for the safety car.
+        var service = Services.GetRequiredService<ICareerService>();
+        var saved = await service.GetAsync((await service.GetAllAsync()).Single().Id);
+        Assert.Equal(19, saved!.NextEvent!.QualifyingResults.Count);
+    }
+
+    [Fact]
+    public void SimulatedRace_OnATrackWithTooFewPits_AsksBothQuestions()
+    {
+        TrackService.PitCount = 20;
+        var cut = RenderCareer(state =>
+        {
+            state.Settings.Practice = state.Settings.Qualifying = false;
+            CareerEngine.Advance(state, 60);
+        });
+
+        Click(cut, "Simulate race");
+        cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
+        cut.WaitForElement(".wec-sc-warning__yes").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Test Player", cut.Find(".wec-modal").TextContent), TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public void SimulatedRace_ShowsItsResult_AndMovesToTheNextOne()
     {
+        TrackService.PitCount = 60;
         var cut = RenderCareer(state =>
         {
             state.Settings.Practice = state.Settings.Qualifying = false;

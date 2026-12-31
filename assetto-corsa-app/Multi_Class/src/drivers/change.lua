@@ -13,6 +13,8 @@
 --     touched during its service: that makes the game reset it.
 --   * Past the limit a car gets C.DRIVER_PENALTY_SECONDS, and again for each further lap. The time is
 --     added to its race time in the result (export/json.lua).
+--   * In the last C.DRIVER_FINISH_FREE_SECONDS of the race the limit no longer counts: the human is not warned, no
+--     AI car is called in and nobody gets a penalty. The human can still change by choice.
 local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
@@ -64,9 +66,15 @@ local function lapSeconds(car)
   return t > 0 and t / 1000 or C.DRIVER_FALLBACK_LAP_SECONDS
 end
 
--- The driver of crew c cannot stay in the car until the flag.
+-- Seconds until the end of the race is so close that the limit no longer counts.
+local function limitCountsFor()
+  return max(0, (TimedRace.SecondsLeft() or 0) - C.DRIVER_FINISH_FREE_SECONDS)
+end
+
+-- The driver of crew c would pass the limit while it still counts.
 local function changeNeeded(c)
-  return Crew.MaxStint() - c.stint < (TimedRace.SecondsLeft() or 0)
+  local left = limitCountsFor()
+  return left > 0 and Crew.MaxStint() - c.stint < left
 end
 
 -- One place each in a shuffled queue, so the first stops are spread over the field.
@@ -90,7 +98,7 @@ end
 -- How long the driver now in the car should stay, or nil when they can finish the race. share: 0 = as short
 -- as the rest of the crew allows, 1 = as long as possible.
 local function planStint(car, share)
-  local limit, left = Crew.MaxStint(), TimedRace.SecondsLeft() or 0
+  local limit, left = Crew.MaxStint(), limitCountsFor()
   local last = limit * 0.97
   if left <= last then return nil end
   -- Called up to a lap before the car reaches the pits, and it must get there before the limit.
@@ -195,8 +203,9 @@ local function updateAI(i, c, s, car, dt)
     if (car.speedKmh or 0) < 1.0 then
       v.still = v.still + dt
       -- A stop that was not called for a change is used when the driver has done a good part of the stint, but
-      -- not in the last laps, unless the rules ask for it.
-      local worth = v.due or (c.stint >= limit * C.DRIVER_EARLY_SHARE and (needed or left > 3 * lap))
+      -- not near the end of the race.
+      local worth = v.due or (c.stint >= limit * C.DRIVER_EARLY_SHARE and limitCountsFor() > 0
+          and (needed or left > 3 * lap))
       if not v.done and worth and (car.isInPit == true or beingServiced(car)) then
         startJob(i, s, car, Crew.Next(i), C.DRIVER_CHANGE_SECONDS + random() * C.DRIVER_CHANGE_SPREAD)
       end
@@ -216,7 +225,8 @@ local function updateAI(i, c, s, car, dt)
     return
   end
   local latest = limit - 1.6 * lap
-  if s.plan and not s.requested and S.fcy == "green" and needed and left > lap * 0.5
+  -- It needs up to a lap to reach the pits, and has to be there before the end of the race comes close.
+  if s.plan and not s.requested and S.fcy == "green" and needed and limitCountsFor() > lap
       and c.stint + 0.6 * lap >= min(s.plan, latest) and (c.stint + 0.6 * lap >= latest or stopsAllowed(lap)) then
     U.Log(sFormat("CREW: car %d calls a driver change after %.1f of %.1f min", i, c.stint / 60, limit / 60))
     setRequest(i, s, true)
@@ -262,6 +272,7 @@ end
 
 -- Past the limit: a penalty at once and one more for every further lap.
 local function updatePenalty(i, c, s, car)
+  if limitCountsFor() <= 0 then return end
   if c.stint <= Crew.MaxStint() or inLane(car) or c.penalty >= C.DRIVER_PENALTY_MAX then return end
   local laps = car.lapCount or 0
   if s.countedLaps and laps <= s.countedLaps then return end

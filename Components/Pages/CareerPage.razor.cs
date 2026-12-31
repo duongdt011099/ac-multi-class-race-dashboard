@@ -5,9 +5,11 @@ using MulticlassRace.Models;
 using MulticlassRace.Services.AssettoCorsa;
 using MulticlassRace.Services.Career;
 using MulticlassRace.Services.Drivers;
+using MulticlassRace.Services.Races;
 using MulticlassRace.Services.Results;
 using MulticlassRace.Services.Tour;
 using MulticlassRace.ViewModels;
+using multi_class_race_dashboard.Components.Shared;
 
 namespace multi_class_race_dashboard.Components.Pages;
 
@@ -28,6 +30,8 @@ public partial class CareerPage
     [Inject] private ICareerService CareerService { get; set; } = default!;
 
     [Inject] private ICareerLauncher Launcher { get; set; } = default!;
+
+    [Inject] private ITrackService TrackService { get; set; } = default!;
 
     [Inject] private IDriverService DriverService { get; set; } = default!;
 
@@ -221,13 +225,87 @@ public partial class CareerPage
 
     private Task MatchAsync() => RunAsync(async () => state = await CareerService.MatchContentAsync(state!.Id));
 
-    private Task LaunchAsync(SessionType sessionType) => RunAsync(async () =>
+    private PitWarning? pitWarning;
+
+    // What "Yes" does: the session that was asked about, with a smaller grid.
+    private Func<Task> startWithCutGrid = () => Task.CompletedTask;
+
+    private async Task LaunchAsync(SessionType sessionType, bool cutGrid)
     {
-        var careerId = state!.Id;
-        await Launcher.LaunchAsync(careerId, sessionType);
-        awaitingResultFor = careerId;
-        state = await CareerService.GetAsync(careerId);
-    });
+        string? pitProblem = null;
+
+        await RunAsync(async () =>
+        {
+            var careerId = state!.Id;
+
+            try
+            {
+                await Launcher.LaunchAsync(careerId, sessionType, cutGrid);
+            }
+            catch (PitCapacityException ex)
+            {
+                pitProblem = ex.Message;
+                return;
+            }
+
+            awaitingResultFor = careerId;
+            state = await CareerService.GetAsync(careerId);
+        });
+
+        // Asked once the first attempt is over, so "Yes" can start the session again.
+        if (pitProblem is not null)
+        {
+            await AskToCutGridAsync(pitProblem, () => LaunchAsync(sessionType, cutGrid: true));
+        }
+    }
+
+    private Task AskToCutGridAsync(string problem, Func<Task> start)
+    {
+        startWithCutGrid = start;
+        return pitWarning?.ShowAsync(problem) ?? Task.CompletedTask;
+    }
+
+    /// <summary>Runs a session in the dashboard, with the same cars as the game would load on that track.</summary>
+    private async Task SimulateAsync(SessionType sessionType, bool cutGrid)
+    {
+        if (state?.NextEvent is not { } next)
+        {
+            return;
+        }
+
+        int? pitCount = null;
+
+        if (!await TryAsync(async () => pitCount = state.Tracks.GetValueOrDefault(next.Circuit) is { } track
+                ? await TrackService.GetPitCountAsync(track.TrackName, string.IsNullOrWhiteSpace(track.Layout) ? null : track.Layout)
+                : null))
+        {
+            return;
+        }
+
+        var carCount = CareerEngine.BuildGrid(state, next, state.Settings.GridLimit).Count;
+        int? capacity = pitCount is > 0 ? CareerLauncher.Capacity(state, pitCount.Value) : null;
+
+        if (!cutGrid && carCount > capacity)
+        {
+            var problem = new PitCapacityException(carCount, pitCount!.Value, capacity.Value).Message;
+            await AskToCutGridAsync(problem, () => SimulateAsync(sessionType, cutGrid: true));
+            return;
+        }
+
+        await ChangeAsync(s =>
+        {
+            var ev = s.NextEvent!;
+
+            if (sessionType == SessionType.Qualifying)
+            {
+                CareerEngine.RunQualifying(s, ev, Random.Shared, capacity);
+                return;
+            }
+
+            var grid = CareerEngine.BuildGrid(s, ev, capacity ?? s.Settings.GridLimit);
+            CareerEngine.FinishEvent(s, ev, CareerEngine.Simulate(s, ev, grid, Random.Shared), true, Random.Shared);
+        });
+    }
 
     private Task DeleteAsync(Guid careerId) => RunAsync(async () =>
     {

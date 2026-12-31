@@ -638,7 +638,7 @@ public class CareerTests
             NullLogger<AssettoCorsaPathResolver>.Instance);
 
         await new CareerLauncher(service, new FakeContentService(), game.Tracks, game.Launcher, game.LaunchTracker, resolver,
-            new FakeGameConfigService(), new FakeSteamStatusService(), new ServiceRegistrationTests.TestEnvironment()).LaunchAsync(career.Id, SessionType.Race);
+            new FakeGameConfigService(), new FakeSteamStatusService(), new ServiceRegistrationTests.TestEnvironment()).LaunchAsync(career.Id, SessionType.Race, cutGrid: true);
 
         var ini = Assert.Single(game.Launcher.Launches).RaceIni.Replace("\r\n", "\n");
         var player = ini.Split("[CAR_0]")[1].Split("\n[")[0];

@@ -113,6 +113,10 @@
     "searchCars": "Buscar coches...",
     "continueWithout": "¿Continuar sin el coche de seguridad?"
   },
+  "pitBoxes": {
+    "title": "No hay suficientes boxes",
+    "question": "¿Empezar con menos coches? Elige «No» para cambiar antes el circuito."
+  },
   "reconnect": {
     "rejoining": "Volviendo a conectar con el servidor...",
     "retryIn": "No se pudo reconectar... se reintentará en {0} segundos.",
@@ -806,7 +810,7 @@
     "unavailable": "Las sesiones no están disponibles para esta carrera.",
     "result": "Resultado de {0}",
     "needTrack": "Selecciona un circuito para esta carrera antes de iniciar una sesión.",
-    "tooManyCars": "El número de coches ({0}) es mayor que el número de boxes ({1}). Cambia el circuito o el trazado de la carrera.",
+    "tooManyCars": "El número de coches ({0}) es mayor que el número de boxes ({1}). Algunos coches se quedarán fuera si no cambias el circuito o el trazado.",
     "practiceDisabled": "Los libres están desactivados para esta carrera porque su duración es de 0 minutos.",
     "needTeam": "Añade al menos un equipo antes de iniciar una sesión.",
     "needQualifying": "Disputa una clasificación e importa sus resultados antes de iniciar la carrera.",
@@ -975,6 +979,7 @@
     "raceNotFound": "No se encontró la carrera.",
     "classSettingWithClass": "Debe seleccionarse un ajuste de clases con al menos una clase.",
     "layoutInvalid": "Selecciona un trazado válido para el circuito elegido.",
+    "pitBoxes": "Hay {0} coches inscritos, pero este circuito solo tiene {1} boxes. Para empezar aquí hay que dejar fuera {2} coches. Tu coche siempre corre.",
     "safetyCarPits": "El coche de seguridad ocupa un box, pero los {0} coches ya llenan los {1} boxes de este circuito.",
     "classSettingNotFound": "No se encontró el ajuste de clases.",
     "classSettingDefault": "Al menos un ajuste de clases debe seguir siendo el predeterminado.",

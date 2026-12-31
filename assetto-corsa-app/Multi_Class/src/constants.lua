@@ -1241,5 +1241,6 @@ C.DRIVER_EARLY_SHARE          = 0.5    -- an AI car in the pits anyway changes a
 C.DRIVER_STOPS_SHARE          = 0.12   -- this share of the field is called in at the same time; more in a short race
 C.DRIVER_STOPS_MIN            = 2
 C.DRIVER_NOTICE_SECONDS       = 6.0
+C.DRIVER_FINISH_FREE_SECONDS  = 600.0  -- with this much of the race left nobody has to change any more: no warning, no AI stop, no penalty
 
 return C

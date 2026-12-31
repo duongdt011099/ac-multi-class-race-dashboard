@@ -113,6 +113,10 @@
     "searchCars": "Rechercher des voitures...",
     "continueWithout": "Continuer sans la voiture de sécurité ?"
   },
+  "pitBoxes": {
+    "title": "Pas assez de stands",
+    "question": "Démarrer avec moins de voitures ? Choisissez « Non » pour changer d’abord de circuit."
+  },
   "reconnect": {
     "rejoining": "Reconnexion au serveur...",
     "retryIn": "Échec de la reconnexion... nouvel essai dans {0} secondes.",
@@ -807,7 +811,7 @@
     "unavailable": "Les séances ne sont pas disponibles pour cette course.",
     "result": "Résultat : {0}",
     "needTrack": "Choisissez un circuit pour cette course avant de lancer une séance.",
-    "tooManyCars": "Le nombre de voitures ({0}) dépasse le nombre de stands ({1}). Changez de circuit ou de tracé.",
+    "tooManyCars": "Le nombre de voitures ({0}) dépasse le nombre de stands ({1}). Certaines voitures seront retirées si vous ne changez pas de circuit ou de tracé.",
     "practiceDisabled": "Les essais sont désactivés pour cette course car leur durée est de 0 minute.",
     "needTeam": "Inscrivez au moins une équipe avant de lancer une séance.",
     "needQualifying": "Disputez les qualifications et importez leurs résultats avant de lancer la course.",
@@ -976,6 +980,7 @@
     "raceNotFound": "Course introuvable.",
     "classSettingWithClass": "Choisissez un réglage de catégories comportant au moins une catégorie.",
     "layoutInvalid": "Choisissez un tracé valide pour ce circuit.",
+    "pitBoxes": "{0} voitures sont engagées, mais ce circuit n’a que {1} stands. Pour démarrer ici, {2} voitures doivent être retirées. Votre voiture participe toujours.",
     "safetyCarPits": "La voiture de sécurité occupe un stand, mais les {0} voitures remplissent déjà les {1} stands de ce circuit.",
     "classSettingNotFound": "Réglage de catégories introuvable.",
     "classSettingDefault": "Au moins un réglage de catégories doit rester par défaut.",

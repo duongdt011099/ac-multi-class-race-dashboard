@@ -79,4 +79,5 @@ else
     <ResultCelebrationPopup Celebration="celebration" Colors="celebrationColors" ShowPoints="false" OnClose="() => celebration = null" />
 }
 
-<SafetyCarPitWarning @ref="safetyCarWarning" OnContinue="StartWithoutSafetyCarAsync" />
+<PitWarning @ref="safetyCarWarning" Title="@L["common.safetyCar"]" Question="@L["safetyCar.continueWithout"]" OnContinue="StartWithoutSafetyCarAsync" />
+<PitWarning @ref="pitWarning" Title="@L["pitBoxes.title"]" Question="@L["pitBoxes.question"]" OnContinue="StartWithCutGridAsync" />

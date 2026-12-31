@@ -113,6 +113,10 @@
     "searchCars": "Autos suchen...",
     "continueWithout": "Ohne Safety Car fortfahren?"
   },
+  "pitBoxes": {
+    "title": "Nicht genug Boxen",
+    "question": "Mit weniger Autos starten? Wähle „Nein“, um zuerst die Strecke zu ändern."
+  },
   "reconnect": {
     "rejoining": "Verbindung zum Server wird wiederhergestellt...",
     "retryIn": "Verbindung fehlgeschlagen... neuer Versuch in {0} Sekunden.",
@@ -806,7 +810,7 @@
     "unavailable": "Für dieses Rennen sind keine Sessions verfügbar.",
     "result": "Ergebnis: {0}",
     "needTrack": "Wähle eine Strecke für dieses Rennen, bevor du eine Session startest.",
-    "tooManyCars": "Die Anzahl der Autos ({0}) übersteigt die Zahl der Boxen ({1}). Bitte ändere Strecke oder Layout.",
+    "tooManyCars": "Die Anzahl der Autos ({0}) übersteigt die Zahl der Boxen ({1}). Einige Autos werden weggelassen, wenn du Strecke oder Layout nicht änderst.",
     "practiceDisabled": "Das Training ist für dieses Rennen deaktiviert, da seine Dauer 0 Minuten beträgt.",
     "needTeam": "Melde mindestens ein Team an, bevor du eine Session startest.",
     "needQualifying": "Fahre ein Qualifying und importiere die Ergebnisse, bevor du das Rennen startest.",
@@ -975,6 +979,7 @@
     "raceNotFound": "Rennen nicht gefunden.",
     "classSettingWithClass": "Wähle eine Klasseneinstellung mit mindestens einer Klasse.",
     "layoutInvalid": "Wähle ein gültiges Layout für die gewählte Strecke.",
+    "pitBoxes": "{0} Autos sind gemeldet, aber diese Strecke hat nur {1} Boxen. Um hier zu starten, müssen {2} Autos weggelassen werden. Dein Auto fährt immer mit.",
     "safetyCarPits": "Das Safety Car belegt eine Box, aber die {0} Autos füllen bereits alle {1} Boxen dieser Strecke.",
     "classSettingNotFound": "Klasseneinstellung nicht gefunden.",
     "classSettingDefault": "Mindestens eine Klasseneinstellung muss Standard bleiben.",

@@ -58,24 +58,9 @@ public partial class QuickRace : IDisposable
     private ResultCelebration? celebration;
     private ClassColorMap celebrationColors = ClassColorMap.Empty;
 
-    private int? trackPitCount;
-    private string? pitCountFor;
-
     private string? StartBlocker =>
         QuickRaceGrid.ValidateSettings(setup.Settings, layouts)
-        ?? QuickRaceGrid.ValidateGrid(setup, human)
-        ?? QuickRaceGrid.ValidatePitCapacity(QuickRaceGrid.BuildLaunchCars(setup, human).Cars.Count, trackPitCount);
-
-    private static string PitKey(QuickRaceSettingsModel s) => $"{s.TrackName}|{s.TrackLayout}";
-
-    private async Task LoadPitCountAsync()
-    {
-        var s = setup.Settings;
-        pitCountFor = PitKey(s);
-        trackPitCount = string.IsNullOrWhiteSpace(s.TrackName)
-            ? null
-            : await TrackService.GetPitCountAsync(s.TrackName, string.IsNullOrWhiteSpace(s.TrackLayout) ? null : s.TrackLayout);
-    }
+        ?? QuickRaceGrid.ValidateGrid(setup, human);
 
     private bool CanOpenResult => StartBlocker is null;
 
@@ -139,7 +124,6 @@ public partial class QuickRace : IDisposable
             RememberQualifyingState();
             RefreshHuman();
             await LoadLayoutsAsync();
-            await LoadPitCountAsync();
             await LoadHistoryAsync();
 
             selectedResult = history.Count > 0 ? await QuickRaceService.GetResultAsync(history[0].ResultId) : null;
@@ -202,11 +186,6 @@ public partial class QuickRace : IDisposable
             await HandleTrackChangedAsync();
         }
 
-        if (pitCountFor != PitKey(setup.Settings))
-        {
-            await LoadPitCountAsync();
-        }
-
         ForgetQualifyingWhenItNoLongerApplies();
         await SaveAsync();
     }
@@ -249,9 +228,23 @@ public partial class QuickRace : IDisposable
         qualifyingKey = key;
     }
 
-    private SafetyCarPitWarning safetyCarWarning = default!;
+    private PitWarning safetyCarWarning = default!;
+    private PitWarning pitWarning = default!;
 
-    private Task StartAsync() => LaunchAsync(withoutSafetyCar: false);
+    // The user agreed to leave cars out; kept for when the safety car is asked about after that.
+    private bool cutGrid;
+
+    private Task StartAsync()
+    {
+        cutGrid = false;
+        return LaunchAsync(withoutSafetyCar: false);
+    }
+
+    private Task StartWithCutGridAsync()
+    {
+        cutGrid = true;
+        return LaunchAsync(withoutSafetyCar: false);
+    }
 
     private Task StartWithoutSafetyCarAsync() => LaunchAsync(withoutSafetyCar: true);
 
@@ -264,10 +257,11 @@ public partial class QuickRace : IDisposable
 
         isStarting = true;
         string? safetyCarProblem = null;
+        string? pitProblem = null;
 
         try
         {
-            await Launcher.LaunchAsync(NextSession, withoutSafetyCar);
+            await Launcher.LaunchAsync(NextSession, withoutSafetyCar, cutGrid);
             awaitingResult = true;
             Toast.Show(NextSession == SessionType.Qualifying
                 ? L["quickRace.startedQualifying"]
@@ -276,6 +270,10 @@ public partial class QuickRace : IDisposable
         catch (SafetyCarPitCapacityException ex)
         {
             safetyCarProblem = ex.Message;
+        }
+        catch (PitCapacityException ex)
+        {
+            pitProblem = ex.Message;
         }
         catch (Exception ex)
         {
@@ -290,6 +288,10 @@ public partial class QuickRace : IDisposable
         if (safetyCarProblem is not null)
         {
             await safetyCarWarning.ShowAsync(safetyCarProblem);
+        }
+        else if (pitProblem is not null)
+        {
+            await pitWarning.ShowAsync(pitProblem);
         }
     }
 

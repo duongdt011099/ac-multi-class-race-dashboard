@@ -113,6 +113,10 @@
     "searchCars": "Search cars...",
     "continueWithout": "Continue without the safety car?"
   },
+  "pitBoxes": {
+    "title": "Not enough pit boxes",
+    "question": "Start with fewer cars? Choose No to change the track first."
+  },
   "reconnect": {
     "rejoining": "Rejoining the server...",
     "retryIn": "Rejoin failed... trying again in {0} seconds.",
@@ -806,7 +810,7 @@
     "unavailable": "Sessions are unavailable for this race.",
     "result": "{0} result",
     "needTrack": "Select a track for this race before starting a session.",
-    "tooManyCars": "The number of cars ({0}) is more than the number of pits ({1}). Please change the race track or layout.",
+    "tooManyCars": "The number of cars ({0}) is more than the number of pits ({1}). Some cars will be left out unless you change the race track or layout.",
     "practiceDisabled": "Practice is disabled for this race because its duration is set to 0 minutes.",
     "needTeam": "Enter at least one team before starting a session.",
     "needQualifying": "Run a qualifying session and import its results before starting the race.",
@@ -975,6 +979,7 @@
     "raceNotFound": "Race not found.",
     "classSettingWithClass": "A class setting with at least one class must be selected.",
     "layoutInvalid": "Select a valid layout for the chosen track.",
+    "pitBoxes": "{0} cars are entered, but this track has only {1} pit boxes. To start here, {2} cars have to be left out. Your car always races.",
     "safetyCarPits": "The safety car takes a pit slot, but the {0} cars already fill all {1} pits of this track.",
     "classSettingNotFound": "Class setting not found.",
     "classSettingDefault": "At least one class setting must remain the default.",

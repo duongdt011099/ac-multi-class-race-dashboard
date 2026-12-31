@@ -113,6 +113,10 @@
     "searchCars": "搜索赛车...",
     "continueWithout": "在没有安全车的情况下继续？"
   },
+  "pitBoxes": {
+    "title": "维修位不足",
+    "question": "要减少赛车数量后开始吗？选择“否”可先更换赛道。"
+  },
   "reconnect": {
     "rejoining": "正在重新连接服务器...",
     "retryIn": "重新连接失败……{0} 秒后重试。",
@@ -800,7 +804,7 @@
     "unavailable": "此比赛的环节不可用。",
     "result": "{0}成绩",
     "needTrack": "开始环节前，请先为本场比赛选择赛道。",
-    "tooManyCars": "赛车数量（{0}）超过维修位数量（{1}）。请更换赛道或布局。",
+    "tooManyCars": "赛车数量（{0}）超过维修位数量（{1}）。如果不更换赛道或布局，部分赛车将无法参赛。",
     "practiceDisabled": "本场比赛的练习赛时长为 0 分钟，因此已禁用。",
     "needTeam": "开始环节前，请至少报名一个车队。",
     "needQualifying": "开始正赛前，请先进行排位赛并导入成绩。",
@@ -967,6 +971,7 @@
     "raceNotFound": "找不到比赛。",
     "classSettingWithClass": "必须选择至少包含一个组别的组别设置。",
     "layoutInvalid": "请为所选赛道选择有效的布局。",
+    "pitBoxes": "已有 {0} 辆赛车参赛，但本赛道只有 {1} 个维修位。要在此开始，必须去掉 {2} 辆赛车。你的赛车始终参赛。",
     "safetyCarPits": "安全车需要占用一个维修位，但 {0} 辆赛车已占满本赛道全部 {1} 个维修位。",
     "classSettingNotFound": "找不到组别设置。",
     "classSettingDefault": "必须保留至少一个默认组别设置。",

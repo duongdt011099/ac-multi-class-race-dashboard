@@ -47,7 +47,7 @@ public class CareerLauncher : ICareerLauncher
         _environment = environment;
     }
 
-    public async Task LaunchAsync(Guid careerId, SessionType sessionType)
+    public async Task LaunchAsync(Guid careerId, SessionType sessionType, bool cutGrid = false)
     {
         var state = await _careerService.GetAsync(careerId) ?? throw Problem("career.err.noCareer");
 
@@ -91,10 +91,10 @@ public class CareerLauncher : ICareerLauncher
         var layout = string.IsNullOrWhiteSpace(track.Layout) ? null : track.Layout;
         var isRace = sessionType == SessionType.Race;
         var rollingStart = isRace && RaceSessionLauncher.HasTrackAiSpline(gamePath, track.TrackName, layout);
-        var pits = await _trackService.GetPitCountAsync(track.TrackName, layout) ?? UnknownPits;
+        var pitCount = await _trackService.GetPitCountAsync(track.TrackName, layout);
+        var pits = pitCount ?? UnknownPits;
 
-        // One pit is kept for the safety car in every session, so qualifying and the race have the same field.
-        var capacity = Math.Max(1, Math.Min(state.Settings.GridLimit, pits - (state.Settings.SafetyCar ? 1 : 0)));
+        var capacity = Capacity(state, pits);
         var safetyCar = rollingStart && state.Settings.SafetyCar && pits > 1
             ? RaceSessionLauncher.ResolveSafetyCar(gamePath, (await _configService.GetAsync())?.SafetyCar?.Trim())
             : null;
@@ -109,6 +109,18 @@ public class CareerLauncher : ICareerLauncher
 
         // A class with no installed car at all is left out of the race.
         grid = grid.Where(c => InstalledCar(state, c, carIds) is not null).ToList();
+
+        if (!cutGrid)
+        {
+            var field = CareerEngine.BuildGrid(state, ev, state.Settings.GridLimit);
+            var fieldCarIds = CarIds(state, field);
+            var entered = field.Count(c => InstalledCar(state, c, fieldCarIds) is not null);
+
+            if (pitCount is > 0 && entered > capacity)
+            {
+                throw new PitCapacityException(entered, pits, grid.Count);
+            }
+        }
 
         var skins = await AssignSkinsAsync(state, grid, carIds);
         var handicaps = new Dictionary<Driver, (int Ballast, int Restrictor)>(ReferenceEqualityComparer.Instance);
@@ -223,6 +235,13 @@ public class CareerLauncher : ICareerLauncher
             Guid.Empty, sessionType, ev.Name, state.Year.ToString(), state.TeamName, track.TrackName, DateTimeOffset.UtcNow, IsQuickRace: true,
             TrackLayout: layout, IsCareer: true));
     }
+
+    /// <summary>
+    /// The cars a track with this many pits has room for. One pit is kept for the safety car in every session, so
+    /// qualifying and the race have the same field.
+    /// </summary>
+    internal static int Capacity(CareerState state, int pits)
+        => Math.Min(state.Settings.GridLimit, PitCapacity.StartCount(pits, state.Settings.SafetyCar));
 
     private static InvalidOperationException Problem(string key) => new(AppText.Get(key));
 

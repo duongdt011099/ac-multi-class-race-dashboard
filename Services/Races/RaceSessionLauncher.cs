@@ -43,7 +43,8 @@ public class RaceSessionLauncher : IRaceSessionLauncher
         string weather,
         double sunAngle,
         bool penalties = true,
-        bool withoutSafetyCar = false)
+        bool withoutSafetyCar = false,
+        bool cutGrid = false)
     {
         var race = await _raceRepository.GetRaceWithClassSettingAsync(raceId);
 
@@ -101,8 +102,8 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             throw new InvalidOperationException(AppText.Get("sessions.withoutCar", withoutCar));
         }
 
-        var rollingStartLapCompensation = sessionType == SessionType.Race &&
-            HasTrackAiSpline(gamePath, race.TrackName, race.TrackLayout);
+        var hasAiSpline = HasTrackAiSpline(gamePath, race.TrackName, race.TrackLayout);
+        var rollingStartLapCompensation = sessionType == SessionType.Race && hasAiSpline;
 
         // The safety car leads the formation lap, so it needs the AI spline the rolling start runs on, and a
         // pit of its own: Assetto Corsa loads no more cars than the track has pits and drops the rest.
@@ -110,19 +111,9 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             ? await ResolveSafetyCarAsync(gamePath)
             : null;
 
-        var activeDriverCount = teams.Sum(t => t.Drivers.Count(Races));
         var pitCount = await _trackService.GetPitCountAsync(
             race.TrackName,
             string.IsNullOrWhiteSpace(race.TrackLayout) ? null : race.TrackLayout);
-
-        if (pitCount is > 0 && activeDriverCount > pitCount.Value)
-        {
-            throw new InvalidOperationException(
-                $"The number of cars ({activeDriverCount}) is more than the number of pits ({pitCount}). " +
-                "Please change the race track or layout.");
-        }
-
-        SafetyCarPitCapacityException.ThrowIfSafetyCarDoesNotFit(activeDriverCount, pitCount, safetyCar is not null);
 
         var classOrderByItemId = RaceClassOrdering.OrderById(race);
 
@@ -140,7 +131,8 @@ public class RaceSessionLauncher : IRaceSessionLauncher
             throw new InvalidOperationException(AppText.Get("sessions.playerNotEntered", player.DriverName));
         }
 
-        var playerStartPosition = 1;
+        // Best first within a class, for a grid that has to be cut: by strength until qualifying has set the order.
+        var bestFirst = drivers.OrderByDescending(d => d.DriverStrength ?? 0).ToList();
 
         if (sessionType == SessionType.Race)
         {
@@ -169,9 +161,37 @@ public class RaceSessionLauncher : IRaceSessionLauncher
                 .ThenBy(d => d.Team?.TeamName)
                 .ThenBy(d => d.DriverName)
                 .ToList();
-
-            playerStartPosition = drivers.TakeWhile(d => d.DriverId != human.DriverId).Count() + 1;
+            bestFirst = drivers;
         }
+
+        // Counted after qualifying: a grid that was cut there already fits the race.
+        if (PitCapacity.IsExceeded(drivers.Count, pitCount))
+        {
+            // Qualifying leaves room for the safety car as well, so the race has the same cars.
+            var keepsSafetyCarPit = sessionType == SessionType.Race
+                ? safetyCar is not null
+                : race.UseSafetyCar && hasAiSpline;
+            var capacity = PitCapacity.StartCount(pitCount!.Value, keepsSafetyCarPit);
+
+            if (!cutGrid)
+            {
+                throw new PitCapacityException(drivers.Count, pitCount.Value, capacity);
+            }
+
+            var kept = PitCapacity.Cut(
+                    bestFirst,
+                    capacity,
+                    d => RaceClassOrdering.IndexOf(RaceClassOrdering.ClassItemOf(race, d.Team), classOrderByItemId).ToString(),
+                    d => d.IsHuman)
+                .ToHashSet();
+            drivers = drivers.Where(kept.Contains).ToList();
+        }
+
+        SafetyCarPitCapacityException.ThrowIfSafetyCarDoesNotFit(drivers.Count, pitCount, safetyCar is not null);
+
+        var playerStartPosition = sessionType == SessionType.Race
+            ? drivers.TakeWhile(d => d.DriverId != human.DriverId).Count() + 1
+            : 1;
 
         var raceIni = new RaceIniBuilder().Build(
             race,

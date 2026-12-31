@@ -1003,11 +1003,14 @@ public static partial class CareerEngine
         ev.PracticeDone = true;
     }
 
-    /// <summary>Decides the grid of a race without driving, the player's own place included.</summary>
-    public static void RunQualifying(CareerState state, CareerEvent ev, Random random)
+    /// <summary>
+    /// Decides the grid of a race without driving, the player's own place included. <paramref name="capacity"/> is the
+    /// room on the track when the whole field does not fit.
+    /// </summary>
+    public static void RunQualifying(CareerState state, CareerEvent ev, Random random, int? capacity = null)
     {
         RequireToday(state, ev, SessionType.Qualifying);
-        SetQualifying(ev, SimulateQualifying(state, ev, BuildGrid(state, ev, state.Settings.GridLimit), random));
+        SetQualifying(ev, SimulateQualifying(state, ev, BuildGrid(state, ev, capacity ?? state.Settings.GridLimit), random));
     }
 
     private static void SetQualifying(CareerEvent ev, List<CareerResultRow> rows)

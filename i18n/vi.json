@@ -113,6 +113,10 @@
     "searchCars": "Tìm xe...",
     "continueWithout": "Tiếp tục mà không có xe an toàn?"
   },
+  "pitBoxes": {
+    "title": "Không đủ ô pit",
+    "question": "Bắt đầu với ít xe hơn? Chọn “Không” để đổi đường đua trước."
+  },
   "reconnect": {
     "rejoining": "Đang kết nối lại máy chủ...",
     "retryIn": "Kết nối lại thất bại... thử lại sau {0} giây.",
@@ -800,7 +804,7 @@
     "unavailable": "Không có phiên cho chặng đua này.",
     "result": "Kết quả {0}",
     "needTrack": "Hãy chọn đường đua cho chặng này trước khi bắt đầu phiên.",
-    "tooManyCars": "Số xe ({0}) nhiều hơn số pit ({1}). Hãy đổi đường đua hoặc cấu hình.",
+    "tooManyCars": "Số xe ({0}) nhiều hơn số pit ({1}). Một số xe sẽ bị bỏ bớt nếu bạn không đổi đường đua hoặc cấu hình.",
     "practiceDisabled": "Chạy thử bị tắt cho chặng này vì thời lượng là 0 phút.",
     "needTeam": "Hãy đăng ký ít nhất một đội trước khi bắt đầu phiên.",
     "needQualifying": "Hãy chạy phân hạng và nhập kết quả trước khi bắt đầu đua.",
@@ -967,6 +971,7 @@
     "raceNotFound": "Không tìm thấy chặng đua.",
     "classSettingWithClass": "Hãy chọn thiết lập hạng xe có ít nhất một hạng.",
     "layoutInvalid": "Hãy chọn cấu hình hợp lệ cho đường đua đã chọn.",
+    "pitBoxes": "Có {0} xe tham gia, nhưng đường đua này chỉ có {1} ô pit. Để bắt đầu ở đây, phải bỏ bớt {2} xe. Xe của bạn luôn được tham gia.",
     "safetyCarPits": "Xe an toàn cần một ô pit, nhưng {0} xe đã chiếm hết {1} pit của đường đua này.",
     "classSettingNotFound": "Không tìm thấy thiết lập hạng xe.",
     "classSettingDefault": "Phải giữ ít nhất một thiết lập hạng xe làm mặc định.",

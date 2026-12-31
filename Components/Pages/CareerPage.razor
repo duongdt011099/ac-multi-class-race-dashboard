@@ -92,7 +92,7 @@ else
     {
         case CareerTab.Calendar:
             <CareerCalendarTab State="state" SteamRunning="steamRunning" IsBusy="isBusy" AwaitingResult="@(awaitingResultFor == state.Id)"
-                               OnChange="ChangeAsync" OnLaunch="LaunchAsync" OnOpenSetup="() => tab = CareerTab.Setup" OnOpenSponsors="() => tab = CareerTab.Sponsors" OnOpenDrivers="() => tab = CareerTab.Drivers" OnOpenGarage="() => tab = CareerTab.Garage" />
+                               OnChange="ChangeAsync" OnLaunch="type => LaunchAsync(type, cutGrid: false)" OnSimulate="type => SimulateAsync(type, cutGrid: false)" OnOpenSetup="() => tab = CareerTab.Setup" OnOpenSponsors="() => tab = CareerTab.Sponsors" OnOpenDrivers="() => tab = CareerTab.Drivers" OnOpenGarage="() => tab = CareerTab.Garage" />
             break;
         case CareerTab.Garage:
             <CareerGarageTab State="state" OnChange="ChangeAsync" Focus="focus" />
@@ -132,6 +132,7 @@ else
         </Modal>
     }
     <CareerNews @ref="news" OnOpen="OpenNotice" />
+    <PitWarning @ref="pitWarning" Title="@L["pitBoxes.title"]" Question="@L["pitBoxes.question"]" OnContinue="() => startWithCutGrid()" />
     </CascadingValue>
 }
 

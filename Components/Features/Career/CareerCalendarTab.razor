@@ -201,12 +201,12 @@
                     else if (current.Type == SessionType.Qualifying)
                     {
                         <button type="button" class="wec-cta" disabled="@(!CanDrive(track))" @onclick="() => OnLaunch.InvokeAsync(SessionType.Qualifying)"><i class="bi bi-stopwatch" aria-hidden="true"></i> @L["quickRace.startQualifying"]</button>
-                        <button type="button" class="wec-career-ghost" title="@L["career.simulateQualifyingHint"]" disabled="@(IsBusy || NeedsDrivers || !State.Garage[0].CanRace)" @onclick="() => OnChange(s => CareerEngine.RunQualifying(s, s.NextEvent!, Random.Shared))"><i class="bi bi-fast-forward-fill" aria-hidden="true"></i> @L["career.simulateQualifying"]</button>
+                        <button type="button" class="wec-career-ghost" title="@L["career.simulateQualifyingHint"]" disabled="@(IsBusy || NeedsDrivers || !State.Garage[0].CanRace)" @onclick="() => SimulateAsync(SessionType.Qualifying)"><i class="bi bi-fast-forward-fill" aria-hidden="true"></i> @L["career.simulateQualifying"]</button>
                     }
                     else
                     {
                         <button type="button" class="wec-cta" disabled="@(!CanDrive(track))" @onclick="() => OnLaunch.InvokeAsync(SessionType.Race)"><i class="bi bi-flag-fill" aria-hidden="true"></i> @L["quickRace.startRace"]</button>
-                        <button type="button" class="wec-career-ghost" title="@L["career.simulateHint"]" disabled="@(IsBusy || NeedsDrivers || !State.Garage[0].CanRace)" @onclick="SimulateAsync"><i class="bi bi-fast-forward-fill" aria-hidden="true"></i> @L["career.simulate"]</button>
+                        <button type="button" class="wec-career-ghost" title="@L["career.simulateHint"]" disabled="@(IsBusy || NeedsDrivers || !State.Garage[0].CanRace)" @onclick="() => SimulateAsync(SessionType.Race)"><i class="bi bi-fast-forward-fill" aria-hidden="true"></i> @L["career.simulate"]</button>
                     }
                     @if (next.Qualifying.Count > 0)
                     {
@@ -296,6 +296,9 @@
     [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
 
     [Parameter] public EventCallback<SessionType> OnLaunch { get; set; }
+
+    /// <summary>Runs qualifying or the race in the dashboard instead of the game.</summary>
+    [Parameter] public EventCallback<SessionType> OnSimulate { get; set; }
 
     [Parameter] public EventCallback OnOpenSetup { get; set; }
 
@@ -463,18 +466,17 @@
         return index < 0 ? null : index + 1;
     }
 
-    private async Task SimulateAsync()
+    private async Task SimulateAsync(SessionType session)
     {
-        if (!await Confirm.AskAsync(L["career.simulate"], L["career.simulateHint"], L["career.simulate"]))
-        {
-            return;
-        }
+        var (title, hint) = session == SessionType.Qualifying
+            ? (L["career.simulateQualifying"], L["career.simulateQualifyingHint"])
+            : (L["career.simulate"], L["career.simulateHint"]);
 
-        await OnChange(s =>
+        // The page asks about too few pit boxes after this.
+        if (await Confirm.AskAsync(title, hint, title))
         {
-            var ev = s.NextEvent!;
-            CareerEngine.FinishEvent(s, ev, CareerEngine.Simulate(s, ev, CareerEngine.BuildGrid(s, ev, s.Settings.GridLimit), Random.Shared), true, Random.Shared);
-        });
+            await OnSimulate.InvokeAsync(session);
+        }
     }
 
     private async Task WithdrawAsync()

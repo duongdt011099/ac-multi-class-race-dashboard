@@ -23,7 +23,7 @@ public class QuickRacePageTests : PageTestContext
 
         public List<bool> WithoutSafetyCar { get; } = new();
 
-        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false)
+        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false, bool cutGrid = false)
         {
             if (SafetyCarDoesNotFit && !withoutSafetyCar)
             {
@@ -320,7 +320,7 @@ public class QuickRaceQualifyingPageTests : PageTestContext
     {
         public List<SessionType> Sessions { get; } = new();
 
-        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false)
+        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false, bool cutGrid = false)
         {
             Sessions.Add(sessionType);
             return Task.CompletedTask;
@@ -389,7 +389,7 @@ public class QuickRaceRunningNoteTests : PageTestContext
 
     private sealed class NoopLauncher : IQuickRaceLauncher
     {
-        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false) => Task.CompletedTask;
+        public Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false, bool cutGrid = false) => Task.CompletedTask;
     }
 
     [Fact]
