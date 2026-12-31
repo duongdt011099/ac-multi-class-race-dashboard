@@ -1094,8 +1094,7 @@
       "start": "Bắt đầu sự nghiệp",
       "sponsorHint": "Nhà tài trợ chính trả tiền cho mùa giải đầu tiên. Ngân sách ban đầu càng lớn thì tiền mỗi tuần càng ít.",
       "noAmateurs": "Chỉ vài tay đua của bạn ở cấp Đồng nên tất cả đều được hiển thị. Những người giỏi nhất chưa muốn nói chuyện với một đội mới. Bạn cũng có thể tiếp tục mà không có đồng đội và ký sau.",
-      "nobodyToSign": "Tất cả tay đua của bạn đều quá giỏi cho một đội mới. Hãy bắt đầu một mình; bạn có thể ký đồng đội khi đội nổi tiếng hơn.",
-      "driverHint": "Chọn tay đua cho chiếc xe thứ hai. Mọi người ở đây cùng cấp với bạn, {0}. Các tay đua giỏi hơn có thể gia nhập khi sự nghiệp của bạn đã bắt đầu."
+      "nobodyToSign": "Tất cả tay đua của bạn đều quá giỏi cho một đội mới. Hãy bắt đầu một mình; bạn có thể ký đồng đội khi đội nổi tiếng hơn."
     },
     "driverName": "Tên của bạn",
     "teamName": "Tên đội",
@@ -1132,13 +1131,10 @@
     "expiredHint": "Bạn sẽ ký nhà tài trợ mới cho {0}.",
     "renew": {
       "title": "Tay đua của bạn trong {0}",
-      "asks": "Ở lại với giá {0}, sau đó {1} mỗi chặng",
       "refuses": "Chuyển sang đội có danh tiếng tốt hơn",
       "signed": "Đã ký cho {0}",
       "extend": "Gia hạn hợp đồng",
-      "confirm": "{0} ở lại đội của bạn trong {1}, với mức lương như cũ.",
-      "new": "Một tay đua mới",
-      "newHint": "Ký với người khác cho xe này. Tay đua không có hợp đồng mới sẽ rời đi."
+      "confirm": "{0} ở lại đội của bạn trong {1}, với mức lương như cũ."
     },
     "loan": {
       "ask": "Mượn trong vài chặng",
@@ -1172,22 +1168,16 @@
       "buyConfirm": "{0} chuyển sang {1} ngay lập tức. Xe của bạn không có tay đua cho đến khi bạn ký hoặc mượn một người.",
       "loanConfirm": "{0} đua cho {1} rồi quay lại. Cho đến lúc đó, bạn có thể mượn tay đua khác."
     },
-    "seatReminder": "Một chiếc xe của bạn chưa có tay đua. Hãy ký hoặc mượn một người, hoặc đua một mình.",
     "seatReminderOpen": "Thị trường tay đua",
     "marketNextYear": "Bây giờ bạn đang ký tay đua cho {0}. Để giữ tay đua của mình, hãy gia hạn hợp đồng trong tab Lịch.",
     "carNumber": "Xe {0}",
-    "noDriver": "Chưa có tay đua",
     "engineMode": "Chế độ động cơ",
     "engineModeHint": "Công suất cao hơn làm động cơ mòn nhanh hơn.",
     "performance": "Mất hiệu năng",
     "performanceValue": "Hạn chế khí nạp {0}%, tải thêm {1} kg",
     "performanceHint": "Đối thủ chạy mức hạn chế {0}%.",
     "broken": "Hỏng",
-    "replace": "Thay mới ({0})",
-    "repair": "Sửa chữa ({0})",
-    "repairHint": "Rẻ hơn phụ tùng mới, nhưng chỉ đến {0}%. Phụ tùng hỏng không bao giờ tốn hơn số tiền bạn còn.",
     "leftUnpaid": "{0} đã rời đội vì bạn không trả đủ lương.",
-    "buyEngine": "Động cơ mới",
     "buyCar": "Mua thêm xe ({0})",
     "part": {
       "engine": "Động cơ",
@@ -1212,7 +1202,6 @@
       "performance": "Mạnh hơn, hao mòn thêm 35%"
     },
     "yourDrivers": "Tay đua của bạn",
-    "noTeammates": "Bạn chưa có đồng đội. Xe thứ hai nằm trong gara cho đến khi bạn ký với một người.",
     "perRace": "{0} mỗi chặng",
     "seasonsLeft": "Hợp đồng đến hết mùa giải",
     "seasonCount": "Đến hết mùa giải",
@@ -1347,7 +1336,6 @@
       "nationality": "Chọn quốc tịch của bạn.",
       "car": "Chọn xe của đội.",
       "sponsor": "Chọn một nhà tài trợ để tiếp tục.",
-      "teammate": "Ký một đồng đội để tiếp tục.",
       "noCareer": "Chưa có sự nghiệp nào.",
       "seasonRunning": "Mùa giải chưa kết thúc.",
       "seasonOver": "Mùa giải đã kết thúc.",
@@ -1359,7 +1347,6 @@
       "alreadyHired": "Tay đua này đã ở trong đội bạn.",
       "loan": "Hiện không thể mượn {0}.",
       "extend": "{0} hiện không thể gia hạn hợp đồng.",
-      "noSeat": "Mọi xe đều có tay đua. Hãy mua thêm xe hoặc chấm dứt hợp đồng với một tay đua.",
       "maxCars": "Một đội có thể có {0} xe.",
       "money": "Bạn không đủ tiền.",
       "broken": "Xe của bạn có bộ phận hỏng. Hãy thay trong gara.",
@@ -1372,11 +1359,6 @@
       "bronze": "Đồng",
       "silver": "Bạc",
       "gold": "Vàng"
-    },
-    "legend": {
-      "good": "Tốt",
-      "wornBelow": "Bị mòn, {0}% trở xuống",
-      "failBelow": "Có thể hỏng, {0}% trở xuống"
     },
     "partHint": {
       "engine": "Động cơ mòn bị giảm công suất.",
@@ -1438,7 +1420,6 @@
       "demands": "Tay đua yêu cầu",
       "cash": "Tiền",
       "condition": "Tình trạng xe",
-      "asks": "\"Tôi muốn {0} mỗi chặng và {1} khi ký.\"",
       "countered": "\"Chưa đủ. Tôi sẽ nhận {0} mỗi chặng và {1} khi ký.\"",
       "insulted": "\"Quá ít. Đừng làm mất thời gian của tôi.\"",
       "offer": "Đưa ra đề nghị",
@@ -1484,9 +1465,6 @@
       "repairText": "Tình trạng hiện tại: {0}%. Sau khi sửa: {1}%.",
       "repairButton": "Sửa chữa",
       "buy": "Mua",
-      "part": "Thay {0}",
-      "partText": "Tình trạng hiện tại: {1}%. Phụ tùng mới bắt đầu ở 100%.",
-      "engineText": "Động cơ mới: {0}. Động cơ cũ còn {1}%.",
       "sponsor": "Ký với {0}",
       "sponsorText": "{0} đến hết mùa giải. Các lời mời khác cho chỗ này sẽ mất.",
       "offer": "Đề nghị hợp đồng cho {0}",

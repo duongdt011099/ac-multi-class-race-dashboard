@@ -46,6 +46,7 @@ public class CareerPageTests : PageTestContext
             }
 
             CareerEngine.ConfirmCalendar(state);
+            CareerEngine.SignCrew(state, CareerEngine.SuggestCrew(state).Select(d => d.Name).ToList());
             change?.Invoke(state);
         });
         var cut = RenderComponent<CareerPage>();

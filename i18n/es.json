@@ -1102,8 +1102,7 @@
       "start": "Empezar trayectoria",
       "sponsorHint": "Tu patrocinador principal paga la primera temporada. Un presupuesto inicial mayor significa menos dinero cada semana.",
       "noAmateurs": "Pocos de tus pilotos son de nivel Bronce, así que se muestran todos. Los mejores aún no quieren hablar con un equipo nuevo. También puedes seguir sin compañero y fichar uno más adelante.",
-      "nobodyToSign": "Todos tus pilotos son demasiado buenos para un equipo nuevo. Empieza por tu cuenta; podrás fichar un compañero cuando tu equipo sea más conocido.",
-      "driverHint": "Elige un piloto para tu segundo coche. Todos los de aquí son de tu nivel, {0}. Los mejores pilotos podrán unirse cuando tu trayectoria esté en marcha."
+      "nobodyToSign": "Todos tus pilotos son demasiado buenos para un equipo nuevo. Empieza por tu cuenta; podrás fichar un compañero cuando tu equipo sea más conocido."
     },
     "driverName": "Tu nombre",
     "teamName": "Nombre del equipo",
@@ -1140,13 +1139,10 @@
     "expiredHint": "Firmas nuevos patrocinadores para {0}.",
     "renew": {
       "title": "Tus pilotos en {0}",
-      "asks": "Se queda por {0} y luego {1} por carrera",
       "refuses": "Se va a un equipo con mejor reputación",
       "signed": "Firmado para {0}",
       "extend": "Ampliar contrato",
-      "confirm": "{0} sigue en tu equipo para {1}, con el mismo salario.",
-      "new": "Un piloto nuevo",
-      "newHint": "Ficha a otra persona para este coche. El piloto sin contrato nuevo se va."
+      "confirm": "{0} sigue en tu equipo para {1}, con el mismo salario."
     },
     "loan": {
       "ask": "Pedir cedido para unas carreras",
@@ -1180,22 +1176,16 @@
       "buyConfirm": "{0} se va a {1} de inmediato. Tu coche no tendrá piloto hasta que fiches a uno o lo pidas cedido.",
       "loanConfirm": "{0} corre para {1} y después vuelve. Hasta entonces puedes pedir cedido a otro piloto."
     },
-    "seatReminder": "Uno de tus coches no tiene piloto. Ficha a uno, pídelo cedido o corre en solitario.",
     "seatReminderOpen": "Mercado de pilotos",
     "marketNextYear": "Ahora fichas pilotos para {0}. Para conservar a tu piloto, amplía el contrato en la pestaña Calendario.",
     "carNumber": "Coche {0}",
-    "noDriver": "Sin piloto",
     "engineMode": "Modo del motor",
     "engineModeHint": "Más potencia desgasta antes el motor.",
     "performance": "Pérdida de rendimiento",
     "performanceValue": "Restrictor {0} %, lastre {1} kg",
     "performanceHint": "Los rivales llevan un restrictor del {0} %.",
     "broken": "Averiado",
-    "replace": "Cambiar ({0})",
-    "repair": "Reparar ({0})",
-    "repairHint": "Más barato que una pieza nueva, pero solo hasta el {0} %. Una pieza rota nunca cuesta más que el dinero que te queda.",
     "leftUnpaid": "{0} dejó el equipo porque no pudiste pagar el salario completo.",
-    "buyEngine": "Motor nuevo",
     "buyCar": "Comprar otro coche ({0})",
     "part": {
       "engine": "Motor",
@@ -1220,7 +1210,6 @@
       "performance": "Más potencia, 35 % más de desgaste"
     },
     "yourDrivers": "Tus pilotos",
-    "noTeammates": "Aún no tienes compañero. Tu segundo coche se queda en el garaje hasta que fiches a uno.",
     "perRace": "{0} por carrera",
     "seasonsLeft": "Contrato hasta el final de la temporada",
     "seasonCount": "Hasta el final de la temporada",
@@ -1355,7 +1344,6 @@
       "nationality": "Elige tu nacionalidad.",
       "car": "Elige el coche de tu equipo.",
       "sponsor": "Elige un patrocinador para continuar.",
-      "teammate": "Ficha a un compañero para continuar.",
       "noCareer": "No hay ninguna trayectoria.",
       "seasonRunning": "La temporada aún no ha terminado.",
       "seasonOver": "La temporada ha terminado.",
@@ -1367,7 +1355,6 @@
       "alreadyHired": "Este piloto ya corre para ti.",
       "loan": "{0} no puede salir cedido ahora.",
       "extend": "{0} no puede ampliar el contrato ahora.",
-      "noSeat": "Todos los coches tienen piloto. Compra otro coche o rescinde un contrato.",
       "maxCars": "Un equipo puede tener {0} coches.",
       "money": "No tienes suficiente dinero.",
       "broken": "Tu coche tiene una pieza averiada. Cámbiala en el garaje.",
@@ -1380,11 +1367,6 @@
       "bronze": "Bronce",
       "silver": "Plata",
       "gold": "Oro"
-    },
-    "legend": {
-      "good": "Bien",
-      "wornBelow": "Desgastado, {0} % o menos",
-      "failBelow": "Puede fallar, {0} % o menos"
     },
     "partHint": {
       "engine": "Un motor desgastado pierde potencia.",
@@ -1446,7 +1428,6 @@
       "demands": "El piloto pide",
       "cash": "Dinero",
       "condition": "Estado del coche",
-      "asks": "«Quiero {0} por carrera y {1} por firmar».",
       "countered": "«No es suficiente. Aceptaría {0} por carrera y {1} por firmar».",
       "insulted": "«Eso es demasiado poco. No me hagas perder el tiempo».",
       "offer": "Hacer oferta",
@@ -1492,9 +1473,6 @@
       "repairText": "Estado actual: {0} %. Después de reparar: {1} %.",
       "repairButton": "Reparar",
       "buy": "Comprar",
-      "part": "Cambiar {0}",
-      "partText": "Estado actual: {1} %. Una pieza nueva empieza al 100 %.",
-      "engineText": "Motor nuevo: {0}. El viejo está al {1} %.",
       "sponsor": "Firmar con {0}",
       "sponsorText": "{0} hasta el final de la temporada. Las demás ofertas para esta plaza se pierden.",
       "offer": "Ofrecer un contrato a {0}",

@@ -52,6 +52,10 @@
         }
     }
 
+    /// <summary>Everyone who shares a position: the crew of a car in the drivers' table, a single team in the other.</summary>
+    private static RenderFragment Names(IEnumerable<CareerStanding> place)
+        => @<span class="wec-crewnames">@string.Join(" / ", place.Select(d => d.Name))</span>;
+
     private RenderFragment Table(string title, List<CareerStanding> rows, bool showTeam) => @<section class="wec-career-card">
         <h2>@title</h2>
         @if (rows.Count == 0)
@@ -61,19 +65,21 @@
         else
         {
             <ol class="wec-podium">
-                @foreach (var row in rows.Take(3))
+                @foreach (var place in rows.GroupBy(r => r.Position).Take(3))
                 {
-                    <li class="wec-podium__p@(row.Position) @(row.IsTeam ? "wec-podium--you" : "")"><span>@row.Position</span><strong>@row.Name</strong><small>@L["achievements.points", row.Points]</small></li>
+                    var row = place.First();
+                    <li class="wec-podium__p@(row.Position) @(row.IsTeam ? "wec-podium--you" : "")"><span>@row.Position</span><strong>@Names(place)</strong><small>@L["achievements.points", row.Points]</small></li>
                 }
             </ol>
             <table class="wec-table">
                 <thead><tr><th>@L["standings.pos"]</th><th>@title</th><th>@L["career.wins"]</th><th>@L["career.points"]</th></tr></thead>
                 <tbody>
-                    @foreach (var row in rows)
+                    @foreach (var place in rows.GroupBy(r => r.Position))
                     {
+                        var row = place.First();
                         <tr class="@(row.IsTeam ? "wec-qr-table__you" : "")">
                             <td class="wec-table__position">@row.Position</td>
-                            <td>@if (row.IsTeam) { <CareerCrest Logo="State.Logo" TeamName="@State.TeamName" CssClass="wec-crest--sm" /> } @row.Name @if (showTeam) { <small class="wec-text-muted">@row.Team</small> }</td>
+                            <td>@if (row.IsTeam) { <CareerCrest Logo="State.Logo" TeamName="@State.TeamName" CssClass="wec-crest--sm" /> } @Names(place) @if (showTeam) { <small class="wec-text-muted wec-crewteam">@row.Team</small> }</td>
                             <td>@row.Wins</td>
                             <td class="wec-table__position">@row.Points</td>
                         </tr>

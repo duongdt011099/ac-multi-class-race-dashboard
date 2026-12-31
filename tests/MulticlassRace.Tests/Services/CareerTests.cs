@@ -164,7 +164,7 @@ public class CareerTests
     {
         var state = NewCareer(seed);
         var random = new Random(seed);
-        CareerEngine.Hire(state, "Parker Thompson", 1);
+        CareerEngine.SignCrew(state, CareerEngine.SuggestCrew(state).Select(d => d.Name).ToList());
 
         while (!state.SeasonOver)
         {
@@ -177,9 +177,9 @@ public class CareerTests
             {
                 foreach (var part in state.Garage[i].Wear.Where(w => w.Value > 65).Select(w => w.Key).ToList())
                 {
-                    if (state.Money >= CareerRules.PartPrice(state.Class, part))
+                    if (state.Money >= CareerRules.PartPrice(state.Class, part) && CareerEngine.OrderOf(state, part) is null)
                     {
-                        CareerEngine.ReplacePart(state, part);
+                        CareerEngine.OrderPart(state, part, PartSource.Supplier);
                     }
                 }
             }
@@ -312,13 +312,16 @@ public class CareerTests
         var grid = CareerEngine.BuildGrid(state, ev, 60);
 
         Assert.Equal("Test Team", Assert.Single(grid, c => c.Driver == "Alessio Rovera").Team);
-        Assert.Contains(grid, c => c.Driver == "Simon Mann" && c.Team == "Vista AF Corse");
-        Assert.Equal(grid.Count, grid.Select(c => c.Driver).Distinct().Count());
+        Assert.Contains(grid, c => c.Driver == "Simon Mann" && c.Team == "Vista AF Corse" && c.Crew.Count == 3);
+        Assert.Equal(grid.Sum(c => c.Crew.Count), grid.SelectMany(c => c.Crew).Distinct().Count());
+
+        CareerEngine.SignCrew(state, CareerEngine.SuggestCrew(state).Select(d => d.Name).ToList());
+        Assert.Equal(5, state.Teammates.Count);
         Assert.Throws<InvalidOperationException>(() => CareerEngine.Hire(state, "Ben Tuck", 1));
     }
 
     [Fact]
-    public void ReleasingATeammate_LeavesTheOtherInTheirOwnCar()
+    public void ReleasingADriver_LeavesTheOthersInTheirOwnCar()
     {
         var state = NewCareer();
         state.Garage.Add(new CareerCar());
@@ -328,7 +331,8 @@ public class CareerTests
 
         CareerEngine.Release(state, "Parker Thompson");
 
-        Assert.Equal(55, state.Garage[1].Wear[CarPart.Engine]);
+        Assert.Equal(2, Assert.Single(state.Teammates).Car);
+        Assert.Equal(55, state.Garage[2].Wear[CarPart.Engine]);
         Assert.Equal(3, state.Garage.Count);
     }
 
@@ -388,7 +392,7 @@ public class CareerTests
     }
 
     [Fact]
-    public void ABrokenCar_StaysHome_UntilThePartIsReplaced()
+    public void ABrokenCar_StaysHome_UntilTheNewPartArrives()
     {
         var state = NewCareer();
         var ev = state.Events[0];
@@ -396,7 +400,12 @@ public class CareerTests
 
         Assert.DoesNotContain(CareerEngine.BuildGrid(state, ev, 24), c => c.IsPlayer);
 
-        CareerEngine.ReplacePart(state, CarPart.Gearbox);
+        var order = CareerEngine.OrderPart(state, CarPart.Gearbox, PartSource.Supplier);
+        CareerEngine.Advance(state);
+
+        Assert.DoesNotContain(CareerEngine.BuildGrid(state, ev, 24), c => c.IsPlayer);
+
+        CareerEngine.Advance(state, order.Arrives.DayNumber - state.Today.DayNumber);
 
         Assert.Contains(CareerEngine.BuildGrid(state, ev, 24), c => c.IsPlayer);
     }
@@ -408,7 +417,7 @@ public class CareerTests
         state.Garage[0].Wear[CarPart.Gearbox] = 100;
         state.Money = 0;
 
-        Assert.Throws<InvalidOperationException>(() => CareerEngine.ReplacePart(state, CarPart.Gearbox));
+        Assert.Throws<InvalidOperationException>(() => CareerEngine.OrderPart(state, CarPart.Gearbox, PartSource.Supplier));
         Assert.Throws<InvalidOperationException>(() => CareerEngine.BuyCar(state));
         Assert.Throws<InvalidOperationException>(() => CareerEngine.Hire(state, "Parker Thompson", 1));
         CareerEngine.RepairPart(state, CarPart.Gearbox);
@@ -494,7 +503,8 @@ public class CareerTests
     {
         var context = db.CreateContext();
         return new CareerService(new CareerRepository(context), new QuickRaceRepository(context),
-            new FakeContentService(), new FakeTrackService(), new CareerChangeNotifier());
+            new FakeContentService(), new FakeTrackService(), new CareerChangeNotifier(),
+            new MulticlassRace.Services.Championships.SeasonCompletionNotifier());
     }
 
     [Fact]

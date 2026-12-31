@@ -70,7 +70,7 @@
 </ItemGroup>
 
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);publish\**;installer\**;tests\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);publish\**;installer\**;tests\**;platforms\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <!-- The .NET 10 framework-assets target only registers blazor.web.js and blazor.server.js when
@@ -118,5 +118,9 @@
       <StaticWebAssetEndpoint Include="@(_WinExeFrameworkStaticAssetEndpoint)" />
     </ItemGroup>
   </Target>
+
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot\images\drivers\credits.json" LogicalName="driver-photos.json" />
+  </ItemGroup>
 
 </Project>

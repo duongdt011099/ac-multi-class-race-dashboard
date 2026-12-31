@@ -1102,8 +1102,7 @@
       "start": "Karriere starten",
       "sponsorHint": "Dein Hauptsponsor zahlt für die erste Saison. Ein größeres Startbudget bedeutet weniger Geld pro Woche.",
       "noAmateurs": "Nur wenige deiner Fahrer sind auf Bronze-Niveau, deshalb werden alle angezeigt. Die besten wollen noch nicht mit einem neuen Team sprechen. Du kannst auch ohne Teamkollegen weitermachen und später einen verpflichten.",
-      "nobodyToSign": "Alle deine Fahrer sind zu gut für ein neues Team. Starte allein; einen Teamkollegen kannst du später verpflichten, wenn dein Team bekannter ist.",
-      "driverHint": "Wähle einen Fahrer für dein zweites Auto. Alle hier sind auf deinem Niveau, {0}. Bessere Fahrer können dazukommen, sobald deine Karriere läuft."
+      "nobodyToSign": "Alle deine Fahrer sind zu gut für ein neues Team. Starte allein; einen Teamkollegen kannst du später verpflichten, wenn dein Team bekannter ist."
     },
     "driverName": "Dein Name",
     "teamName": "Teamname",
@@ -1140,13 +1139,10 @@
     "expiredHint": "Für {0} verpflichtest du neue Sponsoren.",
     "renew": {
       "title": "Deine Fahrer in {0}",
-      "asks": "Bleibt für {0}, danach {1} pro Rennen",
       "refuses": "Geht zu einem Team mit besserem Ansehen",
       "signed": "Für {0} unter Vertrag",
       "extend": "Vertrag verlängern",
-      "confirm": "{0} bleibt für {1} in deinem Team, bei gleichem Gehalt.",
-      "new": "Ein neuer Fahrer",
-      "newHint": "Verpflichte jemand anderen für dieses Auto. Der Fahrer ohne neuen Vertrag geht."
+      "confirm": "{0} bleibt für {1} in deinem Team, bei gleichem Gehalt."
     },
     "loan": {
       "ask": "Für einige Rennen ausleihen",
@@ -1180,22 +1176,16 @@
       "buyConfirm": "{0} wechselt sofort zu {1}. Dein Auto hat keinen Fahrer, bis du einen verpflichtest oder ausleihst.",
       "loanConfirm": "{0} fährt für {1} und kommt danach zurück. Bis dahin kannst du einen anderen Fahrer ausleihen."
     },
-    "seatReminder": "Eines deiner Autos hat keinen Fahrer. Verpflichte oder leihe einen, oder fahre allein.",
     "seatReminderOpen": "Fahrermarkt",
     "marketNextYear": "Du verpflichtest jetzt Fahrer für {0}. Um deinen eigenen Fahrer zu behalten, verlängere den Vertrag im Kalender-Tab.",
     "carNumber": "Auto {0}",
-    "noDriver": "Kein Fahrer",
     "engineMode": "Motormodus",
     "engineModeHint": "Mehr Leistung verschleißt den Motor schneller.",
     "performance": "Leistungsverlust",
     "performanceValue": "Restriktor {0} %, Ballast {1} kg",
     "performanceHint": "Gegner fahren mit {0} % Restriktor.",
     "broken": "Defekt",
-    "replace": "Ersetzen ({0})",
-    "repair": "Reparieren ({0})",
-    "repairHint": "Günstiger als ein Neuteil, aber nur bis {0} %. Ein defektes Teil kostet nie mehr als dein restliches Geld.",
     "leftUnpaid": "{0} hat das Team verlassen, weil du das volle Gehalt nicht zahlen konntest.",
-    "buyEngine": "Neuer Motor",
     "buyCar": "Weiteres Auto kaufen ({0})",
     "part": {
       "engine": "Motor",
@@ -1220,7 +1210,6 @@
       "performance": "Mehr Leistung, 35 % mehr Verschleiß"
     },
     "yourDrivers": "Deine Fahrer",
-    "noTeammates": "Du hast noch keinen Teamkollegen. Dein zweites Auto bleibt in der Garage, bis du einen verpflichtest.",
     "perRace": "{0} pro Rennen",
     "seasonsLeft": "Vertrag bis zum Saisonende",
     "seasonCount": "Bis zum Saisonende",
@@ -1355,7 +1344,6 @@
       "nationality": "Wähle deine Nationalität.",
       "car": "Wähle dein Teamauto.",
       "sponsor": "Wähle einen Sponsor, um fortzufahren.",
-      "teammate": "Verpflichte einen Teamkollegen, um fortzufahren.",
       "noCareer": "Es gibt keine Karriere.",
       "seasonRunning": "Die Saison ist noch nicht vorbei.",
       "seasonOver": "Die Saison ist vorbei.",
@@ -1367,7 +1355,6 @@
       "alreadyHired": "Dieser Fahrer fährt schon für dich.",
       "loan": "{0} kann gerade nicht ausgeliehen werden.",
       "extend": "{0} kann den Vertrag gerade nicht verlängern.",
-      "noSeat": "Jedes Auto hat einen Fahrer. Kaufe ein weiteres Auto oder entlasse einen Fahrer.",
       "maxCars": "Ein Team kann {0} Autos haben.",
       "money": "Du hast nicht genug Geld.",
       "broken": "Dein Auto hat ein defektes Teil. Ersetze es in der Garage.",
@@ -1380,11 +1367,6 @@
       "bronze": "Bronze",
       "silver": "Silber",
       "gold": "Gold"
-    },
-    "legend": {
-      "good": "Gut",
-      "wornBelow": "Abgenutzt, {0} % oder weniger",
-      "failBelow": "Kann ausfallen, {0} % oder weniger"
     },
     "partHint": {
       "engine": "Ein abgenutzter Motor verliert Leistung.",
@@ -1446,7 +1428,6 @@
       "demands": "Fahrer verlangt",
       "cash": "Geld",
       "condition": "Zustand des Autos",
-      "asks": "„Ich will {0} pro Rennen und {1} für die Unterschrift.“",
       "countered": "„Das reicht nicht. Für {0} pro Rennen und {1} für die Unterschrift wäre ich dabei.“",
       "insulted": "„Das ist viel zu wenig. Verschwende nicht meine Zeit.“",
       "offer": "Angebot machen",
@@ -1492,9 +1473,6 @@
       "repairText": "Zustand jetzt: {0} %. Nach der Reparatur: {1} %.",
       "repairButton": "Reparieren",
       "buy": "Kaufen",
-      "part": "{0} ersetzen",
-      "partText": "Zustand jetzt: {1} %. Ein Neuteil beginnt bei 100 %.",
-      "engineText": "Neuer Motor: {0}. Der alte ist bei {1} %.",
       "sponsor": "Bei {0} unterschreiben",
       "sponsorText": "{0} bis zum Saisonende. Die anderen Angebote für diesen Platz verfallen.",
       "offer": "{0} einen Vertrag anbieten",

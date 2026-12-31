@@ -8,16 +8,15 @@
 {
     <div class="wec-market2">
         <aside class="wec-market2__stage @StageMood">
-            <CareerDriverFigure Name="@chosen.Name" />
+            <CareerDriverFigure Name="@chosen.Name" Country="@chosen.Nationality" />
             <div class="wec-market2__card" @key="@("card" + chosen.Name)">
-                <span>@chosen.Nationality</span>
-                <h3>@chosen.Name</h3>
+                <div class="wec-market2__who"><CareerAvatar Name="@chosen.Name" CssClass="wec-avatar--lg" /><div><span>@chosen.Nationality</span><h3>@chosen.Name</h3></div></div>
                 <CareerRank Code="DR" Rating="chosen.Rating" />
                 <dl>
                     <div><dt>@L["career.salary"]</dt><dd><CareerMoney Amount="@(talking ? salary : CareerRules.Salary(chosen.Rating))" /></dd></div>
                     @if (!loaning && State.Teammates.All(t => t.Name != chosen.Name))
                     {
-                        var price = talking ? fee : CareerRules.SigningFee(chosen.Rating, 1);
+                        var price = talking ? fee : CareerEngine.SigningFee(State, chosen.Rating, 1);
                         <div class="wec-market2__sum"><dt>@L["career.contractPaper.before"]</dt><dd><CareerMoney Amount="State.Money" /></dd></div>
                         <div><dt>@L["career.ledger.signingFee"]</dt><dd><CareerMoney Amount="-price" /></dd></div>
                         @if (price <= State.Money)
@@ -35,7 +34,7 @@
                     <button type="button" class="wec-cta" disabled="@(!HasSeat)" @onclick="Approach"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i> @L["career.talk.approach"]</button>
                     @if (!HasSeat)
                     {
-                        <p class="wec-market2__full">@L[State.Away.Any(a => a.Contract is not null) ? "career.loan.seatKept" : "career.err.noSeat"]</p>
+                        <p class="wec-market2__full">@L[State.Away.Any(a => a.Contract is not null) ? "career.loan.seatKept" : "career.err.seatsTaken"]</p>
                     }
                     @if (Level is null && CareerEngine.LoanTeam(State, chosen.Name) is not null && CareerEngine.MaxLoanRaces(State) > 0)
                     {
@@ -133,7 +132,7 @@
                         <p class="wec-text-muted"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> @L["career.seatTaken", chosen.Name, seat.Team, seat.Driver]</p>
                     }
                     <p>@L["career.perRace", CareerFormat.Money(contract.Salary, Currency)] · @L["career.seasonsLeft"]</p>
-                    @if (OnSigned.HasDelegate)
+                    @if (OnSigned.HasDelegate && !HasSeat)
                     {
                         <button type="button" class="wec-cta" @onclick="OnSigned">@L["tour.next"] <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
                     }
@@ -185,10 +184,17 @@
                             <span>@L["career.salary"] <CareerMoney Amount="salary" CssClass="wec-money--lg" /></span>
                             <input type="range" min="50" max="120" step="1" value="@salaryShare" @oninput="e => salaryShare = Number(e)" />
                         </label>
-                        <label class="wec-talk__field">
-                            <span>@L["career.ledger.signingFee"] <CareerMoney Amount="fee" CssClass="wec-money--lg" /></span>
-                            <input type="range" min="50" max="120" step="1" value="@feeShare" @oninput="e => feeShare = Number(e)" />
-                        </label>
+                        @if (State.FreeSignings > 0)
+                        {
+                            <p class="wec-career-pos"><i class="bi bi-gift-fill" aria-hidden="true"></i> @L["career.crew.freeFee"]</p>
+                        }
+                        else
+                        {
+                            <label class="wec-talk__field">
+                                <span>@L["career.ledger.signingFee"] <CareerMoney Amount="fee" CssClass="wec-money--lg" /></span>
+                                <input type="range" min="50" max="120" step="1" value="@feeShare" @oninput="e => feeShare = Number(e)" />
+                            </label>
+                        }
                         <p class="wec-talk__left">
                             @L["career.talk.offersLeft"]
                             @for (var i = 0; i < CareerRules.TalkOffers; i++)
@@ -244,9 +250,10 @@
                     {
                         <li @key="driver.Name">
                             <button type="button" class="wec-market__row @(driver == chosen ? "wec-market__row--on" : "")" aria-pressed="@(driver == chosen ? "true" : "false")" @onclick="() => chosen = driver">
+                                <CareerAvatar Name="@driver.Name" />
                                 <span class="wec-market__rating wec-rank--@CareerFormat.Key(CareerRules.Tier(driver.Rating))">@driver.Rating</span>
                                 <span class="wec-market__name"><strong>@driver.Name</strong><small>@driver.Nationality</small></span>
-                                <span class="wec-market__fee"><CareerMoney Amount="CareerRules.SigningFee(driver.Rating, 1)" /><small>@L["career.perRace", CareerFormat.Money(CareerRules.Salary(driver.Rating), Currency)]</small></span>
+                                <span class="wec-market__fee"><CareerMoney Amount="CareerEngine.SigningFee(State, driver.Rating, 1)" /><small>@L["career.perRace", CareerFormat.Money(CareerRules.Salary(driver.Rating), Currency)]</small></span>
                                 <i class="bi @(IsOpen(driver) ? "bi-chat-dots wec-career-pos" : "bi-lock-fill")" title="@L[IsOpen(driver) ? "career.talk.open" : "career.talk.notYet"]"></i>
                             </button>
                         </li>
@@ -306,7 +313,7 @@
 
     [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
 
-    /// <summary>Called shortly after a driver has signed, to move on. Without it, the talks lead back to the list.</summary>
+    /// <summary>Called shortly after the last open seat was filled, to move on. Until then, and without it, the talks lead back to the list.</summary>
     [Parameter] public EventCallback OnSigned { get; set; }
 
     /// <summary>Shows only the drivers of this level; null shows the whole market.</summary>
@@ -314,13 +321,13 @@
 
     private bool HasSeat => CareerEngine.FreeSeats(State) > 0;
 
-    private long salary => CareerRules.Round(CareerRules.Salary(chosen!.Rating) * salaryShare / 100.0);
+    private long salary => CareerRules.RoundPay(CareerRules.Salary(chosen!.Rating) * salaryShare / 100.0);
 
-    private long fee => CareerRules.Round(CareerRules.SigningFee(chosen!.Rating, CareerRules.MaxContractSeasons) * feeShare / 100.0);
+    private long fee => CareerRules.RoundPay(CareerEngine.SigningFee(State, chosen!.Rating, CareerRules.MaxContractSeasons) * feeShare / 100.0);
 
-    private long AskSalary(CareerTalk talk) => CareerRules.Round(CareerRules.Salary(chosen!.Rating) * talk.Ask);
+    private long AskSalary(CareerTalk talk) => CareerRules.RoundPay(CareerRules.Salary(chosen!.Rating) * talk.Ask);
 
-    private long AskFee(CareerTalk talk) => CareerRules.Round(CareerRules.SigningFee(chosen!.Rating, CareerRules.MaxContractSeasons) * talk.Ask);
+    private long AskFee(CareerTalk talk) => CareerRules.RoundPay(CareerEngine.SigningFee(State, chosen!.Rating, CareerRules.MaxContractSeasons) * talk.Ask);
 
     private IEnumerable<CareerDriver> Drivers => Sorted(CareerEngine.DriversOf(State)
         .Where(d => State.Teammates.All(t => t.Name != d.Name) && State.Away.All(a => a.Name != d.Name || a.Contract is null))
@@ -450,7 +457,7 @@
             wait = null;
         }
 
-        if (disposed || reply != CareerOfferReply.Accepted || !OnSigned.HasDelegate)
+        if (disposed || reply != CareerOfferReply.Accepted || !OnSigned.HasDelegate || HasSeat)
         {
             return;
         }

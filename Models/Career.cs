@@ -50,6 +50,54 @@ public enum CarPart
     Electronics
 }
 
+/// <summary>What the team can build beside its garage.</summary>
+public enum CareerFacility
+{
+    /// <summary>The engineers, who build better parts than a supplier sells.</summary>
+    Workshop,
+
+    /// <summary>Gets ordered parts to the garage faster.</summary>
+    Logistics,
+
+    /// <summary>Raises the team's reputation over time.</summary>
+    Marketing,
+
+    /// <summary>Makes the teammates better drivers over time.</summary>
+    Training
+}
+
+public enum PartSource
+{
+    /// <summary>A standard part, shipped from the supplier's warehouse.</summary>
+    Supplier,
+
+    /// <summary>Built by the team's own engineers.</summary>
+    Workshop
+}
+
+public enum PartStage
+{
+    /// <summary>Being packed in the warehouse.</summary>
+    Packing,
+    Shipping,
+
+    /// <summary>On a bench in the team's workshop.</summary>
+    Building
+}
+
+public enum CareerNoticeKind
+{
+    PartWorn,
+    PartCritical,
+    PartBroken,
+    PartFitted,
+    FacilityReady,
+    DriverImproved,
+
+    /// <summary>Repaired by the crew, without the player asking for it.</summary>
+    PartRepaired
+}
+
 public enum EngineSpec
 {
     /// <summary>Lasts longer, a little less power.</summary>
@@ -112,5 +160,9 @@ public enum LedgerKind
     Interest,
     LoanFee,
     LoanIncome,
-    DriverSale
+    DriverSale,
+    Facility,
+    Upkeep,
+    Repair,
+    TeamPrize
 }

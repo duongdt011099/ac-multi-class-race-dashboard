@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Components;
+using multi_class_race_dashboard.Components.Features.Career;
+using Microsoft.JSInterop;
 using MulticlassRace.Models;
 using MulticlassRace.Services.AssettoCorsa;
 using MulticlassRace.Services.Career;
@@ -15,6 +17,7 @@ public partial class CareerPage
     {
         Calendar,
         Garage,
+        Crew,
         Drivers,
         Sponsors,
         Standings,
@@ -36,8 +39,11 @@ public partial class CareerPage
 
     [Inject] private GuidedTourRequest TourRequest { get; set; } = default!;
 
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+
     // The tour last offered; it belongs to the part of the page that was on screen then.
     private string? offeredTour;
+    private bool garagePrepared;
 
     private bool isLoading = true;
     private bool isBusy;
@@ -90,6 +96,16 @@ public partial class CareerPage
         : state is not null ? GuidedTourRequest.Career
         : isCreating && dataChosen ? GuidedTourRequest.CareerSetup : null;
 
+    /// <summary>Starts up the 3D models of the garage while the calendar is still being read, so that its tab opens at once.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (state is not null && !garagePrepared)
+        {
+            garagePrepared = true;
+            await Js.InvokeVoidAsync("wecGarage3d.prepare", new { state.Logo.Base, state.Logo.Accent, Team = state.TeamName });
+        }
+    }
+
     protected override void OnAfterRender(bool firstRender)
     {
         if (TourScript == offeredTour)
@@ -120,8 +136,9 @@ public partial class CareerPage
     private bool NeedsAttention(CareerTab item) => state is not null && item switch
     {
         CareerTab.Calendar => state.IsReviewingCalendar,
-        CareerTab.Garage => !state.Garage[0].CanRace,
-        CareerTab.Drivers => state.Teammates.Count == 0 || state.TransferOffers.Count > 0,
+        CareerTab.Garage => CareerEngine.WornParts(state).Count > 0,
+        CareerTab.Crew => !state.SeasonOver && CareerEngine.MissingDrivers(state) > 0,
+        CareerTab.Drivers => state.TransferOffers.Count > 0,
         CareerTab.Sponsors => CareerEngine.FreePlaces(state).Any(),
         CareerTab.Setup => !CareerEngine.IsReady(state),
         _ => false
@@ -174,7 +191,33 @@ public partial class CareerPage
         tab = CareerTab.Calendar;
     });
 
-    private Task ChangeAsync(Action<CareerState> change) => RunAsync(async () => state = await CareerService.UpdateAsync(state!.Id, change));
+    private Task ChangeAsync(Action<CareerState> change) => RunAsync(async () => Show(await CareerService.UpdateAsync(state!.Id, change)));
+
+    /// <summary>Takes over a change of the open career and tells what is new: worn parts, deliveries, finished facilities, better drivers.</summary>
+    private void Show(CareerState updated)
+    {
+        var known = state?.Notices.Select(n => n.Id).ToHashSet() ?? [];
+        state = updated;
+        news?.Add(updated.Notices.Where(n => !known.Contains(n.Id)).ToList());
+    }
+
+    private CareerNews? news;
+
+    // The career whose player has read that every car needs three drivers now.
+    private Guid? crewsExplained;
+
+    private bool ExplainsCrews => state is { FreeSignings: > 0 } && crewsExplained != state.Id && CareerEngine.FreeSeats(state) > 0;
+
+    private void CloseCrews(bool open)
+    {
+        crewsExplained = state?.Id;
+        tab = open ? CareerTab.Crew : tab;
+    }
+
+    // What the garage opens on when the player follows a message.
+    private CareerNotice? focus;
+
+    private void OpenNotice(CareerNotice notice) => (focus, tab) = (notice, CareerTab.Garage);
 
     private Task MatchAsync() => RunAsync(async () => state = await CareerService.MatchContentAsync(state!.Id));
 
@@ -214,7 +257,14 @@ public partial class CareerPage
         {
             if (state is { } open)
             {
-                state = await CareerService.GetAsync(open.Id);
+                if (await CareerService.GetAsync(open.Id) is { } updated)
+                {
+                    Show(updated);
+                }
+                else
+                {
+                    state = null;
+                }
             }
             else if (!isCreating)
             {

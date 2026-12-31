@@ -1,0 +1,64 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* The crews of a new team: a panel per car with its three seats, and what they cost together. *@
+<section class="wec-lineup" style="--team: @State.Logo.Base">
+    <header class="wec-lineup__head">
+        <h3>@L["career.crew.signed", State.Teammates.Count, CareerEngine.TeamSeats(State)]</h3>
+        @if (State.Teammates.Count > 0)
+        {
+            <span>@L["career.crew.salaries", CareerFormat.Money(State.Teammates.Sum(t => t.Salary), Currency)]</span>
+        }
+        @if (CareerEngine.FreeSeats(State) > 0)
+        {
+            <CareerCrewPick State="State" OnChange="OnChange" />
+        }
+    </header>
+    <div class="wec-lineup__cars">
+        @for (var i = 0; i < State.Garage.Count; i++)
+        {
+            var car = i;
+            <article class="wec-lineup__car" @key="car">
+                <h4>@L["career.carNumber", car + 1]</h4>
+                <ul>
+                    @if (car == 0)
+                    {
+                        <li class="wec-lineup__seat">
+                            <CareerAvatar Name="@State.DriverName" />
+                            @Badge(CareerRules.StartingRating)
+                            <span class="wec-lineup__name"><strong>@(string.IsNullOrWhiteSpace(State.DriverName) ? L["career.look.you"] : State.DriverName)</strong><small>@L["career.crew.you"]</small></span>
+                        </li>
+                    }
+                    @foreach (var mate in CareerEngine.CrewOf(State, car))
+                    {
+                        var rating = CareerEngine.RatingOf(State, mate.Name);
+                        <li class="wec-lineup__seat" @key="mate.Name">
+                            <CareerAvatar Name="@mate.Name" />
+                            @Badge(rating)
+                            <span class="wec-lineup__name"><strong>@mate.Name</strong><small>@L["career.perRace", CareerFormat.Money(mate.Salary, Currency)]</small></span>
+                            <button type="button" class="wec-lineup__release" title="@L["career.release"]" aria-label="@($"{L["career.release"]}: {mate.Name}")" @onclick="() => OnRelease.InvokeAsync(mate.Name)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                        </li>
+                    }
+                    @for (var open = 0; open < CareerEngine.MissingDrivers(State, car); open++)
+                    {
+                        <li class="wec-lineup__seat wec-lineup__seat--open"><i class="bi bi-person-plus" aria-hidden="true"></i> @L["career.crew.seat"]</li>
+                    }
+                </ul>
+            </article>
+        }
+    </div>
+</section>
+
+@code {
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    [Parameter] public EventCallback<string> OnRelease { get; set; }
+
+    private static RenderFragment Badge(double rating)
+        => @<span class="wec-market__rating wec-rank--@CareerFormat.Key(CareerRules.Tier(rating))">@rating.ToString("0")</span>;
+}

@@ -1,0 +1,78 @@
+@using MulticlassRace.Services.AssettoCorsa
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+@inject IAssettoCorsaContentService ContentService
+
+@* Every rival car of the season. Each can get its own installed car and skin. *@
+<p class="wec-text-muted">@L["career.rivals.hint"]</p>
+<label class="wec-market__search wec-rivals__search">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" value="@search" placeholder="@L["career.rivals.search"]" aria-label="@L["career.rivals.search"]" @oninput="e => search = e.Value?.ToString() ?? string.Empty" />
+</label>
+
+@foreach (var group in Found.GroupBy(r => r.Class).OrderByDescending(g => g.Key))
+{
+    <section class="wec-career-section" @key="group.Key">
+        <h2><span class="wec-badge" style="background-color: @CareerCatalog.ClassColor(group.Key)">@CareerCatalog.ClassName(group.Key)</span></h2>
+        <div class="wec-rivals">
+            @foreach (var rival in group)
+            {
+                var livery = State.Liveries.GetValueOrDefault(rival.Key);
+                var skin = livery?.Skin ?? RosterSkin(rival);
+                <button type="button" class="wec-rival @(livery is null ? "" : "wec-rival--own")" @key="rival.Key" @onclick="() => editing = rival">
+                    @if (CarOf(rival) is { } id)
+                    {
+                        <img src="@(ContentService.BuildSkinPreviewUrl(id, skin) ?? $"/car-thumb?car={Uri.EscapeDataString(id)}")" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="wec-rival__none"><i class="bi bi-exclamation-circle-fill wec-career-warn" aria-hidden="true"></i></span>
+                    }
+                    <span class="wec-rival__text">
+                        <strong>@(rival.Number.Length > 0 ? $"#{rival.Number} " : "")@rival.Team</strong>
+                        <span>@string.Join(" / ", rival.Crew)</span>
+                        <span>@(livery?.CarName ?? CareerEngine.CarName(State, rival.Model)) · @(skin ?? L["career.rivals.autoSkin"])</span>
+                    </span>
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                </button>
+            }
+        </div>
+    </section>
+}
+@if (!Found.Any())
+{
+    <p class="wec-text-muted">@L["career.rivals.none"]</p>
+}
+
+@if (editing is { } rivalNow)
+{
+    <CareerCarPicker Title="@rivalNow.Team" Car="@State.Liveries.GetValueOrDefault(rivalNow.Key)?.Car" Skin="@(State.Liveries.GetValueOrDefault(rivalNow.Key)?.Skin ?? RosterSkin(rivalNow))"
+                     StandardCar="@State.Cars.GetValueOrDefault(rivalNow.Model)" CarEmptyLabel="@L["career.rivals.standardCar", CareerEngine.CarName(State, rivalNow.Model)]"
+                     SkinEmptyLabel="@L["career.rivals.autoSkin"]" OnSave="SaveAsync" OnClose="() => editing = null" />
+}
+
+@code {
+    private string search = string.Empty;
+    private CareerRival? editing;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    private IEnumerable<CareerRival> Found => CareerEngine.Rivals(State)
+        .Where(r => search.Trim() is not { Length: > 0 } text || $"#{r.Number} {r.Team} {string.Join(' ', r.Crew)} {State.Liveries.GetValueOrDefault(r.Key)?.CarName} {CareerEngine.CarName(State, r.Model)}".Contains(text, StringComparison.CurrentCultureIgnoreCase));
+
+    private string? CarOf(CareerRival rival) => State.Liveries.GetValueOrDefault(rival.Key)?.Car ?? State.Cars.GetValueOrDefault(rival.Model);
+
+    /// <summary>The user's own drivers bring the skin they have in the main menu.</summary>
+    private string? RosterSkin(CareerRival rival) => State.Liveries.GetValueOrDefault(rival.Key)?.Car is null
+        ? rival.Crew.Select(d => State.Roster?.Skins.GetValueOrDefault(d)).FirstOrDefault(s => s is not null)
+        : null;
+
+    private async Task SaveAsync(CareerLivery livery)
+    {
+        var key = editing!.Key;
+        editing = null;
+        await OnChange(s => CareerEngine.SetLivery(s, key, livery));
+    }
+}

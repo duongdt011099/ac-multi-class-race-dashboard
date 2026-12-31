@@ -42,6 +42,14 @@
         {
             <p class="wec-career-warn"><i class="bi bi-tools" aria-hidden="true"></i> @L["career.partBroken", CareerFormat.Part(broken.Part)]</p>
         }
+        @if (report.Repaired.Count > 0)
+        {
+            <p class="wec-text-muted"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i> @L["career.autoRepair.after", string.Join(", ", report.Repaired.Select(r => CareerFormat.Part(r.Part)))] <CareerMoney Amount="-report.Repaired.Sum(r => r.Price)" Signed="true" /></p>
+        }
+        @foreach (var worn in report.Worn.Where(w => w.Wear < 100))
+        {
+            <p class="wec-career-warn"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @L["career.garage.wornAfter", CareerFormat.Part(worn.Part), CareerFormat.Condition(worn.Wear)]</p>
+        }
         @foreach (var name in report.LeftUnpaid)
         {
             <p class="wec-career-warn"><i class="bi bi-person-dash" aria-hidden="true"></i> @L["career.leftUnpaid", name]</p>
@@ -80,7 +88,7 @@
                 {
                     <tr class="@(row.IsTeam ? "wec-qr-table__you" : "")">
                         <td class="wec-table__position">@row.ClassPosition</td>
-                        <td>@row.Driver</td>
+                        <td><span class="wec-crewnames">@string.Join(" / ", row.Drivers)</span></td>
                         <td>@row.Team</td>
                         @if (qualifying)
                         {

@@ -21,10 +21,11 @@
 <div class="wec-setup-bar">
     <div class="wec-segments" role="group">
         <button type="button" class="wec-segment @On(Section.Cars)" aria-pressed="@Pressed(Section.Cars)" @onclick="() => section = Section.Cars">@L["career.section.cars"] @Count(missingCars.Count)</button>
+        <button type="button" class="wec-segment @On(Section.Rivals)" aria-pressed="@Pressed(Section.Rivals)" @onclick="() => section = Section.Rivals">@L["career.section.rivals"]</button>
         <button type="button" class="wec-segment @On(Section.Tracks)" aria-pressed="@Pressed(Section.Tracks)" @onclick="() => section = Section.Tracks">@L["career.section.tracks"] @Count(missingTracks.Count)</button>
         <button type="button" class="wec-segment @On(Section.Team)" aria-pressed="@Pressed(Section.Team)" @onclick="() => section = Section.Team">@L["career.section.team"]</button>
     </div>
-    @if (section != Section.Team)
+    @if (section is Section.Cars or Section.Tracks)
     {
         <button type="button" class="wec-career-ghost" @onclick="OnMatch"><i class="bi bi-search" aria-hidden="true"></i> @L["career.match"]</button>
     }
@@ -37,19 +38,8 @@
 @switch (section)
 {
     case Section.Cars:
-        <section class="wec-career-card">
-            <h2>@L["career.teamCar"]</h2>
-            <div class="wec-form-row">
-                <FormField For="career-team-model" Label="@L["common.car"]">
-                    <ImageSelect CssClass="wec-select" Id="career-team-model" Value="@TeamCar" Options="carOptions" EmptyLabel="@L["career.chooseCar"]" ValueChanged="SetTeamCarAsync" />
-                </FormField>
-                <FormField For="career-team-skin" Label="@L["quickRace.humanSkin"]">
-                    <ImageSelect CssClass="wec-select" Id="career-team-skin" Value="@State.TeamSkin" Options="SkinOptions" EmptyLabel="@L["common.default"]"
-                                 ValueChanged="value => OnChange(s => s.TeamSkin = string.IsNullOrEmpty(value) ? null : value)" />
-                </FormField>
-            </div>
-        </section>
-        @foreach (var group in CareerCatalog.Models.Where(m => CareerEngine.NeedsModel(State, m)).GroupBy(m => m.Class).OrderByDescending(g => g.Key))
+        <p class="wec-text-muted">@L["career.carsHint"]</p>
+        @foreach (var group in CareerCatalog.Models.Where(m => CareerEngine.RivalsNeedModel(State, m) || missingCars.Contains(m)).GroupBy(m => m.Class).OrderByDescending(g => g.Key))
         {
             <section class="wec-career-section" @key="group.Key">
                 <h2><span class="wec-badge" style="background-color: @CareerCatalog.ClassColor(group.Key)">@CareerCatalog.ClassName(group.Key)</span></h2>
@@ -65,6 +55,9 @@
                 </div>
             </section>
         }
+        break;
+    case Section.Rivals:
+        <CareerRivalCars State="State" OnChange="OnChange" />
         break;
     case Section.Tracks:
         <p class="wec-text-muted">@L["career.tracksHint"]</p>
@@ -110,8 +103,6 @@
 @code {
     private IReadOnlyList<SelectOption> carOptions = [];
     private IReadOnlyList<SelectOption> trackOptions = [];
-    private IReadOnlyList<string> skins = [];
-    private string? skinsFor;
     private readonly Dictionary<string, IReadOnlyList<TrackLayoutOptionModel>> layouts = new();
     private bool deleting;
     private Section section;
@@ -119,6 +110,7 @@
     private enum Section
     {
         Cars,
+        Rivals,
         Tracks,
         Team
     }
@@ -131,11 +123,7 @@
 
     [Parameter] public EventCallback OnDelete { get; set; }
 
-    private string? TeamCar => State.Cars.GetValueOrDefault(State.TeamModel);
-
     private IEnumerable<string> Circuits => State.Events.Where(e => !e.Skipped).Select(e => e.Circuit).Distinct();
-
-    private IEnumerable<SelectOption> SkinOptions => skins.Select(s => new SelectOption(s, s, ContentService.BuildSkinPreviewUrl(TeamCar, s)));
 
     private string On(Section item) => item == section ? "wec-segment--on" : string.Empty;
 
@@ -159,34 +147,13 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (skinsFor != TeamCar)
-        {
-            skinsFor = TeamCar;
-            skins = TeamCar is { } car ? await ContentService.GetSkinsAsync(car) : [];
-        }
-
         foreach (var track in State.Tracks.Values.Select(t => t.TrackName).Distinct().Where(t => !layouts.ContainsKey(t)).ToList())
         {
             layouts[track] = await TrackService.GetTrackLayoutOptionsAsync(track);
         }
     }
 
-    // A team always has a car, so clearing the choice changes nothing.
-    private Task SetTeamCarAsync(string car) => string.IsNullOrEmpty(car)
-        ? Task.CompletedTask
-        : OnChange(s => CareerEngine.SetTeamCar(s, car, carOptions.FirstOrDefault(c => c.Value == car)?.Label ?? car));
-
-    private Task SetCarAsync(string model, string car) => OnChange(s =>
-    {
-        if (string.IsNullOrEmpty(car))
-        {
-            s.Cars.Remove(model);
-        }
-        else
-        {
-            s.Cars[model] = car;
-        }
-    });
+    private Task SetCarAsync(string model, string car) => OnChange(s => CareerEngine.SetModelCar(s, model, car));
 
     private async Task SetTrackAsync(string circuit, string track)
     {

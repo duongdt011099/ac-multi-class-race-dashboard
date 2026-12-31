@@ -19,6 +19,7 @@ public static partial class CareerEngine
         {
             DriverName = Require(form.DriverName, "career.err.driverName"),
             Nationality = form.Nationality,
+            Look = form.Look,
             TeamName = Require(form.TeamName, "career.err.teamName"),
             Logo = form.Logo,
             Class = form.Class,
@@ -29,7 +30,8 @@ public static partial class CareerEngine
             Today = new DateOnly(CareerCatalog.FirstYear, 1, 1),
             Rating = CareerRules.StartingRating,
             Reputation = CareerRules.StartingReputation,
-            Garage = NewGarage()
+            Garage = NewGarage(),
+            HasCrews = true
         };
 
         if ((DriverNameProblem(state.DriverName, state.Roster) ?? TeamNameProblem(state.TeamName, state.Roster)) is { } problem)
@@ -54,15 +56,15 @@ public static partial class CareerEngine
         });
         Book(state, LedgerKind.StartingBudget, backer.Budget, backer.Name);
 
-        if (form.Teammate is { } mate)
+        foreach (var (contract, fee) in form.Signings)
         {
-            Hire(state, mate.Name, mate.SeasonsLeft, mate.Salary, form.TeammateFee);
+            Hire(state, contract.Name, contract.SeasonsLeft, contract.Salary, fee);
         }
 
         return state;
     }
 
-    /// <summary>A team that exists only during the setup, so its first driver can be negotiated with.</summary>
+    /// <summary>A team that exists only during the setup, so its first drivers can be negotiated with.</summary>
     public static CareerState Draft(CareerBacker backer, CareerClass cls, CareerRoster? roster = null) => new()
     {
         Roster = roster,
@@ -71,7 +73,8 @@ public static partial class CareerEngine
         Today = new DateOnly(CareerCatalog.FirstYear, 1, 1),
         Money = backer.Budget,
         Reputation = CareerRules.StartingReputation,
-        Garage = NewGarage()
+        Garage = NewGarage(),
+        HasCrews = true
     };
 
     // Results are matched by name, so the player cannot share one with a driver or a team on the grid.
@@ -176,15 +179,15 @@ public static partial class CareerEngine
             Book(state, LedgerKind.Promotion, -promotion.Fee, CareerCatalog.ClassName(promotion.Class));
             state.Class = promotion.Class;
             state.Garage = NewGarage();
+            CancelOrders(state);
 
-            // Everyone who has signed for the new season gets a car.
-            while (state.Garage.Count <= state.Teammates.Count(t => t.Extended))
+            // Everyone who has signed for the new season gets a seat.
+            while (TeamSeats(state) < state.Teammates.Count(t => t.Extended))
             {
                 state.Garage.Add(new CareerCar());
             }
 
             state.TeamModel = DefaultModel(state);
-            state.TeamSkin = null;
         }
 
         // Contracts end with the season, like those of the sponsors (see BuildSeason), unless they were extended.
@@ -192,11 +195,14 @@ public static partial class CareerEngine
         state.Teammates.ForEach(t => t.Extended = false);
         state.Away.Clear();
         state.TransferOffers.Clear();
+        SeatEveryone(state);
         FillSeats(state);
         state.Lmp2Series = lmp2Series == CareerCatalog.Alms ? CareerCatalog.Alms : CareerCatalog.Elms;
         state.Year++;
         state.Today = new DateOnly(state.Year, 1, 1);
+        Deliver(state);
         BuildSeason(state, random);
+        RepairAutomatically(state);
         ReceiveOffers(state, random, CareerRules.NewYearOfferChance);
     }
 
@@ -217,11 +223,76 @@ public static partial class CareerEngine
 
         state.TeamModel = model ?? OwnCarPrefix + carId;
         state.TeamCarName = model is null ? name : null;
-        state.TeamSkin = null;
+        state.Garage.ForEach(c => c.Skin = null);
 
         if (model is null)
         {
             state.Cars[state.TeamModel] = carId;
+        }
+    }
+
+    /// <summary>Gives every car the skin the whole team shared before.</summary>
+    public static void UpgradeSkins(CareerState state)
+    {
+        if (state.TeamSkin is { } shared)
+        {
+            state.Garage.ForEach(c => c.Skin ??= shared);
+            state.TeamSkin = null;
+        }
+    }
+
+    /// <summary>The skin one of the team's cars races in, out of those installed.</summary>
+    public static string? TeamSkin(CareerState state, int car, IReadOnlyList<string> skins)
+        => skins.FirstOrDefault(s => s == state.Garage[car].Skin) ?? skins.FirstOrDefault();
+
+    /// <summary>Chooses the installed car that stands in for a model. The team keeps the car it already races.</summary>
+    public static void SetModelCar(CareerState state, string model, string? carId)
+    {
+        if (model == state.TeamModel && state.Cars.TryGetValue(model, out var own) && own != carId)
+        {
+            state.TeamCarName = CarName(state, model);
+            state.TeamModel = OwnCarPrefix + own;
+            state.Cars[state.TeamModel] = own;
+        }
+
+        if (string.IsNullOrEmpty(carId))
+        {
+            state.Cars.Remove(model);
+        }
+        else
+        {
+            state.Cars[model] = carId;
+        }
+    }
+
+    // ---------- Cars and skins of the rivals ----------
+
+    /// <summary>One car of a rival team. The user's own teams have no numbers, so there the driver tells them apart.</summary>
+    public static string LiveryKey(CareerEntry entry)
+        => $"{entry.Class}|{entry.Team}|{(string.IsNullOrEmpty(entry.Number) ? entry.Drivers[0] : entry.Number)}";
+
+    /// <summary>Every rival car of this season, once, with those who drive it now.</summary>
+    public static List<CareerRival> Rivals(CareerState state)
+    {
+        var hired = Hired(state);
+
+        return state.Events.Where(e => !e.Skipped).GroupBy(e => e.Series)
+            .SelectMany(events => Seats(state, Entries(state, events.Key).Where(n => events.Any(e => e.Classes.Contains(n.Class))), hired))
+            .DistinctBy(s => LiveryKey(s.Entry))
+            .Select(s => new CareerRival(LiveryKey(s.Entry), s.Entry.Class, s.Entry.Number, s.Entry.Team, s.Entry.Model, s.Crew.Select(d => d.Name).ToList()))
+            .ToList();
+    }
+
+    /// <summary>Gives a rival a car and skin of its own; without either it goes back to the automatic choice.</summary>
+    public static void SetLivery(CareerState state, string key, CareerLivery livery)
+    {
+        if (string.IsNullOrEmpty(livery.Car) && string.IsNullOrEmpty(livery.Skin))
+        {
+            state.Liveries.Remove(key);
+        }
+        else
+        {
+            state.Liveries[key] = livery;
         }
     }
 
@@ -236,7 +307,12 @@ public static partial class CareerEngine
 
     // ---------- Who races: the real world, or the user's own teams and drivers ----------
 
-    public static IReadOnlyList<CareerDriver> DriversOf(CareerState state) => state.Roster?.Drivers ?? CareerCatalog.Drivers;
+    public static IReadOnlyList<CareerDriver> DriversOf(CareerState state)
+    {
+        IReadOnlyList<CareerDriver> drivers = state.Roster is { } roster ? [.. roster.Drivers, .. roster.CoDrivers] : CareerCatalog.Drivers;
+
+        return state.Training.Count == 0 ? drivers : drivers.Select(d => Trained(state, d)).ToList();
+    }
 
     public static CareerDriver? FindDriver(CareerRoster? roster, string name)
         => roster is null ? CareerCatalog.FindDriver(name) : roster.Find(name);
@@ -360,6 +436,8 @@ public static partial class CareerEngine
         while (state.Today < until)
         {
             state.Today = state.Today.AddDays(1);
+            Deliver(state);
+            RepairAutomatically(state);
             state.TransferOffers.RemoveAll(o => o.Expires < state.Today);
 
             if (state.Today.DayOfWeek != DayOfWeek.Monday)
@@ -372,6 +450,7 @@ public static partial class CareerEngine
                 Book(state, LedgerKind.SponsorWeekly, sponsor.Weekly, sponsor.Name);
             }
 
+            RunFacilities(state);
             ReceiveOffers(state, Random.Shared);
         }
     }
@@ -391,8 +470,12 @@ public static partial class CareerEngine
     public static bool IsReady(CareerState state) => MissingCars(state).Count == 0 && MissingTracks(state).Count == 0;
 
     public static bool NeedsModel(CareerState state, CareerModel model)
-        => model.Key == state.TeamModel || state.Events.Any(e => !e.Skipped && e.Classes.Contains(model.Class)
-            && Entries(state, e.Series).Any(n => n.Model == model.Key));
+        => model.Key == state.TeamModel || RivalsNeedModel(state, model);
+
+    /// <summary>A rival of this season races the model and has no car of its own.</summary>
+    public static bool RivalsNeedModel(CareerState state, CareerModel model)
+        => state.Events.Any(e => !e.Skipped && e.Classes.Contains(model.Class)
+            && Entries(state, e.Series).Any(n => n.Model == model.Key && state.Liveries.GetValueOrDefault(LiveryKey(n))?.Car is null));
 
     /// <summary>Lets installed cars of the same class stand in for the missing ones, each as rarely as possible.</summary>
     public static void FillMissingCars(CareerState state)
@@ -490,7 +573,7 @@ public static partial class CareerEngine
 
     public static CareerDemands Demands(CareerState state, CareerDriver driver) => new(
         state.Money,
-        CareerRules.SigningFee(driver.Rating, 1),
+        SigningFee(state, driver.Rating, 1),
         state.Reputation,
         CareerRules.ReputationNeeded(driver.Rating),
         CareerRules.Condition(state.Garage[0]),
@@ -507,7 +590,7 @@ public static partial class CareerEngine
     /// </summary>
     public static CareerOfferReply Offer(CareerState state, string name, int seasons, long salary, long fee)
     {
-        var driver = FindDriver(state.Roster, name)
+        var driver = FindDriver(state, name)
             ?? throw new InvalidOperationException(AppText.Get("career.err.driverUnknown"));
         var talk = TalkWith(state, name);
 
@@ -517,8 +600,11 @@ public static partial class CareerEngine
         }
 
         seasons = Math.Clamp(seasons, 1, CareerRules.MaxContractSeasons);
-        var value = 0.5 * Math.Min(1.5, salary / (double)CareerRules.Salary(driver.Rating))
-            + 0.5 * Math.Min(1.5, fee / (double)CareerRules.SigningFee(driver.Rating, seasons));
+        var pay = Math.Min(1.5, salary / (double)CareerRules.Salary(driver.Rating));
+
+        // Without a fee to talk about, the salary alone decides.
+        var value = state.FreeSignings > 0 ? pay
+            : 0.5 * pay + 0.5 * Math.Min(1.5, fee / (double)CareerRules.SigningFee(driver.Rating, seasons));
         var reserve = CareerRules.Reserve(name);
 
         if (value >= reserve)
@@ -537,10 +623,10 @@ public static partial class CareerEngine
         return talk.OffersLeft == 0 ? CareerOfferReply.LeftTheTable : insulted ? CareerOfferReply.Insulted : CareerOfferReply.Countered;
     }
 
-    /// <summary>Signs a driver, on the asking price unless other terms were agreed.</summary>
+    /// <summary>Signs a driver, on the asking price unless other terms were agreed. They join the car with the most open seats.</summary>
     public static void Hire(CareerState state, string name, int seasons, long? agreedSalary = null, long? agreedFee = null)
     {
-        var driver = FindDriver(state.Roster, name)
+        var driver = FindDriver(state, name)
             ?? throw new InvalidOperationException(AppText.Get("career.err.driverUnknown"));
 
         if (state.Teammates.Any(t => t.Name == driver.Name) || state.Away.Any(a => a.Name == driver.Name && a.Contract is not null))
@@ -550,46 +636,48 @@ public static partial class CareerEngine
 
         if (FreeSeats(state) <= 0)
         {
-            throw new InvalidOperationException(AppText.Get("career.err.noSeat"));
+            throw new InvalidOperationException(AppText.Get("career.err.seatsTaken"));
         }
 
         seasons = Math.Clamp(seasons, 1, CareerRules.MaxContractSeasons);
-        var fee = agreedFee ?? CareerRules.SigningFee(driver.Rating, seasons);
+        var fee = state.FreeSignings > 0 ? 0 : agreedFee ?? CareerRules.SigningFee(driver.Rating, seasons);
         RequireMoney(state, fee);
+        state.FreeSignings = Math.Max(0, state.FreeSignings - 1);
         state.Away.RemoveAll(a => a.Name == driver.Name);
 
-        // After the last race a driver signs for the next season, in the car of one who leaves.
-        if (state.SeasonOver && state.Teammates.Count >= state.Garage.Count - 1)
+        // After the last race a driver signs for the next season, in the seat of one who leaves.
+        var leaver = state.SeasonOver && state.Teammates.Count >= TeamSeats(state) ? state.Teammates.First(t => !t.Extended) : null;
+
+        if (leaver is not null)
         {
-            state.Teammates.Remove(state.Teammates.First(t => !t.Extended));
+            state.Teammates.Remove(leaver);
         }
 
         state.Teammates.Add(new CareerTeammate
         {
             Extended = state.SeasonOver,
+            Car = leaver?.Car,
             Name = driver.Name,
             Salary = agreedSalary ?? CareerRules.Salary(driver.Rating),
             SeasonsLeft = seasons
         });
+        SeatEveryone(state);
         FillSeats(state);
-        Book(state, LedgerKind.SigningFee, -fee, driver.Name);
+
+        if (fee > 0)
+        {
+            Book(state, LedgerKind.SigningFee, -fee, driver.Name);
+        }
     }
 
-    /// <summary>Ends a contract early. The car stays with the team; the later teammate moves with their own car.</summary>
+    /// <summary>Ends a contract early. Everyone else stays in their car.</summary>
     public static void Release(CareerState state, string name)
     {
-        var index = state.Teammates.FindIndex(t => t.Name == name);
-
-        if (index < 0)
+        if (state.Teammates.RemoveAll(t => t.Name == name) == 0)
         {
             return;
         }
 
-        // Keep each remaining teammate in the car they have been driving.
-        var car = state.Garage[index + 1];
-        state.Garage.RemoveAt(index + 1);
-        state.Garage.Add(car);
-        state.Teammates.RemoveAt(index);
         state.TransferOffers.RemoveAll(o => o.Driver == name);
         FillSeats(state);
     }
@@ -601,26 +689,33 @@ public static partial class CareerEngine
         ["Adrian Velk", "Niko Aaltvik", "Elias Brandvoll", "Mateo Quillara", "Jonas Perrick", "Tomas Reinholt"];
 
     /// <summary>
-    /// Who drives each rival car: a driver bought or borrowed from the player, or else its first driver the player has not hired and who is not in another car, or the
-    /// replacement of the one who left.
+    /// The crew of each rival car: a driver bought or borrowed from the player, then its own drivers the player has not
+    /// hired and who are not in another car, then the replacements of those who left.
     /// </summary>
-    private static List<(CareerEntry Entry, CareerDriver Driver)> Seats(CareerState state, IEnumerable<CareerEntry> entries, IReadOnlySet<string> hired)
+    private static List<(CareerEntry Entry, List<CareerDriver> Crew)> Seats(CareerState state, IEnumerable<CareerEntry> entries, IReadOnlySet<string> hired)
     {
         var taken = new HashSet<string>(hired, StringComparer.OrdinalIgnoreCase);
-        var seats = new List<(CareerEntry, CareerDriver)>();
+        var seats = new List<(CareerEntry, List<CareerDriver>)>();
         var guests = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var entry in entries)
         {
             var guest = entry.Class == state.Class ? state.Away.FirstOrDefault(a => a.Team == entry.Team && guests.Add(a.Name)) : null;
-            var driver = (guest is null ? null : FindDriver(state.Roster, guest.Name))
-                ?? entry.Drivers.Where(d => !taken.Contains(d)).Select(d => FindDriver(state.Roster, d)).FirstOrDefault(d => d is not null)
-                ?? entry.Drivers.Where(hired.Contains).Select(d => state.Replacements.GetValueOrDefault(d)).FirstOrDefault(d => d is not null && !taken.Contains(d.Name));
+            var crew = guest is not null && FindDriver(state, guest.Name) is { } moved ? new List<CareerDriver> { moved } : [];
+            var own = entry.Drivers.Where(d => !hired.Contains(d)).Select(d => FindDriver(state, d));
+            var standIns = entry.Drivers.Where(hired.Contains).Select(d => state.Replacements.GetValueOrDefault(d));
 
-            if (driver is not null)
+            foreach (var driver in own.Concat(standIns).OfType<CareerDriver>())
             {
-                taken.Add(driver.Name);
-                seats.Add((entry, driver));
+                if (crew.Count < CareerRules.CrewSize && taken.Add(driver.Name))
+                {
+                    crew.Add(driver);
+                }
+            }
+
+            if (crew.Count > 0)
+            {
+                seats.Add((entry, crew));
             }
         }
 
@@ -648,21 +743,28 @@ public static partial class CareerEngine
 
         foreach (var name in hired.Where(n => entries.Contains(n) && !state.Replacements.ContainsKey(n)))
         {
-            var rating = FindDriver(state.Roster, name)?.Rating ?? 0;
+            var rating = FindDriver(state, name)?.Rating ?? 0;
             bool IsFree(string other) => !hired.Contains(other) && state.Replacements.Values.All(r => r.Name != other)
                 && !string.Equals(other, state.DriverName, StringComparison.OrdinalIgnoreCase);
 
-            state.Replacements[name] = DriversOf(state)
+            var standIn = DriversOf(state)
                 .Where(d => !entries.Contains(d.Name) && IsFree(d.Name))
                 .OrderBy(d => Math.Abs(d.Rating - rating))
                 .ThenBy(d => d.Name, StringComparer.Ordinal)
                 .FirstOrDefault()
-                ?? new CareerDriver(Rookies.First(r => IsFree(r) && FindDriver(state.Roster, r) is null), null, Math.Max(55, rating - 6));
+                ?? Rookies.Where(r => IsFree(r) && FindDriver(state, r) is null)
+                    .Select(r => new CareerDriver(r, null, Math.Max(55, rating - 6))).FirstOrDefault();
+
+            // With nobody left, the others share the car without them.
+            if (standIn is not null)
+            {
+                state.Replacements[name] = standIn;
+            }
         }
     }
 
     /// <summary>
-    /// What a hired driver's move means for the rival team they came from: the team, and who drives the car while they
+    /// What a hired driver's move means for the rival team they came from: the team, and who joins the crew while they
     /// are away. Null for a driver who had no seat in this season's series.
     /// </summary>
     public static CareerSeatChange? SeatChange(CareerState state, string name)
@@ -672,11 +774,11 @@ public static partial class CareerEngine
 
         foreach (var series in SeriesOf(state))
         {
-            var old = Seats(state, Entries(state, series), without).FirstOrDefault(s => string.Equals(s.Driver.Name, name, StringComparison.OrdinalIgnoreCase));
+            var old = Seats(state, Entries(state, series), without).FirstOrDefault(s => s.Crew.Any(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-            if (old.Entry is not null && Seats(state, Entries(state, series), hired).FirstOrDefault(s => ReferenceEquals(s.Entry, old.Entry)) is { Driver: { } next })
+            if (old.Entry is not null && Seats(state, Entries(state, series), hired).FirstOrDefault(s => ReferenceEquals(s.Entry, old.Entry)) is { Crew: { } now })
             {
-                return new CareerSeatChange(old.Entry.Team, next.Name);
+                return new CareerSeatChange(old.Entry.Team, (now.FirstOrDefault(d => old.Crew.All(o => o.Name != d.Name)) ?? now[0]).Name);
             }
         }
 
@@ -694,25 +796,8 @@ public static partial class CareerEngine
 
         var price = CareerRules.CarPrice(state.Class);
         RequireMoney(state, price);
-        state.Garage.Add(new CareerCar());
+        state.Garage.Add(new CareerCar { Skin = state.Garage[0].Skin });
         Book(state, LedgerKind.NewCar, -price);
-    }
-
-    /// <summary>Buys and fits a new part to the player's car. An engine comes in the chosen specification.</summary>
-    public static void ReplacePart(CareerState state, CarPart part, EngineSpec spec = EngineSpec.Standard)
-    {
-        var car = state.Garage[0];
-        var price = CareerRules.PartPrice(state.Class, part, spec);
-
-        RequireMoney(state, price);
-        car.Wear[part] = 0;
-
-        if (part == CarPart.Engine)
-        {
-            car.EngineSpec = spec;
-        }
-
-        Book(state, LedgerKind.Part, -price, part.ToString());
     }
 
     /// <summary>Patches a badly worn or broken part up for less than a new one; it stays half worn.</summary>
@@ -728,7 +813,7 @@ public static partial class CareerEngine
         var price = CareerRules.RepairPrice(state, part);
         RequireMoney(state, price);
         car.Wear[part] = CareerRules.RepairedWear;
-        Book(state, LedgerKind.Part, -price, part.ToString());
+        Book(state, LedgerKind.Repair, -price, part.ToString());
     }
 
     private static void RequireMoney(CareerState state, long amount)
@@ -782,21 +867,34 @@ public static partial class CareerEngine
                 continue;
             }
 
+            var crew = CrewOf(state, i).Select(t => (t.Name, FindDriver(state, t.Name)?.Nationality, Rating: RatingOf(state, t.Name))).ToList();
+
             if (i == 0)
             {
-                team.Add(new(state.DriverName, state.Nationality, state.TeamName, state.Class, state.TeamModel, state.Rating, 0));
+                crew.Insert(0, (state.DriverName, state.Nationality, state.Rating));
             }
-            else if (i <= state.Teammates.Count && FindDriver(state.Roster, state.Teammates[i - 1].Name) is { } mate)
+
+            if (crew.Count > 0)
             {
-                team.Add(new(mate.Name, mate.Nationality, state.TeamName, state.Class, state.TeamModel, mate.Rating, i));
+                var (name, nationality, rating) = crew[0];
+                team.Add(new(name, nationality, state.TeamName, state.Class, state.TeamModel, rating, i)
+                {
+                    Crew = crew.Select(c => c.Name).ToList(),
+                    Pace = crew.Average(c => c.Rating)
+                });
             }
         }
 
         var rivals = new List<CareerGridCar>();
 
-        foreach (var (entry, driver) in Seats(state, Entries(state, ev.Series).Where(e => ev.Classes.Contains(e.Class)), hired))
+        foreach (var (entry, crew) in Seats(state, Entries(state, ev.Series).Where(e => ev.Classes.Contains(e.Class)), hired))
         {
-            rivals.Add(new(driver.Name, driver.Nationality, entry.Team, entry.Class, entry.Model, driver.Rating, null));
+            rivals.Add(new(crew[0].Name, crew[0].Nationality, entry.Team, entry.Class, entry.Model, crew[0].Rating, null)
+            {
+                Crew = crew.Select(d => d.Name).ToList(),
+                LiveryKey = LiveryKey(entry),
+                Pace = crew.Average(d => d.Rating)
+            });
         }
 
         var byClass = rivals
@@ -836,8 +934,8 @@ public static partial class CareerEngine
 
         // A finished race knows who drove for whom then; before it, that is the grid of today.
         var cars = ev.Results.Count > 0
-            ? ev.Results.Select(r => (r.Driver, r.Team, r.Class, r.IsPlayer, r.IsTeam))
-            : BuildGrid(state, ev, CareerSettings.FullGrid).Select(c => (c.Driver, c.Team, c.Class, c.IsPlayer, c.IsTeam));
+            ? ev.Results.Select(r => (r.Driver, r.Drivers, r.Team, r.Class, r.IsPlayer, r.IsTeam))
+            : BuildGrid(state, ev, CareerSettings.FullGrid).Select(c => (c.Driver, Drivers: c.Crew, c.Team, c.Class, c.IsPlayer, c.IsTeam));
         var byName = cars.DistinctBy(c => c.Driver, StringComparer.OrdinalIgnoreCase).ToDictionary(c => c.Driver, StringComparer.OrdinalIgnoreCase);
         var inClass = new Dictionary<CareerClass, int>();
         var rows = new List<CareerResultRow>();
@@ -853,6 +951,7 @@ public static partial class CareerEngine
             rows.Add(new CareerResultRow
             {
                 Driver = car.Driver,
+                Crew = [.. car.Drivers],
                 Team = car.Team,
                 Class = car.Class,
                 Position = rows.Count + 1,
@@ -879,7 +978,7 @@ public static partial class CareerEngine
 
     // ---------- Results ----------
 
-    /// <summary>A race run by the dashboard: rating plus luck, with the odd retirement.</summary>
+    /// <summary>A race run by the dashboard: the crew's average rating plus luck, with the odd retirement.</summary>
     public static List<CareerResultRow> Simulate(CareerState state, CareerEvent ev, IReadOnlyList<CareerGridCar> grid, Random random)
     {
         var minutes = CareerRules.RaceMinutes(ev.RealMinutes, state.Settings.LengthPercent);
@@ -887,7 +986,7 @@ public static partial class CareerEngine
         var cars = grid
             .Select(car =>
             {
-                var pace = car.Rating + Gaussian(random) * 5;
+                var pace = car.Pace + Gaussian(random) * 5;
 
                 if (car.IsPlayer)
                 {
@@ -913,6 +1012,7 @@ public static partial class CareerEngine
                 rows.Add(new CareerResultRow
                 {
                     Driver = car.Driver,
+                    Crew = [.. car.Crew],
                     Team = car.Team,
                     Class = car.Class,
                     ClassPosition = position,
@@ -964,7 +1064,7 @@ public static partial class CareerEngine
         // The bills come after all the income of the weekend. A teammate the team cannot pay in full leaves.
         report.Costs += teamRows.Sum(_ => Pay(state, LedgerKind.EntryCost, CareerRules.EntryCost(state.Class), ev.Name));
 
-        foreach (var mate in state.Teammates.Where(t => teamRows.Any(r => r.Driver == t.Name)).ToList())
+        foreach (var mate in state.Teammates.Where(t => teamRows.Any(r => r.Drivers.Contains(t.Name))).ToList())
         {
             var paid = Pay(state, LedgerKind.Salary, mate.Salary, mate.Name);
             report.Costs += paid;
@@ -980,7 +1080,7 @@ public static partial class CareerEngine
         if (!simulated && rows.FirstOrDefault(r => r.IsPlayer) is { } player)
         {
             var expected = 1 + rows.Count(r => r.Class == state.Class && !r.IsPlayer
-                && ((FindDriver(state.Roster, r.Driver) ?? state.Replacements.Values.FirstOrDefault(d => d.Name == r.Driver))?.Rating ?? 0) > state.Rating);
+                && ((FindDriver(state, r.Driver) ?? state.Replacements.Values.FirstOrDefault(d => d.Name == r.Driver))?.Rating ?? 0) > state.Rating);
             var before = state.Rating;
             state.Rating = Math.Clamp(state.Rating + CareerRules.RatingChange(state.Rating, expected, player.ClassPosition), 40, 99);
             report.RatingChange = state.Rating - before;
@@ -1109,6 +1209,9 @@ public static partial class CareerEngine
                 report.Broken.Add(new CareerBrokenPart(0, part));
             }
         }
+
+        RepairAutomatically(state, ev, report);
+        WarnAboutWear(state, report);
     }
 
     private static void Close(CareerState state, CareerEvent ev, CareerEventStatus status)
@@ -1127,6 +1230,49 @@ public static partial class CareerEngine
         {
             state.TransferOffers.Clear();
             FinishSeason(state);
+        }
+    }
+
+    /// <summary>
+    /// What the team's place pays in each championship. While the season runs this is a forecast: the place it has now,
+    /// with every race still to come counted as raced.
+    /// </summary>
+    public static List<CareerTeamPrize> TeamPrizes(CareerState state)
+    {
+        var prizes = new List<CareerTeamPrize>();
+
+        foreach (var series in SeriesOf(state).Where(CareerRules.HasChampionship))
+        {
+            var table = TeamStandings(state, series, state.Class);
+            var rounds = state.Events.Where(e => e.Series == series).ToList();
+
+            if (table.FirstOrDefault(t => t.IsTeam) is { } team)
+            {
+                var raced = rounds.Count(e => e.Status == CareerEventStatus.Pending || e.Results.Any(r => r.IsTeam)) / (double)rounds.Count;
+                prizes.Add(new CareerTeamPrize(series, team.Position, table.Count, CareerRules.TeamPrize(state.Class, team.Position, table.Count, raced)));
+            }
+        }
+
+        return prizes;
+    }
+
+    /// <summary>Pays the finished season's team prizes once; also a season that ended before they existed.</summary>
+    public static void PayTeamPrizes(CareerState state)
+    {
+        if (!state.SeasonOver)
+        {
+            return;
+        }
+
+        foreach (var prize in TeamPrizes(state))
+        {
+            if (state.History.LastOrDefault(h => h.Year == state.Year && h.Series == prize.Series) is not { TeamPosition: null } record)
+            {
+                continue;
+            }
+
+            (record.TeamPosition, record.TeamCount, record.TeamPrize) = (prize.Position, prize.Teams, prize.Amount);
+            Book(state, LedgerKind.TeamPrize, prize.Amount, CareerCatalog.FindSeries(prize.Series).Name);
         }
     }
 
@@ -1166,20 +1312,53 @@ public static partial class CareerEngine
                 state.EarnedClasses.Add(next);
             }
         }
+
+        PayTeamPrizes(state);
     }
 
     // ---------- Standings ----------
 
     /// <summary>
-    /// Points belong to the driver and stay with them in a new team of the same class. The table shows the team they
-    /// are in now, not the one they last raced for.
+    /// Everyone who shared a car scores its points; those with the same races share the position. Points belong to the
+    /// driver and stay with them in a new team of the same class. The table shows the team they are in now, not the one
+    /// they last raced for.
     /// </summary>
     public static List<CareerStanding> DriverStandings(CareerState state, string series, CareerClass cls)
     {
         var hired = Hired(state);
-        var seats = Seats(state, Entries(state, series), hired).ToLookup(s => s.Driver.Name, s => s.Entry.Team, StringComparer.OrdinalIgnoreCase);
+        var seats = Seats(state, Entries(state, series), hired)
+            .SelectMany(s => s.Crew.Select(d => (d.Name, s.Entry.Team)))
+            .ToLookup(s => s.Name, s => s.Team, StringComparer.OrdinalIgnoreCase);
+        var position = 0;
+        var last = string.Empty;
 
-        return Standings(state, series, cls, r => r.Driver, playerOnly: true)
+        return Rows(state, series, cls)
+            .SelectMany((row, race) => row.Drivers.Select((name, seat) => (Name: name, Seat: seat, Race: race, Row: row)))
+            .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (
+                Name: g.Key,
+                Races: string.Join(',', g.Select(r => r.Race)),
+                Lead: g.Last().Row.Driver,
+                g.Last().Seat,
+                g.Last().Row.Team,
+                Points: g.Sum(r => r.Row.Points),
+                Wins: g.Count(r => r.Row.ClassPosition == 1),
+                Best: g.Min(r => r.Row.ClassPosition),
+                IsPlayer: g.Any(r => r.Row.IsPlayer && r.Seat == 0),
+                IsTeam: g.Any(r => r.Row.IsTeam)))
+            .OrderByDescending(s => s.Points)
+            .ThenByDescending(s => s.Wins)
+            .ThenBy(s => s.Best)
+            .ThenBy(s => s.Lead, StringComparer.Ordinal)
+            .ThenBy(s => s.Races, StringComparer.Ordinal)
+            .ThenBy(s => s.Seat)
+            .Select(s =>
+            {
+                position += s.Races == last ? 0 : 1;
+                last = s.Races;
+
+                return new CareerStanding(position, s.Name, s.Team, s.Points, s.Wins, s.IsPlayer, s.IsTeam);
+            })
             .Select(s => s.IsPlayer || state.Teammates.Any(t => t.Name == s.Name) ? s with { Team = state.TeamName, IsTeam = true }
                 : s.IsTeam ? s with { Team = seats[s.Name].FirstOrDefault() ?? string.Empty, IsTeam = false }
                 : s)
@@ -1188,29 +1367,23 @@ public static partial class CareerEngine
 
     /// <summary>Points stay with the team they were scored for, whoever drives there now.</summary>
     public static List<CareerStanding> TeamStandings(CareerState state, string series, CareerClass cls)
-        => Standings(state, series, cls, r => r.Team, playerOnly: false);
-
-    private static List<CareerStanding> Standings(
-        CareerState state, string series, CareerClass cls, Func<CareerResultRow, string> key, bool playerOnly)
-    {
-        return state.Events
-            .Where(e => e.Series == series && e.Status != CareerEventStatus.Pending)
-            .SelectMany(e => e.Results)
-            .Where(r => r.Class == cls)
-            .GroupBy(key)
+        => Rows(state, series, cls)
+            .GroupBy(r => r.Team)
             .Select(g => (
                 Name: g.Key,
-                Team: g.Last().Team,
                 Points: g.Sum(r => r.Points),
                 Wins: g.Count(r => r.ClassPosition == 1),
                 Best: g.Min(r => r.ClassPosition),
-                IsPlayer: playerOnly && g.Any(r => r.IsPlayer),
                 IsTeam: g.Any(r => r.IsTeam)))
             .OrderByDescending(s => s.Points)
             .ThenByDescending(s => s.Wins)
             .ThenBy(s => s.Best)
             .ThenBy(s => s.Name, StringComparer.Ordinal)
-            .Select((s, index) => new CareerStanding(index + 1, s.Name, s.Team, s.Points, s.Wins, s.IsPlayer, s.IsTeam))
+            .Select((s, index) => new CareerStanding(index + 1, s.Name, s.Name, s.Points, s.Wins, IsPlayer: false, s.IsTeam))
             .ToList();
-    }
+
+    private static IEnumerable<CareerResultRow> Rows(CareerState state, string series, CareerClass cls) => state.Events
+        .Where(e => e.Series == series && e.Status != CareerEventStatus.Pending)
+        .SelectMany(e => e.Results)
+        .Where(r => r.Class == cls);
 }

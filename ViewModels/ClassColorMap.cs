@@ -12,6 +12,10 @@ public sealed class ClassColorMap
 
     public static ClassColorMap Empty { get; } = new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
 
+    /// <summary>The colors of a table with one class.</summary>
+    public static ClassColorMap Single(string className, string color)
+        => new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [className.Trim()] = color });
+
     /// <summary>When two settings share a class name, the first one (by setting order) wins.</summary>
     public static ClassColorMap From(IEnumerable<ClassSettingModel> settings)
     {

@@ -53,6 +53,9 @@ namespace multi_class_race_dashboard.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("CareerId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ChampionshipName")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -82,7 +85,7 @@ namespace multi_class_race_dashboard.Migrations
                     b.Property<string>("RaceName")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("SeasonId")
+                    b.Property<Guid?>("SeasonId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SeasonName")
@@ -96,6 +99,8 @@ namespace multi_class_race_dashboard.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("AchievementId");
+
+                    b.HasIndex("CareerId");
 
                     b.HasIndex("DriverId");
 
@@ -748,6 +753,11 @@ namespace multi_class_race_dashboard.Migrations
 
             modelBuilder.Entity("MulticlassRace.Models.Achievement", b =>
                 {
+                    b.HasOne("MulticlassRace.Models.Career", null)
+                        .WithMany()
+                        .HasForeignKey("CareerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("MulticlassRace.Models.Race", null)
                         .WithMany()
                         .HasForeignKey("RaceId")
@@ -756,8 +766,7 @@ namespace multi_class_race_dashboard.Migrations
                     b.HasOne("MulticlassRace.Models.Season", null)
                         .WithMany()
                         .HasForeignKey("SeasonId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("MulticlassRace.Models.ClassSettingItem", b =>

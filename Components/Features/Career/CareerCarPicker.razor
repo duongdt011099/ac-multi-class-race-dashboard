@@ -1,0 +1,97 @@
+@using MulticlassRace.Services.AssettoCorsa
+@using MulticlassRace.ViewModels
+@inject IAssettoCorsaContentService ContentService
+
+@* Chooses an installed car and one of its skins, with a picture of the two together. *@
+<Modal Title="@Title" Size="ModalSize.Wide" OnClose="OnClose">
+    <ChildContent>
+        <div class="wec-carpick">
+            <div class="wec-carpick__photo">
+                @if (Photo is { } photo)
+                {
+                    <img src="@photo" alt="" @key="photo" />
+                }
+                else
+                {
+                    <i class="bi bi-car-front-fill" aria-hidden="true"></i>
+                }
+            </div>
+            @if (Hint is not null)
+            {
+                <p class="wec-text-muted">@Hint</p>
+            }
+            <div class="wec-form-row">
+                <FormField For="career-pick-car" Label="@L["common.car"]">
+                    <ImageSelect CssClass="wec-select" Id="career-pick-car" Value="@car" Options="cars" EmptyLabel="@CarEmptyLabel" ValueChanged="PickCarAsync" />
+                </FormField>
+                <FormField For="career-pick-skin" Label="@L["drivers.skin"]">
+                    <ImageSelect CssClass="wec-select" Id="career-pick-skin" Value="@skin" Options="SkinOptions" EmptyLabel="@SkinEmptyLabel"
+                                 ValueChanged="value => skin = string.IsNullOrEmpty(value) ? null : value" />
+                </FormField>
+            </div>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="wec-modal__btn wec-modal__btn--ghost" @onclick="OnClose">@L["common.cancel"]</button>
+        <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="SaveAsync">@L["common.save"]</button>
+    </Footer>
+</Modal>
+
+@code {
+    private IReadOnlyList<SelectOption> cars = [];
+    private IReadOnlyList<string> skins = [];
+    private string? car;
+    private string? skin;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = default!;
+
+    [Parameter] public string? Hint { get; set; }
+
+    [Parameter] public string? Car { get; set; }
+
+    [Parameter] public string? Skin { get; set; }
+
+    /// <summary>The car used when none is chosen here; its skins can be picked as well.</summary>
+    [Parameter] public string? StandardCar { get; set; }
+
+    /// <summary>Text for "no car chosen"; null when there must be one.</summary>
+    [Parameter] public string? CarEmptyLabel { get; set; }
+
+    [Parameter, EditorRequired] public string SkinEmptyLabel { get; set; } = default!;
+
+    [Parameter] public EventCallback<CareerLivery> OnSave { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string? Shown => car ?? StandardCar;
+
+    private string? Photo => Shown is null ? null
+        : ContentService.BuildSkinPreviewUrl(Shown, skins.Contains(skin) ? skin : skins.FirstOrDefault()) ?? ThumbUrl(Shown);
+
+    private IEnumerable<SelectOption> SkinOptions => skins.Select(s => new SelectOption(s, s, ContentService.BuildSkinPreviewUrl(Shown, s)));
+
+    private static string ThumbUrl(string id) => $"/car-thumb?car={Uri.EscapeDataString(id)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        (car, skin) = (Car, Skin);
+        cars = (await ContentService.GetCarOptionsAsync()).Select(c => new SelectOption(c.CarId, c.DisplayName, ThumbUrl(c.CarId))).ToList();
+        await LoadSkinsAsync();
+    }
+
+    private async Task PickCarAsync(string value)
+    {
+        car = string.IsNullOrEmpty(value) ? null : value;
+        skin = null;
+        await LoadSkinsAsync();
+    }
+
+    private async Task LoadSkinsAsync() => skins = Shown is { } id ? await ContentService.GetSkinsAsync(id) : [];
+
+    private Task SaveAsync() => OnSave.InvokeAsync(new CareerLivery
+    {
+        Car = car,
+        CarName = car is null ? null : cars.FirstOrDefault(c => c.Value == car)?.Label ?? car,
+        Skin = skin
+    });
+}

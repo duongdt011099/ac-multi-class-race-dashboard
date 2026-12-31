@@ -21,23 +21,28 @@ public enum AchievementType
     RaceThird
 }
 
-/// <summary>A trophy earned by the human driver. Names are copied so the trophy still reads right if the driver is renamed or removed.</summary>
+/// <summary>A trophy earned by the human driver, in a championship season or in a career. Names are copied so the trophy still reads right if the driver is renamed or removed.</summary>
 public class Achievement
 {
     public Guid AchievementId { get; set; }
 
     public AchievementType Type { get; set; }
 
+    /// <summary>Empty for a career, whose driver is not on the Drivers page.</summary>
     public Guid DriverId { get; set; }
 
     public string DriverName { get; set; } = string.Empty;
 
-    /// <summary>Deleting the season removes its trophies.</summary>
-    public Guid SeasonId { get; set; }
+    /// <summary>Deleting the season removes its trophies. Null for a career.</summary>
+    public Guid? SeasonId { get; set; }
 
-    /// <summary>Set for race wins; deleting the race removes the trophy.</summary>
+    /// <summary>Set for a trophy won in career mode; deleting the career removes its trophies.</summary>
+    public Guid? CareerId { get; set; }
+
+    /// <summary>Set for the podiums of championship races; deleting the race removes the trophy.</summary>
     public Guid? RaceId { get; set; }
 
+    /// <summary>In a career, the name of the team.</summary>
     public string ChampionshipName { get; set; } = string.Empty;
 
     public string SeasonName { get; set; } = string.Empty;

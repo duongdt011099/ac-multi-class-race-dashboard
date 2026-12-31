@@ -59,7 +59,7 @@ public class CareerTransferTests
         var grid = CareerEngine.BuildGrid(state, ev, 60);
 
         Assert.Equal(cars + 1, grid.Count);
-        Assert.Equal(change.Team, grid.Single(c => c.Driver == change.Driver).Team);
+        Assert.Equal(change.Team, grid.Single(c => c.Crew.Contains(change.Driver)).Team);
 
         CareerEngine.Release(state, Star);
 
@@ -97,7 +97,7 @@ public class CareerTransferTests
         Assert.Equal(before + 100_000, state.Money);
         Assert.Empty(state.Teammates);
         Assert.Empty(state.TransferOffers);
-        Assert.Equal(1, CareerEngine.FreeSeats(state));
+        Assert.Equal(5, CareerEngine.FreeSeats(state));
         Assert.Equal("Vista AF Corse", CareerEngine.BuildGrid(state, state.Events.First(e => e.Series == CareerCatalog.Wec), 60).Single(c => c.Driver == Mate).Team);
     }
 
@@ -109,7 +109,7 @@ public class CareerTransferTests
 
         CareerEngine.AcceptOffer(state, AddOffer(state, races: 2).Id);
 
-        Assert.Equal(0, CareerEngine.FreeSeats(state));
+        Assert.Equal(4, CareerEngine.FreeSeats(state));
         RaceNext(state);
         Assert.Empty(state.Teammates);
         var ev = RaceNext(state);
@@ -125,7 +125,6 @@ public class CareerTransferTests
         CareerEngine.BorrowDriver(state, Star, 1);
 
         Assert.Equal("Test Team", CareerEngine.BuildGrid(state, state.NextEvent!, 60).Single(c => c.Driver == Star).Team);
-        Assert.Equal(0, CareerEngine.MaxLoanRaces(state));
         RaceNext(state);
         Assert.Empty(state.Teammates);
         Assert.NotNull(CareerEngine.LoanTeam(state, Star));
@@ -182,7 +181,7 @@ public class CareerTransferTests
     public void Talks_AFairOfferSigns_AnInsultCostsPatience_AndThenTheyLeave()
     {
         var state = RichCareer();
-        var driver = CareerEngine.FindDriver(null, Mate)!;
+        var driver = CareerEngine.FindDriver((CareerRoster?)null, Mate)!;
 
         Assert.Equal(CareerOfferReply.Insulted, CareerEngine.Offer(state, Mate, 1, 0, 0));
         Assert.Equal(CareerOfferReply.LeftTheTable, CareerEngine.Offer(state, Mate, 1, 0, 0));
@@ -201,7 +200,7 @@ public class CareerTransferTests
         var state = NewCareer();
         state.Money = 50_000_000;
 
-        Assert.False(CareerEngine.Demands(state, CareerEngine.FindDriver(null, "Max Verstappen")!).Met);
+        Assert.False(CareerEngine.Demands(state, CareerEngine.FindDriver((CareerRoster?)null, "Max Verstappen")!).Met);
     }
 
     // ---------- Calendar ----------

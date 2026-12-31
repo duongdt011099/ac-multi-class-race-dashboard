@@ -1,0 +1,227 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.AssettoCorsa
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+@inject IAssettoCorsaContentService ContentService
+
+@* The team's cars: a photo of the car with its three drivers standing next to it. *@
+<CareerCrewNotice State="State" OnChange="OnChange" OnOpenDrivers="OnOpenDrivers" />
+
+<div class="wec-crew" style="--team: @State.Logo.Base; --team-2: @State.Logo.Accent">
+    @if (Photo is { } photo)
+    {
+        <img class="wec-crew__car" src="@photo" alt="@CarName" draggable="false" />
+    }
+    else
+    {
+        <div class="wec-crew__logo"><CareerCrest Logo="State.Logo" TeamName="@State.TeamName" CssClass="wec-crest--lg" /></div>
+    }
+    <header class="wec-crew__head">
+        <div class="wec-segments" role="group" aria-label="@L["career.tab.crew"]">
+            @for (var i = 0; i < State.Garage.Count; i++)
+            {
+                var index = i;
+                <button type="button" class="wec-segment @(car == i ? "wec-segment--on" : "")" aria-pressed="@(car == i ? "true" : "false")" @onclick="() => car = index">
+                    @L["career.carNumber", i + 1]
+                    @if (!State.SeasonOver && CareerEngine.MissingDrivers(State, i) > 0)
+                    {
+                        <span class="wec-career-dot" aria-hidden="true"></span>
+                    }
+                </button>
+            }
+        </div>
+        @if (State.Garage.Count < CareerRules.MaxCars)
+        {
+            <button type="button" class="wec-career-ghost" title="@L["career.anotherCarHint"]" disabled="@(State.Money < CareerRules.CarPrice(State.Class))" @onclick="BuyCarAsync">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> @L["career.buyCar", CareerFormat.Money(CareerRules.CarPrice(State.Class), Currency)]
+            </button>
+        }
+    </header>
+    <div class="wec-crew__info">
+        <span>@State.TeamName</span>
+        <h2>@CarName</h2>
+        <p>@L["career.crew.pace"] <strong>@Pace</strong></p>
+        <button type="button" class="wec-career-ghost" @onclick="() => choosingCar = true"><i class="bi bi-palette" aria-hidden="true"></i> @L["career.crew.changeCar"]</button>
+    </div>
+    <div class="wec-crew__drivers" dir="ltr">
+        <div class="wec-crew__models"><CareerCrewFigures Looks="Looks" Label="@string.Join(", ", Members.Select(m => m.Name))" /></div>
+        <div class="wec-crew__cards">
+            @for (var i = 0; i < CareerRules.CrewSize; i++)
+            {
+                <article class="wec-crew__card @(i < Members.Count ? "" : "wec-crew__card--empty")" dir="auto" @key="i">
+                    @if (Members.ElementAtOrDefault(i) is { } member)
+                    {
+                        <div class="wec-crew__who"><CareerAvatar Name="@member.Name" /><h3>@member.Name</h3></div>
+                        <CareerRank Code="DR" Rating="member.Rating" />
+                        @if (member.Contract is not { } mate)
+                        {
+                            <p>@L["career.crew.you"]</p>
+                            <div class="wec-crew__actions"><button type="button" class="wec-career-ghost" @onclick="() => editing = (State.Look ?? new()).Copy()"><i class="bi bi-person-gear" aria-hidden="true"></i> @L["career.look.edit"]</button></div>
+                        }
+                        else
+                        {
+                            <p>@L["career.perRace", CareerFormat.Money(mate.Salary, Currency)]
+                                @if (mate.LoanFrom is not null)
+                                {
+                                    <br />@L["career.loan.from", mate.LoanFrom, mate.LoanRaces]
+                                }
+                                else if (mate.Extended)
+                                {
+                                    <br />@L["career.renew.signed", State.Year + 1]
+                                }
+                            </p>
+                            <div class="wec-crew__actions">
+                                @for (var c = 0; c < State.Garage.Count; c++)
+                                {
+                                    var target = c;
+                                    if (c != car)
+                                    {
+                                        <button type="button" class="wec-career-ghost" title="@L["career.crew.move", mate.Name, c + 1]" @onclick="() => OnChange(s => CareerEngine.MoveDriver(s, mate.Name, target))"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> @L["career.carNumber", c + 1]</button>
+                                    }
+                                }
+                                @if (!State.SeasonOver)
+                                {
+                                    <button type="button" class="wec-career-ghost" title="@ReleaseLabel(mate)" aria-label="@($"{ReleaseLabel(mate)}: {mate.Name}")" @onclick="() => ReleaseAsync(mate)"><i class="bi bi-person-dash" aria-hidden="true"></i></button>
+                                }
+                            </div>
+                        }
+                    }
+                    else if (Lent.ElementAtOrDefault(i - Members.Count) is { } away)
+                    {
+                        <h3>@away.Name</h3>
+                        <p>@L["career.loan.out", away.Team, away.RacesLeft ?? 0]</p>
+                    }
+                    else
+                    {
+                        <i class="bi bi-person-plus" aria-hidden="true"></i>
+                        <h3>@L["career.crew.seat"]</h3>
+                        <button type="button" class="wec-career-ghost" @onclick="OnOpenDrivers">@L["career.crew.find"]</button>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+</div>
+
+@if (editing is not null)
+{
+    <Modal Title="@L["career.look.title"]" Size="ModalSize.Wide" OnClose="() => editing = null">
+        <ChildContent><CareerLookEditor Look="editing" Logo="State.Logo" Name="@State.DriverName" OnChange="look => editing = look" /></ChildContent>
+        <Footer>
+            <button type="button" class="wec-modal__btn wec-modal__btn--ghost" @onclick="() => editing = null">@L["common.cancel"]</button>
+            <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="SaveLookAsync">@L["common.save"]</button>
+        </Footer>
+    </Modal>
+}
+
+@if (choosingCar)
+{
+    <CareerCarPicker Title="@($"{L["career.crew.changeCar"]}: {L["career.carNumber", car + 1]}")" Hint="@L["career.crew.carHint"]" Car="@TeamCar" Skin="@State.Garage[car].Skin" CarEmptyLabel="@(TeamCar is null ? L["career.chooseCar"] : null)" SkinEmptyLabel="@L["common.default"]"
+                     OnSave="SaveCarAsync" OnClose="() => choosingCar = false" />
+}
+
+@code {
+    private int car;
+    private CareerLook? editing;
+    private bool choosingCar;
+    private string? photoFor;
+    private IReadOnlyList<string> skins = [];
+
+    private sealed record Member(string Name, double Rating, CareerTeammate? Contract);
+
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    [CascadingParameter] public CareerConfirm Confirm { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    [Parameter] public EventCallback OnOpenDrivers { get; set; }
+
+    private string? TeamCar => State.Cars.GetValueOrDefault(State.TeamModel);
+
+    private string CarName => CareerEngine.CarName(State, State.TeamModel);
+
+    /// <summary>The selected car in its own skin, as Assetto Corsa shows it.</summary>
+    private string? Photo => TeamCar is null ? null
+        : ContentService.BuildSkinPreviewUrl(TeamCar, CareerEngine.TeamSkin(State, car, skins))
+            ?? $"/car-thumb?car={Uri.EscapeDataString(TeamCar)}";
+
+    private List<Member> Members => (car == 0 ? [new Member(State.DriverName, State.Rating, null)] : new List<Member>())
+        .Concat(CareerEngine.CrewOf(State, car).Select(t => new Member(t.Name, CareerEngine.RatingOf(State, t.Name), t)))
+        .ToList();
+
+    private List<CareerAwayDriver> Lent => State.Away.Where(a => a.Contract?.Car == car).ToList();
+
+    private string Pace => Members.Count == 0 ? "–" : Members.Average(m => m.Rating).ToString("0.0");
+
+    private CareerLook LookOf(Member member) => member.Contract is null && State.Look is { } own ? own : CareerLooks.Of(member.Name, CareerEngine.FindDriver(State, member.Name)?.Nationality);
+
+    private async Task SaveCarAsync(CareerLivery chosen)
+    {
+        choosingCar = false;
+        await OnChange(s =>
+        {
+            if (chosen.Car is { } id && id != s.Cars.GetValueOrDefault(s.TeamModel))
+            {
+                CareerEngine.SetTeamCar(s, id, chosen.CarName ?? id);
+            }
+
+            s.Garage[car].Skin = chosen.Skin;
+        });
+    }
+
+    private async Task SaveLookAsync()
+    {
+        var chosen = editing!;
+        editing = null;
+        await OnChange(s => s.Look = chosen);
+    }
+
+    /// <summary>Everyone wears the team's colours.</summary>
+    private object?[] Looks => Enumerable.Range(0, CareerRules.CrewSize)
+        .Select(i => Members.ElementAtOrDefault(i) is { } m
+            ? CareerLooks.Figure(LookOf(m), m.Name, State.Logo.Base, State.Logo.Accent, "#ffffff", 0, false)
+            : null)
+        .ToArray();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        car = Math.Min(car, State.Garage.Count - 1);
+
+        if (photoFor != TeamCar)
+        {
+            photoFor = TeamCar;
+            skins = TeamCar is { } id ? await ContentService.GetSkinsAsync(id) : [];
+        }
+    }
+
+    private string ReleaseLabel(CareerTeammate mate) => L[mate.LoanFrom is null ? "career.release" : "career.loan.sendBack"];
+
+    /// <summary>Also says where the driver goes: back to their old team, or to the market.</summary>
+    private string ReleaseText(string name)
+        => L["career.releaseConfirm", name] + " " + (CareerEngine.SeatChange(State, name) is { } seat
+            ? L["career.releaseBack", name, seat.Team, seat.Driver]
+            : L["career.releaseFree", name]);
+
+    private async Task ReleaseAsync(CareerTeammate mate)
+    {
+        var title = ReleaseLabel(mate);
+        var text = mate.LoanFrom is null ? ReleaseText(mate.Name) : L["career.loan.sendBackText", mate.Name, mate.LoanFrom];
+
+        if (await Confirm.AskAsync(title, text, title, danger: true))
+        {
+            await OnChange(s => CareerEngine.Release(s, mate.Name));
+        }
+    }
+
+    private async Task BuyCarAsync()
+    {
+        if (await Confirm.AskAsync(L["career.anotherCar"], L["career.anotherCarHint"], L["career.confirm.buy"], -CareerRules.CarPrice(State.Class)))
+        {
+            await OnChange(CareerEngine.BuyCar);
+            car = State.Garage.Count - 1;
+        }
+    }
+}

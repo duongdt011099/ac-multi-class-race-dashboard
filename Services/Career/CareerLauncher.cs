@@ -98,7 +98,7 @@ public class CareerLauncher : ICareerLauncher
         }
 
         // A class with no installed car at all is left out of the race.
-        grid = grid.Where(c => carIds.ContainsKey(c.Model)).ToList();
+        grid = grid.Where(c => InstalledCar(state, c, carIds) is not null).ToList();
 
         var skins = await AssignSkinsAsync(state, grid, carIds);
         var handicaps = new Dictionary<Driver, (int Ballast, int Restrictor)>(ReferenceEqualityComparer.Instance);
@@ -109,8 +109,8 @@ public class CareerLauncher : ICareerLauncher
             var driver = new Driver
             {
                 DriverName = car.Driver,
-                CarDisplayName = CareerEngine.CarName(state, car.Model),
-                Car = carIds[car.Model],
+                CarDisplayName = LiveryOf(state, car) is { Car: not null } livery ? livery.CarName ?? livery.Car : CareerEngine.CarName(state, car.Model),
+                Car = InstalledCar(state, car, carIds)!,
                 Skin = skins[car],
                 Nationality = car.Nationality,
                 DriverStrength = CareerRules.AiLevel(car.Rating, state.Settings.AiLevel),
@@ -182,6 +182,7 @@ public class CareerLauncher : ICareerLauncher
         await _careerService.UpdateAsync(careerId, s => s.Launch = new CareerLaunch
         {
             EventId = ev.Id,
+            Crews = grid.ToDictionary(c => c.Driver, c => c.Crew.ToList()),
             Snapshot = new QuickRaceLaunchSnapshot
             {
                 LaunchedUtc = DateTime.UtcNow,
@@ -235,27 +236,38 @@ public class CareerLauncher : ICareerLauncher
         return result;
     }
 
-    /// <summary>Gives cars of the same model different skins for as long as there are enough. The team shares one.</summary>
+    private static CareerLivery? LiveryOf(CareerState state, CareerGridCar car)
+        => car.LiveryKey is { } key ? state.Liveries.GetValueOrDefault(key) : null;
+
+    /// <summary>The car chosen for this team, otherwise the one that stands in for its model.</summary>
+    internal static string? InstalledCar(CareerState state, CareerGridCar car, IReadOnlyDictionary<string, string> carIds)
+        => LiveryOf(state, car)?.Car ?? carIds.GetValueOrDefault(car.Model);
+
+    /// <summary>
+    /// The skin chosen for a team, otherwise different ones for cars of the same model for as long as there are enough.
+    /// The player's cars have their own.
+    /// </summary>
     private async Task<Dictionary<CareerGridCar, string>> AssignSkinsAsync(
         CareerState state, IReadOnlyList<CareerGridCar> grid, IReadOnlyDictionary<string, string> carIds)
     {
         var result = new Dictionary<CareerGridCar, string>();
 
-        foreach (var group in grid.GroupBy(c => carIds[c.Model]))
+        foreach (var group in grid.GroupBy(c => InstalledCar(state, c, carIds)!))
         {
             var skins = await _contentService.GetSkinsAsync(group.Key);
-            var teamSkin = skins.FirstOrDefault(s => s == state.TeamSkin) ?? skins.FirstOrDefault() ?? string.Empty;
-            var usesTeamSkin = group.Any(c => c.IsTeam);
-            var rivalSkins = skins.Where(s => !usesTeamSkin || s != teamSkin).DefaultIfEmpty(teamSkin).ToList();
+            var taken = group.Select(ChosenSkin).OfType<string>().ToHashSet();
+            var rivalSkins = skins.Where(s => !taken.Contains(s)).DefaultIfEmpty(skins.FirstOrDefault() ?? string.Empty).ToList();
             var next = 0;
 
             // By name, so an entry keeps its colours from race to race whatever the start order.
             foreach (var car in group.OrderBy(c => c.Team, StringComparer.Ordinal).ThenBy(c => c.Driver, StringComparer.Ordinal))
             {
-                result[car] = car.IsTeam ? teamSkin
-                    : state.Roster?.Skins.GetValueOrDefault(car.Driver) is { } own && skins.Contains(own) ? own
-                    : rivalSkins[next++ % rivalSkins.Count];
+                result[car] = ChosenSkin(car) ?? rivalSkins[next++ % rivalSkins.Count];
             }
+
+            string? ChosenSkin(CareerGridCar car) => car.GarageIndex is { } own ? CareerEngine.TeamSkin(state, own, skins) : car.Crew.Select(d => state.Roster?.Skins.GetValueOrDefault(d))
+                .Prepend(LiveryOf(state, car)?.Skin)
+                .FirstOrDefault(s => s is not null && skins.Contains(s));
         }
 
         return result;

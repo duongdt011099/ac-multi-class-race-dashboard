@@ -1,0 +1,169 @@
+@using MulticlassRace.Models
+@using MulticlassRace.ViewModels
+@implements IDisposable
+
+@* What is new in the team, as cards at the bottom: a part that was fitted, a finished building, worn parts. They leave by themselves. *@
+<div class="wec-news" role="status" aria-label="@L["career.news.list"]">
+    @foreach (var card in cards)
+    {
+        <article @key="card" class="wec-news__card wec-news__card--@card.Topic" @onmouseenter="() => Hold(card)" @onmouseleave="() => Release(card)">
+            <header>
+                <span>@L["career.news." + card.Topic]</span>
+                <button type="button" class="wec-toast__close" aria-label="@L["common.dismiss"]" @onclick="() => Close(card)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </header>
+            <ul>
+                @foreach (var notice in card.Notices)
+                {
+                    <li @key="notice.Id" class="@CareerFormat.NoticeClass(notice.Kind)">
+                        <i class="bi @IconOf(notice)" aria-hidden="true"></i>
+                        <div>
+                            <strong>@NameOf(notice)</strong>
+                            @if (notice.Before is { } before)
+                            {
+                                var now = notice.Kind == CareerNoticeKind.PartFitted ? 100 : notice.Level;
+                                <span class="wec-news__change">@L["career.news.condition"] <b>@before%</b> <i class="bi bi-arrow-right wec-news__arrow" aria-hidden="true"></i> <b class="wec-news__now">@now%</b></span>
+                                <span class="wec-news__bar" aria-hidden="true"><span style="--from: @before%; --to: @now%"></span></span>
+                            }
+                            @if (DetailOf(notice) is { } detail)
+                            {
+                                <span>@detail</span>
+                            }
+                        </div>
+                        @if (notice.Price > 0)
+                        {
+                            <CareerMoney Amount="-notice.Price" Signed="true" />
+                        }
+                    </li>
+                }
+            </ul>
+            @if (card.Notices[0].Driver is null)
+            {
+                <button type="button" class="wec-news__open" @onclick="() => OpenAsync(card)">@L["career.garage.open"] <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            }
+        </article>
+    }
+</div>
+
+@code {
+    private const int Limit = 4;
+    private static readonly TimeSpan Stay = TimeSpan.FromSeconds(10);
+
+    private sealed class Card(string topic, List<CareerNotice> notices)
+    {
+        public string Topic { get; } = topic;
+
+        public List<CareerNotice> Notices { get; } = notices;
+
+        public CancellationTokenSource? Leaving { get; set; }
+    }
+
+    private readonly List<Card> cards = [];
+
+    /// <summary>The player wants to see it in the garage.</summary>
+    [Parameter] public EventCallback<CareerNotice> OnOpen { get; set; }
+
+    /// <summary>Shows what is new, one card per topic.</summary>
+    public void Add(IReadOnlyList<CareerNotice> notices)
+    {
+        if (notices.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var topic in notices.GroupBy(n => TopicOf(n.Kind)))
+        {
+            // What was said about worn parts or repairs before is out of date.
+            if (topic.Key is "worn" or "repaired")
+            {
+                cards.Where(c => c.Topic == topic.Key).ToList().ForEach(Close);
+            }
+
+            var card = new Card(topic.Key, topic.ToList());
+            cards.Add(card);
+            Release(card);
+        }
+
+        while (cards.Count > Limit)
+        {
+            Close(cards[0]);
+        }
+
+        StateHasChanged();
+    }
+
+    private static string TopicOf(CareerNoticeKind kind) => kind switch
+    {
+        CareerNoticeKind.PartFitted => "fitted",
+        CareerNoticeKind.FacilityReady => "facility",
+        CareerNoticeKind.DriverImproved => "driver",
+        CareerNoticeKind.PartRepaired => "repaired",
+        _ => "worn"
+    };
+
+    private static string IconOf(CareerNotice notice) => notice.Part is { } part ? CareerFormat.Icon(part)
+        : notice.Facility is { } facility ? CareerFormat.Icon(facility)
+        : CareerFormat.Icon(notice.Kind);
+
+    private static string? NameOf(CareerNotice notice) => notice.Part is { } part ? CareerFormat.Part(part)
+        : notice.Facility is { } facility ? CareerFormat.Facility(facility)
+        : notice.Driver;
+
+    private string? DetailOf(CareerNotice notice) => notice.Kind switch
+    {
+        CareerNoticeKind.PartFitted => notice.Level > 0 ? L["career.news.level", notice.Level] : null,
+        CareerNoticeKind.FacilityReady => L["career.news.nowLevel", notice.Level],
+        CareerNoticeKind.DriverImproved => L["career.news.rating", notice.Level],
+        CareerNoticeKind.PartWorn => L["career.news.left", notice.Level],
+        CareerNoticeKind.PartCritical => L["career.news.mayFail", notice.Level],
+        CareerNoticeKind.PartBroken => L["career.broken"],
+        _ => null
+    };
+
+    private async Task OpenAsync(Card card)
+    {
+        Close(card);
+        await OnOpen.InvokeAsync(card.Notices[0]);
+    }
+
+    private void Close(Card card)
+    {
+        Hold(card);
+        cards.Remove(card);
+    }
+
+    // A card stays as long as the mouse is on it.
+    private static void Hold(Card card)
+    {
+        card.Leaving?.Cancel();
+        card.Leaving = null;
+    }
+
+    private void Release(Card card)
+    {
+        Hold(card);
+        card.Leaving = new CancellationTokenSource();
+        _ = LeaveAsync(card, card.Leaving.Token);
+    }
+
+    private async Task LeaveAsync(Card card, CancellationToken stay)
+    {
+        try
+        {
+            await Task.Delay(Stay, stay);
+            await InvokeAsync(() =>
+            {
+                if (!stay.IsCancellationRequested)
+                {
+                    cards.Remove(card);
+                    StateHasChanged();
+                }
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            // Closed, or the mouse is on it.
+        }
+    }
+
+    public void Dispose() => cards.ForEach(Hold);
+}

@@ -1,10 +1,10 @@
-// The 3D racing driver of the career market (Components/Features/Career/CareerDriverFigure.razor).
-// There is no model file: the body is described with distance functions (how far is a point from the
-// surface), turned into triangles once per visit, and drawn with WebGL. Suit and helmet designs are
-// painted in the shader, so another driver only needs other colours. Without WebGL 2 the drawing
-// underneath stays visible. Units are metres; y is up and the driver looks along +z.
+// The 3D racing drivers of the career (Components/Features/Career/CareerDriverFigure.razor and CareerCrewFigures.razor),
+// shown from the waist up with the helmet under one arm. Suit, gloves and helmet have no model file: they are described
+// with distance functions (how far is a point from the surface), turned into triangles once per visit, and painted in the
+// shader, so another driver only needs other colours. Heads and hair come from models/drivers (see SOURCES.md there).
+// Without WebGL 2 the drawing underneath stays visible. Units are metres; y is up and the driver looks along +z.
 window.wecDriver3d = (function () {
-    var BODY = 0, ARM = 1, GLOVE = 2, HELMET = 3, VISOR = 4, BLACK = 5, CARBON = 7, TETHER = 8, BOOT = 9;
+    var BODY = 0, ARM = 1, GLOVE = 2, HELMET = 3, VISOR = 4, BLACK = 5;
 
     // ---------- Shapes ----------
 
@@ -57,11 +57,11 @@ window.wecDriver3d = (function () {
     }
 
     function trunk(x, y, z) {
-        var d = limb(x / 1.2, y, z / 0.84, [0, 1.05, 0], [0, 1.33, 0], 0.119, 0.15) * 0.88;
-        d = join(d, limb(x, y, z, [-0.155, 1.392, -0.012], [0.155, 1.392, -0.012], 0.066, 0.066), 0.09);
-        // The neck runs into the shoulders.
-        d = join(d, limb(x, y, z, [0, 1.4, -0.014], [0, 1.47, -0.008], 0.104, 0.07), 0.05);
-        return join(d, ellipsoid(x, y, z, [0, 0.93, -0.005], [0.174, 0.125, 0.134]), 0.08);
+        var d = limb(x / 1.13, y, z / 0.84, [0, 1.05, 0], [0, 1.33, 0], 0.11, 0.138) * 0.88;
+        d = join(d, limb(x, y, z, [-0.126, 1.378, -0.012], [0.126, 1.378, -0.012], 0.06, 0.06), 0.09);
+        // The shoulders rise towards the neck.
+        d = join(d, limb(x / 1.25, y, z, [0, 1.35, -0.016], [0, 1.4, -0.018], 0.088, 0.066), 0.075);
+        return join(d, ellipsoid(x, y, z, [0, 0.9, -0.005], [0.16, 0.19, 0.126]), 0.08);
     }
 
     function bodyFolds(x, y, z) {
@@ -73,34 +73,47 @@ window.wecDriver3d = (function () {
             d += 0.0052 * smooth(1.44, 1.34, y) * smooth(1.02, 1.16, y) * smooth(0.02, 0.12, side) * ridges(y - side * 0.75, 0.042, x, y, z);
             d += 0.0066 * loose * smooth(1.18, 1.06, y) * ridges(y + side * 0.12, 0.034, x, y, z);
         } else {
-            d += 0.0042 * smooth(0.7, 0.8, y) * smooth(0.96, 0.88, y) * ridges(y + side * 0.9, 0.036, x, y, z);
-            d += 0.0058 * smooth(0.13, 0.02, Math.abs(y - 0.5)) * ridges(y - side * 0.35, 0.037, x, y, z);
-            d += 0.0066 * smooth(0.32, 0.2, y) * smooth(0.145, 0.175, y) * ridges(y + z * 0.25, 0.034, x, y, z);
+            d += 0.0042 * smooth(0.96, 0.88, y) * ridges(y + side * 0.9, 0.036, x, y, z);
             d += 0.0036 * smooth(0.975, 0.93, y) * ridges(y * 0.55 + x * 0.8, 0.06, x, y, z);
         }
         return d;
     }
 
+    // Distance from the middle of the neck. The neck is flatter at the back and leans forward, and the collar follows it.
+    function around(x, y, z) {
+        var q = z + 0.014;
+        return length(x, q < 0 ? q * Math.max(1.3 + (y - 1.44) * 6, 1) : q);
+    }
+
+    // The body without its collar; hollow where the neck goes in.
     function figure(x, y, z) {
-        var d = trunk(x, y, z), side = Math.abs(x);
-        d = join(d, limb(x, y, z, [0, 1.44, -0.008], [0, 1.492, -0.004], 0.084, 0.073), 0.012);
-        var leg = limb(side, y, z, [0.093, 0.9, 0], [0.118, 0.52, 0.02], 0.102, 0.077);
-        leg = join(leg, limb(side, y, z, [0.118, 0.52, 0.02], [0.137, 0.12, -0.02], 0.077, 0.055), 0.03);
-        return meet(join(d, leg, 0.03), 0.143 - y, 0.01);
+        return meet(trunk(x, y, z), -Math.max(around(x, y, z) - 0.073, 1.435 - y), 0.004);
+    }
+
+    // The stand-up collar: a band around the neck, higher at the back, a little open at the throat.
+    function collar(x, y, z) {
+        var rise = y - 1.44, r = around(x, y, z), top = 1.496 - (z + 0.014) * 0.2;
+        var throat = z > 0 ? 0.008 * smooth(0.022, 0, Math.abs(x)) : 0;
+        var d = Math.abs(r - 0.0815 + rise * 0.04) - 0.0044 * (1 + 0.6 * smooth(0, -0.05, z + 0.014));
+        // One end laps over the other in front.
+        if (z > 0) d -= 0.0016 * smooth(-0.014, -0.01, x) * smooth(0.036, 0.032, x);
+        return meet(d, Math.max(y - top + throat, 1.415 - y), 0.004);
     }
 
     function body(x, y, z) { return figure(x, y, z) + bodyFolds(x, y, z); }
 
-    // Each arm: shoulder, elbow, wrist. The first lies on top, the second goes under it, its hand tucked away.
-    var FRONT = [[-0.198, 1.386, -0.012], [-0.29, 1.165, 0.07], [0.115, 1.226, 0.182]];
-    var BACK = [[0.198, 1.386, -0.012], [0.29, 1.15, 0.062], [-0.16, 1.174, 0.112]];
+    // Each arm: shoulder, elbow, wrist. One hangs down, the other reaches around the helmet.
+    var DOWN = [[-0.17, 1.37, -0.012], [-0.236, 1.135, -0.028], [-0.25, 0.88, 0.05]];
+    var HOLD = [[0.17, 1.37, -0.012], [0.36, 1.236, -0.052], [0.432, 1.026, 0.092]];
 
     function arm(points) {
         var s = points[0], e = points[1], w = points[2];
         return function (x, y, z) {
-            var d = join(limb(x, y, z, s, e, 0.074, 0.063), limb(x, y, z, e, w, 0.063, 0.046), 0.022);
+            var d = join(limb(x, y, z, s, e, 0.066, 0.056), limb(x, y, z, e, w, 0.056, 0.043), 0.022);
             // Into the shoulder, so the sleeve does not start as a ball.
-            return join(d, limb(x, y, z, s, [s[0] * 0.55, 1.4, -0.012], 0.07, 0.064), 0.03);
+            d = join(d, limb(x, y, z, s, [s[0] * 0.55, 1.386, -0.012], 0.062, 0.058), 0.03);
+            // On top it runs smoothly into the body, whose own surface lies just above.
+            return y > 1.33 ? join(d, trunk(x, y, z) + 0.004, 0.001 + 0.05 * smooth(1.35, 1.41, y)) : d;
         };
     }
 
@@ -133,22 +146,26 @@ window.wecDriver3d = (function () {
         };
     }
 
+    // The hand lies against the side of the helmet, with the fingers around its lower edge.
     function glove(x, y, z) {
-        var d = limb(x, y, z, [0.1, 1.224, 0.178], [0.205, 1.238, 0.148], 0.038, 0.034);
-        d = join(d, limb(x, y, z, [0.078, 1.22, 0.171], [0.112, 1.225, 0.181], 0.05, 0.047), 0.008);
+        x += 0.021;
+        var d = limb(x, y, z, [0.45, 1.034, 0.086], [0.444, 0.992, 0.108], 0.045, 0.043);
         for (var i = 0; i < 4; i++) {
-            var up = -0.036 + i * 0.0245, reach = i === 0 ? -0.012 : i === 3 ? -0.006 : 0;
-            var finger = limb(x, y, z, [0.2, 1.24 + up, 0.15], [0.256 + reach, 1.246 + up, 0.123], 0.0145, 0.0135);
-            finger = join(finger, limb(x, y, z, [0.256 + reach, 1.246 + up, 0.123], [0.301 + reach, 1.248 + up, 0.078], 0.0135, 0.012), 0.006);
+            var away = 0.082 + i * 0.0235, low = i === 0 || i === 3 ? 0.004 : 0;
+            var finger = limb(x, y, z, [0.442, 0.985, away + 0.004], [0.418, 0.938 + low, away + 0.012], 0.0155, 0.014);
+            finger = join(finger, limb(x, y, z, [0.418, 0.938 + low, away + 0.012], [0.372, 0.922 + low, away + 0.012], 0.014, 0.012), 0.006);
             d = join(d, finger, 0.007);
         }
-        var thumb = join(limb(x, y, z, [0.15, 1.252, 0.17], [0.192, 1.292, 0.142], 0.02, 0.0155), limb(x, y, z, [0.192, 1.292, 0.142], [0.232, 1.303, 0.112], 0.0155, 0.013), 0.008);
+        var thumb = join(limb(x, y, z, [0.448, 1.02, 0.118], [0.428, 1.03, 0.158], 0.021, 0.0165), limb(x, y, z, [0.428, 1.03, 0.158], [0.396, 1.024, 0.184], 0.0165, 0.013), 0.008);
         return join(d, thumb, 0.012);
     }
 
-    // The head is described a little higher than it sits, so that the neck disappears in the collar.
-    var DROP = 0.052;
-    function lowered(f) { return function (x, y, z) { return f(x, y + DROP, z); }; }
+    // Where the helmet is held: its middle, and how far it is turned outwards. The shader undoes this to paint it.
+    var HELD = [0.278, 1.082, 0.062], AT = [0, 1.7, 0], TURN = 0.3;
+    function held(f) {
+        var c = Math.cos(TURN), s = Math.sin(TURN);
+        return function (x, y, z) { x -= HELD[0]; z -= HELD[2]; return f(x * c - z * s, y - HELD[1] + AT[1], x * s + z * c); };
+    }
 
     function shell(x, y, z) {
         var d = ellipsoid(x, y, z, [0, 1.71, -0.01], [0.129, 0.142, 0.152]);
@@ -190,58 +207,15 @@ window.wecDriver3d = (function () {
         return Math.min(gasket, pivot, post);
     }
 
-    function neck(x, y, z) { return limb(x, y, z, [0, 1.44, -0.008], [0, 1.62, 0.004], 0.064, 0.07) + 0.0018 * ridges(y, 0.022, x, y, z); }
-
-    // The neck brace (a HANS device): two pads run over the shoulders and down the chest, and carry a high
-    // collar behind the helmet.
-    function brace(x, y, z) {
-        var side = Math.abs(x), t = trunk(x, y, z), middle = 0.079 - 0.016 * smooth(1.46, 1.34, y);
-        var pad = meet(Math.abs(t - 0.014) - 0.009, Math.max(Math.abs(side - middle) - 0.026, (z > 0 ? 1.325 : 1.4) - y), 0.012);
-        var rise = y - 1.45, rx = 0.098 + rise * 0.34, rz = 0.098 + rise * 0.52;
-        var ring = Math.abs((length(x / rx, (z + 0.014) / rz) - 1) * 0.1) - 0.0052;
-        var top = 1.592 - 0.118 * smooth(-0.105, 0.02, z);
-        return join(pad, meet(ring, Math.max(y - top, 1.438 - y, z - 0.03), 0.009), 0.02);
-    }
-
-    function tether(x, y, z) {
-        var side = Math.abs(x);
-        return Math.min(limb(side, y, z, [0.127, 1.52, -0.066], [0.127, 1.6, -0.05], 0.0065, 0.0065), ellipsoid(side, y, z, [0.126, 1.518, -0.066], [0.01, 0.013, 0.013]));
-    }
-
-    // A racing boot: thin soled, close around the foot, laced up to just above the ankle.
-    function footline(z) { return 0.137 + (z + 0.02) * 0.12; }
-    function foot(side, y, z) {
-        var d = limb(side, y, z, [0.137, 0.2, -0.022], [0.137, 0.09, -0.024], 0.049, 0.041);
-        d = join(d, ellipsoid(side, y, z, [0.135, 0.045, -0.044], [0.034, 0.048, 0.043]), 0.03);
-        d = join(d, limb(side, y, z, [0.139, 0.078, 0], [0.154, 0.034, 0.115], 0.037, 0.024), 0.035);
-        d = join(d, ellipsoid(side, y, z, [0.152, 0.028, 0.105], [0.0415, 0.028, 0.08]), 0.025);
-        return join(d, ellipsoid(side, y, z, [0.142, 0.03, 0.02], [0.035, 0.032, 0.08]), 0.03);
-    }
-
-    function boots(x, y, z) {
-        var side = Math.abs(x), d = foot(side, y, z);
-        // The rolled collar, the tongue with its laces, and the strap over them.
-        d = join(d, limb(side, y, z, [0.137, 0.166, -0.022], [0.137, 0.172, -0.022], 0.0525, 0.0525), 0.012);
-        var across = Math.abs(side - footline(z)), lace = across < 0.017 && z > 0 && z < 0.1 && y > 0.045 ? 0.0022 * Math.max(0, Math.sin(z * 420)) : 0;
-        var strap = Math.abs(y - 0.13 - (z + 0.02) * 0.3) - 0.0115;
-        d = Math.min(d - lace, meet(d - 0.0035, strap, 0.004));
-        d = meet(meet(d, 0.012 - y, 0.004), y - 0.186, 0.008);
-        // The sole follows the outline of the foot.
-        return Math.min(d, meet(foot(side, 0.03, z) - 0.0025, Math.max(-y, y - 0.0155), 0.004));
-    }
-
     var PARTS = [
-        { kind: BODY, f: cloth(figure, bodyFolds), plain: figure, folds: bodyFolds, lo: [-0.27, 0.07, -0.21], hi: [0.27, 1.52, 0.21], cell: 0.0062 },
-        { kind: ARM, f: cloth(arm(FRONT), armFolds(FRONT)), plain: arm(FRONT), folds: armFolds(FRONT), uv: sleeve(FRONT), lo: [-0.38, 1.07, -0.11], hi: [0.18, 1.49, 0.26], cell: 0.0048 },
-        { kind: ARM, f: cloth(arm(BACK), armFolds(BACK)), plain: arm(BACK), folds: armFolds(BACK), uv: sleeve(BACK), lo: [-0.22, 1.06, -0.11], hi: [0.38, 1.49, 0.21], cell: 0.0048 },
-        { kind: GLOVE, f: glove, lo: [0.02, 1.15, 0.04], hi: [0.33, 1.34, 0.25], cell: 0.0036 },
-        { kind: HELMET, f: lowered(helmet), lo: [-0.15, 1.488, -0.2], hi: [0.15, 1.83, 0.2], cell: 0.0042 },
-        { kind: VISOR, f: lowered(visor), lo: [-0.15, 1.595, -0.05], hi: [0.15, 1.72, 0.19], cell: 0.0029 },
-        { kind: BLACK, f: lowered(trimmings), lo: [-0.15, 1.58, -0.075], hi: [0.15, 1.725, 0.19], cell: 0.0029 },
-        { kind: BLACK, f: lowered(neck), lo: [-0.09, 1.42, -0.1], hi: [0.09, 1.56, 0.1], cell: 0.006 },
-        { kind: CARBON, f: brace, lo: [-0.17, 1.3, -0.2], hi: [0.17, 1.61, 0.19], cell: 0.0042 },
-        { kind: TETHER, f: tether, uv: function (x, y) { return [smooth(1.525, 1.598, y), 0]; }, lo: [-0.15, 1.49, -0.09], hi: [0.15, 1.62, -0.03], cell: 0.003 },
-        { kind: BOOT, f: boots, uv: function (x, y, z) { return [z, Math.abs(x) - footline(z)]; }, lo: [-0.22, -0.01, -0.11], hi: [0.22, 0.2, 0.2], cell: 0.0036 }
+        { kind: BODY, f: cloth(figure, bodyFolds), plain: figure, folds: bodyFolds, lo: [-0.27, 0.8, -0.21], hi: [0.27, 1.52, 0.21], cell: 0.0056 },
+        { kind: BODY, f: collar, lo: [-0.1, 1.4, -0.12], hi: [0.1, 1.54, 0.09], cell: 0.0027 },
+        { kind: ARM, f: cloth(arm(DOWN), armFolds(DOWN)), plain: arm(DOWN), folds: armFolds(DOWN), uv: sleeve(DOWN), lo: [-0.37, 0.8, -0.12], hi: [-0.03, 1.49, 0.12], cell: 0.0048 },
+        { kind: ARM, f: cloth(arm(HOLD), armFolds(HOLD)), plain: arm(HOLD), folds: armFolds(HOLD), uv: sleeve(HOLD), lo: [0.03, 0.95, -0.14], hi: [0.53, 1.49, 0.17], cell: 0.0048 },
+        { kind: GLOVE, f: glove, uv: function (x, y, z) { return [y, z]; }, lo: [0.33, 0.89, 0.02], hi: [0.51, 1.09, 0.22], cell: 0.0036 },
+        { kind: HELMET, f: held(helmet), lo: [0.12, 0.92, -0.16], hi: [0.5, 1.24, 0.27], cell: 0.0042 },
+        { kind: VISOR, f: held(visor), lo: [0.12, 1.02, -0.13], hi: [0.5, 1.17, 0.27], cell: 0.0029 },
+        { kind: BLACK, f: held(trimmings), lo: [0.12, 1.0, -0.14], hi: [0.5, 1.17, 0.27], cell: 0.0029 }
     ];
 
     // ---------- Triangles ----------
@@ -352,35 +326,151 @@ window.wecDriver3d = (function () {
         return shape;
     }
 
+    // ---------- Heads ----------
+
+    // models/drivers/heads.bin: a JSON table, then for every head its face, eyes, brows, lashes and each way to wear the
+    // hair, already fitted to it. One point is x, y, z (16 bit), normal (8 bit) and texture place (16 bit).
+    var heads = null;
+    function loadHeads() {
+        return heads = heads || fetch('models/drivers/heads.bin').then(function (r) {
+            if (!r.ok) throw new Error('heads.bin ' + r.status);
+            return r.arrayBuffer();
+        }).then(function (data) {
+            var size = new DataView(data).getUint32(0, true);
+            return { table: JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size))), data: data, start: 4 + size };
+        }).catch(function (e) { heads = null; throw e; });
+    }
+
+    // Heads are a little larger than life, which suits the padded shoulders of the suit; the neck stays inside the collar.
+    function place(points, scale, skin) {
+        for (var i = 0; i < points.length; i += 8) {
+            var x = points[i] * scale, y = points[i + 1] * scale + 1.6, z = points[i + 2] * scale, by = smooth(1.44, 1.53, y);
+            x += x * 0.11 * by; z += z * 0.11 * by; y += ((y - 1.5) * 0.11 + 0.014) * by;
+            if (skin) {
+                // Only the neck: whatever lies further forward or higher is chin and jaw.
+                var out = length(x, z + 0.014), most = 0.0705 + 0.14 * smooth(1.503, 1.56, y);
+                most = mix(most, Math.max(most, out), smooth(0.076, 0.092, z));
+                // At the sides, where the neck widens into the shoulders, it goes down into the collar.
+                y -= (0.08 * smooth(1.5, 1.47, y) + 5 * clamp(out - most, 0, 0.02)) * smooth(1.53, 1.505, y) * smooth(0.045, 0.02, z);
+                if (out > most) { x *= most / out; z = (z + 0.014) * most / out - 0.014; }
+            }
+            points[i] = x / scale; points[i + 1] = (y - 0.004 * by - 1.6) / scale; points[i + 2] = z / scale;
+        }
+    }
+
+    function clothed(x, y, z) { return Math.min(trunk(x, y, z), limb(x, y, z, [0, 1.4, -0.014], [0, 1.425, -0.018], 0.088, 0.086)); }
+
+    // Long hair lies on the suit instead of running through it.
+    function drape(points, scale) {
+        for (var i = 0; i < points.length; i += 8) {
+            var p = [points[i] * scale, points[i + 1] * scale + 1.6, points[i + 2] * scale];
+            if (p[1] > 1.52) continue;
+            for (var n = 0; n < 3; n++) {
+                var d = clothed(p[0], p[1], p[2]) - 0.01;
+                if (d > 0) break;
+                var g = gradient(clothed, p, 0.004);
+                p[0] -= g[0] * d; p[1] -= g[1] * d; p[2] -= g[2] * d;
+            }
+            points[i] = p[0] / scale; points[i + 1] = (p[1] - 1.6) / scale; points[i + 2] = p[2] / scale;
+        }
+    }
+
+    var IMAGES = { eye: 'eye', brow: 'brow', lash: 'lash' };
+
+    // The buffers and pictures of one canvas, made when a driver first needs them.
+    function wardrobe(gl, file, changed) {
+        var table = file.table, meshes = {}, pictures = {};
+        return {
+            scale: table.scale,
+            has: function (face) { return !!table.heads[face]; },
+            mesh: function (face, part) {
+                var key = face + part, info = table.meshes[part];
+                if (meshes[key]) return meshes[key];
+                var points = new Int16Array(file.data.slice(file.start + table.heads[face][part], file.start + table.heads[face][part] + info.verts * 16));
+                place(points, table.scale, part === 'head');
+                if (/^(long|pony|bob)/.test(part)) drape(points, table.scale);
+                var array = gl.createVertexArray();
+                gl.bindVertexArray(array);
+                gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+                gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+                gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+                gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(file.data, file.start + info.index, info.count), gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 16, 0);
+                gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 8);
+                gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.UNSIGNED_SHORT, true, 16, 12);
+                gl.bindVertexArray(null);
+                return meshes[key] = { array: array, count: info.count };
+            },
+            // Null until the picture is there; the driver is drawn again then.
+            picture: function (name) {
+                if (name in pictures) return pictures[name];
+                pictures[name] = null;
+                var image = new Image();
+                image.onload = function () {
+                    if (gl.isContextLost()) return;
+                    var made = gl.createTexture();
+                    gl.bindTexture(gl.TEXTURE_2D, made);
+                    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+                    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+                    gl.generateMipmap(gl.TEXTURE_2D);
+                    var sharp = gl.getExtension('EXT_texture_filter_anisotropic');
+                    if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+                    pictures[name] = made;
+                    changed();
+                };
+                image.src = 'models/drivers/' + (IMAGES[name] || name) + '.webp';
+                return null;
+            }
+        };
+    }
+
     // ---------- Drawing ----------
 
+    // The studio the drivers stand in, for suits and faces alike.
+    var ROOM = `
+        // The studio the driver stands in: soft light from above, two tall lamps and a low rim light.
+        vec3 room(vec3 r, float blur) {
+            vec3 c = mix(vec3(.035, .04, .055), vec3(.26, .3, .38), smoothstep(-.5, 1., r.y));
+            float a = atan(r.x, r.z);
+            float lampA = smoothstep(.3 + blur, .12, abs(a + .85)) * smoothstep(-.35 - blur, .0, r.y) * smoothstep(.95 + blur, .6, r.y);
+            float lampB = smoothstep(.16 + blur, .05, abs(a - 1.15)) * smoothstep(-.5 - blur, -.1, r.y) * smoothstep(.9 + blur, .5, r.y);
+            float top = smoothstep(.72 - blur, .95, r.y);
+            return c + vec3(1.9, 1.85, 1.75) * lampA + vec3(.9, 1.15, 1.6) * lampB + vec3(1.1) * top;
+        }
+
+        // Out of the light, and gone below the waist where nothing covers the cut.
+        vec4 finish(vec3 c, float y, vec2 fade) {
+            c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
+            float a = smoothstep(fade.x, fade.y, y);
+            return vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)) * a, a);
+        }`;
+
+    function glsl(v) { return 'vec3(' + v.map(function (n) { return n.toFixed(4); }).join(',') + ')'; }
+    var PLACE = '#define HELD ' + glsl(HELD) + '\n#define AT ' + glsl(AT) + '\n#define TURN ' + TURN.toFixed(4) + '\n';
+
     var VERTEX = `#version 300 es
-        layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal; layout(location=2) in vec4 aData;
-        uniform mat4 uView; uniform float uYaw, uHead, uNod, uBreath, uFlip;
+        ${PLACE}        layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal; layout(location=2) in vec4 aData;
+        uniform mat4 uView; uniform vec3 uAt; uniform float uYaw, uBreath, uFlip;
         out vec3 vObj, vPos, vNormal, vFace; out vec3 vData; flat out int vKind;
         mat3 turn(float a) { float c = cos(a), s = sin(a); return mat3(c, 0., -s, 0., 1., 0., s, 0., c); }
-        mat3 nod(float a) { float c = cos(a), s = sin(a); return mat3(1., 0., 0., 0., c, s, 0., -s, c); }
         void main() {
             vec3 p = aPos, n = aNormal; int kind = int(aData.w + .5);
-            p.x *= uFlip; n.x *= uFlip;
             vObj = p; vFace = n; vData = aData.xyz; vKind = kind;
+            if (kind >= 3) { vObj = turn(-TURN) * (p - HELD) + AT; vFace = turn(-TURN) * n; }
+            vObj.x *= uFlip; vFace.x *= uFlip; p.x *= uFlip; n.x *= uFlip;
             float chest = smoothstep(.98, 1.3, p.y);
-            if (kind == 8 || (kind >= 3 && kind <= 6 && p.y > 1.5)) {
-                mat3 m = turn(uHead) * nod(uNod); vec3 pivot = vec3(0., 1.51, -.01);
-                // The tethers follow the helmet at their upper end only.
-                float hold = kind == 8 ? aData.x : 1.;
-                p = mix(p, m * (p - pivot) + pivot, hold); n = normalize(mix(n, m * n, hold));
-            } else { p.z += uBreath * .005 * chest * step(0., p.z); }
+            p.z += uBreath * .005 * chest * step(0., p.z) * step(float(kind), 1.5);
             p.y += uBreath * .003 * chest;
             mat3 r = turn(uYaw);
-            vPos = r * p; vNormal = r * n;
+            vPos = r * p + uAt; vNormal = r * n;
             gl_Position = uView * vec4(vPos, 1.);
         }`;
 
     var FRAGMENT = `#version 300 es
-        precision highp float;
+        ${PLACE}        precision highp float;
         in vec3 vObj, vPos, vNormal, vFace; in vec3 vData; flat in int vKind;
-        uniform vec3 uSuit, uAccent, uTrim, uEye; uniform int uStyle; uniform float uFlip; uniform sampler2D uText;
+        uniform vec3 uSuit, uAccent, uTrim, uEye; uniform vec2 uFade; uniform int uStyle; uniform float uFlip; uniform sampler2D uText;
         out vec4 color;
 
         float line(float d, float w) { float a = fwidth(d) * .8; return 1. - smoothstep(w - a, w + a, abs(d)); }
@@ -398,16 +488,7 @@ window.wecDriver3d = (function () {
         // Elastic panels: dark and ribbed.
         vec3 stretch(vec3 c, float along) { return mix(uAccent * .35, vec3(.02), .5) * (.72 + .28 * smoothstep(-.6, .6, sin(along * 900.))); }
 
-        // The studio the driver stands in: soft light from above, two tall lamps and a low rim light.
-        vec3 room(vec3 r, float blur) {
-            vec3 c = mix(vec3(.035, .04, .055), vec3(.26, .3, .38), smoothstep(-.5, 1., r.y));
-            float a = atan(r.x, r.z);
-            float lampA = smoothstep(.3 + blur, .12, abs(a + .85)) * smoothstep(-.35 - blur, .0, r.y) * smoothstep(.95 + blur, .6, r.y);
-            float lampB = smoothstep(.16 + blur, .05, abs(a - 1.15)) * smoothstep(-.5 - blur, -.1, r.y) * smoothstep(.9 + blur, .5, r.y);
-            float top = smoothstep(.72 - blur, .95, r.y);
-            return c + vec3(1.9, 1.85, 1.75) * lampA + vec3(.9, 1.15, 1.6) * lampB + vec3(1.1) * top;
-        }
-
+${ROOM}
         vec3 suit(vec3 p, vec3 n) {
             vec3 c = uSuit; float ax = abs(p.x);
             if (p.y > .985) {
@@ -417,18 +498,21 @@ window.wecDriver3d = (function () {
                 // Ribbed sides and lower back.
                 float rib = max(above(.045 - abs(p.z)) * above(1.27 - p.y) * above(ax - .12), above(-p.z - .06) * above(1.1 - p.y));
                 c = mix(c, stretch(c, p.y), rib);
-                c = mix(c, uAccent, above(p.y - 1.468)); c = mix(c, uTrim, line(p.y - 1.468, .002));
-                if (n.z > 0.) c = mix(c, uTrim, box(p.xy, vec2(-.012, 1.478), vec2(.02, .007)));
+                // Straps over the shoulders, to pull a driver out of the car by, sewn down along their edges.
+                float strap = max(abs(p.z + .012) - .019, abs(ax - .122) - .036);
+                if (n.y > .35) { c = mix(c, uAccent * .8, above(-strap)); c = mix(c, uTrim, line(strap + .003, .0011)); }
+                // The collar: a seam at its foot, piping along the top, and the tab that closes it.
+                float q = p.z + .014, round = length(vec2(p.x, q < 0. ? q * max(1.3 + (p.y - 1.44) * 6., 1.) : q)), top = 1.496 - (p.z + .014) * .2;
+                float band = max(step(round, .0905) * step(1.436, p.y), step(round, .0765) * step(1.42, p.y));
+                c = mix(c, uAccent, band); c = mix(c, uTrim, band * above(p.y - top + .0045 + .008 * smoothstep(.022, 0., ax) * step(0., p.z)));
+                c *= 1. - .55 * line(round - .0925, .0016) * step(1.425, p.y) * (1. - band);
+                if (p.z > .03) {
+                    float tab = max(abs(p.x - .012) - .021, abs(p.y - 1.4585) - .0085);
+                    c = mix(c, uAccent * .55 + .01, band * above(-tab)); c = mix(c, uTrim * .8, band * line(tab + .002, .0006));
+                }
             } else {
                 float e = min(.052 - abs(p.z), ax - .125);
                 c = mix(c, uAccent, above(e)); c = mix(c, uTrim, line(e, .004));
-                // A panel down the shin, and the elastic cuff.
-                float shin = min(.4 - p.y + (.118 - ax) * 1.25, .152 - ax);
-                c = mix(c, uAccent, max(above(shin), above(.262 - p.y))); c = mix(c, uTrim, line(.4 - p.y + (.118 - ax) * 1.25 + .012, .011) * step(ax, .152));
-                c = mix(c, stretch(c, p.y), above(.172 - p.y));
-                // Knee panels.
-                float knee = max(abs(p.y - .5) - .062, abs(ax - .118) - .05);
-                if (n.z > 0.) { c = mix(c, c * .78, above(-knee)); c *= 1. - .45 * line(knee, .0012); }
             }
             // The waistband, stitched on, with the name in the middle.
             float band = abs(p.y - .985) - .019;
@@ -442,8 +526,6 @@ window.wecDriver3d = (function () {
                 c = mix(c, mix(vec3(.88), vec3(.015), words(p.xy, vec2(.079, 1.2945), vec2(.046, .0142), 0.)), tag);
                 c = mix(c, uTrim, words(p.xy, vec2(-.079, 1.2945), vec2(.05, .0155), 1.));
                 c = mix(c, uTrim, words(p.xy, vec2(0., .9845), vec2(.055, .0172), 0.));
-                // Down the thigh.
-                c = mix(c, uTrim, words(vec2(-p.y, p.x), vec2(-.705, .122), vec2(.105, .033), 2.));
                 c = mix(c, uTrim, words(p.xy, vec2(0., 1.062), vec2(.085, .026), 3.));
             } else if (n.z < -.2) {
                 vec2 q = vec2(-p.x, p.y);
@@ -497,19 +579,17 @@ window.wecDriver3d = (function () {
 
         void main() {
             vec3 n = normalize(vNormal), face = normalize(vFace), v = normalize(uEye - vPos), p = vObj;
-            if (vKind >= 3 && vKind <= 6) p.y += .052;
             float ao = vData.z, facing = clamp(dot(n, v), 0., 1.), fres = pow(1. - facing, 5.);
             vec3 base, c; float gloss = 0., rough = .5, sheen = 0.;
 
             if (vKind == 0) { base = suit(p, face); sheen = .3; }
-            else if (vKind == 1) { base = sleeve(vData, p, face); sheen = .3; }
+            else if (vKind == 1) { base = mix(sleeve(vData, p, face), suit(p, face), above(.16 - abs(p.x)) * step(1.33, p.y)); sheen = .3; }
             else if (vKind == 2) {
-                // Cuff, back of the hand and dark fingers, with stitching over the knuckles.
-                float x = p.x * uFlip; vec3 dark = vec3(.016, .017, .02);
-                base = mix(uAccent * .8, dark, above(x - .196)); base = mix(base, uTrim * .85, line(x - .196, .003));
-                base = mix(dark, base, above(face.z + face.y * .5 + .1));
-                base = mix(dark, base, above(x - .118));
-                base *= 1. - .5 * line(fract((p.y - x * .1) * 41.) - .5, .05) * step(.13, x) * step(x, .19);
+                // Cuff, a panel on the back of the hand, and dark fingers.
+                vec3 dark = vec3(.016, .017, .02); float h = vData.x;
+                base = mix(dark, uAccent * .8, above(h - .985)); base = mix(base, uTrim * .85, line(h - .985, .003));
+                base = mix(base, dark, above(h - 1.046));
+                base *= 1. - .5 * line(fract(vData.y * 41.) - .5, .05) * step(h, .98);
                 sheen = .15; gloss = .015; rough = .45;
             }
             else if (vKind == 3) { base = lid(p); gloss = .06; rough = .03; }
@@ -520,39 +600,10 @@ window.wecDriver3d = (function () {
                 vec3 paint = mix(uAccent, uTrim, words(vec2(atan(p.x, p.z + .008) * .14, p.y - bend), vec2(0., .0095), vec2(.042, .0085), 1.));
                 base = mix(base, paint, strip); gloss = mix(gloss, .06, strip); rough = strip * .05;
             }
-            else if (vKind == 5) { base = vec3(.01, .011, .013); gloss = .015; sheen = .03; }
-            else if (vKind == 7) {
-                // Woven carbon under lacquer, with a padded rim along the shoulders.
-                vec2 q = floor((p.y > 1.468 ? vec2(atan(p.x, -p.z) * .13, p.y) : vec2(p.x, p.y - p.z)) * 300.);
-                float weave = step(2., mod(q.x + q.y, 4.));
-                base = mix(vec3(.01), vec3(.027, .028, .032), weave); gloss = .04 + .015 * weave; rough = .12;
-                // The pads over the shoulders are covered in rubber.
-                float rubber = above(.02 + p.z) * step(p.y, 1.53);
-                base = mix(base, vec3(.013), rubber); gloss = mix(gloss, .018, rubber); rough = mix(rough, .4, rubber);
-                if (face.z < -.1 && p.y > 1.5) base = mix(base, vec3(.75), words(vec2(-p.x, p.y), vec2(0., 1.545), vec2(.05, .0155), 3.));
-            }
-            else if (vKind == 8) { base = vec3(.35, .02, .015); sheen = .1; }
-            else {
-                // The boots: suede in the colours of the suit; vData is the way along the foot and off its middle.
-                float z = vData.x, off = vData.y, h = p.y;
-                base = uSuit * .85;
-                base = mix(base, uAccent * .85, above(z - .112 + abs(off) * .6)); base = mix(base, uTrim * .85, line(z - .112 + abs(off) * .6, .0022));
-                base = mix(base, uAccent * .85, above(-.045 - z + h * .25)); base = mix(base, uTrim * .85, line(-.045 - z + h * .25, .0022));
-                // Two stripes on either side.
-                float slant = z - .035 - h * .7;
-                base = mix(base, uTrim * .9, max(line(slant, .0045), line(slant - .017, .0045)) * step(.02, abs(off)) * step(h, .075));
-                // Tongue and laces.
-                float tongue = above(.0135 - abs(off)) * step(.002, z) * step(z, .1) * step(.045, h);
-                base = mix(base, vec3(.018), tongue); base = mix(base, vec3(.62), tongue * smoothstep(.1, .5, sin(z * 420.)));
-                float strap = abs(h - .13 - (z + .02) * .3) - .0095;
-                base = mix(base, uTrim * .85, above(-strap)); base *= 1. - .5 * line(strap, .0012);
-                base = mix(base, vec3(.02), above(h - .158));
-                base = mix(base, vec3(.32), above(.0148 - h)); base = mix(base, vec3(.015), above(.006 - h));
-                sheen = .16;
-            }
+            else { base = vec3(.01, .011, .013); gloss = .015; sheen = .03; }
 
             // Cloth: a fine weave, and dyes that are less pure than paint.
-            if (vKind <= 1 || vKind == 9) {
+            if (vKind <= 1) {
                 base = mix(base, vec3(dot(base, vec3(.3, .55, .15))), .04) * .86 + .006;
                 base *= .95 + .1 * grain(vec2(p.x + p.z, p.y) * 900.);
             }
@@ -572,13 +623,89 @@ window.wecDriver3d = (function () {
             if (vKind == 4) mirror *= mix(vec3(.5, .75, 1.25), vec3(1.25, .7, .35), clamp((p.y - 1.68) * 14. + r.x * .35, 0., 1.));
             c += mirror * (gloss + (1. - gloss) * fres * step(.001, gloss) * (1. - rough)) * mix(ao, 1., .3);
 
-            c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
-            color = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)), 1.);
+            color = finish(c, vObj.y + (vKind >= 3 ? HELD.y - AT.y : 0.), uFade);
         }`;
 
-    function program(gl) {
+    var HEAD_VERTEX = `#version 300 es
+        layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal; layout(location=2) in vec2 aUv;
+        uniform mat4 uView; uniform vec3 uAt; uniform float uYaw, uHead, uNod, uBreath, uFlip, uScale;
+        out vec3 vObj, vPos, vNormal; out vec2 vUv;
+        mat3 turn(float a) { float c = cos(a), s = sin(a); return mat3(c, 0., -s, 0., 1., 0., s, 0., c); }
+        mat3 nod(float a) { float c = cos(a), s = sin(a); return mat3(1., 0., 0., 0., c, s, 0., -s, c); }
+        void main() {
+            vec3 p = aPos * uScale + vec3(0., 1.6, 0.), n = normalize(aNormal);
+            p.x *= uFlip; n.x *= uFlip;
+            vObj = p; vUv = aUv;
+            // The neck bends: its foot stays in the collar.
+            float hold = smoothstep(1.46, 1.56, p.y); vec3 pivot = vec3(0., 1.51, -.01);
+            mat3 m = turn(uHead * hold) * nod(uNod * hold);
+            p = m * (p - pivot) + pivot; n = m * n;
+            p.y += uBreath * .003;
+            mat3 r = turn(uYaw);
+            vPos = r * p + uAt; vNormal = r * n;
+            gl_Position = uView * vec4(vPos, 1.);
+        }`;
+
+    // uPart: 0 skin, 1 eye, 2 brows, 3 lashes, 4 hair.
+    var HEAD_FRAGMENT = `#version 300 es
+        precision highp float;
+        in vec3 vObj, vPos, vNormal; in vec2 vUv;
+        uniform vec3 uEye, uHair; uniform vec2 uFade; uniform int uPart; uniform bool uSolid; uniform float uBeard; uniform sampler2D uSkin;
+        out vec4 color;
+        ${ROOM}
+        const float MOUTH = 1.5585;
+        void main() {
+            vec4 t = texture(uSkin, vUv);
+            if (uPart > 1) { if (uSolid ? t.a < .55 : t.a < .02) discard; }
+            vec3 v = normalize(uEye - vPos), n = normalize(vNormal), base = pow(t.rgb, vec3(2.2)), c;
+            if (uPart == 4 && dot(n, v) < 0.) n = -n;
+            vec3 key = normalize(vec3(-.55, .75, .75)), fill = normalize(vec3(.9, .1, .55)), back = normalize(vec3(.6, .5, -.9));
+            float facing = clamp(dot(n, v), 0., 1.), k = dot(n, key);
+            // Under the chin and in the collar it is dark.
+            float ao = mix(.5, 1., smoothstep(-.95, .1, n.y)) * mix(.45, 1., smoothstep(1.485, 1.56, vObj.y));
+            vec3 around = mix(vec3(.12, .12, .14), vec3(.42, .46, .56), n.y * .5 + .5);
+            if (uPart == 0) {
+                // Pale skin must not burn out under the lamps.
+                base *= mix(1.08, .48, smoothstep(.05, .55, base.g)); base = mix(vec3(dot(base, vec3(.3, .55, .15))), base, 1.12);
+                // A day's beard around the mouth and along the jaw.
+                float drop = MOUTH - vObj.y + abs(vObj.x) * .12, lips = length(vec2(vObj.x / .031, (vObj.y - MOUTH) / .0105));
+                float beard = uBeard * smoothstep(-.022, -.012, drop) * smoothstep(.062, .04, drop) * smoothstep(.9, 1.35, lips) * smoothstep(.0, .05, vObj.z)
+                    * mix(smoothstep(.055, .03, abs(vObj.x)), 1., smoothstep(-.004, .02, drop));
+                base *= mix(vec3(1.), vec3(.5, .52, .56) + .3 * fract(sin(dot(floor(vUv * vec2(900., 1700.)), vec2(12.99, 78.23))) * 43758.5), beard);
+                // Light goes a little way into skin and comes out red.
+                vec3 wrap = clamp((k + vec3(.42, .2, .14)) / (1. + vec3(.42, .2, .14)), 0., 1.);
+                c = base * (vec3(1.75, 1.66, 1.55) * wrap * mix(ao, 1., .2) + vec3(.42, .5, .66) * clamp(dot(n, fill) * .8 + .2, 0., 1.) * ao + around * ao);
+                vec3 h = normalize(key + v), h2 = normalize(fill + v);
+                float fres = .028 + .5 * pow(1. - facing, 5.);
+                c += (pow(clamp(dot(n, h), 0., 1.), 16.) * .09 + pow(clamp(dot(n, h), 0., 1.), 60.) * .09) * vec3(1., .95, .88) * ao;
+                c += pow(clamp(dot(n, h2), 0., 1.), 26.) * vec3(.05, .06, .08) * ao + room(reflect(-v, n), .8) * fres * .22 * ao;
+                c += vec3(.8, .9, 1.1) * pow(clamp(dot(n, back), 0., 1.), 2.) * pow(1. - facing, 2.) * .3 * ao * smoothstep(1.55, 1.62, vObj.y);
+            } else if (uPart == 1) {
+                // The lids shade the upper half of the eye.
+                float lid = mix(1., .45, smoothstep(-.1, .55, n.y));
+                base = mix(vec3(dot(base, vec3(.3, .55, .15))), base, .6);
+                c = base * (vec3(1.05) * clamp(k * .7 + .3, 0., 1.) + .4) * lid * .85;
+                c += pow(clamp(dot(reflect(-v, n), key), 0., 1.), 160.) * 1.4 + room(reflect(-v, n), .1) * .025;
+            } else {
+                float grey = dot(base, vec3(.3, .55, .15)), strand = clamp(grey / max(dot(pow(textureLod(uSkin, vUv, 5.).rgb, vec3(2.2)), vec3(.3, .55, .15)), .002), .25, 2.4);
+                base = mix(vec3(dot(uHair, vec3(.3, .55, .15))), uHair, .85) * mix(1., .5, smoothstep(.08, .45, uHair.g)) * (uPart == 4 ? mix(.45, 1.15, clamp(strand * .5, 0., 1.)) : .5);
+                float wrap = clamp(k * .75 + .25, 0., 1.);
+                c = base * (vec3(1.8, 1.72, 1.6) * wrap + vec3(.42, .52, .72) * clamp(dot(n, fill), 0., 1.) + around) * ao;
+                if (uPart == 4) {
+                    // Hair shines in a band across the strands, which run down.
+                    vec3 h = normalize(key + v), way = normalize(vec3(0., -1., 0.) - n * dot(vec3(0., -1., 0.), n) + 1e-4);
+                    float s = sqrt(max(0., 1. - pow(dot(way, h), 2.)));
+                    c += (uHair * .8 + .05) * pow(s, 48.) * wrap * .55 * clamp(strand, .4, 1.6);
+                    c += (uHair + .05) * pow(1. - facing, 3.) * clamp(dot(n, back) + .4, 0., 1.) * .8;
+                }
+            }
+            color = finish(c, vObj.y, uFade);
+            if (uPart > 1 && !uSolid) color *= t.a;
+        }`;
+
+    function program(gl, vertex, fragment) {
         var made = gl.createProgram();
-        [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]].forEach(function (s) {
+        [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].forEach(function (s) {
             var shader = gl.createShader(s[0]);
             gl.shaderSource(shader, s[1]);
             gl.compileShader(shader);
@@ -610,15 +737,18 @@ window.wecDriver3d = (function () {
         return canvas;
     }
 
-    // The closest view that shows the arms at any angle and the driver from helmet to shins.
-    function view(width, height) {
-        var aspect = width / height, tall = Math.max(1.5, 0.84 / aspect), top = 1.875, lens = 0.2;
-        var y = top - tall / 2, far = tall / 2 / lens, near = 0.5, end = far + 4, s = 1 / lens;
-        var eye = [0, y + 0.02, far];
+    // From the hips to just above the hair. A crew shares one picture, so its width decides how close the camera comes;
+    // a single driver may be cut at the elbows and stands at the top of the picture.
+    var PLACE_WIDTH = 0.68, FLOOR = 0.94, TOP = 1.842;
+    function view(width, height, places) {
+        var aspect = width / height, tall = places ? Math.max(TOP - FLOOR, places * PLACE_WIDTH / aspect) : Math.max(TOP - FLOOR, 0.7 / aspect), lens = 0.2;
+        var y = places ? FLOOR + tall / 2 : TOP - tall / 2, far = tall / 2 / lens, near = 0.5, end = far + 4, s = 1 / lens;
+        // The camera is at eye height; the picture is moved instead of tilted.
+        var eye = [0, 1.45, far], shift = (y - eye[1]) / (tall / 2);
         return {
-            eye: eye,
-            matrix: new Float32Array([s / aspect, 0, 0, 0, 0, s, 0, 0, 0, 0, (end + near) / (near - end), -1,
-                0, -eye[1] * s, (2 * end * near) / (near - end) + eye[2] * (end + near) / (end - near), eye[2]])
+            eye: eye, tall: tall, top: y + tall / 2,
+            matrix: new Float32Array([s / aspect, 0, 0, 0, 0, s, 0, 0, 0, shift, (end + near) / (near - end), -1,
+                0, -eye[1] * s - shift * far, (2 * end * near) / (near - end) + far * (end + near) / (end - near), far])
         };
     }
 
@@ -631,41 +761,71 @@ window.wecDriver3d = (function () {
         if (!shown) canvas.parentElement && (canvas.parentElement.dataset.model = 'off');
     }
 
-    // True when the model is drawn, or no longer wanted.
+    // True when the model is drawn, or no longer wanted. A look with a crew shows several drivers side by side, 
+    // shoulder to shoulder; an empty place in the crew stays free.
     async function start(canvas, look) {
         var state = canvas.__driver = { look: look };
         var gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
         if (!gl) return false;
 
-        var data = await build();
+        var loaded = await Promise.all([build(), loadHeads()]), data = loaded[0];
         if (state.gone) return true;
-        var used = program(gl);
-        if (!used) return false;
+        var used = program(gl, VERTEX, FRAGMENT), head = program(gl, HEAD_VERTEX, HEAD_FRAGMENT);
+        if (!used || !head) return false;
 
-        gl.useProgram(used);
-        var u = {};
-        ['uView', 'uYaw', 'uHead', 'uNod', 'uBreath', 'uFlip', 'uSuit', 'uAccent', 'uTrim', 'uEye', 'uStyle'].forEach(function (name) { u[name] = gl.getUniformLocation(used, name); });
+        function places(of, names) { var found = {}; names.forEach(function (name) { found[name] = gl.getUniformLocation(of, name); }); return found; }
+        var u = places(used, ['uView', 'uAt', 'uYaw', 'uBreath', 'uFlip', 'uSuit', 'uAccent', 'uTrim', 'uEye', 'uFade', 'uStyle']);
+        var w = places(head, ['uView', 'uAt', 'uYaw', 'uHead', 'uNod', 'uBreath', 'uFlip', 'uScale', 'uEye', 'uFade', 'uHair', 'uPart', 'uSolid', 'uBeard']);
+        var closet = wardrobe(gl, loaded[1], function () { wake(); });
+        var body = gl.createVertexArray();
+        gl.bindVertexArray(body);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, data.vertices, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data.indices, gl.STATIC_DRAW);
         [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 40, a[2]); });
-        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.bindVertexArray(null);
         gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.clearColor(0, 0, 0, 0);
 
         var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var turned = 0, speed = 0, grabbed = null, visible = true, frame = 0, entered = 0, last = 0;
+        var figures = [], grabbed = null, visible = true, frame = 0, rest = 0, last = 0;
 
         state.dress = function () {
-            var l = state.look;
-            gl.uniform3fv(u.uSuit, linear(l.suit)); gl.uniform3fv(u.uAccent, linear(l.accent)); gl.uniform3fv(u.uTrim, linear(l.trim));
-            gl.uniform1i(u.uStyle, l.style); gl.uniform1f(u.uFlip, l.mirrored ? -1 : 1);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering(l.label));
-            gl.generateMipmap(gl.TEXTURE_2D);
-            turned = 0; speed = 0; entered = performance.now();
+            var old = figures;
+            grabbed = null;
+            figures = (state.look.crew || [state.look]).map(function (l, i) {
+                // Who is still there keeps standing; only a new driver turns in.
+                var same = old[i] && l && state.look.crew && JSON.stringify(old[i].look) === JSON.stringify(l);
+                if (same) return old[i];
+                if (old[i]) gl.deleteTexture(old[i].text);
+                if (!l) return null;
+                var text = gl.createTexture();
+                gl.bindTexture(gl.TEXTURE_2D, text);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering(l.label));
+                gl.generateMipmap(gl.TEXTURE_2D);
+                return { look: l, text: text, turned: 0, speed: 0, entered: performance.now() + i * 140 };
+            });
+            old.slice(figures.length).forEach(function (f) { if (f) gl.deleteTexture(f.text); });
             wake();
         };
+
+        // Where a driver stands and how they are turned at this moment.
+        function pose(f, i, now, t, step, camera) {
+            if (!grabbed || grabbed.figure !== f) { f.turned += f.speed * step; f.speed *= Math.exp(-3 * step); }
+            var many = figures.length, crew = !!state.look.crew, apart = crew ? clamp(camera.tall * canvas.width / canvas.height / many, PLACE_WIDTH, 0.86) : 0, middle = i - (many - 1) / 2, own = t + i * 2.7;
+            var arrive = still ? 0 : Math.pow(1 - clamp((now - f.entered) / 900, 0, 1), 3);
+            // In a crew the outer drivers turn inwards, with the helmet on the inner side.
+            var side = crew ? (middle > 0 ? -1 : 1) : f.look.mirrored ? -1 : 1, rest = crew ? -Math.sign(middle) * 0.2 : -side * 0.16;
+            return {
+                look: f.look, text: f.text, side: side, breath: Math.sin(own * 1.5),
+                at: [crew ? middle * apart : -side * 0.07, 0, crew && middle === 0 ? 0.09 : 0],
+                yaw: rest + Math.sin(own * 0.45) * 0.07 + f.turned - arrive * 1.6,
+                head: -rest * 0.6 + Math.sin(own * 0.31 + 1) * 0.1, nod: Math.sin(own * 0.53) * 0.02
+            };
+        }
 
         function draw(now) {
             frame = 0;
@@ -674,32 +834,67 @@ window.wecDriver3d = (function () {
                 if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
                 var step = Math.min((now - last) / 1000, 0.05), t = still ? 0 : now / 1000;
                 last = now;
-                if (!grabbed) { turned += speed * step; speed *= Math.exp(-3 * step); }
-                var arrive = still ? 0 : Math.pow(1 - clamp((now - entered) / 900, 0, 1), 3);
-                var camera = view(width, height), side = state.look.mirrored ? -1 : 1;
+                var crew = !!state.look.crew, camera = view(width, height, crew ? figures.length : 0);
                 gl.viewport(0, 0, width, height);
                 gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-                gl.uniformMatrix4fv(u.uView, false, camera.matrix);
-                gl.uniform3fv(u.uEye, camera.eye);
-                gl.uniform1f(u.uYaw, side * 0.22 + Math.sin(t * 0.45) * 0.3 + turned - arrive * 2.2);
-                gl.uniform1f(u.uHead, Math.sin(t * 0.31 + 1) * 0.16 - side * 0.1);
-                gl.uniform1f(u.uNod, Math.sin(t * 0.53) * 0.03 + 0.02);
-                gl.uniform1f(u.uBreath, Math.sin(t * 1.5));
-                gl.drawElements(gl.TRIANGLES, data.indices.length, gl.UNSIGNED_INT, 0);
+                var shown = figures.map(function (f, i) { return f && pose(f, i, now, t, step, camera); }).filter(Boolean);
+                // In a tall picture the body ends before the picture does, so it fades out.
+                var fade = camera.top - camera.tall > 0.84 ? [0, 0.01] : [0.95, 1.2];
+
+                gl.useProgram(used);
+                gl.bindVertexArray(body);
+                gl.uniformMatrix4fv(u.uView, false, camera.matrix); gl.uniform3fv(u.uEye, camera.eye); gl.uniform2fv(u.uFade, fade);
+                shown.forEach(function (s) {
+                    gl.bindTexture(gl.TEXTURE_2D, s.text);
+                    gl.uniform3fv(u.uSuit, linear(s.look.suit)); gl.uniform3fv(u.uAccent, linear(s.look.accent)); gl.uniform3fv(u.uTrim, linear(s.look.trim));
+                    gl.uniform1i(u.uStyle, s.look.style); gl.uniform1f(u.uFlip, s.side); gl.uniform1f(u.uYaw, s.yaw); gl.uniform1f(u.uBreath, s.breath); gl.uniform3fv(u.uAt, s.at);
+                    gl.drawElements(gl.TRIANGLES, data.indices.length, gl.UNSIGNED_INT, 0);
+                });
+
+                gl.useProgram(head);
+                gl.uniformMatrix4fv(w.uView, false, camera.matrix); gl.uniform3fv(w.uEye, camera.eye); gl.uniform2fv(w.uFade, fade); gl.uniform1f(w.uScale, closet.scale);
+                // First everything solid, then the soft ends of the hair over it.
+                [true, false].forEach(function (solid) {
+                    gl.uniform1i(w.uSolid, solid ? 1 : 0);
+                    if (!solid) { gl.enable(gl.BLEND); gl.depthMask(false); }
+                    shown.forEach(function (s) {
+                        gl.uniform1f(w.uFlip, s.side); gl.uniform1f(w.uYaw, s.yaw); gl.uniform1f(w.uHead, s.head); gl.uniform1f(w.uNod, s.nod); gl.uniform1f(w.uBreath, s.breath);
+                        gl.uniform3fv(w.uAt, s.at); gl.uniform1f(w.uBeard, s.look.stubble ? 1 : 0); gl.uniform3fv(w.uHair, linear(s.look.hairColor || '#2a1c14'));
+                        var face = closet.has(s.look.face) ? s.look.face : 'european-male';
+                        var parts = [[0, 'head', face], [1, 'eye', 'eye'], [2, 'brow', 'brow'], [3, 'lash', 'lash']];
+                        if (s.look.hair && s.look.hair !== 'bald') parts.push([4, s.look.hair, s.look.hair]);
+                        parts.forEach(function (part) {
+                            if (!solid && part[0] < 2) return;
+                            var picture = closet.picture(part[2]);
+                            if (!picture) return;
+                            var mesh = closet.mesh(face, part[1]);
+                            gl.bindTexture(gl.TEXTURE_2D, picture);
+                            gl.uniform1i(w.uPart, part[0]);
+                            gl.bindVertexArray(mesh.array);
+                            gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+                        });
+                    });
+                    if (!solid) { gl.disable(gl.BLEND); gl.depthMask(true); }
+                });
+                gl.bindVertexArray(null);
+                state.camera = camera;
                 canvas.parentElement.dataset.model = 'on';
             }
-            if (!still || grabbed || Math.abs(speed) > 0.01) wake();
+            var moving = grabbed || figures.some(function (f) { return f && (Math.abs(f.speed) > 0.01 || (!still && now - f.entered < 900)); });
+            if (moving || !state.look.crew) { if (moving || !still) wake(); }
+            // A whole crew is three times the work: breathing needs no more than 30 pictures a second.
+            else if (!still && figures.some(Boolean)) rest = setTimeout(wake, 33);
         }
 
         // Head and shoulders of the driver as they stand now. The picture is only there right after drawing.
         state.photo = function (target) {
             cancelAnimationFrame(frame);
             draw(performance.now());
-            var side = canvas.height * 0.36, wide = side * target.width / target.height;
-            target.getContext('2d').drawImage(canvas, (canvas.width - wide) / 2, canvas.height * 0.015, wide, side, 0, 0, target.width, target.height);
+            var side = canvas.height * 0.44 / state.camera.tall, wide = side * target.width / target.height;
+            target.getContext('2d').drawImage(canvas, (canvas.width - wide) / 2, 0, wide, side, 0, 0, target.width, target.height);
         };
 
-        function wake() { if (!frame && visible && !state.gone) frame = requestAnimationFrame(draw); }
+        function wake() { clearTimeout(rest); if (!frame && visible && !state.gone) frame = requestAnimationFrame(draw); }
 
         state.watch = new IntersectionObserver(function (entries) { visible = entries[entries.length - 1].isIntersecting; wake(); });
         state.watch.observe(canvas);
@@ -707,19 +902,24 @@ window.wecDriver3d = (function () {
         state.size.observe(canvas);
         state.stop = function () {
             cancelAnimationFrame(frame);
+            clearTimeout(rest);
             state.watch.disconnect();
             state.size.disconnect();
             var lose = gl.getExtension('WEBGL_lose_context');
             if (lose) lose.loseContext();
         };
 
-        canvas.addEventListener('pointerdown', function (e) { grabbed = { x: e.clientX, at: e.timeStamp }; speed = 0; canvas.setPointerCapture(e.pointerId); wake(); });
+        canvas.addEventListener('pointerdown', function (e) {
+            var figure = figures[clamp(Math.floor(e.offsetX / canvas.clientWidth * figures.length), 0, figures.length - 1)];
+            if (!figure) return;
+            grabbed = { figure: figure, x: e.clientX, at: e.timeStamp }; figure.speed = 0; canvas.setPointerCapture(e.pointerId); wake();
+        });
         canvas.addEventListener('pointermove', function (e) {
             if (!grabbed) return;
             var by = (e.clientX - grabbed.x) * 0.011, time = Math.max(e.timeStamp - grabbed.at, 1) / 1000;
-            turned += by; speed = clamp(by / time, -9, 9) * 0.6; grabbed = { x: e.clientX, at: e.timeStamp };
+            grabbed.figure.turned += by; grabbed.figure.speed = clamp(by / time, -9, 9) * 0.6; grabbed.x = e.clientX; grabbed.at = e.timeStamp; wake();
         });
-        ['pointerup', 'pointercancel'].forEach(function (name) { canvas.addEventListener(name, function (e) { if (grabbed && e.timeStamp - grabbed.at > 90) speed = 0; grabbed = null; wake(); }); });
+        ['pointerup', 'pointercancel'].forEach(function (name) { canvas.addEventListener(name, function (e) { if (grabbed && e.timeStamp - grabbed.at > 90) grabbed.figure.speed = 0; grabbed = null; wake(); }); });
 
         state.dress();
         return true;

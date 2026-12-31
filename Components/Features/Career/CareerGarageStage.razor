@@ -1,0 +1,42 @@
+@using MulticlassRace.ViewModels
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@* A room of the garage in 3D, or the map a part travels over. js/garage-3d.js puts its canvas in the box and sets data-model on it:
+   "on" when it is there, "off" when this PC cannot show it; the panels say everything the picture shows. *@
+<div class="wec-gx__stage" @ref="box" role="img" aria-label="@Label" title="@L["career.garage.turn"]">
+    <span class="wec-gx__loading" role="status"><span class="spinner-border" aria-hidden="true"></span><span class="visually-hidden">@L["common.loading"]</span></span>
+</div>
+
+@code {
+    private GarageScene? shown;
+    private ElementReference box;
+
+    [Parameter, EditorRequired] public GarageScene Scene { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = default!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shown == Scene)
+        {
+            return;
+        }
+
+        shown = Scene;
+        await Js.InvokeVoidAsync(firstRender ? "wecGarage3d.attach" : "wecGarage3d.update", box, Scene);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("wecGarage3d.detach", box);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The window is already gone, and the picture with it.
+        }
+    }
+}

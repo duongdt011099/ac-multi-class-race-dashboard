@@ -47,6 +47,12 @@ public static class CareerRules
 
     public const int MaxCars = 3;
 
+    /// <summary>Drivers who share a car, as in the real endurance series.</summary>
+    public const int CrewSize = 3;
+
+    /// <summary>Pay and fees now that a team of two cars has five drivers to pay instead of one: about a third of before.</summary>
+    public const double CrewPay = 0.34;
+
     /// <summary>Every driver contract ends with its season, unless it is extended then.</summary>
     public const int MaxContractSeasons = 1;
 
@@ -58,6 +64,12 @@ public static class CareerRules
 
     public const double RepairedWear = 50;
 
+    /// <summary>
+    /// Wear from which the crew repairs a part by itself: enough for a repair to be worth its price, and early enough
+    /// that the part gets through the next race before it may fail.
+    /// </summary>
+    public const double AutoRepairFrom = 55;
+
     /// <summary>Share of the class winner's laps a car needs to be classified for points.</summary>
     public const double ClassifiedShare = 0.7;
 
@@ -66,8 +78,8 @@ public static class CareerRules
 
     public const int TalkPauseDays = 28;
 
-    /// <summary>Restrictor of a car with a new standard engine, so a better engine has room to be faster.</summary>
-    public const int BaseRestrictor = 2;
+    /// <summary>Restrictor of a car with new standard parts, so better parts have room to be faster.</summary>
+    public const int BaseRestrictor = 5;
 
     /// <summary>Below this wear a part has lost nothing; above it, performance fades and it may fail.</summary>
     public const double WornFrom = 40;
@@ -175,27 +187,46 @@ public static class CareerRules
         _ => 0
     };
 
+    /// <summary>
+    /// Paid to every team at the end of a season: the last one can afford about another season, the best ones can grow.
+    /// Races sat out are not paid.
+    /// </summary>
+    public static long TeamPrize(CareerClass cls, int position, int teams, double raced)
+    {
+        var beaten = teams <= 1 ? 1 : Math.Clamp((teams - position) / (double)(teams - 1), 0, 1);
+
+        // What a season at the back loses does not grow like the prices do, because the higher classes earn more on the way.
+        var (last, extra) = cls switch
+        {
+            CareerClass.Hypercar => (700_000, 1_500_000),
+            CareerClass.Lmp2 => (400_000, 700_000),
+            _ => (500_000, 600_000)
+        };
+
+        return Round((last + extra * beaten * beaten) * Math.Clamp(raced, 0, 1));
+    }
+
     /// <summary>Pay per race. Grows steeply: a star costs many times a solid professional.</summary>
-    public static long Salary(int rating) => Round(8_000 * Math.Exp((Math.Max(rating, 60) - 60) * 0.093));
+    public static long Salary(int rating) => RoundPay(8_000 * CrewPay * Math.Exp((Math.Max(rating, 60) - 60) * 0.093));
 
     /// <summary>Paid once when signing. A longer contract costs more now and nothing at each renewal.</summary>
-    public static long SigningFee(int rating, int seasons) => Round(Salary(rating) * (2.5 + 1.5 * seasons));
+    public static long SigningFee(int rating, int seasons) => RoundPay(Salary(rating) * (2.5 + 1.5 * seasons));
 
     /// <summary>A driver who stays asks for half of what a new one costs.</summary>
-    public static long RenewalFee(int rating) => Round(SigningFee(rating, 1) * 0.5);
+    public static long RenewalFee(int rating) => RoundPay(SigningFee(rating, 1) * 0.5);
 
     /// <summary>Paid to the team that lends a driver, on top of the salary. A few races cost less than a contract.</summary>
-    public static long LoanFee(int rating, int races) => Round(Salary(rating) * 0.6 * races);
+    public static long LoanFee(int rating, int races) => RoundPay(Salary(rating) * 0.6 * races);
 
     public const int MaxLoanRaces = 5;
 
     /// <summary>The chance per driver and week that another team asks for them.</summary>
-    public const double OfferChance = 0.08;
+    public const double OfferChance = 0.03;
 
-    public const double LateOfferChance = 0.2;
+    public const double LateOfferChance = 0.07;
 
     /// <summary>The chance per driver at the start of a season.</summary>
-    public const double NewYearOfferChance = 0.4;
+    public const double NewYearOfferChance = 0.14;
 
     public const int OfferDays = 14;
 
@@ -216,7 +247,8 @@ public static class CareerRules
     /// <summary>A number that stays the same for a name on every start of the app.</summary>
     public static uint Seed(string name) => name.Aggregate(2166136261u, (hash, c) => (hash ^ c) * 16777619u);
 
-    public static long PartPrice(CareerClass cls, CarPart part, EngineSpec spec = EngineSpec.Standard)
+    /// <summary>A part the workshop has developed further costs a quarter more per level.</summary>
+    public static long PartPrice(CareerClass cls, CarPart part, EngineSpec spec = EngineSpec.Standard, int level = 0)
     {
         var price = part switch
         {
@@ -232,14 +264,86 @@ public static class CareerRules
             _ => 20_000
         };
 
-        return Round(price * Scale(cls));
+        return Round(price * (1 + 0.25 * level) * Scale(cls));
     }
+
+    // ---------- Waiting for parts and buildings ----------
+
+    /// <summary>Days from the order to the car. The more a part matters, the longer it takes; logistics saves a tenth per level.</summary>
+    public static int ShippingDays(CarPart part, int logistics)
+    {
+        var days = part switch
+        {
+            CarPart.Engine => 12,
+            CarPart.Gearbox => 9,
+            CarPart.Suspension => 6,
+            CarPart.Brakes => 5,
+            _ => 4
+        };
+
+        return Math.Max(2, (int)Math.Ceiling(days * (1 - 0.1 * logistics)));
+    }
+
+    /// <summary>The share of the shipping days a part is still in the warehouse.</summary>
+    public static int PackingDays(int shippingDays) => Math.Max(1, shippingDays / 3);
+
+    /// <summary>Days the engineers need. A higher part takes longer, a workshop that is ahead of it is quicker.</summary>
+    public static int BuildDays(CarPart part, int level, int workshop)
+    {
+        var days = part switch
+        {
+            CarPart.Engine => 16,
+            CarPart.Gearbox => 12,
+            CarPart.Suspension => 9,
+            CarPart.Brakes => 7,
+            _ => 6
+        };
+
+        return Math.Max(3, (int)Math.Ceiling(days * (1 + 0.15 * (level - 1) - 0.1 * (workshop - level))));
+    }
+
+    /// <summary>Parts a workshop builds at the same time.</summary>
+    public static int Benches(int workshop) => workshop switch { 0 => 0, < 3 => 1, _ => 2 };
+
+    public const int MaxFacilityLevel = 5;
+
+    /// <summary>Every level costs as much more as the first one did.</summary>
+    public static long FacilityPrice(CareerClass cls, CareerFacility facility, int level) => Round(level * Scale(cls) * facility switch
+    {
+        CareerFacility.Workshop => 150_000,
+        CareerFacility.Training => 120_000,
+        CareerFacility.Marketing => 100_000,
+        _ => 80_000
+    });
+
+    public static int ConstructionDays(int level) => 14 + 7 * level;
+
+    /// <summary>Per week, for all levels of all facilities together.</summary>
+    public static long Upkeep(CareerClass cls, int levels) => Round(1_000 * levels * Scale(cls));
+
+    public static double WeeklyReputation(int marketing) => 0.1 * marketing;
+
+    /// <summary>A teammate never gets better than this by training, and gains no more than <see cref="MaxTraining"/> in all.</summary>
+    public const int TrainingCeiling = 95;
+
+    public const double MaxTraining = 15;
+
+    /// <summary>Rating a teammate gains in a week. Like in races it gets harder near the top.</summary>
+    public static double WeeklyTraining(int training, double rating, double gained)
+    {
+        var gain = 0.07 * training * Math.Clamp((100 - rating) / 40, 0.2, 1);
+
+        return Math.Max(0, Math.Min(gain, Math.Min(TrainingCeiling - rating, MaxTraining - gained)));
+    }
+
+    /// <summary>Wear a developed part is spared, per level.</summary>
+    public const double WearSavedPerLevel = 0.06;
 
     /// <summary>A broken part costs at most what the team has left: being out of money must never park the car.</summary>
     public static long RepairPrice(CareerState state, CarPart part)
     {
         var car = state.Garage[0];
-        var price = Round(PartPrice(state.Class, part, car.EngineSpec) * RepairShare);
+        var price = Round(PartPrice(state.Class, part, car.EngineSpec, car.Levels.GetValueOrDefault(part)) * RepairShare);
 
         return car.Wear.GetValueOrDefault(part) >= 100 ? Math.Min(price, state.Money) : price;
     }
@@ -264,7 +368,7 @@ public static class CareerRules
             wear *= car.EngineMode switch { EngineMode.Save => 0.75, EngineMode.Push => 1.35, _ => 1 };
         }
 
-        return wear;
+        return wear * (1 - WearSavedPerLevel * car.Levels.GetValueOrDefault(part));
     }
 
     /// <summary>How likely a worn part is to break in a race, 0-1.</summary>
@@ -273,7 +377,7 @@ public static class CareerRules
 
     /// <summary>
     /// Ballast (kg) and air restrictor (%) race.ini gives the car. A worn engine and electronics cost power, the
-    /// other parts grip and braking, which Assetto Corsa can only express as weight.
+    /// other parts grip and braking, which Assetto Corsa can only express as weight. Developed parts open the restrictor.
     /// </summary>
     public static (int Ballast, int Restrictor) Handicap(CareerCar car)
     {
@@ -282,6 +386,7 @@ public static class CareerRules
         var restrictor = BaseRestrictor
             + car.EngineSpec switch { EngineSpec.Performance => -1, EngineSpec.Endurance => 2, _ => 0 }
             + car.EngineMode switch { EngineMode.Push => -1, EngineMode.Save => 3, _ => 0 }
+            - car.Levels.Sum(l => l.Value * RestrictorPerLevel(l.Key))
             + 12 * Fade(CarPart.Engine)
             + 4 * Fade(CarPart.Electronics);
 
@@ -289,6 +394,9 @@ public static class CareerRules
 
         return ((int)Math.Round(ballast), Math.Max(0, (int)Math.Round(restrictor)));
     }
+
+    /// <summary>Restrictor (%) one level of a part is worth. Only the engine makes power; the rest helps a little.</summary>
+    public static double RestrictorPerLevel(CarPart part) => part == CarPart.Engine ? 0.4 : 0.15;
 
     /// <summary>Fewest rounds of a championship that is raced, so a title is never won in a single race.</summary>
     public const int MinChampionshipRounds = 3;
@@ -365,4 +473,7 @@ public static class CareerRules
         => Math.Clamp((int)Math.Round(realMinutes * percent / 100.0 / 5) * 5, 10, RaceFormRules.MaxTimedRaceMinutes);
 
     public static long Round(double amount) => (long)Math.Round(amount / 1000) * 1000;
+
+    /// <summary>Drivers' pay is small enough for the hundreds to matter.</summary>
+    public static long RoundPay(double amount) => (long)Math.Round(amount / 100) * 100;
 }

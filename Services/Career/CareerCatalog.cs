@@ -10,7 +10,7 @@ public sealed record CareerDriver(string Name, string? Nationality, int Rating);
 /// <summary>A real car model and the words that identify an installed car standing in for it, best match first.</summary>
 public sealed record CareerModel(string Key, string Name, CareerClass Class, string[] Keywords);
 
-/// <summary>A car of a series' entry list. The first driver who is not hired by the player races it.</summary>
+/// <summary>A car of a series' entry list. Three drivers share it; the first one stands for the car.</summary>
 public sealed record CareerEntry(CareerClass Class, string Number, string Team, string Model, string[] Drivers);
 
 public sealed record CareerRound(string Name, string Circuit, string Country, int Month, int Day, int Minutes, CareerClass[] Classes);
@@ -491,6 +491,42 @@ public static class CareerCatalog
     private static CareerEntry[] WecGt3 => WecEntries.Where(e => e.Class == G).ToArray();
 
     /// <summary>
+    /// Three drivers for every car of a series. An entry with fewer, or with one who is in another car of the series, is
+    /// completed with the closest driver by rating who races this class in one of the other series.
+    /// </summary>
+    private static CareerEntry[] WithCrews(CareerEntry[] entries)
+    {
+        var ratings = Drivers.ToDictionary(d => d.Name, d => d.Rating);
+        var seated = entries.SelectMany(e => e.Drivers).ToHashSet();
+        var used = new HashSet<string>();
+        var others = new[] { WecEntries, ImsaEntries, ElmsLmp2, AlmsLmp2 }
+            .SelectMany(e => e)
+            .SelectMany(e => e.Drivers.Select(d => (Name: d, e.Class)))
+            .Where(d => !seated.Contains(d.Name))
+            .Distinct()
+            .ToList();
+
+        return entries.Select(entry =>
+        {
+            var crew = entry.Drivers.Where(used.Add).ToList();
+
+            while (crew.Count < CareerRules.CrewSize)
+            {
+                var level = crew.Count > 0 ? crew.Min(d => ratings[d]) : CareerRules.SilverFrom;
+                var next = others.Where(d => !used.Contains(d.Name))
+                    .OrderByDescending(d => d.Class == entry.Class)
+                    .ThenBy(d => Math.Abs(ratings[d.Name] - level))
+                    .ThenBy(d => d.Name, StringComparer.Ordinal)
+                    .First().Name;
+                used.Add(next);
+                crew.Add(next);
+            }
+
+            return entry with { Drivers = [.. crew] };
+        }).ToArray();
+    }
+
+    /// <summary>
     /// The classes of each IMSA round (rounds not listed run all of them). GTD and GTD Pro are one class here,
     /// so a round with either of them has GT3 cars.
     /// </summary>
@@ -506,11 +542,11 @@ public static class CareerCatalog
     public static IReadOnlyList<CareerSeries> Series { get; } =
     [
         new(Wec, "WEC", "#2f7de1", FromPreset(Wec, r => r.Circuit == LeMansCircuit ? [H, P, G] : [H, G]),
-            [.. WecEntries, .. ElmsLmp2]),
-        new(Imsa, "IMSA", "#e8a317", FromPreset(Imsa, r => ImsaClasses.GetValueOrDefault(r.Name, [H, P, G])), ImsaEntries),
+            WithCrews([.. WecEntries, .. ElmsLmp2])),
+        new(Imsa, "IMSA", "#e8a317", FromPreset(Imsa, r => ImsaClasses.GetValueOrDefault(r.Name, [H, P, G])), WithCrews(ImsaEntries)),
 
         // The real LMGT3 and GT3 fields of these two series are not listed here: the WEC's GT3 cars stand in as traffic.
-        new(Elms, "ELMS", "#23a6a0", FromPreset(Elms, _ => [P, G]), [.. ElmsLmp2, .. WecGt3]),
+        new(Elms, "ELMS", "#23a6a0", FromPreset(Elms, _ => [P, G]), WithCrews([.. ElmsLmp2, .. WecGt3])),
         new(Alms, "ALMS", "#c2571a",
             [
                 // The 2026-27 season (held in Europe, November to February) laid out over one calendar year.
@@ -521,9 +557,9 @@ public static class CareerCatalog
                 new("4 Hours of Le Castellet, Race 1", "Paul Ricard", "France", 11, 14, 240, [P, G]),
                 new("4 Hours of Le Castellet, Race 2", "Paul Ricard", "France", 11, 15, 240, [P, G])
             ],
-            [.. AlmsLmp2, .. WecGt3]),
+            WithCrews([.. AlmsLmp2, .. WecGt3])),
         new(LeMans, "Le Mans", "#c9a227", FromPreset(Wec, _ => [H, P, G]).Where(r => r.Circuit == LeMansCircuit).ToList(),
-            [.. WecEntries, .. ElmsLmp2])
+            WithCrews([.. WecEntries, .. ElmsLmp2]))
     ];
 
     /// <summary>Installed track names to look for per real circuit, best match first.</summary>

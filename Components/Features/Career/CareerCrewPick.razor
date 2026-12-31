@@ -1,0 +1,66 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* Suggests a driver for every open seat, with the price, and signs them together. *@
+<button type="button" class="@CssClass" @onclick="Open"><i class="bi bi-magic" aria-hidden="true"></i> @L["career.crew.pick"]</button>
+@if (picks is not null)
+{
+    <Modal Title="@L["career.crew.pickTitle"]" OnClose="Close">
+        <ChildContent>
+            @if (picks.Count == 0)
+            {
+                <p>@L["career.crew.pickNone"]</p>
+            }
+            else
+            {
+                <p class="wec-text-muted">@L["career.crew.pickText"]</p>
+                <ul class="wec-crewpick">
+                    @foreach (var driver in picks)
+                    {
+                        <li>
+                            <CareerAvatar Name="@driver.Name" />
+                            <span class="wec-market__rating wec-rank--@CareerFormat.Key(CareerRules.Tier(driver.Rating))">@driver.Rating</span>
+                            <span class="wec-market__name"><strong>@driver.Name</strong><small>@driver.Nationality</small></span>
+                            <small>@L["career.perRace", CareerFormat.Money(CareerRules.Salary(driver.Rating), Currency)]</small>
+                        </li>
+                    }
+                </ul>
+                <p class="wec-crewpick__sum">@L["career.crew.pickFee"] <CareerMoney Amount="-Fee" CssClass="wec-money--lg" /></p>
+            }
+        </ChildContent>
+        <Footer>
+            <button type="button" class="wec-modal__btn wec-modal__btn--ghost" @onclick="Close">@L["common.cancel"]</button>
+            @if (picks.Count > 0)
+            {
+                <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="SignAsync">@L["career.crew.sign", picks.Count]</button>
+            }
+        </Footer>
+    </Modal>
+}
+
+@code {
+    private List<CareerDriver>? picks;
+
+    [CascadingParameter] public CareerCurrency Currency { get; set; }
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    [Parameter] public string CssClass { get; set; } = "wec-cta";
+
+    /// <summary>The free contracts of an upgraded career go first.</summary>
+    private long Fee => picks!.Skip(State.FreeSignings).Sum(d => CareerRules.SigningFee(d.Rating, CareerRules.MaxContractSeasons));
+
+    private void Open() => picks = CareerEngine.SuggestCrew(State);
+
+    private void Close() => picks = null;
+
+    private async Task SignAsync()
+    {
+        var names = picks!.Select(d => d.Name).ToList();
+        Close();
+        await OnChange(s => CareerEngine.SignCrew(s, names));
+    }
+}

@@ -21,7 +21,7 @@ public class CareerRepository : ICareerRepository
     public Task<Career?> GetAsync(Guid careerId)
         => _context.Careers.AsNoTracking().FirstOrDefaultAsync(c => c.CareerId == careerId);
 
-    public async Task SaveStateJsonAsync(Guid careerId, string stateJson)
+    public async Task SaveStateJsonAsync(Guid careerId, string stateJson, IReadOnlyCollection<Achievement>? trophies = null)
     {
         var career = await _context.Careers.FirstOrDefaultAsync(c => c.CareerId == careerId);
 
@@ -33,6 +33,8 @@ public class CareerRepository : ICareerRepository
 
         career.StateJson = stateJson;
         career.UpdatedUtc = DateTime.UtcNow;
+
+        _context.Achievements.AddRange(trophies ?? []);
 
         await _context.SaveChangesAsync();
 

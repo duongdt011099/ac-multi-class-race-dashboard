@@ -8,6 +8,8 @@
 -- Before the stop the fuel asked for (overrideAIRequestedFuel) is what the rest of the race needs,
 -- capped by the tank. No stop on the first lap, in the last HAI_NO_STOP_LAPS laps, under a yellow
 -- or safety car, or once the leader has finished -- unless the car is about to run dry.
+-- The request stays on until the car has left the pits: setAIPitStopRequest(i, false) also blocks the
+-- AI from pitting for a short time, so clearing it at pit entry made the car drive through unserviced.
 local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
@@ -138,6 +140,34 @@ local function decide(i, car, s, p, lead)
       liters and sFormat(", asks %.0f L", liters) or ""))
 end
 
+-- Pit log: one line when a car enters the pit lane and one when it leaves, with fuel, front tyre wear and
+-- how long it stood still, so a stop that did nothing shows up. Stops the game's AI chose are logged too.
+local function wearText(w) return w and sFormat("%.0f%%", w * 100) or "?" end
+
+local function notePitStop(i, car, s, dt)
+  local v = s.visit
+  if not v then
+    v = { fuel = car.fuel or 0, wear = frontWear(car), called = s.requested, time = 0.0, still = 0.0 }
+    s.visit = v
+    U.Log(sFormat("STRAT: car %d enters the pit lane on lap %d (%s): fuel %.1f L, tyre wear %s",
+        i, car.lapCount or 0, v.called and "called by the app" or "the game's own stop", v.fuel, wearText(v.wear)))
+  end
+  v.time = v.time + dt
+  if (car.speedKmh or 0) < 1.0 then v.still = v.still + dt end
+end
+
+local function logPitExit(i, car, s)
+  local v = s.visit
+  s.visit = nil
+  if not v then return end
+  local fuel, wear = car.fuel or 0, frontWear(car)
+  local fuelled = fuel > v.fuel + 0.5
+  local tyres = wear ~= nil and v.wear ~= nil and wear < v.wear - 0.005
+  U.Log(sFormat("STRAT: car %d leaves the pits after %.0f s (stood still %.0f s, %s): fuel %.1f -> %.1f L, tyre wear %s -> %s%s",
+      i, v.time, v.still, v.called and "called by the app" or "the game's own stop", v.fuel, fuel,
+      wearText(v.wear), wearText(wear), (fuelled or tyres) and "" or " | NOT SERVICED"))
+end
+
 -- Measures and decides; called every apply tick in a race with the enhanced AI on.
 function M.Update(dt)
   if S.raceLeaderFinished then
@@ -157,10 +187,12 @@ function M.Update(dt)
       local pit = inPit(car)
       if pit then
         s.inPit = true
-        if s.requested then setRequest(i, s, false) end
+        notePitStop(i, car, s, dt)
       elseif s.inPit then
         -- Out of the pits: new tank and tyres; measure from here.
         s.inPit = false
+        logPitExit(i, car, s)
+        setRequest(i, s, false)
         if s.fuelSet then pcall(physics.overrideAIRequestedFuel, i, math.huge); s.fuelSet = false end
         s.fuelAt, s.wearAt, s.lap = car.fuel, frontWear(car), car.lapCount or 0
         s.skipLap = true
@@ -189,6 +221,11 @@ function M.Update(dt)
       elseif not s.requested and not pit and s.perLap > 0 and (car.fuel or 1e9) / s.perLap < 1.0 + C.HAI_FUEL_RESERVE_LAPS then
         decide(i, car, s, Persona.Get(i), lead)   -- running dry mid-lap
       end
+    elseif cars[i] then
+      -- Teleported to the pits after a crash: that is no pit stop, and an open request must not
+      -- bring the car straight back in when it rejoins.
+      setRequest(i, cars[i], false)
+      cars[i].visit = nil
     end
   end
 end

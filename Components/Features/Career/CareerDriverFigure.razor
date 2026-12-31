@@ -1,9 +1,11 @@
 @using MulticlassRace.Services.Career
 @using Microsoft.JSInterop
+@using MulticlassRace.ViewModels
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 
-@* A racing driver with helmet on and arms crossed. The name decides the suit, so a driver always wears the same one.
+@* A racing driver from the waist up with the helmet under one arm. The name decides suit and look, so a driver always
+   has the same ones, unless Look and Colors say otherwise.
    js/driver-3d.js shows it as a 3D model that can be turned and sets data-model on the box: "on" when the model is
    there, "off" when this PC cannot show it and the drawing takes its place. Until then a spinner shows. *@
 <div class="wec-figure-box">
@@ -115,27 +117,40 @@
 
     [Parameter] public string? CssClass { get; set; }
 
+    [Parameter] public string? Country { get; set; }
+
+    /// <summary>The figure the player designed.</summary>
+    [Parameter] public CareerLook? Look { get; set; }
+
+    /// <summary>The team whose colours the driver wears.</summary>
+    [Parameter] public CareerLogo? Colors { get; set; }
+
     protected override void OnParametersSet()
     {
         seed = CareerRules.Seed(Name);
         look = Looks[seed % Looks.Length];
         style = (int)(seed / 16 % 3);
         mirrored = seed / 64 % 2 == 1;
+
+        if (Colors is not null)
+        {
+            (look, style, mirrored) = ((Colors.Base, Colors.Accent, "#ffffff"), 0, false);
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (shown == Name)
+        var figure = CareerLooks.Figure(Look ?? CareerLooks.Of(Name, Country), Name, look.Suit, look.Accent, look.Trim, style, mirrored);
+        var wanted = System.Text.Json.JsonSerializer.Serialize(figure);
+
+        if (shown == wanted)
         {
             return;
         }
 
-        shown = Name;
-        await Js.InvokeVoidAsync(firstRender ? "wecDriver3d.attach" : "wecDriver3d.update", canvas,
-            new { suit = look.Suit, accent = look.Accent, trim = look.Trim, style, mirrored, label = Surname.ToUpperInvariant() });
+        shown = wanted;
+        await Js.InvokeVoidAsync(firstRender ? "wecDriver3d.attach" : "wecDriver3d.update", canvas, figure);
     }
-
-    private string Surname => Name.Contains(' ') ? Name[(Name.IndexOf(' ') + 1)..] : Name;
 
     public async ValueTask DisposeAsync()
     {
