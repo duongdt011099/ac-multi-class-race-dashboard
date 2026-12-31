@@ -360,6 +360,7 @@ public class QuickRaceService : IQuickRaceService
                 ClassColor = launched?.ClassColor ?? RaceFormat.UnknownClassColor,
                 LapCount = lapCount,
                 BestLapTimeMs = bestLapMs,
+                PenaltySeconds = file.Penalties.ElementAtOrDefault(carIndex),
                 IsHuman = launched?.IsHuman ?? false
             }, finishOrder < 0 ? int.MaxValue : finishOrder));
         }

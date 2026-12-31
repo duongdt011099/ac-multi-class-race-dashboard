@@ -67,9 +67,29 @@ local function collectRaceEntries()
       index = carData.index,
       laps = officialLapCount,
       position = carData.position > 0 and carData.position or (carData.index + 1),
+      penalty = carData.penalty or 0,
+      flagAt = carData.flagAt,
     }
   end
   return players, lapsTotal, bestLaps, order
+end
+
+-- Driver change penalties: the seconds go on top of the race time, so a car drops behind those on the same
+-- lap that took the flag less than its penalty later. A car without a finish time keeps its place.
+local function applyPenalties(order)
+  for k = #order - 1, 1, -1 do
+    local car = order[k]
+    if car.penalty > 0 and car.flagAt then
+      local at = k
+      while order[at + 1] do
+        local other = order[at + 1]
+        if other.laps ~= car.laps or not other.flagAt
+            or other.flagAt + other.penalty >= car.flagAt + car.penalty then break end
+        order[at], order[at + 1] = other, car
+        at = at + 1
+      end
+    end
+  end
 end
 
 local function buildRaceResultOrder(order)
@@ -80,6 +100,7 @@ local function buildRaceResultOrder(order)
     if a.position == b.position then return a.index < b.index end
     return a.position < b.position
   end)
+  applyPenalties(order)
 
   local raceResult = {}
   for k, entry in ipairs(order) do
@@ -103,6 +124,13 @@ function Json.BuildRaceResultJson(trackName, totalLaps)
     out[#out + 1] = sFormat('  "incidents": { "contacts": %d, "walls": %d, "cuts": %d },',
         S.liveIncidents.contacts, S.liveIncidents.walls, S.liveIncidents.cuts)
   end
+  -- Penalty seconds per car, in the order of the players; already part of raceResult.
+  local penalties, any = {}, false
+  for k, carData in ipairs(S.liveSessionCars) do
+    penalties[k] = tostring(carData.penalty or 0)
+    any = any or (carData.penalty or 0) > 0
+  end
+  if any then out[#out + 1] = '  "penalties": [' .. table.concat(penalties, ", ") .. '],' end
   out[#out + 1] = '  "players": ['
   out[#out + 1] = table.concat(players, ",\n")
   out[#out + 1] = '  ],'

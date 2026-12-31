@@ -12,6 +12,9 @@ internal sealed class CmSessionFile
 
     /// <summary>The player's incidents; written by the dashboard's in-game app only.</summary>
     public CmIncidents? Incidents { get; set; }
+
+    /// <summary>Penalty seconds of each car, already part of the result order; written by the in-game app only.</summary>
+    public int[] Penalties { get; set; } = Array.Empty<int>();
 }
 
 internal sealed class CmIncidents

@@ -548,6 +548,16 @@ local function logStart(why)
   end
 end
 
+-- Another driver took over car i: its strength changes by this factor.
+function M.ScaleLevel(i, factor)
+  local b, car = base[i], getCar(i)
+  local level = b and b.level or (car and car.aiLevel)
+  if type(level) ~= "number" or level <= 0 then return end
+  level = clamp(level * factor, 0.3, 1.0)
+  if b then b.level = level end
+  pcall(physics.setAILevel, i, level)
+end
+
 -- What the AI layer is doing to car i, for the pass trace: who steers it, and the values set on it.
 function M.TraceInfo(i)
   return steerInfo[i], applied[i], base[i]

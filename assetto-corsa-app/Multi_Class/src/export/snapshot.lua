@@ -7,6 +7,7 @@ local TimedRace = require("src/timed_race")
 local LapValidity = require("src/lap_validity")
 local Incidents = require("src/incidents")
 local RaceOrder = require("src/race_order")
+local Crew = require("src/drivers/crew")
 
 local Snap = {}
 
@@ -144,6 +145,8 @@ local function buildCarEntry(i, raceFinished)
     position = resolvePosition(i, lapData, raceFinished),
     inPit = lapData.inPit,
     inPitlane = lapData.inPitlane,
+    penalty = Crew.Penalty(i),
+    flagAt = Crew.FlagTime(i),
   }
   local available = lapData.available or identity.driver ~= "" or identity.car ~= ""
   return entry, available

@@ -309,6 +309,7 @@ public class CareerService : ICareerService
                 ClassPosition = r.ClassPosition,
                 Laps = r.LapCount,
                 BestLapMs = r.BestLapTimeMs,
+                PenaltySeconds = r.PenaltySeconds,
                 IsPlayer = r.IsHuman,
                 IsTeam = string.Equals(r.TeamName, teamName, StringComparison.OrdinalIgnoreCase)
             })

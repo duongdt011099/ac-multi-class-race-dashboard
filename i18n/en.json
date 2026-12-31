@@ -1490,6 +1490,8 @@
     "incomeFrom": "Income by source",
     "spentOn": "Spending by type",
     "partBroken": "{0} broke",
+    "penalty": "+{0} s",
+    "penaltyHint": "Time penalty: a driver stayed in the car for too long",
     "daysToGo": "days until the race",
     "play": "Run the calendar",
     "pause": "Pause",

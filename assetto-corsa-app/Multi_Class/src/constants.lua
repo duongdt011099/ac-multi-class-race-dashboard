@@ -1218,4 +1218,16 @@ C.PIT_SERVICE_GAP       = 0.4     -- s without tyres, fuel or repairs going on =
 C.PIT_EXIT_ANGLE_DEG    = 47.0    -- nose towards the driving lane, from the direction of the box
 C.PIT_TURN_SECONDS      = 3.0
 
+-- Driver changes (src/drivers/): only for cars the dashboard sent a crew for, and only when it sent a
+-- longest stint (none for races under 30 minutes).
+C.DRIVER_CHANGE_SECONDS       = 12.0   -- s a change takes with the car standing in its box
+C.DRIVER_CHANGE_SPREAD        = 4.0    -- up to this much longer for an AI crew
+C.DRIVER_CHOICE_SECONDS       = 15.0   -- a due change starts by itself after standing this long without a choice
+C.DRIVER_PENALTY_SECONDS      = 30     -- for passing the limit, and again for every further lap
+C.DRIVER_PENALTY_MAX          = 120
+C.DRIVER_WARN_LAPS            = 2.0    -- the human is told to pit when this many laps are left in the stint
+C.DRIVER_FALLBACK_LAP_SECONDS = 130.0  -- until a car has a lap time
+C.DRIVER_EARLY_SHARE          = 0.5    -- an AI car in the pits anyway changes after this share of the longest stint
+C.DRIVER_NOTICE_SECONDS       = 6.0
+
 return C

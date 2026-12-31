@@ -29,7 +29,7 @@ local function cellLayout(entries, k, fs, qualiMode)
   local L = {}
   local nameW, gapW = 0, Style.Measure(qualiMode and "+00:00.000" or "+00m00s", fs).x
   for _, e in ipairs(entries) do
-    nameW = max(nameW, Style.Measure(e.name, fs).x)
+    nameW = max(nameW, Style.Measure(e.name, fs).x + (e.penalty and Style.Measure(e.penalty, fs * 0.8).x + 6 * k or 0))
     gapW = max(gapW, Style.Measure(e.gap, fs).x)
   end
   -- Gap texts come and go: keep the widest seen, or the cells would keep changing size.
@@ -53,7 +53,8 @@ local function drawCell(e, x, y1, y2, L, k, fs)
   if e.idx == 0 then Style.Box(x, y1, x + L.width, y2, Style.PLAYER) end
   local px = Style.Position(e.rank, x + 6 * k, y1 + 2 * k, y2 - 2 * k, e.color, fs, k)
   Style.Badge(e.idx, px + 6 * k, cy, 22 * k)
-  Style.Text(e.name, fs, x + L.nameX, cy, Style.WHITE)
+  local nameW = Style.Text(e.name, fs, x + L.nameX, cy, Style.WHITE)
+  if e.penalty then Style.Text(e.penalty, fs * 0.8, x + L.nameX + nameW + 6 * k, cy, Style.PENALTY) end
   if e.finished then
     Style.Chequered(x + L.gapRight, cy)
   else

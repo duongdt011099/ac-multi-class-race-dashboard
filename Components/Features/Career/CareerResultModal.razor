@@ -88,7 +88,10 @@
                 {
                     <tr class="@(row.IsTeam ? "wec-qr-table__you" : "")">
                         <td class="wec-table__position">@row.ClassPosition</td>
-                        <td><span class="wec-crewnames">@string.Join(" / ", row.Drivers)</span></td>
+                        <td><span class="wec-crewnames">@string.Join(" / ", row.Drivers)</span>@if (row.PenaltySeconds > 0)
+                            {
+                                <span class="wec-penalty" title="@L["career.penaltyHint"]">@L["career.penalty", row.PenaltySeconds]</span>
+                            }</td>
                         <td>@row.Team</td>
                         @if (qualifying)
                         {

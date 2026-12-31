@@ -475,6 +475,9 @@ public class CareerResultRow
 
     public int BestLapMs { get; set; }
 
+    /// <summary>Time added after the race because a driver stayed in the car too long.</summary>
+    public int PenaltySeconds { get; set; }
+
     public bool IsPlayer { get; set; }
 
     /// <summary>The player or a teammate.</summary>

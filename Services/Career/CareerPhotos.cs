@@ -16,6 +16,10 @@ public static class CareerPhotos
 
     public static CareerPhoto? Find(string name) => Photos.GetValueOrDefault(name);
 
+    /// <summary>The picture as a file for the in-game app, which cannot draw the neutral one as SVG.</summary>
+    public static string DiskPath(string webRoot, string name)
+        => Path.Combine(webRoot, "images", "drivers", Find(name)?.File ?? "unknown.png");
+
     public static string Url(string name) => Find(name) is { } photo ? Folder + photo.File : Unknown;
 
     private static Dictionary<string, CareerPhoto> Load()

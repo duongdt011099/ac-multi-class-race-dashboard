@@ -230,7 +230,7 @@ function M.Draw(dt)
   if hovered and not overButton then
     local info = hovered.info
     ui.beginTooltip()
-    UT.Text(info and info.driver or ac.getDriverName(hovered.index))
+    UT.Text(require("src/drivers/crew").Name(hovered.index) or info and info.driver or "")
     if info and info.team and info.team ~= "" then UT.Text(info.team) end
     UT.Text((info and info.class or T.t("map.noClass")) .. "  |  " .. T.t("map.overall", hovered.overall)
       .. (info and ("  |  " .. T.t("map.inClass", hovered.classPos)) or ""))

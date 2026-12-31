@@ -23,6 +23,7 @@ public class CareerLauncher : ICareerLauncher
     private readonly AssettoCorsaPathResolver _pathResolver;
     private readonly IAssettoCorsaGameConfigService _configService;
     private readonly ISteamStatusService _steamStatus;
+    private readonly IWebHostEnvironment _environment;
 
     public CareerLauncher(
         ICareerService careerService,
@@ -32,7 +33,8 @@ public class CareerLauncher : ICareerLauncher
         SessionLaunchTracker launchTracker,
         AssettoCorsaPathResolver pathResolver,
         IAssettoCorsaGameConfigService configService,
-        ISteamStatusService steamStatus)
+        ISteamStatusService steamStatus,
+        IWebHostEnvironment environment)
     {
         _careerService = careerService;
         _contentService = contentService;
@@ -42,6 +44,7 @@ public class CareerLauncher : ICareerLauncher
         _pathResolver = pathResolver;
         _configService = configService;
         _steamStatus = steamStatus;
+        _environment = environment;
     }
 
     public async Task LaunchAsync(Guid careerId, SessionType sessionType)
@@ -127,6 +130,8 @@ public class CareerLauncher : ICareerLauncher
         var human = drivers.First(d => d.Car.IsPlayer);
         var opponents = drivers.Where(d => !d.Car.IsPlayer).ToList();
 
+        var raceMinutes = CareerRules.RaceMinutes(ev.RealMinutes, state.Settings.LengthPercent);
+
         // Plain in-memory objects: the builder reads a race and its drivers, and nothing here is saved.
         var race = new Race
         {
@@ -138,7 +143,7 @@ public class CareerLauncher : ICareerLauncher
             EnteredTeams = new List<Team>(),
             TrackName = track.TrackName,
             TrackLayout = layout,
-            TimedRaceMinutes = CareerRules.RaceMinutes(ev.RealMinutes, state.Settings.LengthPercent),
+            TimedRaceMinutes = raceMinutes,
             QualifyingSessionMinutes = RaceFormRules.ClampQualifyingMinutes(state.Settings.QualifyingMinutes),
             UseSafetyCar = safetyCar is not null
         };
@@ -176,7 +181,15 @@ public class CareerLauncher : ICareerLauncher
             .Select(c => (CareerCatalog.ClassName(c, ev.Series), CareerCatalog.ClassColor(c)))
             .ToList();
 
-        var manifest = SessionManifestBuilder.BuildQuickRace(classes, launchCars, sessionType);
+        var manifest = SessionManifestBuilder.BuildQuickRace(classes, launchCars, sessionType, new SessionCrews(
+            opponents.Prepend(human)
+                .Select((entry, index) => (index, entry.Car.Crew))
+                .Where(c => c.Crew.Count > 1)
+                .ToDictionary(c => c.index, c => (IReadOnlyList<SessionDriver>)c.Crew
+                    .Select(name => new SessionDriver(name, CareerPhotos.DiskPath(_environment.WebRootPath, name),
+                        CareerRules.AiLevel(name == state.DriverName ? state.Rating : CareerEngine.RatingOf(state, name), state.Settings.AiLevel)))
+                    .ToList()),
+            CareerRules.MaxStintMinutes(ev.RealMinutes, raceMinutes)));
 
         // Remembered before the game starts: the result can only be read against this grid.
         await _careerService.UpdateAsync(careerId, s => s.Launch = new CareerLaunch

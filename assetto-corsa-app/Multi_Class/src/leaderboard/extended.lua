@@ -47,6 +47,8 @@ local function drawRow(e, x1, x2, y1, fuelW)
   else
     gapW = Style.Text(e.gap, FONT - 1, right, cy, Style.WHITE, 1)
   end
+  -- Time that will be added after the race.
+  if e.penalty then gapW = gapW + 8 + Style.Text(e.penalty, SMALL, right - gapW - 8, cy, Style.PENALTY, 1) end
   Style.Text(Style.Fit(e.name, FONT, math.max(20, right - gapW - 8 - x)), FONT, x, cy, Style.WHITE)
 end
 

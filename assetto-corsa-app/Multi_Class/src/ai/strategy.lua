@@ -230,6 +230,22 @@ function M.Update(dt)
   end
 end
 
+-- A stop for a driver change (drivers/change.lua). False when this module does not run car i.
+function M.CallStop(i)
+  local s, car = cars[i], getCar(i)
+  if not s or not car then return false end
+  if s.requested then return true end
+  setRequest(i, s, true)
+  local left = lapsLeft(i, car, leaderLaps())
+  local liters = left and requestFuel(i, s, car, left)
+  s.stops = s.stops + 1
+  U.Log(sFormat("STRAT: car %d calls stop %d on lap %d (driver change)%s", i, s.stops, car.lapCount or 0,
+      liters and sFormat(", asks %.0f L", liters) or ""))
+  return true
+end
+
+function M.Manages(i) return cars[i] ~= nil end
+
 function M.Release(i)
   local s = cars[i]
   if not s then return end

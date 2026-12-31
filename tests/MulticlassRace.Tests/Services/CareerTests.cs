@@ -7,6 +7,7 @@ using MulticlassRace.Repositories.Abstractions;
 using MulticlassRace.Services.AssettoCorsa;
 using MulticlassRace.Services.Career;
 using MulticlassRace.Services.QuickRace;
+using MulticlassRace.Tests.Infrastructure;
 using MulticlassRace.Tests.Support;
 using MulticlassRace.ViewModels;
 
@@ -629,7 +630,7 @@ public class CareerTests
             NullLogger<AssettoCorsaPathResolver>.Instance);
 
         await new CareerLauncher(service, new FakeContentService(), game.Tracks, game.Launcher, game.LaunchTracker, resolver,
-            new FakeGameConfigService(), new FakeSteamStatusService()).LaunchAsync(career.Id, SessionType.Race);
+            new FakeGameConfigService(), new FakeSteamStatusService(), new ServiceRegistrationTests.TestEnvironment()).LaunchAsync(career.Id, SessionType.Race);
 
         var ini = Assert.Single(game.Launcher.Launches).RaceIni.Replace("\r\n", "\n");
         var player = ini.Split("[CAR_0]")[1].Split("\n[")[0];

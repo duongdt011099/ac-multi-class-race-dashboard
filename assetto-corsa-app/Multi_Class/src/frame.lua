@@ -31,6 +31,8 @@ local GhostQuali = require("src/ghost_quali")
 local VisibleCars = require("src/visible_cars")
 local Visibility = require("src/car_visibility")
 local PitStop = require("src/pit/pit_stop")
+local DriverChange = require("src/drivers/change")
+local DriverChoice = require("src/drivers/choice")
 
 local Frame = {}
 
@@ -143,6 +145,8 @@ local function resetAttemptState()
   pcall(AITuning.Reset)
   pcall(SafetyCar.Reset)
   pcall(PitStop.Reset)
+  pcall(DriverChange.Reset)
+  pcall(DriverChoice.Close)
   pcall(Audio.ResetAll)
   pcall(TimedRace.OnSessionStart)
   pcall(ShortStart.Reset)
@@ -361,6 +365,12 @@ local function updateRolling(sim, dt)
     U.Log("SAFETY: update failed: " .. tostring(scErr))
     pcall(SafetyCar.Reset)
   end
+  local crewOk, crewErr = pcall(DriverChange.Update, sim, dt)
+  if not crewOk then
+    U.Log("CREW: update failed: " .. tostring(crewErr))
+    pcall(DriverChange.Release)
+  end
+  pcall(DriverChoice.Update)
   local pitOk, pitErr = pcall(PitStop.Update, sim, dt)
   if not pitOk then
     U.Log("PIT: update failed: " .. tostring(pitErr))
@@ -385,6 +395,8 @@ local function stopAllFeatures(sim, keepRaceState, keepFlagLights)
   pcall(AITuning.Reset)
   pcall(SafetyCar.Reset)
   pcall(PitStop.Reset)
+  pcall(DriverChange.Release)
+  pcall(DriverChoice.Close)
   -- A race that is already under way keeps its "complete" / "unavailable" state through a replay:
   -- the race clock only runs in those states, and nothing re-stages a race that has started.
   if not (keepRaceState and (S.rollingStartState == "complete" or S.rollingStartState == "unavailable")) then
