@@ -63,6 +63,13 @@ public static class CareerFormat
 
     // ---------- Icons ----------
 
+    public static string Icon(SessionType session) => session switch
+    {
+        SessionType.Practice => "bi-cone-striped",
+        SessionType.Qualifying => "bi-stopwatch",
+        _ => "bi-flag-fill"
+    };
+
     public static string Icon(CarPart part) => part switch
     {
         CarPart.Engine => "bi-fan",

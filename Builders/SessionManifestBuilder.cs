@@ -79,7 +79,10 @@ public static class SessionManifestBuilder
     /// </summary>
     /// <param name="classes">The columns that have a car, in grid order.</param>
     /// <param name="cars">Grid index 0 is the human; the rest follow in start order.</param>
-    /// <param name="crews">Who shares the cars; null when everyone drives alone.</param>
+    /// <param name="crews">
+    /// Who shares the cars, in a career race; null in any other. It marks the file as a career session, the only kind
+    /// the Lua app runs driver changes in.
+    /// </param>
     public static string BuildQuickRace(
         IReadOnlyList<(string Name, string Color)> classes,
         IReadOnlyList<ViewModels.QuickRaceLaunchCar> cars,
@@ -90,6 +93,7 @@ public static class SessionManifestBuilder
         {
             version = Version,
             quickRace = true,
+            career = crews is null ? (bool?)null : true,
             sessionType = sessionType.ToString().ToLowerInvariant(),
             language = Language,
             createdUtc = DateTimeOffset.UtcNow,

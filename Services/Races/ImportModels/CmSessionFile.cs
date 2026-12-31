@@ -15,6 +15,9 @@ internal sealed class CmSessionFile
 
     /// <summary>Penalty seconds of each car, already part of the result order; written by the in-game app only.</summary>
     public int[] Penalties { get; set; } = Array.Empty<int>();
+
+    /// <summary>Cars that reached the highest penalty; they are last in the result order.</summary>
+    public bool[] Disqualified { get; set; } = Array.Empty<bool>();
 }
 
 internal sealed class CmIncidents

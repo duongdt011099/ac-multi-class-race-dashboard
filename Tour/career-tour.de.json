@@ -13,19 +13,23 @@
     },
     "calendar": {
       "title": "Der Kalender",
-      "message": "Vor dem ersten Rennen einer Saison wählst du, welche Läufe du fährst. Danach zeigt dieser Tab jeden Tag der Saison mit Rennen und Zahltagen der Sponsoren."
+      "message": "Vor dem ersten Rennen einer Saison wählst du, welche Läufe du fährst. Danach zeigt dieser Tab jeden Tag der Saison mit Training, Qualifying, Rennen und Zahltagen der Sponsoren."
     },
     "race": {
       "title": "Rennwochenenden",
-      "message": "Sobald der Kalender bestätigt ist, lässt du die Tage bis zum nächsten Rennen laufen. Dann fährst du es in Assetto Corsa, simulierst es oder ziehst zurück. Ergebnisse kommen von selbst zurück."
+      "message": "Sobald der Kalender bestätigt ist, lässt du die Tage laufen. Training, Qualifying und Rennen haben jeweils einen eigenen Tag. Fahre sie in Assetto Corsa, oder überspringe das Training und simuliere den Rest. Ergebnisse kommen von selbst zurück."
     },
     "garage": {
       "title": "Kümmere dich um dein Auto",
-      "message": "Teile nutzen sich von 100 % bis 0 % ab. Grün ist gut, Gelb ist abgenutzt, Rot ist dringend. Abgenutzte Teile machen dich langsamer, und mit einem defekten Teil kannst du nicht starten."
+      "message": "Wähle ein Teil, um es in 3D zu sehen. Teile nutzen sich von 100 % bis 0 % ab. Abgenutzte Teile machen dich langsamer, und mit einem defekten Teil kannst du nicht starten."
     },
     "repair": {
-      "title": "Reparieren oder ersetzen",
-      "message": "Klicke auf ein Teil am Auto und ersetze es dann hier. Fällt es unter 50 %, kannst du es auch für weniger Geld reparieren."
+      "title": "Bestellen, reparieren, bauen",
+      "message": "Neue Teile brauchen Tage, bis sie ankommen, also bestelle rechtzeitig. Eine Reparatur ist schnell und günstig. Unter „Gebäude“ baust du Räume, die deine Teile, deine Fahrer und dein Ansehen verbessern."
+    },
+    "crew": {
+      "title": "Deine Autos und ihre Fahrer",
+      "message": "Drei Fahrer teilen sich jedes Auto. Sieh nach, wer welches Auto fährt, setze Fahrer in ein anderes Auto oder kaufe ein weiteres. Jedes Auto, das startet, braucht drei Fahrer."
     },
     "drivers": {
       "title": "Verpflichte bessere Fahrer",

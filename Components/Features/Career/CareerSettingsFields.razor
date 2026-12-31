@@ -41,6 +41,17 @@
                @onchange="e => SetAsync(s => s.AiAggression = Number(e))" />
     </FormField>
 </div>
+<CheckboxField Id="career-practice" Label="@L["career.enablePractice"]" Value="Settings.Practice"
+               ValueChanged="value => SetAsync(s => s.Practice = value)" />
+@if (Settings.Practice)
+{
+    <div class="wec-career-rules__short">
+        <FormField For="career-practice-minutes" Label="@($"{L["raceEdit.practiceTime"]} {L["raceEdit.minutes", Settings.PracticeMinutes]}")">
+            <input id="career-practice-minutes" type="range" min="5" max="60" step="5" value="@Settings.PracticeMinutes"
+                   @onchange="e => SetAsync(s => s.PracticeMinutes = Number(e))" />
+        </FormField>
+    </div>
+}
 <CheckboxField Id="career-qualifying" Label="@L["quickRace.enableQualifying"]" Value="Settings.Qualifying"
                ValueChanged="value => SetAsync(s => s.Qualifying = value)" />
 @if (Settings.Qualifying)

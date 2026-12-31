@@ -472,22 +472,26 @@ public static class CareerRules
     public static int RaceMinutes(int realMinutes, int percent)
         => Math.Clamp((int)Math.Round(realMinutes * percent / 100.0 / 5) * 5, 10, RaceFormRules.MaxTimedRaceMinutes);
 
+    /// <summary>The longest time at the wheel that WEC and IMSA allow, in minutes.</summary>
+    private const int MaxStint = 240;
+
+    /// <summary>Every driver may drive this long, in minutes, so a race up to this length needs no change.</summary>
+    private const int MinStint = 30;
+
     /// <summary>
     /// How long one driver may stay in the car, or null when the race is too short for driver changes. WEC and IMSA
-    /// allow four hours at a time and want the whole crew to drive, so races up to twelve hours are split in three
-    /// stints with a fifth to spare. A shortened race shortens the limit with it.
+    /// allow four hours at a time and want the whole crew to drive, so shorter races are split in three stints. Each may
+    /// be 40% longer than a third, so the cars can stop at different times. Only the length that is driven counts, not
+    /// that of the real race: three hours of Le Mans are driven like any other race of three hours.
     /// </summary>
-    public static int? MaxStintMinutes(int realMinutes, int raceMinutes)
+    public static int? MaxStintMinutes(int raceMinutes)
     {
-        if (raceMinutes < 30)
+        if (raceMinutes <= MinStint)
         {
             return null;
         }
 
-        var stints = raceMinutes < 45 ? 2 : CrewSize;
-        var fourHours = Math.Max(20, 240.0 * raceMinutes / Math.Max(realMinutes, raceMinutes));
-
-        return (int)Math.Round(Math.Min(raceMinutes * 1.2 / stints, fourHours));
+        return (int)Math.Round(Math.Clamp(raceMinutes * 1.4 / CrewSize, MinStint, MaxStint));
     }
 
     public static long Round(double amount) => (long)Math.Round(amount / 1000) * 1000;

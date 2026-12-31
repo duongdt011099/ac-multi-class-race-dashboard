@@ -1,4 +1,5 @@
 -- JSON bodies for exported results, built from the live session snapshot.
+local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
 
@@ -68,28 +69,49 @@ local function collectRaceEntries()
       laps = officialLapCount,
       position = carData.position > 0 and carData.position or (carData.index + 1),
       penalty = carData.penalty or 0,
-      flagAt = carData.flagAt,
+      timing = carData.timing,
     }
   end
   return players, lapsTotal, bestLaps, order
 end
 
--- Driver change penalties: the seconds go on top of the race time, so a car drops behind those on the same
--- lap that took the flag less than its penalty later. A car without a finish time keeps its place.
+-- Seconds car is ahead of other with both penalties counted, at the last lap both completed. Not at the flag: it
+-- can fall between two cars a few seconds apart, and the one ahead then drives a lap more. Nil when other did not
+-- finish or is too many laps behind to be timed against.
+local function leadWithPenalties(car, other)
+  local a, b = car.timing, other.timing
+  if not a or not b or not b.flag then return nil end
+  local lap = math.min(a.last, b.last)
+  if not a.at[lap] or not b.at[lap] then return nil end
+  return (b.at[lap] + other.penalty) - (a.at[lap] + car.penalty)
+end
+
+-- Driver change penalties: the seconds go on top of the race time, so a car drops behind everyone who was less
+-- than its penalty behind.
 local function applyPenalties(order)
   for k = #order - 1, 1, -1 do
-    local car = order[k]
-    if car.penalty > 0 and car.flagAt then
-      local at = k
-      while order[at + 1] do
-        local other = order[at + 1]
-        if other.laps ~= car.laps or not other.flagAt
-            or other.flagAt + other.penalty >= car.flagAt + car.penalty then break end
-        order[at], order[at + 1] = other, car
-        at = at + 1
+    local car, place = order[k], k
+    if car.penalty > 0 then
+      for j = k + 1, #order do
+        local lead = leadWithPenalties(car, order[j])
+        if lead and lead >= 0 then break end
+        if lead then place = j end
       end
+      table.remove(order, k)
+      table.insert(order, place, car)
     end
   end
+end
+
+local function disqualified(entry) return (entry.penalty or 0) >= C.DRIVER_PENALTY_MAX end
+
+-- Behind everyone else, which is also last in their class.
+local function dropDisqualified(order)
+  local out = {}
+  for k = #order, 1, -1 do
+    if disqualified(order[k]) then table.insert(out, 1, table.remove(order, k)) end
+  end
+  for _, entry in ipairs(out) do order[#order + 1] = entry end
 end
 
 local function buildRaceResultOrder(order)
@@ -101,6 +123,7 @@ local function buildRaceResultOrder(order)
     return a.position < b.position
   end)
   applyPenalties(order)
+  dropDisqualified(order)
 
   local raceResult = {}
   for k, entry in ipairs(order) do
@@ -125,12 +148,16 @@ function Json.BuildRaceResultJson(trackName, totalLaps)
         S.liveIncidents.contacts, S.liveIncidents.walls, S.liveIncidents.cuts)
   end
   -- Penalty seconds per car, in the order of the players; already part of raceResult.
-  local penalties, any = {}, false
+  local penalties, excluded, any = {}, {}, false
   for k, carData in ipairs(S.liveSessionCars) do
     penalties[k] = tostring(carData.penalty or 0)
+    excluded[k] = tostring(disqualified(carData))
     any = any or (carData.penalty or 0) > 0
   end
-  if any then out[#out + 1] = '  "penalties": [' .. table.concat(penalties, ", ") .. '],' end
+  if any then
+    out[#out + 1] = '  "penalties": [' .. table.concat(penalties, ", ") .. '],'
+    out[#out + 1] = '  "disqualified": [' .. table.concat(excluded, ", ") .. '],'
+  end
   out[#out + 1] = '  "players": ['
   out[#out + 1] = table.concat(players, ",\n")
   out[#out + 1] = '  ],'

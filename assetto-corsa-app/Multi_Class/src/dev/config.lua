@@ -4,7 +4,8 @@
 --
 -- While on: the human car is driven by the AI for the whole session (see rolling/control.lua and
 -- frame.lua), the manual-control banner and audio are suppressed, and the live log window
--- (cl_devlog) shows everything U.Log writes.
+-- (cl_devlog) shows everything U.Log writes. Ctrl+V sends the human's own car to the
+-- pits for a driver change, Ctrl+B another AI car (dev/pit_call.lua).
 local S = require("src/state")
 
 local M = {}

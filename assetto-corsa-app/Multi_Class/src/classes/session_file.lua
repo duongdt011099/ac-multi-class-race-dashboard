@@ -2,9 +2,10 @@
 -- Contract with Builders/SessionManifestBuilder.cs:
 --   { "version": 1, "language": "en", "classes": [ { "name": "GT3", "order": 0, "color": "#f00" } ],
 --     "cars": [ { "index": 0, "carId": "ks_...", "driverName": "...", "team": "...", "class": "GT3" } ],
---     "maxStintMinutes": 24, "crews": [ { "index": 0, "drivers": [ { "name": "...", "photo": "C:/...jpg", "level": 92 } ] } ] }
+--     "career": true, "maxStintMinutes": 24, "crews": [ { "index": 0, "drivers": [ { "name": "...", "photo": "C:/...jpg", "level": 92 } ] } ] }
 -- "index" is the car's grid index in the game (CAR_n of race.ini); the safety car is not listed.
 -- "language" is the dashboard's language code; src/i18n.lua reads it for the app's texts and banners.
+-- "career" is only there in a career race, and only then there are driver changes.
 -- "crews" lists the cars that several drivers share, the one who starts first; "maxStintMinutes" is the longest
 -- one of them may drive at a time, left out when the race needs no driver changes (src/drivers/crew.lua).
 local S = require("src/state")

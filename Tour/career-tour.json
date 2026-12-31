@@ -18,14 +18,14 @@
     {
       "id": "calendar",
       "title": "The calendar",
-      "message": "Before the first race of a season you choose which rounds to race. After that, this tab shows every day of the season, with races and sponsor paydays.",
+      "message": "Before the first race of a season you choose which rounds to race. After that, this tab shows every day of the season, with practice, qualifying, races and sponsor paydays.",
       "tab": "calendar",
       "target": ".wec-review__head, .wec-cal__head"
     },
     {
       "id": "race",
       "title": "Race weekends",
-      "message": "Once the calendar is confirmed, run the days forward to the next race. Then drive it in Assetto Corsa, simulate it, or withdraw. Results come back by themselves.",
+      "message": "Once the calendar is confirmed, run the days forward. Practice, qualifying and the race are each on their own day. Drive them in Assetto Corsa, or skip practice and simulate the rest. Results come back by themselves.",
       "tab": "calendar",
       "target": ".wec-review__go, .wec-career-next"
     },

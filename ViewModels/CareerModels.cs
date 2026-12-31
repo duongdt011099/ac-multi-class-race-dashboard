@@ -135,11 +135,53 @@ public class CareerState
     public int FreeSignings { get; set; }
 
     [JsonIgnore]
-    public CareerEvent? NextEvent => Events.FirstOrDefault(e => e.Status == CareerEventStatus.Pending);
+    public CareerEvent? NextEvent => NextSession?.Event;
 
-    /// <summary>The next race is this weekend: the calendar waits until it has been run.</summary>
+    /// <summary>What is run next: a practice, a qualifying or a race. Weekends of two series can overlap, so it goes by day.</summary>
     [JsonIgnore]
-    public bool IsRaceWeek => NextEvent is { } next && next.Date <= Today;
+    public CareerSession? NextSession => Events.Where(e => e.Status == CareerEventStatus.Pending)
+        .SelectMany(Weekend)
+        .Where(s => !s.IsDone)
+        .OrderBy(s => s.Date)
+        .ThenBy(s => s.Event.Date)
+        .FirstOrDefault();
+
+    /// <summary>A session is on today: the calendar waits until it has been run.</summary>
+    [JsonIgnore]
+    public bool IsRaceWeek => NextSession is { } next && next.Date <= Today;
+
+    /// <summary>
+    /// The sessions of an event, one per day. Practice and qualifying are there while they are switched on; after the
+    /// race only if they were run.
+    /// </summary>
+    public IEnumerable<CareerSession> Weekend(CareerEvent ev)
+    {
+        var pending = ev.Status == CareerEventStatus.Pending;
+
+        if (Settings.Practice && ev.PracticeDate is { } practice && (pending || ev.PracticeResults.Count > 0))
+        {
+            yield return new CareerSession(ev, SessionType.Practice, practice);
+        }
+
+        if (ev.Qualifying.Count > 0 || (pending && Settings.Qualifying))
+        {
+            yield return new CareerSession(ev, SessionType.Qualifying, ev.QualifyingDate);
+        }
+
+        yield return new CareerSession(ev, SessionType.Race, ev.Date);
+    }
+}
+
+/// <summary>One day of a race weekend.</summary>
+public sealed record CareerSession(CareerEvent Event, SessionType Type, DateOnly Date)
+{
+    public bool IsDone => Event.Status != CareerEventStatus.Pending || Type switch
+    {
+        // Once the grid is decided there is nothing left to practise for.
+        SessionType.Practice => Event.PracticeDone || Event.Qualifying.Count > 0,
+        SessionType.Qualifying => Event.Qualifying.Count > 0,
+        _ => false
+    };
 }
 
 public class CareerSettings
@@ -174,6 +216,11 @@ public class CareerSettings
     public int AiLevel { get; set; } = 98;
 
     public int AiAggression { get; set; } = 50;
+
+    /// <summary>Off in a career from before practice existed; a new one starts with it.</summary>
+    public bool Practice { get; set; }
+
+    public int PracticeMinutes { get; set; } = 20;
 
     public bool Qualifying { get; set; } = true;
 
@@ -423,7 +470,13 @@ public class CareerEvent
 
     public string Country { get; set; } = string.Empty;
 
+    /// <summary>The day of the race.</summary>
     public DateOnly Date { get; set; }
+
+    /// <summary>Null when the event has no practice of its own: the second race of a double weekend.</summary>
+    public DateOnly? PracticeDate { get; set; }
+
+    public DateOnly QualifyingDate { get; set; }
 
     /// <summary>Length of the real race; the race that is driven is a percentage of it.</summary>
     public int RealMinutes { get; set; }
@@ -438,6 +491,12 @@ public class CareerEvent
 
     /// <summary>Left out while the calendar is being reviewed; confirming it takes these rounds off.</summary>
     public bool Skipped { get; set; }
+
+    /// <summary>Practice was driven or skipped.</summary>
+    public bool PracticeDone { get; set; }
+
+    /// <summary>Best laps of a practice the player drove; empty when it was skipped.</summary>
+    public List<CareerResultRow> PracticeResults { get; set; } = new();
 
     /// <summary>Drivers in qualifying order; empty until qualifying has been run.</summary>
     public List<string> Qualifying { get; set; } = new();
@@ -477,6 +536,13 @@ public class CareerResultRow
 
     /// <summary>Time added after the race because a driver stayed in the car too long.</summary>
     public int PenaltySeconds { get; set; }
+
+    /// <summary>Reached the highest penalty: last in class, without points.</summary>
+    public bool Disqualified { get; set; }
+
+    /// <summary>The place in class that can earn something. A disqualified car has none, however small its class is.</summary>
+    [JsonIgnore]
+    public int? Place => Disqualified ? null : ClassPosition;
 
     public bool IsPlayer { get; set; }
 
@@ -630,7 +696,7 @@ public class CareerFormModel
     /// <summary>The first drivers, on the contracts that were negotiated.</summary>
     public List<CareerSigning> Signings { get; set; } = new();
 
-    public CareerSettings Settings { get; set; } = new();
+    public CareerSettings Settings { get; set; } = new() { Practice = true };
 }
 
 /// <summary>

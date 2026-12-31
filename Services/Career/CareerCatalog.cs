@@ -13,7 +13,10 @@ public sealed record CareerModel(string Key, string Name, CareerClass Class, str
 /// <summary>A car of a series' entry list. Three drivers share it; the first one stands for the car.</summary>
 public sealed record CareerEntry(CareerClass Class, string Number, string Team, string Model, string[] Drivers);
 
-public sealed record CareerRound(string Name, string Circuit, string Country, int Month, int Day, int Minutes, CareerClass[] Classes);
+/// <summary>One race weekend. The days of practice and qualifying count back from the race; without the first there is no practice.</summary>
+public sealed record CareerRound(
+    string Name, string Circuit, string Country, int Month, int Day, int Minutes, CareerClass[] Classes,
+    int? PracticeDaysBefore = 2, int QualifyingDaysBefore = 1);
 
 public sealed record CareerSeries(string Key, string Name, string Color, IReadOnlyList<CareerRound> Rounds, IReadOnlyList<CareerEntry> Entries);
 
@@ -543,19 +546,24 @@ public static class CareerCatalog
     [
         new(Wec, "WEC", "#2f7de1", FromPreset(Wec, r => r.Circuit == LeMansCircuit ? [H, P, G] : [H, G]),
             WithCrews([.. WecEntries, .. ElmsLmp2])),
-        new(Imsa, "IMSA", "#e8a317", FromPreset(Imsa, r => ImsaClasses.GetValueOrDefault(r.Name, [H, P, G])), WithCrews(ImsaEntries)),
+        new(Imsa, "IMSA", "#e8a317",
+            // Really on 11 July, the day the WEC races in São Paulo. A GT3 team is in both, so here it is a week later.
+            FromPreset(Imsa, r => ImsaClasses.GetValueOrDefault(r.Name, [H, P, G]))
+                .Select(r => r.Name == "Chevrolet Grand Prix" ? r with { Day = 18 } : r).ToList(),
+            WithCrews(ImsaEntries)),
 
         // The real LMGT3 and GT3 fields of these two series are not listed here: the WEC's GT3 cars stand in as traffic.
         new(Elms, "ELMS", "#23a6a0", FromPreset(Elms, _ => [P, G]), WithCrews([.. ElmsLmp2, .. WecGt3])),
         new(Alms, "ALMS", "#c2571a",
             [
                 // The 2026-27 season (held in Europe, November to February) laid out over one calendar year.
+                // Two races share a weekend: one practice, and both grids are decided before the first race.
                 new("4 Hours of Jerez, Race 1", "Jerez", "Spain", 1, 16, 240, [P, G]),
-                new("4 Hours of Jerez, Race 2", "Jerez", "Spain", 1, 17, 240, [P, G]),
+                new("4 Hours of Jerez, Race 2", "Jerez", "Spain", 1, 17, 240, [P, G], null, 2),
                 new("4 Hours of Portimão, Race 1", "Algarve International Circuit", "Portugal", 2, 20, 240, [P, G]),
-                new("4 Hours of Portimão, Race 2", "Algarve International Circuit", "Portugal", 2, 21, 240, [P, G]),
-                new("4 Hours of Le Castellet, Race 1", "Paul Ricard", "France", 11, 14, 240, [P, G]),
-                new("4 Hours of Le Castellet, Race 2", "Paul Ricard", "France", 11, 15, 240, [P, G])
+                new("4 Hours of Portimão, Race 2", "Algarve International Circuit", "Portugal", 2, 21, 240, [P, G], null, 2),
+                new("4 Hours of Le Castellet, Race 1", "Paul Ricard", "France", 11, 13, 240, [P, G]),
+                new("4 Hours of Le Castellet, Race 2", "Paul Ricard", "France", 11, 14, 240, [P, G], null, 2)
             ],
             WithCrews([.. AlmsLmp2, .. WecGt3])),
         new(LeMans, "Le Mans", "#c9a227", FromPreset(Wec, _ => [H, P, G]).Where(r => r.Circuit == LeMansCircuit).ToList(),
@@ -590,6 +598,42 @@ public static class CareerCatalog
         ["Algarve International Circuit"] = ["portimao", "algarve"],
         ["Jerez"] = ["jerez"]
     };
+
+    /// <summary>
+    /// Roughly how long a Hypercar needs for a qualifying lap, in seconds, so that simulated times look right. Estimates;
+    /// only the differences between the cars decide anything.
+    /// </summary>
+    private static readonly Dictionary<string, double> LapSeconds = new()
+    {
+        ["Lusail International Circuit"] = 98,
+        ["Imola"] = 90,
+        ["Silverstone"] = 102,
+        ["Spa-Francorchamps"] = 120,
+        [LeMansCircuit] = 203,
+        ["Interlagos"] = 83,
+        ["Circuit of the Americas"] = 110,
+        ["Fuji Speedway"] = 89,
+        ["Bahrain International Circuit"] = 107,
+        ["Daytona International Speedway"] = 93,
+        ["Sebring International Raceway"] = 107,
+        ["Long Beach Street Circuit"] = 72,
+        ["Laguna Seca"] = 73,
+        ["Detroit Street Circuit"] = 66,
+        ["Watkins Glen International"] = 92,
+        ["Canadian Tire Motorsport Park (Mosport)"] = 65,
+        ["Road America"] = 108,
+        ["Virginia International Raceway"] = 94,
+        ["Indianapolis Motor Speedway"] = 74,
+        ["Road Atlanta"] = 70,
+        ["Barcelona-Catalunya"] = 91,
+        ["Paul Ricard"] = 100,
+        ["Algarve International Circuit"] = 90,
+        ["Jerez"] = 85
+    };
+
+    /// <summary>A strong qualifying lap of a class on a circuit, in seconds.</summary>
+    public static double QualifyingLap(string circuit, CareerClass cls)
+        => LapSeconds.GetValueOrDefault(circuit, 100) * cls switch { CareerClass.Hypercar => 1, CareerClass.Lmp2 => 1.05, _ => 1.14 };
 
     public static CareerSeries FindSeries(string key) => Series.First(s => s.Key == key);
 
@@ -627,7 +671,7 @@ public static class CareerCatalog
 
     private static List<CareerRound> FromPreset(string key, Func<PresetRound, CareerClass[]> classes)
         => ChampionshipPresets.Find(key)!.Rounds
-            .Select(r => new CareerRound(r.Name, r.Circuit, r.Country, r.Date.Month, r.Date.Day, r.Minutes, classes(r)))
+            .Select(r => new CareerRound(r.Name, r.Circuit, r.Country, r.Date.Month, r.Date.Day, r.Minutes, classes(r), r.PracticeDaysBefore, r.QualifyingDaysBefore))
             .ToList();
 
     private static IEnumerable<string[]> Rows(string text, char separator)

@@ -238,6 +238,8 @@ public class QuickRaceResultRow
     /// <summary>Time added after the race for breaking the driver change rules.</summary>
     public int PenaltySeconds { get; set; }
 
+    public bool Disqualified { get; set; }
+
     /// <summary>Where the car qualified, when the race was preceded by a qualifying session.</summary>
     public int? QualifyingPosition { get; set; }
 

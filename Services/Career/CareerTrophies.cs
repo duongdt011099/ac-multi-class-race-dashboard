@@ -51,7 +51,7 @@ public static class CareerTrophies
 
     private static Achievement? RaceTrophy(CareerState state, CareerEvent ev)
     {
-        if (ev.Report is { Simulated: true } || ev.Results.FirstOrDefault(r => r.IsPlayer) is not { ClassPosition: >= 1 and <= 3 } player)
+        if (ev.Report is { Simulated: true } || ev.Results.FirstOrDefault(r => r.IsPlayer) is not { Place: >= 1 and <= 3 } player)
         {
             return null;
         }

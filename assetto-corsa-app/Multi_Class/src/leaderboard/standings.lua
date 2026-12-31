@@ -114,7 +114,7 @@ function M.Get(sim, qualiMode)
     e.gap = qualiMode and qualiGap(e, entries[1]) or not qualiMode and raceGap(e, me, sim)
     e.fuel = fuelPercent(e.car)
     local penalty = Crew.Penalty(e.idx)
-    e.penalty = penalty > 0 and sFormat("+%ds", penalty) or nil
+    e.penalty = Crew.Disqualified(e.idx) and T.t("crew.disqualified.tag") or penalty > 0 and sFormat("+%ds", penalty) or nil
     local info = Roster.byIndex[e.idx]
     e.color = info and info.color or Roster.fallbackColor
   end

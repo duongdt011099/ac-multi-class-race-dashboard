@@ -221,16 +221,18 @@ public class CareerService : ICareerService
     public async Task<int> ImportResultAsync(string fullPath, SessionType sessionType)
     {
         var fileName = Path.GetFileName(fullPath);
-        List<SessionResultEntry>? qualifying = null;
+
+        // Practice and qualifying are both a list of best laps.
+        List<SessionResultEntry>? laps = null;
         CmSessionFile? race = null;
 
         try
         {
             await using var stream = File.OpenRead(fullPath);
 
-            if (sessionType == SessionType.Qualifying)
+            if (sessionType != SessionType.Race)
             {
-                qualifying = await JsonSerializer.DeserializeAsync<List<SessionResultEntry>>(stream, CaseInsensitiveJson);
+                laps = await JsonSerializer.DeserializeAsync<List<SessionResultEntry>>(stream, CaseInsensitiveJson);
             }
             else
             {
@@ -256,18 +258,29 @@ public class CareerService : ICareerService
                 throw new InvalidOperationException(AppText.Get("career.err.resultUnexpected"));
             }
 
-            if (sessionType == SessionType.Qualifying)
+            if (sessionType != SessionType.Race)
             {
-                if (qualifying is not { Count: > 0 })
+                if (laps is not { Count: > 0 })
                 {
                     throw new InvalidOperationException(AppText.Get("err.result.noLaps"));
                 }
 
-                var qualified = QuickRaceService.BuildQualifyingRows(qualifying, launch.Snapshot);
-                ev.Qualifying = qualified.Select(r => r.DriverName).ToList();
-                ev.QualifyingResults = ToCareerRows(qualified, launch, state.TeamName);
+                var timed = QuickRaceService.BuildQualifyingRows(laps, launch.Snapshot);
+                var classified = ToCareerRows(timed, launch, state.TeamName);
+
+                if (sessionType == SessionType.Practice)
+                {
+                    ev.PracticeResults = classified;
+                    ev.PracticeDone = true;
+                }
+                else
+                {
+                    ev.Qualifying = timed.Select(r => r.DriverName).ToList();
+                    ev.QualifyingResults = classified;
+                }
+
                 launch.Completed = true;
-                count = ev.Qualifying.Count;
+                count = timed.Count;
                 return;
             }
 
@@ -310,6 +323,7 @@ public class CareerService : ICareerService
                 Laps = r.LapCount,
                 BestLapMs = r.BestLapTimeMs,
                 PenaltySeconds = r.PenaltySeconds,
+                Disqualified = r.Disqualified,
                 IsPlayer = r.IsHuman,
                 IsTeam = string.Equals(r.TeamName, teamName, StringComparison.OrdinalIgnoreCase)
             })

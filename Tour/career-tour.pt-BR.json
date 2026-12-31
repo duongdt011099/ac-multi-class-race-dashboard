@@ -13,19 +13,23 @@
     },
     "calendar": {
       "title": "O calendário",
-      "message": "Antes da primeira corrida da temporada, você escolhe quais etapas vai correr. Depois, esta aba mostra cada dia da temporada, com as corridas e os dias de pagamento."
+      "message": "Antes da primeira corrida da temporada, você escolhe quais etapas vai correr. Depois, esta aba mostra cada dia da temporada, com treinos, classificação, corridas e os dias de pagamento."
     },
     "race": {
       "title": "Fins de semana de corrida",
-      "message": "Com o calendário confirmado, avance os dias até a próxima corrida. Então corra no Assetto Corsa, simule ou desista dela. Os resultados voltam sozinhos."
+      "message": "Com o calendário confirmado, avance os dias. Treino, classificação e corrida têm cada um o seu dia. Corra no Assetto Corsa, ou pule o treino e simule o resto. Os resultados voltam sozinhos."
     },
     "garage": {
       "title": "Cuide do seu carro",
-      "message": "As peças se desgastam de 100% até 0%. Verde é bom, amarelo é desgastado e vermelho é urgente. Peças desgastadas deixam você mais lento, e uma quebrada impede a largada."
+      "message": "Escolha uma peça para vê-la em 3D. As peças se desgastam de 100% até 0%. Peças desgastadas deixam você mais lento, e uma quebrada impede a largada."
     },
     "repair": {
-      "title": "Consertar ou trocar",
-      "message": "Clique em uma peça do carro e troque-a aqui. Abaixo de 50%, você também pode consertá-la por menos dinheiro."
+      "title": "Pedir, consertar, construir",
+      "message": "Peças novas levam dias para chegar, então peça a tempo. Um conserto é rápido e barato. Em Instalações você constrói salas que melhoram suas peças, seus pilotos e sua reputação."
+    },
+    "crew": {
+      "title": "Seus carros e seus pilotos",
+      "message": "Três pilotos dividem cada carro. Veja quem dirige qual carro, mova pilotos entre os seus carros ou compre outro. Cada carro que corre precisa dos três pilotos."
     },
     "drivers": {
       "title": "Contrate pilotos melhores",

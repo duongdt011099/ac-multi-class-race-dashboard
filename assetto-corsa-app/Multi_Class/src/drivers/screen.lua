@@ -24,6 +24,7 @@ local PHOTO_BG = rgbm(0.17, 0.18, 0.22, 1)
 local WIDTH, HEADER_H, ROW_H = 330, 30, 54
 local HEIGHT = HEADER_H + ROW_H * 2 + 8
 local MAX_SHOWN = 3
+local MAX_BESIDE_CHOICE = 2 -- the window for the human's choice is right below them
 local TOP = 120             -- below the game's own notices
 
 local shown = {}            -- notices on screen: { notice, from }
@@ -81,8 +82,9 @@ end
 -- Each notice gets its full time on screen, so with many changes at once the rest wait their turn.
 local function drawNotices(x2, k)
   local list, now = Change.Notices()
+  local most = Change.ChoiceOpen() and MAX_BESIDE_CHOICE or MAX_SHOWN
   for _, n in ipairs(list) do
-    if not n.shownAt and #shown < MAX_SHOWN then
+    if not n.shownAt and #shown < most then
       n.shownAt = now
       shown[#shown + 1] = n
     end
@@ -106,6 +108,8 @@ local function drawWarning(x1, x2, height, k)
   local line
   if key == "pitNextLap" or key == "pitThisLap" then
     line = T.t("crew.timeLeft", (TimedRace.FormatClock(value):gsub("^00:", "")))
+  elseif key == "disqualified" or value == "last" then
+    line = T.t(value == "last" and "crew.over.last" or "crew.disqualified.hint")
   elseif key == "penalty" or key == "over" then
     line = T.t("crew." .. key .. ".hint", value or C.DRIVER_PENALTY_SECONDS)
   elseif key == "changing" then
@@ -113,7 +117,7 @@ local function drawWarning(x1, x2, height, k)
   else
     line = T.t("crew.cancelled.hint")
   end
-  local bad = key == "penalty" or key == "over"
+  local bad = key == "penalty" or key == "over" or key == "disqualified"
   local color = bad and RED or key == "changing" and GREEN or AMBER
   local tw, lw = Style.Measure(title, 26 * k).x, Style.Measure(line, 16 * k).x
   local w, h = max(tw, lw) + 56 * k, 78 * k

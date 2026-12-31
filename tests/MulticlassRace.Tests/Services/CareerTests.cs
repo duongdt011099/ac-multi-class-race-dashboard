@@ -214,7 +214,7 @@ public class CareerTests
     // ---------- Calendar and money ----------
 
     [Fact]
-    public void AdvanceWeek_PaysSponsorsEveryMonday_AndStopsAtTheRace()
+    public void AdvanceWeek_PaysSponsorsEveryMonday_AndStopsAtTheFirstSession()
     {
         var state = NewCareer();
         var weekly = state.Sponsors[0].Weekly;
@@ -224,8 +224,8 @@ public class CareerTests
             CareerEngine.Advance(state, 7);
         }
 
-        var next = state.NextEvent!;
-        Assert.Equal(next.Date, state.Today);
+        var next = state.NextSession!;
+        Assert.Equal((SessionType.Practice, next.Date), (next.Type, state.Today));
 
         var mondays = Enumerable.Range(1, next.Date.DayOfYear - 1).Count(d => new DateOnly(2027, 1, 1).AddDays(d).DayOfWeek == DayOfWeek.Monday);
         Assert.Equal(mondays, state.Ledger.Count(l => l.Kind == LedgerKind.SponsorWeekly && l.Amount == weekly));
@@ -521,6 +521,7 @@ public class CareerTests
         await page.UpdateAsync(state.Id, s => s.Launch = new CareerLaunch
         {
             EventId = ev.Id,
+            Crews = grid.ToDictionary(c => c.Driver, c => c.Crew.ToList()),
             Snapshot = new QuickRaceLaunchSnapshot
             {
                 LaunchedUtc = DateTime.UtcNow,
@@ -542,6 +543,7 @@ public class CareerTests
         {
             track = "x",
             players = grid.Select(c => new { name = c.Driver, car = c.Model, skin = "" }),
+            penalties = grid.Select((_, i) => i == 1 ? 30 : 0),
             sessions = new[]
             {
                 new
@@ -571,6 +573,10 @@ public class CareerTests
         Assert.Equal(1, done.Results.Single(r => r.IsPlayer).ClassPosition);
         Assert.Equal(350, done.Results.Single(r => r.IsPlayer).Points);
         Assert.True(seen.Garage[0].Wear[CarPart.Engine] > 0);
+
+        // The in-game app already placed the car behind the others; the seconds are kept to explain it.
+        Assert.Equal((grid[1].Driver, 30), done.Results.Where(r => r.PenaltySeconds > 0).Select(r => (r.Driver, r.PenaltySeconds)).Single());
+        Assert.Equal(grid[1].Crew, done.Results.Single(r => r.Driver == grid[1].Driver).Crew);
     }
 
     [Fact]
@@ -610,6 +616,8 @@ public class CareerTests
                 s.Cars[model.Key] = "car_" + model.Key;
             }
 
+            s.Settings.Practice = s.Settings.Qualifying = false;
+
             while (!s.IsRaceWeek)
             {
                 CareerEngine.Advance(s, 7);
@@ -642,7 +650,12 @@ public class CareerTests
         Assert.Contains($"BALLAST={ballast}\n", player);
         Assert.Contains($"RESTRICTOR={CareerRules.BaseRestrictor}\n", rival);
         Assert.Contains("CARS=19\n", ini);
-        Assert.Contains("GTD", Assert.Single(game.Launcher.SessionManifests)!);
+        var manifest = Assert.Single(game.Launcher.SessionManifests)!;
+        Assert.Contains("GTD", manifest);
+        using var session = JsonDocument.Parse(manifest);
+        Assert.True(session.RootElement.GetProperty("career").GetBoolean());
+        Assert.All(session.RootElement.GetProperty("crews").EnumerateArray().Where(c => c.GetProperty("index").GetInt32() > 0),
+            c => Assert.Equal(CareerRules.CrewSize, c.GetProperty("drivers").GetArrayLength()));
         Assert.Equal(19, (await service.GetAsync(career.Id))!.Launch!.Snapshot.Cars.Count);
     }
 }

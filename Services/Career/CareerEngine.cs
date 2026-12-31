@@ -126,6 +126,8 @@ public static partial class CareerEngine
                     Circuit = r.Circuit,
                     Country = r.Country,
                     Date = new DateOnly(state.Year, r.Month, r.Day),
+                    PracticeDate = r.PracticeDaysBefore is { } days ? new DateOnly(state.Year, r.Month, r.Day).AddDays(-days) : null,
+                    QualifyingDate = new DateOnly(state.Year, r.Month, r.Day).AddDays(-r.QualifyingDaysBefore),
                     RealMinutes = r.Minutes,
                     Classes = r.Classes.ToList(),
                     Weather = weathers[random.Next(weathers.Length)],
@@ -414,10 +416,10 @@ public static partial class CareerEngine
         state.CalendarConfirmed = true;
     }
 
-    /// <summary>Lets days pass, at most up to the next race. Sponsors pay every Monday.</summary>
+    /// <summary>Lets days pass, at most up to the next session. Sponsors pay every Monday.</summary>
     public static void Advance(CareerState state, int days = 1)
     {
-        if (state.SeasonOver || state.NextEvent is not { } next)
+        if (state.SeasonOver || state.NextSession is not { } next)
         {
             throw new InvalidOperationException(AppText.Get("career.err.seasonOver"));
         }
@@ -978,24 +980,81 @@ public static partial class CareerEngine
 
     // ---------- Results ----------
 
+    /// <summary>Goes straight on to qualifying. Practice is only for the player to learn the track, so nothing is lost.</summary>
+    public static void SkipPractice(CareerState state, CareerEvent ev)
+    {
+        RequireToday(state, ev, SessionType.Practice);
+        ev.PracticeDone = true;
+    }
+
+    /// <summary>Decides the grid of a race without driving, the player's own place included.</summary>
+    public static void RunQualifying(CareerState state, CareerEvent ev, Random random)
+    {
+        RequireToday(state, ev, SessionType.Qualifying);
+        SetQualifying(ev, SimulateQualifying(state, ev, BuildGrid(state, ev, state.Settings.GridLimit), random));
+    }
+
+    private static void SetQualifying(CareerEvent ev, List<CareerResultRow> rows)
+    {
+        ev.QualifyingResults = rows;
+        ev.Qualifying = rows.Select(r => r.Driver).ToList();
+    }
+
+    private static void RequireToday(CareerState state, CareerEvent ev, SessionType type)
+    {
+        if (!state.IsRaceWeek || state.NextSession is not { } next || next.Event != ev || next.Type != type)
+        {
+            throw new InvalidOperationException(AppText.Get("career.err.notToday"));
+        }
+    }
+
+    /// <summary>
+    /// A qualifying run by the dashboard. One driver sets the time, so the rating of the car's first driver counts and
+    /// not the crew's average; ten points of rating are worth about 0.6% of a lap.
+    /// </summary>
+    public static List<CareerResultRow> SimulateQualifying(CareerState state, CareerEvent ev, IReadOnlyList<CareerGridCar> grid, Random random)
+    {
+        var inClass = new Dictionary<CareerClass, int>();
+
+        return grid
+            .Select(car => (Car: car, Lap: CareerCatalog.QualifyingLap(ev.Circuit, car.Class) * (1 + (99 - SimulatedPace(state, car, car.Rating, 5, random)) * 0.0006)))
+            .OrderBy(c => c.Lap)
+            .Select((c, index) => new CareerResultRow
+            {
+                Driver = c.Car.Driver,
+                Crew = [.. c.Car.Crew],
+                Team = c.Car.Team,
+                Class = c.Car.Class,
+                Position = index + 1,
+                ClassPosition = inClass[c.Car.Class] = inClass.GetValueOrDefault(c.Car.Class) + 1,
+                BestLapMs = (int)Math.Round(c.Lap * 1000),
+                IsPlayer = c.Car.IsPlayer,
+                IsTeam = c.Car.IsTeam
+            })
+            .ToList();
+    }
+
+    /// <summary>A rating with some luck; the state of the player's own car counts, too.</summary>
+    private static double SimulatedPace(CareerState state, CareerGridCar car, double rating, double luck, Random random)
+    {
+        var pace = rating + Gaussian(random) * luck;
+
+        if (car.IsPlayer)
+        {
+            var (ballast, restrictor) = CareerRules.Handicap(state.Garage[0]);
+            pace -= (restrictor - CareerRules.BaseRestrictor) * 0.7 + ballast * 0.12;
+        }
+
+        return pace;
+    }
+
     /// <summary>A race run by the dashboard: the crew's average rating plus luck, with the odd retirement.</summary>
     public static List<CareerResultRow> Simulate(CareerState state, CareerEvent ev, IReadOnlyList<CareerGridCar> grid, Random random)
     {
         var minutes = CareerRules.RaceMinutes(ev.RealMinutes, state.Settings.LengthPercent);
 
         var cars = grid
-            .Select(car =>
-            {
-                var pace = car.Pace + Gaussian(random) * 5;
-
-                if (car.IsPlayer)
-                {
-                    var (ballast, restrictor) = CareerRules.Handicap(state.Garage[0]);
-                    pace -= (restrictor - CareerRules.BaseRestrictor) * 0.7 + ballast * 0.12;
-                }
-
-                return (Car: car, Pace: pace, Retired: random.NextDouble() < 0.06, Fraction: random.NextDouble() * 0.6);
-            })
+            .Select(car => (Car: car, Pace: SimulatedPace(state, car, car.Pace, 5, random), Retired: random.NextDouble() < 0.06, Fraction: random.NextDouble() * 0.6))
             .ToList();
 
         var rows = new List<CareerResultRow>();
@@ -1054,8 +1113,8 @@ public static partial class CareerEngine
 
         foreach (var row in teamRows)
         {
-            var prize = CareerRules.Prize(state.Class, row.ClassPosition, ev.RealMinutes);
-            Book(state, LedgerKind.Prize, prize, $"{ev.Name}: {row.Driver} P{row.ClassPosition}");
+            var prize = CareerRules.Prize(state.Class, row.Place ?? int.MaxValue, ev.RealMinutes);
+            Book(state, LedgerKind.Prize, prize, $"{ev.Name}: {row.Driver} {(row.Disqualified ? "DSQ" : $"P{row.ClassPosition}")}");
             report.Prize += prize;
         }
 
@@ -1096,7 +1155,7 @@ public static partial class CareerEngine
 
         if (teamRows.Count > 0)
         {
-            var best = teamRows.Min(r => r.ClassPosition);
+            var best = teamRows.Min(r => r.Place) ?? int.MaxValue;
             state.Reputation = Math.Clamp(state.Reputation + best switch { 1 => 3, <= 3 => 2, <= 10 => 1, _ => -1 }, 0, 100);
         }
 
@@ -1119,7 +1178,14 @@ public static partial class CareerEngine
         ev.Qualifying.Clear();
         ev.QualifyingResults.Clear();
 
-        var rows = Simulate(state, ev, BuildGrid(state, ev, state.Settings.GridLimit).Where(c => !c.IsTeam).ToList(), random);
+        var rivals = BuildGrid(state, ev, state.Settings.GridLimit).Where(c => !c.IsTeam).ToList();
+
+        if (state.Settings.Qualifying)
+        {
+            SetQualifying(ev, SimulateQualifying(state, ev, rivals, random));
+        }
+
+        var rows = Simulate(state, ev, rivals, random);
         AwardPoints(ev, rows);
         ev.Results = rows;
         Close(state, ev, CareerEventStatus.Withdrawn);
@@ -1135,7 +1201,7 @@ public static partial class CareerEngine
 
             foreach (var row in cls)
             {
-                row.Points = row.Laps > 0 && row.Laps >= leaderLaps * CareerRules.ClassifiedShare
+                row.Points = !row.Disqualified && row.Laps > 0 && row.Laps >= leaderLaps * CareerRules.ClassifiedShare
                     ? CareerRules.Points(ev.Series, row.ClassPosition, ev.RealMinutes)
                     : 0;
             }
@@ -1145,7 +1211,7 @@ public static partial class CareerEngine
 
             foreach (var name in ev.Qualifying)
             {
-                if (members.TryGetValue(name, out var row) && qualifyingPosition.TryAdd(name, ++position))
+                if (members.TryGetValue(name, out var row) && qualifyingPosition.TryAdd(name, ++position) && !row.Disqualified)
                 {
                     row.Points += CareerRules.QualifyingPoints(ev.Series, position);
                 }
@@ -1161,7 +1227,7 @@ public static partial class CareerEngine
         }
 
         // A goal counts races, not cars: the best car of the weekend decides.
-        var best = teamRows.Min(r => r.ClassPosition);
+        var best = teamRows.Min(r => r.Place) ?? int.MaxValue;
         var paid = 0L;
 
         foreach (var sponsor in state.Sponsors.Where(s => !s.GoalReached))
@@ -1342,8 +1408,8 @@ public static partial class CareerEngine
                 g.Last().Seat,
                 g.Last().Row.Team,
                 Points: g.Sum(r => r.Row.Points),
-                Wins: g.Count(r => r.Row.ClassPosition == 1),
-                Best: g.Min(r => r.Row.ClassPosition),
+                Wins: g.Count(r => r.Row.Place == 1),
+                Best: g.Min(r => r.Row.Place) ?? int.MaxValue,
                 IsPlayer: g.Any(r => r.Row.IsPlayer && r.Seat == 0),
                 IsTeam: g.Any(r => r.Row.IsTeam)))
             .OrderByDescending(s => s.Points)
@@ -1372,8 +1438,8 @@ public static partial class CareerEngine
             .Select(g => (
                 Name: g.Key,
                 Points: g.Sum(r => r.Points),
-                Wins: g.Count(r => r.ClassPosition == 1),
-                Best: g.Min(r => r.ClassPosition),
+                Wins: g.Count(r => r.Place == 1),
+                Best: g.Min(r => r.Place) ?? int.MaxValue,
                 IsTeam: g.Any(r => r.IsTeam)))
             .OrderByDescending(s => s.Points)
             .ThenByDescending(s => s.Wins)

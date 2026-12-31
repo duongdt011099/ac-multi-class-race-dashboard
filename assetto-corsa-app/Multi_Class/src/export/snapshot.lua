@@ -133,6 +133,8 @@ local function cachedIdentity(i)
 end
 
 local function buildCarEntry(i, raceFinished)
+  -- The crews are dropped as the session ends, before the last snapshot: keep what was known.
+  local known = Crew.Get(i) and {} or S.liveSessionCars[i + 1] or {}
   local identity = cachedIdentity(i)
   local lapData = Snap.GetCarLapData(i)
   local entry = {
@@ -145,8 +147,8 @@ local function buildCarEntry(i, raceFinished)
     position = resolvePosition(i, lapData, raceFinished),
     inPit = lapData.inPit,
     inPitlane = lapData.inPitlane,
-    penalty = Crew.Penalty(i),
-    flagAt = Crew.FlagTime(i),
+    penalty = known.penalty or Crew.Penalty(i),
+    timing = Crew.Timing(i) or known.timing,
   }
   local available = lapData.available or identity.driver ~= "" or identity.car ~= ""
   return entry, available

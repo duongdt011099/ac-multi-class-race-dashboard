@@ -371,6 +371,10 @@ local function updateRolling(sim, dt)
     pcall(DriverChange.Release)
   end
   pcall(DriverChoice.Update)
+  if S.developerMode then
+    local callOk, callErr = pcall(function() require("src/dev/pit_call").Update(sim) end)
+    if not callOk then U.Log("DEV: pit call failed: " .. tostring(callErr)) end
+  end
   local pitOk, pitErr = pcall(PitStop.Update, sim, dt)
   if not pitOk then
     U.Log("PIT: update failed: " .. tostring(pitErr))

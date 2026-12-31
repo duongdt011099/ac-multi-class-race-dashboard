@@ -51,10 +51,17 @@ public class CareerLauncher : ICareerLauncher
     {
         var state = await _careerService.GetAsync(careerId) ?? throw Problem("career.err.noCareer");
 
-        if (state.NextEvent is not { } ev || !state.IsRaceWeek)
+        if (!state.IsRaceWeek || state.NextSession is not { } today)
         {
             throw Problem("career.err.notRaceWeek");
         }
+
+        if (today.Type != sessionType)
+        {
+            throw Problem("career.err.notToday");
+        }
+
+        var ev = today.Event;
 
         if (!state.Garage[0].CanRace)
         {
@@ -144,6 +151,7 @@ public class CareerLauncher : ICareerLauncher
             TrackName = track.TrackName,
             TrackLayout = layout,
             TimedRaceMinutes = raceMinutes,
+            PracticeSessionMinutes = RaceFormRules.ClampPracticeMinutes(state.Settings.PracticeMinutes),
             QualifyingSessionMinutes = RaceFormRules.ClampQualifyingMinutes(state.Settings.QualifyingMinutes),
             UseSafetyCar = safetyCar is not null
         };
@@ -189,7 +197,7 @@ public class CareerLauncher : ICareerLauncher
                     .Select(name => new SessionDriver(name, CareerPhotos.DiskPath(_environment.WebRootPath, name),
                         CareerRules.AiLevel(name == state.DriverName ? state.Rating : CareerEngine.RatingOf(state, name), state.Settings.AiLevel)))
                     .ToList()),
-            CareerRules.MaxStintMinutes(ev.RealMinutes, raceMinutes)));
+            CareerRules.MaxStintMinutes(raceMinutes)));
 
         // Remembered before the game starts: the result can only be read against this grid.
         await _careerService.UpdateAsync(careerId, s => s.Launch = new CareerLaunch

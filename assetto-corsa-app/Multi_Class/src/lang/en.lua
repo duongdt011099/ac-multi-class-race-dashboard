@@ -132,6 +132,10 @@ return {
   ["crew.timeLeft"] = "%s left before the driving time limit",
   ["crew.over"] = "OVER THE DRIVING TIME LIMIT",
   ["crew.over.hint"] = "Pit now  -  another %d s penalty for every further lap",
+  ["crew.over.last"] = "Pit now  -  one more lap and you are disqualified",
+  ["crew.disqualified"] = "DISQUALIFIED",
+  ["crew.disqualified.hint"] = "One driver stayed in the car too long: last in class, no points",
+  ["crew.disqualified.tag"] = "DSQ",
   ["crew.penalty"] = "DRIVING TIME PENALTY",
   ["crew.penalty.hint"] = "+%d seconds added to your race time  -  pit now",
   ["crew.changing"] = "DRIVER CHANGE",
@@ -145,7 +149,7 @@ return {
   ["crew.suggested"] = "SUGGESTED",
   ["crew.stay"] = "No, %s keeps driving",
   ["crew.picked"] = "The change starts when you stop in your box",
-  ["crew.auto"] = "%s takes over in %d s if you choose nobody",
+  ["crew.mustChoose"] = "Click the driver who takes over",
   ["crew.takes"] = "A change takes %d seconds in your box",
 
   -- Messages (pop-up notices)

@@ -6,6 +6,7 @@ local S = require("src/state")
 local U = require("src/util")
 local Sess = require("src/session")
 local RCtl = require("src/rolling/control")
+local DriverChange = require("src/drivers/change")
 
 local M = {}
 
@@ -43,7 +44,8 @@ function M.Update(sim, dt)
   local life = U.SafeGet(car, "engineLifeLeft")
   if type(life) == "number" and life > (fullLife or 0) then fullLife = life end
 
-  if not inPit(car) then pitSince = nil return end
+  -- A driver change is no accident: the car leaves its box by itself.
+  if not inPit(car) or DriverChange.PlayerCalled() then pitSince = nil return end
   pitSince = pitSince or clock
   if clock - pitSince < PIT_WAIT_SECONDS or clock - lastAttempt < RETRY_SECONDS then return end
   lastAttempt = clock

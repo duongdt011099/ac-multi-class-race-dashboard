@@ -361,12 +361,14 @@ public class QuickRaceService : IQuickRaceService
                 LapCount = lapCount,
                 BestLapTimeMs = bestLapMs,
                 PenaltySeconds = file.Penalties.ElementAtOrDefault(carIndex),
+                Disqualified = file.Disqualified.ElementAtOrDefault(carIndex),
                 IsHuman = launched?.IsHuman ?? false
             }, finishOrder < 0 ? int.MaxValue : finishOrder));
         }
 
         var ordered = entries
-            .OrderBy(e => e.FinishOrder)
+            .OrderBy(e => e.Row.Disqualified)
+            .ThenBy(e => e.FinishOrder)
             .ThenByDescending(e => e.Row.LapCount)
             .ThenBy(e => e.Row.BestLapTimeMs > 0 ? e.Row.BestLapTimeMs : int.MaxValue)
             .Select(e => e.Row)
