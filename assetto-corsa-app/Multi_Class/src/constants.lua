@@ -1205,6 +1205,12 @@ C.CRASH_MIN_HAZARD_SECONDS  = 8.0    -- stopped/slow this long on track before t
 C.CRASH_SCAN_SECONDS        = 0.5
 C.CRASH_PIT_HOLD_SECONDS    = 240.0
 C.CRASH_TELEPORT_M          = 100.0
+-- A repaired car is watched until it has left the pits: standing this long (not for its service or a
+-- driver change), it is sent out again, every RESET_EVERY-th time after a fresh teleport to its box.
+C.CRASH_EXIT_STILL_SECONDS  = 10.0
+C.CRASH_EXIT_STILL_KMH      = 3.0
+C.CRASH_EXIT_SERVICE_SECONDS = 60.0  -- a service that takes longer than this hangs
+C.CRASH_EXIT_RESET_EVERY    = 3
 
 -- Visible car limit (src/visible_cars.lua): the lowest number the player can choose, and the default.
 C.VISIBLE_CARS_MIN = 10

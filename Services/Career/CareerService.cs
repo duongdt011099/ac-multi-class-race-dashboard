@@ -64,6 +64,7 @@ public class CareerService : ICareerService
         CareerEngine.FillSeats(state);
         CareerEngine.UpgradeCrews(state);
         CareerEngine.UpgradeSkins(state);
+        CareerEngine.UpgradeWeather(state, new Random(career.CareerId.GetHashCode()));
         CareerEngine.PayTeamPrizes(state);
 
         // Older careers get a look by chance; the same one every time until the player saves another.

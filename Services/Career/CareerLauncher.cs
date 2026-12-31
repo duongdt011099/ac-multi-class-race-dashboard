@@ -168,7 +168,9 @@ public class CareerLauncher : ICareerLauncher
             resolveSkin: (car, skin) => RaceSessionLauncher.ResolveSkin(gamePath, car, skin),
             safetyCar: safetyCar,
             quickRace: true,
-            handicap: driver => handicaps.GetValueOrDefault(driver));
+            handicap: driver => handicaps.GetValueOrDefault(driver),
+            date: today.Date,
+            temperature: CareerClimate.Temperature(ev.Circuit, today.Date, ev.Weather, ev.SunAngle));
 
         var launchCars = opponents.Prepend(human)
             .Select((entry, index) => new QuickRaceLaunchCar

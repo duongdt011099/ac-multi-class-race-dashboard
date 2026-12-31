@@ -797,7 +797,7 @@ ${ROOM}
             var old = figures;
             grabbed = null;
             figures = (state.look.crew || [state.look]).map(function (l, i) {
-                // Who is still there keeps standing; only a new driver turns in.
+                // Who is still there keeps standing; only a new driver is dressed.
                 var same = old[i] && l && state.look.crew && JSON.stringify(old[i].look) === JSON.stringify(l);
                 if (same) return old[i];
                 if (old[i]) gl.deleteTexture(old[i].text);
@@ -806,23 +806,22 @@ ${ROOM}
                 gl.bindTexture(gl.TEXTURE_2D, text);
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering(l.label));
                 gl.generateMipmap(gl.TEXTURE_2D);
-                return { look: l, text: text, turned: 0, speed: 0, entered: performance.now() + i * 140 };
+                return { look: l, text: text, turned: 0, speed: 0 };
             });
             old.slice(figures.length).forEach(function (f) { if (f) gl.deleteTexture(f.text); });
             wake();
         };
 
         // Where a driver stands and how they are turned at this moment.
-        function pose(f, i, now, t, step, camera) {
+        function pose(f, i, t, step, camera) {
             if (!grabbed || grabbed.figure !== f) { f.turned += f.speed * step; f.speed *= Math.exp(-3 * step); }
             var many = figures.length, crew = !!state.look.crew, apart = crew ? clamp(camera.tall * canvas.width / canvas.height / many, PLACE_WIDTH, 0.86) : 0, middle = i - (many - 1) / 2, own = t + i * 2.7;
-            var arrive = still ? 0 : Math.pow(1 - clamp((now - f.entered) / 900, 0, 1), 3);
             // In a crew the outer drivers turn inwards, with the helmet on the inner side.
             var side = crew ? (middle > 0 ? -1 : 1) : f.look.mirrored ? -1 : 1, rest = crew ? -Math.sign(middle) * 0.2 : -side * 0.16;
             return {
                 look: f.look, text: f.text, side: side, breath: Math.sin(own * 1.5),
                 at: [crew ? middle * apart : -side * 0.07, 0, crew && middle === 0 ? 0.09 : 0],
-                yaw: rest + Math.sin(own * 0.45) * 0.07 + f.turned - arrive * 1.6,
+                yaw: rest + Math.sin(own * 0.45) * 0.07 + f.turned,
                 head: -rest * 0.6 + Math.sin(own * 0.31 + 1) * 0.1, nod: Math.sin(own * 0.53) * 0.02
             };
         }
@@ -837,7 +836,7 @@ ${ROOM}
                 var crew = !!state.look.crew, camera = view(width, height, crew ? figures.length : 0);
                 gl.viewport(0, 0, width, height);
                 gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-                var shown = figures.map(function (f, i) { return f && pose(f, i, now, t, step, camera); }).filter(Boolean);
+                var shown = figures.map(function (f, i) { return f && pose(f, i, t, step, camera); }).filter(Boolean);
                 // In a tall picture the body ends before the picture does, so it fades out.
                 var fade = camera.top - camera.tall > 0.84 ? [0, 0.01] : [0.95, 1.2];
 
@@ -880,7 +879,7 @@ ${ROOM}
                 state.camera = camera;
                 canvas.parentElement.dataset.model = 'on';
             }
-            var moving = grabbed || figures.some(function (f) { return f && (Math.abs(f.speed) > 0.01 || (!still && now - f.entered < 900)); });
+            var moving = grabbed || figures.some(function (f) { return f && Math.abs(f.speed) > 0.01; });
             if (moving || !state.look.crew) { if (moving || !still) wake(); }
             // A whole crew is three times the work: breathing needs no more than 30 pictures a second.
             else if (!still && figures.some(Boolean)) rest = setTimeout(wake, 33);

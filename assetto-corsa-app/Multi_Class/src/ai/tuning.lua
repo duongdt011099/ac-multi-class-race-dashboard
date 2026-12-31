@@ -154,6 +154,7 @@ local function updateStuck(dt)
       if froze then
         -- Teleported: hold the car still in the pits for a while, then give it back.
         if inPit(car) then
+          RCtl.KeepFromRetiring(i)
           pcall(physics.setAITopSpeed, i, 0.0)
           pcall(physics.setAIThrottleLimit, i, 0.0)
           pcall(physics.setAIStopCounter, i, C.ROLLING_START_STOP_COUNTER_HELD)
@@ -161,10 +162,10 @@ local function updateStuck(dt)
             frozen[i] = nil
             if not raceMode then
               -- Practice / qualifying: no race to retire from; the car simply goes back out.
-              RCtl.RestoreAIControl(i, false)
+              RCtl.SendOut(i)
               U.Log(sFormat("AI: car %d released from the pits after a stuck teleport (practice/qualifying)", i))
             elseif CspSettings.AIRejoinAllowed() then
-              RCtl.RestoreAIControl(i, false)
+              RCtl.SendOut(i)
               U.Log(sFormat("AI: car %d released from the pits after a stuck teleport", i))
             else
               -- CSP's "rejoin after going to pits" is off: the car is out of the race. The crash

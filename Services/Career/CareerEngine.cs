@@ -111,7 +111,6 @@ public static partial class CareerEngine
 
     private static void BuildSeason(CareerState state, Random random)
     {
-        string[] weathers = ["3_clear", "3_clear", "4_mid_clear", "5_light_clouds", "6_mid_clouds", "7_heavy_clouds"];
         double[] angles = [-48, -16, 16, 48];
 
         state.Events = SeriesOf(state)
@@ -130,12 +129,13 @@ public static partial class CareerEngine
                     QualifyingDate = new DateOnly(state.Year, r.Month, r.Day).AddDays(-r.QualifyingDaysBefore),
                     RealMinutes = r.Minutes,
                     Classes = r.Classes.ToList(),
-                    Weather = weathers[random.Next(weathers.Length)],
+                    Weather = CareerClimate.PickWeather(r.Circuit, new DateOnly(state.Year, r.Month, r.Day), random),
                     SunAngle = angles[random.Next(angles.Length)]
                 }))
             .OrderBy(e => e.Date)
             .ToList();
 
+        state.HasSeasonalWeather = true;
         state.SeasonOver = false;
         state.CalendarConfirmed = false;
         state.Launch = null;
@@ -230,6 +230,22 @@ public static partial class CareerEngine
         if (model is null)
         {
             state.Cars[state.TeamModel] = carId;
+        }
+    }
+
+    /// <summary>Gives the rounds still to come in an older career a sky that fits the time of year.</summary>
+    public static void UpgradeWeather(CareerState state, Random random)
+    {
+        if (state.HasSeasonalWeather)
+        {
+            return;
+        }
+
+        state.HasSeasonalWeather = true;
+
+        foreach (var ev in state.Events.Where(e => e.Status == CareerEventStatus.Pending && !e.PracticeDone && e.Qualifying.Count == 0))
+        {
+            ev.Weather = CareerClimate.PickWeather(ev.Circuit, ev.Date, random);
         }
     }
 

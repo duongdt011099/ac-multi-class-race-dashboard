@@ -27,7 +27,9 @@ public sealed class RaceIniBuilder
         string? safetyCar = null,
         bool quickRace = false,
         Random? random = null,
-        Func<Driver, (int Ballast, int Restrictor)>? handicap = null)
+        Func<Driver, (int Ballast, int Restrictor)>? handicap = null,
+        DateOnly? date = null,
+        (int Ambient, int Road)? temperature = null)
     {
         // A strength or aggression range works as in Content Manager: every launch rolls each car a value inside it.
         random ??= Random.Shared;
@@ -76,7 +78,15 @@ public sealed class RaceIniBuilder
         builder.Append(model);
         builder.Append("[LIGHTING]\r\n");
         builder.Append("SUN_ANGLE=").AppendLine(sunAngle.ToString("0.##", CultureInfo.InvariantCulture));
-        builder.Append("CLOUD_SPEED=0.200\r\n\r\n");
+        builder.Append("CLOUD_SPEED=0.200\r\n");
+        if (date is { } day)
+        {
+            // Read by CSP: sets the sun and the season of the track. Without it the computer's date is used.
+            // Midnight as if in UTC, the way CSP itself writes down a day; the time comes from SUN_ANGLE.
+            var midnight = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            builder.Append("__CM_DATE=").AppendLine(midnight.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+        }
+        builder.Append("\r\n");
         builder.Append("[RACE]\r\n");
         builder.Append("MODEL=").AppendLine(string.IsNullOrWhiteSpace(playerCar) ? "-" : playerCar);
         builder.Append("MODEL_CONFIG=\r\n");
@@ -166,7 +176,10 @@ public sealed class RaceIniBuilder
 
         builder.Append("[GHOST_CAR]\r\nRECORDING=0\r\nPLAYING=0\r\nLOAD=0\r\nFILE=\r\nENABLED=0\r\nSECONDS_ADVANTAGE=0\r\n\r\n");
         builder.Append("[GROOVE]\r\nVIRTUAL_LAPS=10\r\nMAX_LAPS=30\r\nSTARTING_LAPS=0\r\n\r\n");
-        builder.Append("[TEMPERATURE]\r\nAMBIENT=18\r\nROAD=14\r\n\r\n");
+        var (ambient, road) = temperature ?? (18, 14);
+        builder.Append("[TEMPERATURE]\r\nAMBIENT=").AppendLine(ambient.ToString(CultureInfo.InvariantCulture));
+        builder.Append("ROAD=").AppendLine(road.ToString(CultureInfo.InvariantCulture));
+        builder.Append("\r\n");
         builder.Append("[WEATHER]\r\nNAME=").AppendLine(string.IsNullOrWhiteSpace(weather) ? "3_clear" : weather.Trim());
         builder.Append("\r\n");
         builder.Append("[WIND]\r\nSPEED_KMH_MIN=5.5\r\nSPEED_KMH_MAX=5.5\r\nDIRECTION_DEG=340\r\n\r\n");

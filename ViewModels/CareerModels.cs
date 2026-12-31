@@ -131,6 +131,9 @@ public class CareerState
     /// <summary>False for a career from before every car had a crew of three; it is upgraded when it is read.</summary>
     public bool HasCrews { get; set; }
 
+    /// <summary>False for a career whose weather was picked without regard to the time of year; the rounds still to come get a new one.</summary>
+    public bool HasSeasonalWeather { get; set; }
+
     /// <summary>Drivers an upgraded career may still sign without a signing fee.</summary>
     public int FreeSignings { get; set; }
 
