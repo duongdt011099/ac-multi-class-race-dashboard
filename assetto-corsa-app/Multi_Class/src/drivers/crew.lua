@@ -10,7 +10,7 @@ local SessionFile = require("src/map/session_file")
 
 local Crew = {}
 
-local cars = {}          -- car index -> { drivers = { { name, photo, level, total } }, current, last, stint, penalty }
+local cars = {}          -- car index -> { drivers = { { name, photo, nation, level, total } }, current, last, stint, penalty }
 local timing = {}        -- car index -> { last, at = { [lap count] = clock }, flag }: when it completed its last laps
 local LAPS_KEPT = 6      -- the highest penalty is worth fewer laps than this
 local maxStint = nil     -- seconds one driver may stay in the car; nil: no driver changes in this race
@@ -41,7 +41,7 @@ local function load()
     local drivers = {}
     for _, d in ipairs(type(entry.drivers) == "table" and entry.drivers or {}) do
       if type(d.name) == "string" and d.name ~= "" then
-        drivers[#drivers + 1] = { name = d.name, photo = d.photo, level = tonumber(d.level), total = 0.0 }
+        drivers[#drivers + 1] = { name = d.name, photo = d.photo, nation = d.nation, level = tonumber(d.level), total = 0.0 }
       end
     end
     if index and #drivers > 1 and sameCar(index, carIds[index]) then
@@ -81,6 +81,14 @@ function Crew.Name(i)
   if c then return c.drivers[c.current].name end
   local ok, name = pcall(ac.getDriverName, i)
   return ok and type(name) == "string" and name or nil
+end
+
+-- Nation code of whoever sits in car i now; empty when it is not known.
+function Crew.Nation(i)
+  local c = cars[i]
+  local nation = c and c.drivers[c.current].nation
+  if type(nation) == "string" then return nation end
+  return ac.getDriverNationCode(i)
 end
 
 function Crew.Penalty(i)

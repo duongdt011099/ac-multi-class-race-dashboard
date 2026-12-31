@@ -4,6 +4,7 @@ local S = require("src/state")
 local C = require("src/constants")
 local Sess = require("src/session")
 local T = require("src/i18n")
+local Crew = require("src/drivers/crew")
 
 local Style = {}
 
@@ -166,7 +167,7 @@ end
 
 -- The driver's national flag. The game's flag pictures are squares with an empty band above and below.
 function Style.Flag(idx, x1, cy, size)
-  local code = ac.getDriverNationCode(idx)
+  local code = Crew.Nation(idx)
   if not code or code == "" then return end
   drawIcon(imagePath("flag/" .. code, function()
     return ac.getFolder(ac.FolderID.Root) .. "/content/gui/NationFlags/" .. code .. ".png"

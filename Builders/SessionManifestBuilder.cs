@@ -8,8 +8,8 @@ using MulticlassRace.Services.Races;
 namespace MulticlassRace.Builders;
 
 /// <summary>One of the drivers who share a car. <paramref name="Photo"/> is a full path to a picture on this computer,
-/// <paramref name="Level"/> the AI strength (AI_LEVEL).</summary>
-public sealed record SessionDriver(string Name, string Photo, int Level);
+/// <paramref name="Level"/> the AI strength (AI_LEVEL), <paramref name="Nation"/> a code as in race.ini, or empty.</summary>
+public sealed record SessionDriver(string Name, string Photo, int Level, string Nation);
 
 /// <summary>
 /// The drivers of the shared cars by grid index, the one who starts first, and how long one of them may stay in the car.
@@ -110,7 +110,7 @@ public static class SessionManifestBuilder
             crews = crews?.Cars.OrderBy(c => c.Key).Select(c => new
             {
                 index = c.Key,
-                drivers = c.Value.Select(d => new { name = d.Name.Trim(), photo = d.Photo.Replace('\\', '/'), level = d.Level }).ToList()
+                drivers = c.Value.Select(d => new { name = d.Name.Trim(), photo = d.Photo.Replace('\\', '/'), level = d.Level, nation = d.Nation }).ToList()
             }).ToList()
         }, JsonOptions);
     }

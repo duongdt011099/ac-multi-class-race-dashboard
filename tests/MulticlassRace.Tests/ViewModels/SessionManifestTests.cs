@@ -68,7 +68,7 @@ public class SessionManifestTests
     public void OnlyACareerRace_CarriesTheCareerMarkAndItsCrews()
     {
         QuickRaceLaunchCar[] cars = [new() { Index = 0, DriverName = "Me", Car = "a", ClassName = "GT3" }];
-        SessionDriver[] crew = [new(" Me ", @"C:\photos\me.png", 90), new("Mate", @"C:\photos\mate.png", 85)];
+        SessionDriver[] crew = [new(" Me ", @"C:\photos\me.png", 90, "GBR"), new("Mate", @"C:\photos\mate.png", 85, "ITA")];
         var crews = new SessionCrews(new Dictionary<int, IReadOnlyList<SessionDriver>> { [0] = crew }, 28);
 
         using var quick = JsonDocument.Parse(SessionManifestBuilder.BuildQuickRace([("GT3", "#111")], cars));
@@ -81,6 +81,7 @@ public class SessionManifestTests
         var car = career.RootElement.GetProperty("crews")[0];
         Assert.Equal(0, car.GetProperty("index").GetInt32());
         Assert.Equal(["Me", "Mate"], car.GetProperty("drivers").EnumerateArray().Select(d => d.GetProperty("name").GetString()));
+        Assert.Equal(["GBR", "ITA"], car.GetProperty("drivers").EnumerateArray().Select(d => d.GetProperty("nation").GetString()));
         Assert.Equal("C:/photos/me.png", car.GetProperty("drivers")[0].GetProperty("photo").GetString());
     }
 
