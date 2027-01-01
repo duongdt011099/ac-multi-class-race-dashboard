@@ -1,4 +1,5 @@
 using MulticlassRace.Services.AssettoCorsa;
+using MulticlassRace.Platform;
 
 namespace MulticlassRace.Web;
 
@@ -68,7 +69,7 @@ public static class GameContentImageEndpoints
                 return Results.NotFound();
             }
 
-            var skinsRoot = Path.GetFullPath(Path.Combine(carsRoot, car!.Trim(), "skins"));
+            var skinsRoot = Path.GetFullPath(GameFiles.Combine(carsRoot, car!.Trim(), "skins"));
 
             if (!skinsRoot.StartsWith(carsRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
                 || !Directory.Exists(skinsRoot))
@@ -79,7 +80,7 @@ public static class GameContentImageEndpoints
             foreach (var skinDirectory in Directory.EnumerateDirectories(skinsRoot)
                          .OrderBy(directory => directory, StringComparer.OrdinalIgnoreCase))
             {
-                var preview = Path.Combine(skinDirectory, "preview.jpg");
+                var preview = GameFiles.Combine(skinDirectory, "preview.jpg");
 
                 if (File.Exists(preview))
                 {
@@ -152,12 +153,12 @@ public static class GameContentImageEndpoints
             return null;
         }
 
-        return Path.GetFullPath(Path.Combine(gamePath, "content", contentFolder));
+        return Path.GetFullPath(GameFiles.Combine(gamePath, "content", contentFolder));
     }
 
     private static bool TryResolveInside(string root, IEnumerable<string> segments, out string fullPath)
     {
-        fullPath = Path.GetFullPath(Path.Combine(new[] { root }.Concat(segments).ToArray()));
+        fullPath = Path.GetFullPath(GameFiles.Combine(root, segments.ToArray()));
 
         var insideRoot = fullPath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 

@@ -1,0 +1,4 @@
+# Run on Linux, where a Windows line end breaks them.
+platforms/linux/packaging/* text eol=lf
+*.sh text eol=lf
+platforms/linux/proton-test/*.py text eol=lf

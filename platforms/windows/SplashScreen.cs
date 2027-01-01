@@ -3,6 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Reflection;
 using System.Windows.Forms;
+using MulticlassRace.Platform;
 using MulticlassRace.Services.Updates;
 
 namespace MulticlassRace.Infrastructure;
@@ -15,7 +16,7 @@ namespace MulticlassRace.Infrastructure;
 /// Like the tray, it lives on its own STA thread with its own message loop, because the main thread is
 /// busy starting the web app. Every public member is safe to call from any thread.
 /// </summary>
-internal sealed class SplashScreen : IStartupProgress, IDisposable
+internal sealed class SplashScreen : IStartupScreen
 {
     private readonly ManualResetEventSlim _ready = new(false);
     private SplashForm? _form;

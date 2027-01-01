@@ -1,4 +1,5 @@
 using MulticlassRace.Models;
+using MulticlassRace.Platform;
 
 namespace MulticlassRace.Services.Races;
 
@@ -21,12 +22,6 @@ public sealed record SessionLaunch(
 public class SessionLaunchTracker
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(12);
-
-    /// <summary>Steam may close the game and start it again right after a launch.</summary>
-    private static readonly TimeSpan RestartWindow = TimeSpan.FromSeconds(60);
-
-    /// <summary>A game that has not shown up by then did not start.</summary>
-    private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(20);
 
     private readonly object _gate = new();
     private SessionLaunch? _current;
@@ -76,9 +71,9 @@ public class SessionLaunchTracker
             if (isRunning)
             {
                 _wasSeen = true;
-                _isPlaying |= age < RestartWindow;
+                _isPlaying |= age < PlatformContext.Features.GameRestartWindow;
             }
-            else if (_wasSeen || age > StartTimeout)
+            else if (_wasSeen || age > PlatformContext.Features.GameStartTimeout)
             {
                 _isPlaying = false;
             }

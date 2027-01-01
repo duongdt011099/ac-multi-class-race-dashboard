@@ -1,0 +1,35 @@
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build platforms/windows/MulticlassRace.Windows.csproj -c Release
+      - run: dotnet test tests/MulticlassRace.Tests
+
+  # The AppImage is kept with the run; attach it to the GitHub release by hand, next to the Windows installer.
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: bash platforms/linux/packaging/build-appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppImage
+          path: installer/*.AppImage
+          if-no-files-found: error

@@ -1,3 +1,5 @@
+using MulticlassRace.Platform;
+
 namespace MulticlassRace.Infrastructure;
 
 /// <summary>
@@ -14,7 +16,7 @@ namespace MulticlassRace.Infrastructure;
 /// it first if it is not up yet. The event is created by whichever copy gets there first and stays
 /// signalled until the owner listens, so a signal sent during startup is not lost.
 /// </summary>
-internal sealed class DashboardInstance : IDisposable
+internal sealed class DashboardInstance : ISingleInstance
 {
     private const string MutexName = @"Local\EnduranceRace.Dashboard";
     private const string ShowEventName = @"Local\EnduranceRace.Dashboard.Show";

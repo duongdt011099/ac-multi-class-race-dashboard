@@ -1,0 +1,92 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The Windows program: WebView2 window, tray icon, splash, registry, and starting the game directly.
+       Everything else is in the shared core. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MulticlassRace.Platforms.Windows</RootNamespace>
+    <!-- The installer, the sign-in entry and the update all know the program by this name. -->
+    <AssemblyName>multi-class-race-dashboard</AssemblyName>
+    <!-- The dashboard is a windowless app that starts at sign-in and is closed from its tray icon,
+         so it must not create a console window. Assetto Corsa can only be started from an
+         interactive session, which is also why this is not a Windows service. -->
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>..\..\Assets\favicon.ico</ApplicationIcon>
+    <!-- The pages are in the core, so the SDK does not see for itself that Blazor's scripts are needed. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+    <!-- dotnet run works on the database and settings in the repository root. -->
+    <RunWorkingDirectory>$(MSBuildThisFileDirectory)..\..</RunWorkingDirectory>
+    <!-- Microsoft.Web.WebView2 ships a WPF assembly this app never loads; its WindowsBase version
+         clash is noise. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\multi-class-race-dashboard.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\Assets\favicon.ico" LogicalName="EnduranceRace.favicon.ico" />
+    <!-- Drawn on the splash screen, which shows before the web app (and its static files) is up. -->
+    <EmbeddedResource Include="..\..\Assets\splash.jpg" LogicalName="EnduranceRace.splash.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MulticlassRace.Tests" />
+  </ItemGroup>
+
+  <!-- The .NET 10 framework-assets target only registers blazor.web.js and blazor.server.js when
+       OutputType is exactly Exe. This app intentionally uses WinExe so sign-in starts it without a
+       console window. Register those same framework assets for WinExe so MapStaticAssets can serve
+       the interactive-server client in both development and published installs. -->
+  <PropertyGroup>
+    <ResolveStaticWebAssetsInputsDependsOn>$(ResolveStaticWebAssetsInputsDependsOn);_AddBlazorFrameworkStaticWebAssetsForWinExe</ResolveStaticWebAssetsInputsDependsOn>
+  </PropertyGroup>
+
+  <Target Name="_AddBlazorFrameworkStaticWebAssetsForWinExe" Condition="'$(OutputType)' == 'WinExe'">
+    <ItemGroup Condition="'$(UsingMicrosoftNETSdkWeb)' == 'true'">
+      <_WinExeFrameworkStaticWebAssetCandidate Include="$(BlazorFrameworkStaticWebAssetRoot)\blazor.web.js">
+        <RelativePath>_framework/blazor.web.js</RelativePath>
+      </_WinExeFrameworkStaticWebAssetCandidate>
+      <_WinExeFrameworkStaticWebAssetCandidate Include="$(BlazorFrameworkStaticWebAssetRoot)\blazor.server.js">
+        <RelativePath>_framework/blazor.server.js</RelativePath>
+      </_WinExeFrameworkStaticWebAssetCandidate>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(UsingMicrosoftNETSdkWeb)' == 'true' AND '$(UseBlazorFrameworkDebugAssets)' == 'true'">
+      <_WinExeFrameworkStaticWebAssetCandidate Include="$(BlazorFrameworkStaticWebAssetRoot)\blazor.web.js.map">
+        <RelativePath>_framework/blazor.web.js.map</RelativePath>
+      </_WinExeFrameworkStaticWebAssetCandidate>
+      <_WinExeFrameworkStaticWebAssetCandidate Include="$(BlazorFrameworkStaticWebAssetRoot)\blazor.server.js.map">
+        <RelativePath>_framework/blazor.server.js.map</RelativePath>
+      </_WinExeFrameworkStaticWebAssetCandidate>
+    </ItemGroup>
+
+    <ItemGroup>
+      <_WinExeMissingFrameworkStaticWebAssetCandidate Include="@(_WinExeFrameworkStaticWebAssetCandidate)" Condition="!EXISTS('%(Identity)')" />
+      <_WinExeFrameworkStaticWebAssetCandidate Remove="@(_WinExeMissingFrameworkStaticWebAssetCandidate)" />
+    </ItemGroup>
+
+    <DefineStaticWebAssets Condition="'@(_WinExeFrameworkStaticWebAssetCandidate-&gt;Count())' != '0'" CandidateAssets="@(_WinExeFrameworkStaticWebAssetCandidate)" ContentRoot="$(BlazorFrameworkStaticWebAssetRoot)" SourceId="$(PackageId)" SourceType="Discovered" AssetKind="All" AssetMode="CurrentProject" AssetRole="Primary" FingerprintCandidates="true" BasePath="$(StaticWebAssetBasePath)">
+      <Output TaskParameter="Assets" ItemName="_WinExeFrameworkStaticWebAsset" />
+    </DefineStaticWebAssets>
+
+    <DefineStaticWebAssetEndpoints Condition="'@(_WinExeFrameworkStaticWebAsset)' != ''" CandidateAssets="@(_WinExeFrameworkStaticWebAsset)" ExistingEndpoints="" ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="_WinExeFrameworkStaticAssetEndpoint" />
+    </DefineStaticWebAssetEndpoints>
+
+    <ItemGroup>
+      <StaticWebAsset Include="@(_WinExeFrameworkStaticWebAsset)" />
+      <StaticWebAssetEndpoint Include="@(_WinExeFrameworkStaticAssetEndpoint)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

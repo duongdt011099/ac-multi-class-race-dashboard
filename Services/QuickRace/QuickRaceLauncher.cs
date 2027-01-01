@@ -115,11 +115,11 @@ public class QuickRaceLauncher : IQuickRaceLauncher
         // The safety car needs a pit of its own: Assetto Corsa loads no more cars than the track has pits.
         SafetyCarPitCapacityException.ThrowIfSafetyCarDoesNotFit(launchCars.Count, pitCount, safetyCar is not null);
 
-        var executable = Path.Combine(gamePath, "acs.exe");
+        var executable = Platform.GameFiles.Combine(gamePath, "acs.exe");
 
         if (!File.Exists(executable))
         {
-            executable = Path.Combine(gamePath, "AssettoCorsa.exe");
+            executable = Platform.GameFiles.Combine(gamePath, "AssettoCorsa.exe");
         }
 
         if (!File.Exists(executable))

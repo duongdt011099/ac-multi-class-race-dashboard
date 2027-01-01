@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MulticlassRace.Data;
+using MulticlassRace.Infrastructure;
 using MulticlassRace.Services.Teams;
 
 namespace MulticlassRace.Services.Database;
@@ -19,7 +20,7 @@ public class DatabaseTransferService : IDatabaseTransferService
     private readonly string _safetyCopyFolder;
 
     public DatabaseTransferService(AppDbContext context, ITeamLogoStorage logos, ILogger<DatabaseTransferService> logger)
-        : this(context, logos, logger, Path.Combine(AppContext.BaseDirectory, "backups"))
+        : this(context, logos, logger, AppPaths.BackupsDirectory)
     {
     }
 

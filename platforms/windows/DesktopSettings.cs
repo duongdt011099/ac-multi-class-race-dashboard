@@ -3,22 +3,6 @@ using Microsoft.Win32;
 namespace MulticlassRace.Infrastructure;
 
 /// <summary>
-/// How the dashboard behaves as a desktop app: what the window's close button does, whether it starts
-/// when you sign in to Windows, and which releases it updates to.
-/// </summary>
-public interface IDesktopSettings
-{
-    /// <summary>True: closing the window keeps the app running in the tray. False: closing it exits the app.</summary>
-    bool CloseToTray { get; set; }
-
-    /// <summary>Whether the app starts, and opens its window, when the user signs in to Windows.</summary>
-    bool StartWithWindows { get; set; }
-
-    /// <summary>Whether updates include pre-releases (tags like v1.0.0-rc1). Off: only full releases.</summary>
-    bool AllowPreRelease { get; set; }
-}
-
-/// <summary>
 /// Kept in the registry under the same key the installer remembers the game folder in, rather than in
 /// the database: the window reads <see cref="CloseToTray"/> on its own thread, and the sign-in entry has
 /// to be right before anything else of the app has started. Those two default to on, which is how the app

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using MulticlassRace.Models;
+using MulticlassRace.Platform;
 using MulticlassRace.Repositories.Abstractions;
 using MulticlassRace.Services.AssettoCorsa;
 using MulticlassRace.Services.Career;
@@ -18,8 +19,6 @@ namespace MulticlassRace.BackgroundServices;
 /// </summary>
 public class LuaResultImportWorker : BackgroundService
 {
-    private static readonly string[] GameProcessNames = ["acs", "AssettoCorsa"];
-
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>Ignore files younger than this so a partially flushed write is never read.</summary>
@@ -38,6 +37,7 @@ public class LuaResultImportWorker : BackgroundService
     private readonly SessionLaunchTracker _launchTracker;
     private readonly LuaResultSweeper _sweeper;
     private readonly ResultScanBaseline _baseline;
+    private readonly IGameProcessMonitor _game;
     private readonly ILogger<LuaResultImportWorker> _logger;
 
     /// <summary>The launch whose result was last looked for, so one launch is only ever reported once.</summary>
@@ -49,6 +49,7 @@ public class LuaResultImportWorker : BackgroundService
         SessionLaunchTracker launchTracker,
         LuaResultSweeper sweeper,
         ResultScanBaseline baseline,
+        IGameProcessMonitor game,
         ILogger<LuaResultImportWorker> logger)
     {
         _scopeFactory = scopeFactory;
@@ -56,12 +57,13 @@ public class LuaResultImportWorker : BackgroundService
         _launchTracker = launchTracker;
         _sweeper = sweeper;
         _baseline = baseline;
+        _game = game;
         _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var gameWasRunning = IsGameRunning();
+        var gameWasRunning = _game.IsGameRunning();
         var didInitialScan = false;
 
         // The baseline must exist before any session can finish. Drawn lazily on the first scan it would
@@ -75,7 +77,7 @@ public class LuaResultImportWorker : BackgroundService
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
-                var gameIsRunning = IsGameRunning();
+                var gameIsRunning = _game.IsGameRunning();
 
                 // Before the session is reported as over, so the screen goes straight from "playing" to
                 // "checking for results".
@@ -192,39 +194,6 @@ public class LuaResultImportWorker : BackgroundService
         {
             _state.SetScanning(false);
         }
-    }
-
-    private static bool IsGameRunning()
-    {
-        foreach (var name in GameProcessNames)
-        {
-            try
-            {
-                var processes = Process.GetProcessesByName(name);
-
-                try
-                {
-                    if (processes.Length > 0)
-                    {
-                        return true;
-                    }
-                }
-                finally
-                {
-                    // Enumerating processes opens handles that are only released by Dispose.
-                    foreach (var process in processes)
-                    {
-                        process.Dispose();
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-            {
-                // A process can exit between the query and the enumeration; treat as not running.
-            }
-        }
-
-        return false;
     }
 
     /// <summary>Imports every new result file and returns how many files were dealt with (imported or failed).</summary>

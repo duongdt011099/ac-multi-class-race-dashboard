@@ -1734,5 +1734,57 @@
       "training4": "bàn của huấn luyện viên lái và màn hình dữ liệu",
       "training5": "máy mô phỏng chuyển động với màn hình cong"
     }
+  },
+  "quit": {
+    "label": "Thoát bảng điều khiển",
+    "closed": "Bảng điều khiển đã đóng. Bạn có thể đóng tab này."
+  },
+  "gameSetup": {
+    "title": "Thiết lập game",
+    "menuHint": "Thư mục game, Proton và ứng dụng trong game",
+    "chooseFolder": "Chọn thư mục game",
+    "installLua": "Cài đặt hoặc sửa ứng dụng trong game",
+    "luaInstalled": "Đã cài đặt ứng dụng trong game.",
+    "addMenu": "Thêm vào menu ứng dụng",
+    "removeMenu": "Gỡ khỏi menu ứng dụng",
+    "open": "Mở bảng điều khiển",
+    "notGameFolder": "Thư mục đó không chứa acs.exe."
+  },
+  "linux": {
+    "preferences": {
+      "languageSystem": "Ngôn ngữ hệ thống"
+    },
+    "gameConfig": {
+      "intro": "Những gì bảng điều khiển cần để chạy Assetto Corsa qua Proton. Thông thường game được tự động tìm thấy; nếu không, hãy chọn thư mục game ở đây.",
+      "source": {
+        "none": "Không tìm thấy. Hãy chọn thư mục chứa acs.exe."
+      }
+    },
+    "err": {
+      "gameFolder": "Chưa cấu hình thư mục Assetto Corsa. Hãy mở “Cài đặt” rồi chọn “Thiết lập game”.",
+      "noDocuments": "Không tìm thấy thư mục Documents của game. Hãy chạy Assetto Corsa một lần từ Steam rồi thử lại.",
+      "noProton": "Không tìm thấy phiên bản Proton mà Assetto Corsa sử dụng. Hãy chạy game một lần từ Steam rồi thử lại.",
+      "protonFailed": "Proton không khởi động được Assetto Corsa. Xem nguyên nhân trong {0}."
+    },
+    "settings": {
+      "startWithWindows": "Khởi động khi bạn đăng nhập",
+      "startWithWindowsHint": "Chạy nền và nhập kết quả"
+    },
+    "check": {
+      "steam": "Steam",
+      "steamPackaged": "{0} là bản Flatpak hoặc Snap. Có thể không chạy được game từ bảng điều khiển.",
+      "game": "Assetto Corsa",
+      "gameMissing": "Không tìm thấy. Hãy chọn thư mục chứa acs.exe.",
+      "prefix": "Prefix Proton",
+      "prefixMissing": "Hãy chạy Assetto Corsa một lần từ Steam bằng Proton.",
+      "proton": "Proton",
+      "documents": "Thư mục Documents của game",
+      "csp": "Custom Shaders Patch",
+      "cspMissing": "Không tìm thấy. Nếu thiếu, ứng dụng trong game không chạy được và kết quả không được nhập.",
+      "lua": "Ứng dụng trong game",
+      "luaMissing": "Chưa cài đặt.",
+      "luaOutdated": "Đang cài một phiên bản khác.",
+      "luaRunning": "Hãy đóng Assetto Corsa trước."
+    }
   }
 }

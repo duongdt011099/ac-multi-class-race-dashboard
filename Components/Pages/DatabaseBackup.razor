@@ -48,7 +48,7 @@
     private bool isBusy;
     private string? pendingImportPath;
 
-    private static string SafetyFolder => Path.Combine(AppContext.BaseDirectory, "backups");
+    private static string SafetyFolder => MulticlassRace.Infrastructure.AppPaths.BackupsDirectory;
 
     private void OpenExportPicker() => exportPicker.Open(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
 

@@ -1747,5 +1747,57 @@
       "training4": "puesto del entrenador de pilotaje y pantallas de datos",
       "training5": "simulador de movimiento con pantalla curva"
     }
+  },
+  "quit": {
+    "label": "Cerrar el panel",
+    "closed": "El panel se ha cerrado. Ya puedes cerrar esta pestaña."
+  },
+  "gameSetup": {
+    "title": "Preparar el juego",
+    "menuHint": "Carpeta del juego, Proton y la app del juego",
+    "chooseFolder": "Elegir la carpeta del juego",
+    "installLua": "Instalar o reparar la app del juego",
+    "luaInstalled": "La app del juego está instalada.",
+    "addMenu": "Añadir al menú de aplicaciones",
+    "removeMenu": "Quitar del menú de aplicaciones",
+    "open": "Abrir el panel",
+    "notGameFolder": "Esa carpeta no contiene acs.exe."
+  },
+  "linux": {
+    "preferences": {
+      "languageSystem": "Idioma del sistema"
+    },
+    "gameConfig": {
+      "intro": "Lo que el panel necesita para ejecutar Assetto Corsa con Proton. Normalmente el juego se encuentra solo; si no es así, elige aquí su carpeta.",
+      "source": {
+        "none": "No encontrada. Elige la carpeta que contiene acs.exe."
+      }
+    },
+    "err": {
+      "gameFolder": "La carpeta de Assetto Corsa no está configurada. Abre «Configuración» y luego «Preparar el juego».",
+      "noDocuments": "No se encontró la carpeta Documentos del juego. Inicia Assetto Corsa una vez desde Steam y vuelve a intentarlo.",
+      "noProton": "No se encontró la versión de Proton que usa Assetto Corsa. Inicia el juego una vez desde Steam y vuelve a intentarlo.",
+      "protonFailed": "Proton no pudo iniciar Assetto Corsa. El motivo está en {0}."
+    },
+    "settings": {
+      "startWithWindows": "Iniciar al abrir sesión",
+      "startWithWindowsHint": "Se ejecuta en segundo plano e importa resultados"
+    },
+    "check": {
+      "steam": "Steam",
+      "steamPackaged": "{0} es un Flatpak o Snap. Es posible que no funcione iniciar el juego desde el panel.",
+      "game": "Assetto Corsa",
+      "gameMissing": "No encontrado. Elige la carpeta que contiene acs.exe.",
+      "prefix": "Prefijo de Proton",
+      "prefixMissing": "Inicia Assetto Corsa una vez desde Steam con Proton.",
+      "proton": "Proton",
+      "documents": "Documentos del juego",
+      "csp": "Custom Shaders Patch",
+      "cspMissing": "No encontrado. Sin él, la app del juego no funciona y no se importan resultados.",
+      "lua": "App del juego",
+      "luaMissing": "Todavía no está instalada.",
+      "luaOutdated": "Hay otra versión instalada.",
+      "luaRunning": "Cierra primero Assetto Corsa."
+    }
   }
 }

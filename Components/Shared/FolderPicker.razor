@@ -266,7 +266,9 @@
         {
             if (currentPath == string.Empty)
             {
-                entries = DriveInfo.GetDrives()
+                entries = MulticlassRace.Platform.PlatformContext.GamePaths.BrowseRoots is { } roots
+                    ? roots.Select(root => new FolderEntry { Name = root, FullPath = root, IsDrive = true }).ToList()
+                    : DriveInfo.GetDrives()
                     .Where(d => d.IsReady && d.DriveType is DriveType.Fixed or DriveType.Network)
                     .Select(d => new FolderEntry
                     {

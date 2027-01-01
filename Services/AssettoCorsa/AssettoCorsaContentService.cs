@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using MulticlassRace.Platform;
 using MulticlassRace.ViewModels;
 
 namespace MulticlassRace.Services.AssettoCorsa;
@@ -70,7 +71,7 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
                     var carId = carIds[index];
                     options[index] = new CarOptionModel(carId, await ReadCarDisplayNameAsync(carsRoot, carId) ?? carId)
                     {
-                        Tags = await ReadCarTagsAsync(Path.Combine(carsRoot, carId, "ui", "ui_car.json"))
+                        Tags = await ReadCarTagsAsync(GameFiles.Combine(carsRoot, carId, "ui", "ui_car.json"))
                     };
                 });
 
@@ -105,9 +106,9 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
     /// The game keeps a folder with little or nothing in it for every DLC car the player does not own. Those cannot be driven.
     /// </summary>
     private static bool IsEmptyFolder(string carDirectory) =>
-        !File.Exists(Path.Combine(carDirectory, "ui", "ui_car.json"))
-        && !File.Exists(Path.Combine(carDirectory, "data.acd"))
-        && !Directory.Exists(Path.Combine(carDirectory, "data"));
+        !File.Exists(GameFiles.Combine(carDirectory, "ui", "ui_car.json"))
+        && !File.Exists(GameFiles.Combine(carDirectory, "data.acd"))
+        && !Directory.Exists(GameFiles.Combine(carDirectory, "data"));
 
     /// <summary>Read as text: many mods have files that are not valid JSON.</summary>
     private static async Task<IReadOnlyList<string>> ReadCarTagsAsync(string uiCarPath)
@@ -140,14 +141,14 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
             return null;
         }
 
-        var carDirectory = Path.GetFullPath(Path.Combine(carsRoot, car.Trim()));
+        var carDirectory = Path.GetFullPath(GameFiles.Combine(carsRoot, car.Trim()));
 
         if (!IsInside(carsRoot, carDirectory))
         {
             return null;
         }
 
-        var uiCarPath = Path.Combine(carDirectory, "ui", "ui_car.json");
+        var uiCarPath = GameFiles.Combine(carDirectory, "ui", "ui_car.json");
 
         if (!File.Exists(uiCarPath))
         {
@@ -212,7 +213,7 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
             return Array.Empty<string>();
         }
 
-        var skinsRoot = Path.GetFullPath(Path.Combine(carsRoot, car.Trim(), "skins"));
+        var skinsRoot = Path.GetFullPath(GameFiles.Combine(carsRoot, car.Trim(), "skins"));
 
         if (!IsInside(carsRoot, skinsRoot))
         {
@@ -241,7 +242,7 @@ public class AssettoCorsaContentService : IAssettoCorsaContentService
             return null;
         }
 
-        var carsRoot = Path.GetFullPath(Path.Combine(gamePath, "content", "cars"));
+        var carsRoot = Path.GetFullPath(GameFiles.Combine(gamePath, "content", "cars"));
 
         return Directory.Exists(carsRoot) ? carsRoot : null;
     }

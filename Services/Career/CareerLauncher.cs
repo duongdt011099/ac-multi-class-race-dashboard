@@ -85,7 +85,7 @@ public class CareerLauncher : ICareerLauncher
             throw Problem("err.gameFolder");
         }
 
-        var executable = new[] { "acs.exe", "AssettoCorsa.exe" }.Select(f => Path.Combine(gamePath, f)).FirstOrDefault(File.Exists)
+        var executable = new[] { "acs.exe", "AssettoCorsa.exe" }.Select(f => Platform.GameFiles.Combine(gamePath, f)).FirstOrDefault(File.Exists)
             ?? throw Problem("err.gameFolder");
 
         var layout = string.IsNullOrWhiteSpace(track.Layout) ? null : track.Layout;
@@ -208,7 +208,7 @@ public class CareerLauncher : ICareerLauncher
                 .Select((entry, index) => (index, entry.Car.Crew))
                 .Where(c => c.Crew.Count > 1)
                 .ToDictionary(c => c.index, c => (IReadOnlyList<SessionDriver>)c.Crew
-                    .Select(name => new SessionDriver(name, CareerPhotos.DiskPath(_environment.WebRootPath, name),
+                    .Select(name => new SessionDriver(name, Platform.PlatformContext.GamePaths.ShareWithGame(CareerPhotos.DiskPath(_environment.WebRootPath, name)),
                         CareerRules.AiLevel(name == state.DriverName ? state.Rating : CareerEngine.RatingOf(state, name), state.Settings.AiLevel),
                         Countries.GetNationCode(name == state.DriverName ? state.Nationality : CareerEngine.FindDriver(state, name)?.Nationality)))
                     .ToList()),

@@ -73,7 +73,10 @@ public sealed class JsonStringLocalizer : IStringLocalizer
 
     private string CurrentLanguage => _fixedLanguage ?? SupportedLanguages.Resolve(CultureInfo.CurrentUICulture).Code;
 
-    private string? Find(string name)
+    private string? Find(string name) =>
+        (Platform.PlatformContext.Features.TextVariant is { } variant ? FindKey($"{variant}.{name}") : null) ?? FindKey(name);
+
+    private string? FindKey(string name)
     {
         if (_catalog.For(CurrentLanguage).TryGetValue(name, out var value) && !string.IsNullOrEmpty(value))
         {

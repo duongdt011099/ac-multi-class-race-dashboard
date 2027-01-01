@@ -26,8 +26,8 @@ public static class UpdateServiceRegistration
             client.Timeout = TimeSpan.FromMinutes(15);
         });
 
-        // Also a singleton in its own right: the update dialog drives and observes it.
-        services.AddSingleton<IUpdateInstallerEnvironment, WindowsUpdateInstallerEnvironment>();
+        // Also a singleton in its own right: the update dialog drives and observes it. Its
+        // IUpdateInstallerEnvironment comes from the platform.
         services.AddSingleton<UpdateInstallerService>();
         services.AddHostedService(sp => sp.GetRequiredService<UpdateInstallerService>());
         services.AddSingleton<StartupUpdater>();

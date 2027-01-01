@@ -1734,5 +1734,57 @@
       "training4": "驾驶教练的办公桌和数据屏幕",
       "training5": "带曲面屏的动感模拟器"
     }
+  },
+  "quit": {
+    "label": "退出仪表板",
+    "closed": "仪表板已关闭。您可以关闭此标签页。"
+  },
+  "gameSetup": {
+    "title": "游戏准备",
+    "menuHint": "游戏文件夹、Proton 和游戏内应用",
+    "chooseFolder": "选择游戏文件夹",
+    "installLua": "安装或修复游戏内应用",
+    "luaInstalled": "游戏内应用已安装。",
+    "addMenu": "添加到应用程序菜单",
+    "removeMenu": "从应用程序菜单中移除",
+    "open": "打开仪表板",
+    "notGameFolder": "该文件夹中没有 acs.exe。"
+  },
+  "linux": {
+    "preferences": {
+      "languageSystem": "系统语言"
+    },
+    "gameConfig": {
+      "intro": "仪表板通过 Proton 运行 Assetto Corsa 所需的内容。通常会自动找到游戏；如果没有找到，请在此选择游戏文件夹。",
+      "source": {
+        "none": "未找到。请选择包含 acs.exe 的文件夹。"
+      }
+    },
+    "err": {
+      "gameFolder": "未配置 Assetto Corsa 文件夹。请打开“设置”，然后选择“游戏准备”。",
+      "noDocuments": "找不到游戏的“文档”文件夹。请先从 Steam 启动一次 Assetto Corsa，然后重试。",
+      "noProton": "找不到 Assetto Corsa 使用的 Proton 版本。请先从 Steam 启动一次游戏，然后重试。",
+      "protonFailed": "Proton 未能启动 Assetto Corsa。原因请查看 {0}。"
+    },
+    "settings": {
+      "startWithWindows": "登录时启动",
+      "startWithWindowsHint": "在后台运行并导入结果"
+    },
+    "check": {
+      "steam": "Steam",
+      "steamPackaged": "{0} 是 Flatpak 或 Snap 版本。从仪表板启动游戏可能无法正常工作。",
+      "game": "Assetto Corsa",
+      "gameMissing": "未找到。请选择包含 acs.exe 的文件夹。",
+      "prefix": "Proton 前缀",
+      "prefixMissing": "请先从 Steam 使用 Proton 启动一次 Assetto Corsa。",
+      "proton": "Proton",
+      "documents": "游戏文档",
+      "csp": "Custom Shaders Patch",
+      "cspMissing": "未找到。缺少它时，游戏内应用无法运行，也不会导入结果。",
+      "lua": "游戏内应用",
+      "luaMissing": "尚未安装。",
+      "luaOutdated": "已安装其他版本。",
+      "luaRunning": "请先关闭 Assetto Corsa。"
+    }
   }
 }

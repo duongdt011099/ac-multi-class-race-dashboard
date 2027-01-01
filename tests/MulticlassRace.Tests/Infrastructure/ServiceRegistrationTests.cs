@@ -79,6 +79,7 @@ public class ServiceRegistrationTests
         services.RegisterDbContext(configuration, Path.GetTempPath());
         services.RegisterRepositories();
         services.RegisterServices(configuration);
+        new MulticlassRace.Platforms.Windows.WindowsPlatformFactory().AddServices(services);
 
         return services.BuildServiceProvider(new ServiceProviderOptions
         {

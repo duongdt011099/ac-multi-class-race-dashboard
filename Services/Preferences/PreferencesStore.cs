@@ -45,7 +45,7 @@ public sealed class PreferencesStore : IPreferencesStore
     // middleware sets the UI culture to the chosen language; InstalledUICulture would be the language Windows
     // was installed in, which is not always the one the user reads.
     public PreferencesStore(ILogger<PreferencesStore> logger)
-        : this(Path.Combine(AppContext.BaseDirectory, "preferences.json"), CultureInfo.CurrentUICulture, logger)
+        : this(Path.Combine(Infrastructure.AppPaths.DataDirectory, "preferences.json"), CultureInfo.CurrentUICulture, logger)
     {
     }
 

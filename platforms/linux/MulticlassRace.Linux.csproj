@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The Linux program: the dashboard in the user's browser, and the game through Steam's Proton. Everything
+       else is in the shared core. packaging/build-appimage.sh makes the AppImage from it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MulticlassRace.Platforms.Linux</RootNamespace>
+    <AssemblyName>endurance-race-dashboard</AssemblyName>
+    <!-- The pages are in the core, so the SDK does not see for itself that Blazor's scripts are needed. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+    <DefaultItemExcludes>$(DefaultItemExcludes);packaging\**;proton-test\**</DefaultItemExcludes>
+    <!-- Every type here runs on Linux only, whatever the analyzer assumes about a net10.0 project. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\multi-class-race-dashboard.csproj" />
+  </ItemGroup>
+
+  <!-- The in-game Lua app, which LuaAppInstaller copies into the game folder. The same files as in the [Files]
+       section of EnduranceRaceDashboard.iss: a new kind of file has to be added to both. -->
+  <PropertyGroup>
+    <LuaAppDir>..\..\assetto-corsa-app\Multi_Class\</LuaAppDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="$(LuaAppDir)Multi_Class.lua;$(LuaAppDir)manifest.ini;$(LuaAppDir)icon.png;$(LuaAppDir)config.json" LinkBase="lua-app\Multi_Class" />
+    <Content Include="$(LuaAppDir)src\**\*.lua" LinkBase="lua-app\Multi_Class\src" />
+    <Content Include="$(LuaAppDir)fonts\*.ttf" LinkBase="lua-app\Multi_Class\fonts" />
+    <Content Include="$(LuaAppDir)banners\**\*.png" LinkBase="lua-app\Multi_Class\banners" />
+    <Content Include="$(LuaAppDir)previews\*.png" LinkBase="lua-app\Multi_Class\previews" />
+    <Content Include="$(LuaAppDir)sounds\*.mp3" LinkBase="lua-app\Multi_Class\sounds" />
+    <Content Include="..\..\wwwroot\favicon.png" Link="endurance-race-dashboard.png" />
+    <Content Update="@(Content)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

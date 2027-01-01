@@ -1734,5 +1734,57 @@
       "training4": "ドライビングコーチのデスクとデータ用モニター",
       "training5": "曲面スクリーン付きモーションシミュレーター"
     }
+  },
+  "quit": {
+    "label": "ダッシュボードを終了",
+    "closed": "ダッシュボードを終了しました。このタブは閉じてかまいません。"
+  },
+  "gameSetup": {
+    "title": "ゲームのセットアップ",
+    "menuHint": "ゲームフォルダー、Proton、ゲーム内アプリ",
+    "chooseFolder": "ゲームフォルダーを選択",
+    "installLua": "ゲーム内アプリをインストールまたは修復",
+    "luaInstalled": "ゲーム内アプリをインストールしました。",
+    "addMenu": "アプリケーションメニューに追加",
+    "removeMenu": "アプリケーションメニューから削除",
+    "open": "ダッシュボードを開く",
+    "notGameFolder": "そのフォルダーには acs.exe がありません。"
+  },
+  "linux": {
+    "preferences": {
+      "languageSystem": "システムの言語"
+    },
+    "gameConfig": {
+      "intro": "Proton で Assetto Corsa を動かすためにダッシュボードが必要とするものです。通常、ゲームは自動で見つかります。見つからない場合は、ここでフォルダーを選択してください。",
+      "source": {
+        "none": "見つかりません。acs.exe があるフォルダーを選択してください。"
+      }
+    },
+    "err": {
+      "gameFolder": "Assetto Corsa フォルダーが設定されていません。「設定」から「ゲームのセットアップ」を開いてください。",
+      "noDocuments": "ゲームのドキュメント フォルダーが見つかりません。Steam から Assetto Corsa を一度起動してから、もう一度お試しください。",
+      "noProton": "Assetto Corsa が使用する Proton のバージョンが見つかりません。Steam からゲームを一度起動してから、もう一度お試しください。",
+      "protonFailed": "Proton が Assetto Corsa を起動できませんでした。理由は {0} に記録されています。"
+    },
+    "settings": {
+      "startWithWindows": "サインイン時に起動",
+      "startWithWindowsHint": "バックグラウンドで実行し、結果を取り込みます"
+    },
+    "check": {
+      "steam": "Steam",
+      "steamPackaged": "{0} は Flatpak または Snap 版です。ダッシュボードからゲームを起動できない場合があります。",
+      "game": "Assetto Corsa",
+      "gameMissing": "見つかりません。acs.exe があるフォルダーを選択してください。",
+      "prefix": "Proton プレフィックス",
+      "prefixMissing": "Steam から Proton で Assetto Corsa を一度起動してください。",
+      "proton": "Proton",
+      "documents": "ゲームのドキュメント",
+      "csp": "Custom Shaders Patch",
+      "cspMissing": "見つかりません。これがないとゲーム内アプリは動作せず、結果も取り込まれません。",
+      "lua": "ゲーム内アプリ",
+      "luaMissing": "まだインストールされていません。",
+      "luaOutdated": "別のバージョンがインストールされています。",
+      "luaRunning": "先に Assetto Corsa を終了してください。"
+    }
   }
 }

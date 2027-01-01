@@ -193,12 +193,15 @@ These steps are for a championship. For a career, open **Career** in the main me
 
 ## 🛠️ For contributors
 
-The app is a Blazor Server (.NET 10) project with a SQLite database, hosted in a WebView2 window. Build and test it with:
+The app is a Blazor Server (.NET 10) project with a SQLite database. On Windows it is hosted in a WebView2 window; an experimental Linux version runs in the browser and starts the game through Steam's Proton. Build and test it with:
 
 ```powershell
-dotnet build multi-class-race-dashboard.csproj
+dotnet build platforms/windows/MulticlassRace.Windows.csproj
+dotnet build platforms/linux/MulticlassRace.Linux.csproj
 dotnet test tests/MulticlassRace.Tests
 ```
+
+On Linux, `bash platforms/linux/packaging/build-appimage.sh` makes the AppImage.
 
 <details>
 <summary><b>Project layout</b></summary>
@@ -213,7 +216,10 @@ dotnet test tests/MulticlassRace.Tests
 | `Mapping` | Entity to view-model mapping, as extension methods, one file per aggregate. |
 | `Services/<Feature>` | Business logic grouped by feature (Career, Championships, Races, QuickRace, Teams, Drivers, Starter, Settings, Results, AssettoCorsa, Updates, ...). An interface sits next to its implementation, and each feature registers itself in its own `*ServiceRegistration.cs`. |
 | `BackgroundServices` | Hosted workers (update check, Lua result import and cleanup). |
-| `Infrastructure` | Process-level plumbing: single-instance guard, tray icon, paths, logging, startup failure reporting. |
+| `Platform` | The start of the app and the interfaces (`IPlatformFactory` and its adapters) that hide what differs per platform. |
+| `platforms/windows` | The Windows program: window, tray icon, splash screen, registry, game process and installer updates. |
+| `platforms/linux` | The Linux program: browser sign-in, Proton, Steam libraries, installing the Lua app, and the AppImage `packaging`. |
+| `Infrastructure` | Process-level plumbing shared by both: paths and logging. |
 | `Web` | Middleware and HTTP endpoints (uploads, game images, game folder gate). |
 | `Repositories` | EF Core data access. |
 | `Data` | `AppDbContext`, one `IEntityTypeConfiguration` per entity in `Configurations`, JSON `Converters`, and `Seed` data. |

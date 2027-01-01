@@ -7,7 +7,7 @@
       "type": "process",
       "args": [
         "build",
-        "${workspaceFolder}/multi-class-race-dashboard.csproj",
+        "${workspaceFolder}/platforms/windows/MulticlassRace.Windows.csproj",
         "/property:GenerateFullPaths=true",
         "/consoleloggerparameters:NoSummary"
       ],

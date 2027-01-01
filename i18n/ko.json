@@ -1734,5 +1734,57 @@
       "training4": "드라이빙 코치 책상과 데이터 화면",
       "training5": "곡면 화면이 있는 모션 시뮬레이터"
     }
+  },
+  "quit": {
+    "label": "대시보드 종료",
+    "closed": "대시보드가 종료되었습니다. 이 탭을 닫아도 됩니다."
+  },
+  "gameSetup": {
+    "title": "게임 준비",
+    "menuHint": "게임 폴더, Proton, 게임 내 앱",
+    "chooseFolder": "게임 폴더 선택",
+    "installLua": "게임 내 앱 설치 또는 복구",
+    "luaInstalled": "게임 내 앱이 설치되었습니다.",
+    "addMenu": "애플리케이션 메뉴에 추가",
+    "removeMenu": "애플리케이션 메뉴에서 제거",
+    "open": "대시보드 열기",
+    "notGameFolder": "이 폴더에는 acs.exe가 없습니다."
+  },
+  "linux": {
+    "preferences": {
+      "languageSystem": "시스템 언어"
+    },
+    "gameConfig": {
+      "intro": "대시보드가 Proton으로 Assetto Corsa를 실행하는 데 필요한 항목입니다. 게임은 보통 자동으로 찾습니다. 찾지 못하면 여기에서 폴더를 선택하세요.",
+      "source": {
+        "none": "찾을 수 없습니다. acs.exe가 있는 폴더를 선택하세요."
+      }
+    },
+    "err": {
+      "gameFolder": "Assetto Corsa 폴더가 설정되지 않았습니다. '설정'에서 '게임 준비'를 여세요.",
+      "noDocuments": "게임의 문서 폴더를 찾을 수 없습니다. Steam에서 Assetto Corsa를 한 번 실행한 뒤 다시 시도하세요.",
+      "noProton": "Assetto Corsa가 사용하는 Proton 버전을 찾을 수 없습니다. Steam에서 게임을 한 번 실행한 뒤 다시 시도하세요.",
+      "protonFailed": "Proton이 Assetto Corsa를 시작하지 못했습니다. 원인은 {0}에 있습니다."
+    },
+    "settings": {
+      "startWithWindows": "로그인할 때 시작",
+      "startWithWindowsHint": "백그라운드에서 실행하며 결과를 가져옵니다"
+    },
+    "check": {
+      "steam": "Steam",
+      "steamPackaged": "{0}은(는) Flatpak 또는 Snap 버전입니다. 대시보드에서 게임을 시작하지 못할 수 있습니다.",
+      "game": "Assetto Corsa",
+      "gameMissing": "찾을 수 없습니다. acs.exe가 있는 폴더를 선택하세요.",
+      "prefix": "Proton 프리픽스",
+      "prefixMissing": "Steam에서 Proton으로 Assetto Corsa를 한 번 실행하세요.",
+      "proton": "Proton",
+      "documents": "게임 문서",
+      "csp": "Custom Shaders Patch",
+      "cspMissing": "찾을 수 없습니다. 없으면 게임 내 앱이 실행되지 않고 결과도 가져오지 못합니다.",
+      "lua": "게임 내 앱",
+      "luaMissing": "아직 설치되지 않았습니다.",
+      "luaOutdated": "다른 버전이 설치되어 있습니다.",
+      "luaRunning": "먼저 Assetto Corsa를 종료하세요."
+    }
   }
 }

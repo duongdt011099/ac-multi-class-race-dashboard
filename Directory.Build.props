@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Shared by the core and by both apps (platforms/windows and platforms/linux). Must match MyAppVersion
+         in EnduranceRaceDashboard.iss. The update check compares this against the published release, so a
+         mismatch here makes the app nag about an update it is already running. A pre-release carries its
+         suffix in both places and in the tag, for example 1.0.0-rc1: without it the app takes itself for the
+         final 1.0.0 and never updates to it. -->
+    <Version>2.0.10</Version>
+  </PropertyGroup>
+</Project>
