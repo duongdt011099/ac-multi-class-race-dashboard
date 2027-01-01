@@ -23,8 +23,8 @@ h3{font-weight:700;letter-spacing:-.01em}
 .hl{color:var(--red-hot)}
 h1 .hl{white-space:nowrap}
 ::selection{background:var(--red);color:#fff}
-.skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--red);padding:8px 14px;border-radius:8px}
-.skip:focus{left:8px}
+.skip{position:absolute;inset-inline-start:-999px;top:8px;z-index:100;background:var(--red);padding:8px 14px;border-radius:8px}
+.skip:focus{inset-inline-start:8px}
 :focus-visible{outline:2px solid var(--red-hot);outline-offset:3px;border-radius:6px}
 
 /* NAV */
@@ -69,6 +69,7 @@ h1,h2{hyphens:auto;overflow-wrap:break-word}
 
 .btn{display:inline-flex;align-items:center;gap:10px;padding:13px 24px;border-radius:10px;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase;border:1px solid transparent;transition:transform .25s var(--ease),box-shadow .25s,background .25s,border-color .25s;cursor:pointer;white-space:nowrap}
 .btn svg{width:18px;height:18px;stroke-width:2.4}
+.btn svg.os{width:20px;height:20px;fill:currentColor;stroke:none}
 .btn.pri{background:linear-gradient(180deg,var(--red-hot),var(--red));color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 10px 30px -10px var(--red-glow)}
 .btn.pri:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,255,255,.14) inset,0 16px 40px -10px var(--red-glow)}
 .btn.ghost{border-color:var(--line2);background:rgba(255,255,255,.03);color:var(--text)}
@@ -242,7 +243,7 @@ h2{font-size:clamp(28px,3.6vw,44px);line-height:1.12;margin:14px 0 16px}
 .final::before{content:"";position:absolute;inset:0;background:radial-gradient(50% 70% at 50% 100%,rgba(225,6,0,.26),transparent 70%)}
 .final .wrap{position:relative}
 .final .eyebrow::before{display:none}
-.final .sub{margin:0 auto 34px}
+.final .sub{margin:0 auto}
 .req{display:flex;gap:10px;justify-content:center;margin-top:34px;flex-wrap:wrap}
 .req span{font-size:13px;color:var(--mute2);padding:7px 14px;border:1px solid var(--line2);border-radius:999px;background:rgba(255,255,255,.02)}
 .req span::before{content:"✓";color:var(--gt3);margin-inline-end:8px;font-weight:700}
@@ -287,6 +288,8 @@ dialog#lightbox img{max-width:100%;max-height:86vh;border-radius:12px;border:1px
   section{padding:84px 0}
   .wrap{padding:0 16px}
   .hero{padding-top:120px}
+  .cta .btn,.final .btn{max-width:100%;padding-inline:14px;gap:8px;font-size:12.5px;letter-spacing:.01em;white-space:normal}
+  .btn svg{flex:none}
   .stats{grid-template-columns:1fr 1fr}
   .stat:nth-child(3){border-inline-start:0}
   .stat:nth-child(n+3){border-top:1px solid var(--line)}
