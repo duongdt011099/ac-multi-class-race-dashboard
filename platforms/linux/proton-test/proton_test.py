@@ -329,6 +329,8 @@ def launch_environment(env):
         STEAM_COMPAT_APP_ID=APP_ID,
         SteamAppId=APP_ID,
         SteamGameId=APP_ID,
+        # Newer Wine versions leave names out of acs.pdb that Custom Shaders Patch needs; see ProtonGameStarter.cs.
+        WINE_DBGHELP_OLD_PDB="1",
     )
     overrides = variables.get("WINEDLLOVERRIDES", "")
     if "dwrite" not in overrides:

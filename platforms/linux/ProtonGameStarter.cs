@@ -16,6 +16,19 @@ internal sealed class ProtonGameStarter(LinuxGamePaths paths, LinuxFolders folde
     /// <summary>Custom Shaders Patch is loaded through its own dwrite.dll, which Wine ignores unless told otherwise.</summary>
     private const string ShadersPatchOverride = "dwrite=n,b";
 
+    /// <summary>
+    /// Custom Shaders Patch finds the game's functions by their names in acs.pdb. The PDB reader of newer Wine
+    /// versions leaves out some of those names, and the patch then stops with "Failed to patch Assetto Corsa". This
+    /// brings back the older reader, which has them all; a Wine without it ignores the variable.
+    /// </summary>
+    private const string OldSymbolReader = "WINE_DBGHELP_OLD_PDB";
+
+    /// <summary>The fonts Custom Shaders Patch takes from Windows. Without Verdana it crashes the game while loading.</summary>
+    private static readonly string[] ShadersPatchFonts = ["verdana.ttf", "verdanai.ttf", "segoeui.ttf"];
+
+    /// <summary>Comes with Wine, and is the closest thing to Verdana that every prefix has.</summary>
+    private const string SubstituteFont = "tahoma.ttf";
+
     /// <summary>A Proton that cannot run at all gives up within this time; the game itself runs for much longer.</summary>
     private static readonly TimeSpan FailureWindow = TimeSpan.FromSeconds(3);
 
@@ -25,6 +38,8 @@ internal sealed class ProtonGameStarter(LinuxGamePaths paths, LinuxFolders folde
         {
             throw new InvalidOperationException(AppText.Get("err.noProton"));
         }
+
+        AddMissingFonts(proton);
 
         List<string> command = [Path.Combine(protonPath, "proton"), Verb, executablePath];
 
@@ -63,6 +78,27 @@ internal sealed class ProtonGameStarter(LinuxGamePaths paths, LinuxFolders folde
         }
     }
 
+    /// <summary>Only what is missing: fonts the user installed, for example with winetricks, stay.</summary>
+    private void AddMissingFonts(ProtonInstallation proton)
+    {
+        var folder = Path.Combine(proton.CompatDataPath, "pfx", "drive_c", "windows", "Fonts");
+
+        try
+        {
+            var substitute = GameFiles.Combine(folder, SubstituteFont);
+
+            foreach (var font in ShadersPatchFonts.Select(name => GameFiles.Combine(folder, name)).Where(font => !File.Exists(font)))
+            {
+                File.Copy(substitute, font);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Without Custom Shaders Patch the game does not need them.
+            logger.LogWarning(ex, "The fonts for Custom Shaders Patch could not be added to {Folder}.", folder);
+        }
+    }
+
     private static void AddSteamEnvironment(IDictionary<string, string?> environment, ProtonInstallation proton, string gameDirectory)
     {
         environment["STEAM_COMPAT_DATA_PATH"] = proton.CompatDataPath;
@@ -72,6 +108,8 @@ internal sealed class ProtonGameStarter(LinuxGamePaths paths, LinuxFolders folde
         environment["STEAM_COMPAT_APP_ID"] = SteamLibraries.AssettoCorsaAppId;
         environment["SteamAppId"] = SteamLibraries.AssettoCorsaAppId;
         environment["SteamGameId"] = SteamLibraries.AssettoCorsaAppId;
+
+        environment.TryAdd(OldSymbolReader, "1");
 
         environment.TryGetValue("WINEDLLOVERRIDES", out var overrides);
 
