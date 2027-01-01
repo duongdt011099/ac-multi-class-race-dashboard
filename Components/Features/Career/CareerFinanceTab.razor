@@ -1,4 +1,5 @@
 @using MulticlassRace.Models
+@using MulticlassRace.Services.Career
 @using MulticlassRace.ViewModels
 
 @{
@@ -10,6 +11,11 @@
     <div class="wec-kpi wec-kpi--main"><span>@L["career.balance"]</span><CareerMoney Amount="State.Money" CssClass="wec-money--xl" /></div>
     <div class="wec-kpi"><span>@L["career.income", State.Year]</span><CareerMoney Amount="income.Sum(l => l.Amount)" Signed="true" CssClass="wec-money--lg" /></div>
     <div class="wec-kpi"><span>@L["career.spending", State.Year]</span><CareerMoney Amount="costs.Sum(l => l.Amount)" Signed="true" CssClass="wec-money--lg" /></div>
+    @if (!State.SeasonOver && CareerEngine.TeamPrizes(State) is { Count: > 0 } prizes)
+    {
+        <div class="wec-kpi"><span>@L["career.rewards.forecast"]</span><CareerMoney Amount="prizes.Sum(p => p.Amount)" Signed="true" CssClass="wec-money--lg" />
+            <small>@string.Join(" · ", prizes.Select(p => $"{CareerCatalog.FindSeries(p.Series).Name} P{p.Position}"))</small></div>
+    }
 </div>
 
 <div class="wec-career-cars">

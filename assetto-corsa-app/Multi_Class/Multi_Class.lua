@@ -10,10 +10,13 @@ local Exporter = require("src/export/exporter")
 local TrackMap = require("src/map/trackmap")
 local Nametags = require("src/nametags")
 local GapGuide = require("src/rolling/gap_guide")
+local DriverScreen = require("src/drivers/screen")
+local DriverChoice = require("src/drivers/choice")
 
 Nametags.Init()
 GapGuide.Init()
 Draw.Init()
+DriverScreen.Init()
 
 function script.update(dt)
   Frame.Update(dt)
@@ -33,6 +36,10 @@ end
 
 function script.clTrackMap(dt)
   TrackMap.Draw(dt)
+end
+
+function script.clDriverChange()
+  DriverChoice.Draw()
 end
 
 function script.clDevLog(dt)

@@ -11,6 +11,7 @@ local RaceOrder = require("src/race_order")
 local TimedRace = require("src/timed_race")
 local LapValidity = require("src/lap_validity")
 local T = require("src/i18n")
+local Crew = require("src/drivers/crew")
 
 local M = {}
 
@@ -34,7 +35,7 @@ function M.Forming()
 end
 
 function M.DriverName(i)
-  local name = ac.getDriverName(i)
+  local name = Crew.Name(i)   -- whoever is driving now
   if not name or name == "" then return nil end
   return T.Upper(U.ShortDriverName(name))
 end
@@ -112,6 +113,8 @@ function M.Get(sim, qualiMode)
     e.finished = not qualiMode and TimedRace.HasTakenFlag(e.idx)
     e.gap = qualiMode and qualiGap(e, entries[1]) or not qualiMode and raceGap(e, me, sim)
     e.fuel = fuelPercent(e.car)
+    local penalty = Crew.Penalty(e.idx)
+    e.penalty = Crew.Disqualified(e.idx) and T.t("crew.disqualified.tag") or penalty > 0 and sFormat("+%ds", penalty) or nil
     local info = Roster.byIndex[e.idx]
     e.color = info and info.color or Roster.fallbackColor
   end

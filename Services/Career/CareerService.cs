@@ -2,6 +2,7 @@ using System.Text.Json;
 using MulticlassRace.Models;
 using MulticlassRace.Repositories.Abstractions;
 using MulticlassRace.Services.AssettoCorsa;
+using MulticlassRace.Services.Championships;
 using MulticlassRace.Services.QuickRace;
 using MulticlassRace.Services.Races.ImportModels;
 using MulticlassRace.ViewModels;
@@ -20,19 +21,22 @@ public class CareerService : ICareerService
     private readonly IAssettoCorsaContentService _contentService;
     private readonly ITrackService _trackService;
     private readonly CareerChangeNotifier _notifier;
+    private readonly SeasonCompletionNotifier _completionNotifier;
 
     public CareerService(
         ICareerRepository repository,
         IQuickRaceRepository quickRaceRepository,
         IAssettoCorsaContentService contentService,
         ITrackService trackService,
-        CareerChangeNotifier notifier)
+        CareerChangeNotifier notifier,
+        SeasonCompletionNotifier completionNotifier)
     {
         _repository = repository;
         _quickRaceRepository = quickRaceRepository;
         _contentService = contentService;
         _trackService = trackService;
         _notifier = notifier;
+        _completionNotifier = completionNotifier;
     }
 
     public async Task<IReadOnlyList<CareerState>> GetAllAsync()
@@ -58,6 +62,13 @@ public class CareerService : ICareerService
 
         // Teams that lost a driver before replacements existed get one now.
         CareerEngine.FillSeats(state);
+        CareerEngine.UpgradeCrews(state);
+        CareerEngine.UpgradeSkins(state);
+        CareerEngine.UpgradeWeather(state, new Random(career.CareerId.GetHashCode()));
+        CareerEngine.PayTeamPrizes(state);
+
+        // Older careers get a look by chance; the same one every time until the player saves another.
+        state.Look ??= CareerLooks.Random(new Random(career.CareerId.GetHashCode()));
 
         return state;
     }
@@ -94,20 +105,28 @@ public class CareerService : ICareerService
 
     public async Task<CareerState> UpdateAsync(Guid careerId, Action<CareerState> change)
     {
+        CareerState state;
+        List<SeasonCompletion> completions;
+
         await Gate.WaitAsync();
 
         try
         {
-            var state = await GetAsync(careerId) ?? throw new InvalidOperationException(AppText.Get("career.err.noCareer"));
+            state = await GetAsync(careerId) ?? throw new InvalidOperationException(AppText.Get("career.err.noCareer"));
+            var before = CareerTrophies.Remember(state);
             change(state);
-            await SaveAsync(state);
-
-            return state;
+            await SaveAsync(state, CareerTrophies.Earned(state, before));
+            completions = CareerTrophies.NewRecords(state, before).Select(r => CareerTrophies.Completion(state, r)).ToList();
         }
         finally
         {
             Gate.Release();
         }
+
+        // Several championships can end with the same race.
+        completions.ForEach(_completionNotifier.NotifyCompleted);
+
+        return state;
     }
 
     public async Task DeleteAsync(Guid careerId)
@@ -181,7 +200,8 @@ public class CareerService : ICareerService
         }
     }
 
-    private Task SaveAsync(CareerState state) => _repository.SaveStateJsonAsync(state.Id, QuickRaceJson.Serialize(state));
+    private Task SaveAsync(CareerState state, IReadOnlyCollection<Achievement>? trophies = null)
+        => _repository.SaveStateJsonAsync(state.Id, QuickRaceJson.Serialize(state), trophies);
 
     /// <summary>The career that started a session last: only one game runs at a time, so a new result is from there.</summary>
     private async Task<CareerState?> FindLastLaunchedAsync()
@@ -202,16 +222,18 @@ public class CareerService : ICareerService
     public async Task<int> ImportResultAsync(string fullPath, SessionType sessionType)
     {
         var fileName = Path.GetFileName(fullPath);
-        List<SessionResultEntry>? qualifying = null;
+
+        // Practice and qualifying are both a list of best laps.
+        List<SessionResultEntry>? laps = null;
         CmSessionFile? race = null;
 
         try
         {
             await using var stream = File.OpenRead(fullPath);
 
-            if (sessionType == SessionType.Qualifying)
+            if (sessionType != SessionType.Race)
             {
-                qualifying = await JsonSerializer.DeserializeAsync<List<SessionResultEntry>>(stream, CaseInsensitiveJson);
+                laps = await JsonSerializer.DeserializeAsync<List<SessionResultEntry>>(stream, CaseInsensitiveJson);
             }
             else
             {
@@ -237,25 +259,36 @@ public class CareerService : ICareerService
                 throw new InvalidOperationException(AppText.Get("career.err.resultUnexpected"));
             }
 
-            if (sessionType == SessionType.Qualifying)
+            if (sessionType != SessionType.Race)
             {
-                if (qualifying is not { Count: > 0 })
+                if (laps is not { Count: > 0 })
                 {
                     throw new InvalidOperationException(AppText.Get("err.result.noLaps"));
                 }
 
-                var qualified = QuickRaceService.BuildQualifyingRows(qualifying, launch.Snapshot);
-                ev.Qualifying = qualified.Select(r => r.DriverName).ToList();
-                ev.QualifyingResults = ToCareerRows(qualified, launch.Snapshot, state.TeamName);
+                var timed = QuickRaceService.BuildQualifyingRows(laps, launch.Snapshot);
+                var classified = ToCareerRows(timed, launch, state.TeamName);
+
+                if (sessionType == SessionType.Practice)
+                {
+                    ev.PracticeResults = classified;
+                    ev.PracticeDone = true;
+                }
+                else
+                {
+                    ev.Qualifying = timed.Select(r => r.DriverName).ToList();
+                    ev.QualifyingResults = classified;
+                }
+
                 launch.Completed = true;
-                count = ev.Qualifying.Count;
+                count = timed.Count;
                 return;
             }
 
             var session = race?.Sessions.FirstOrDefault(s => s is { Type: 3 })
                 ?? throw new InvalidOperationException(AppText.Get("err.result.noRace"));
 
-            var rows = ToCareerRows(QuickRaceService.BuildRows(race!, session, launch.Snapshot), launch.Snapshot, state.TeamName);
+            var rows = ToCareerRows(QuickRaceService.BuildRows(race!, session, launch.Snapshot), launch, state.TeamName);
 
             if (!rows.Any(r => r.IsPlayer))
             {
@@ -272,10 +305,10 @@ public class CareerService : ICareerService
         return count;
     }
 
-    private static List<CareerResultRow> ToCareerRows(List<QuickRaceResultRow> rows, QuickRaceLaunchSnapshot launch, string teamName)
+    private static List<CareerResultRow> ToCareerRows(List<QuickRaceResultRow> rows, CareerLaunch launch, string teamName)
     {
         // The class of each car as launched: the file only knows the name the series gives it.
-        var classes = launch.Cars.ToDictionary(c => c.DriverName, c => c.ClassColor, StringComparer.OrdinalIgnoreCase);
+        var classes = launch.Snapshot.Cars.ToDictionary(c => c.DriverName, c => c.ClassColor, StringComparer.OrdinalIgnoreCase);
         var byColor = Enum.GetValues<CareerClass>().ToDictionary(CareerCatalog.ClassColor);
 
         return rows
@@ -283,12 +316,15 @@ public class CareerService : ICareerService
             .Select(r => new CareerResultRow
             {
                 Driver = r.DriverName,
+                Crew = launch.Crews.GetValueOrDefault(r.DriverName) ?? new(),
                 Team = r.TeamName ?? string.Empty,
                 Class = byColor[classes[r.DriverName]],
                 Position = r.Position,
                 ClassPosition = r.ClassPosition,
                 Laps = r.LapCount,
                 BestLapMs = r.BestLapTimeMs,
+                PenaltySeconds = r.PenaltySeconds,
+                Disqualified = r.Disqualified,
                 IsPlayer = r.IsHuman,
                 IsTeam = string.Equals(r.TeamName, teamName, StringComparison.OrdinalIgnoreCase)
             })

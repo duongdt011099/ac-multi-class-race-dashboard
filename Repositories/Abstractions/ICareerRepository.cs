@@ -9,8 +9,8 @@ public interface ICareerRepository
 
     Task<Career?> GetAsync(Guid careerId);
 
-    /// <summary>Saves the career document; an unknown id becomes a new career.</summary>
-    Task SaveStateJsonAsync(Guid careerId, string stateJson);
+    /// <summary>Saves the career document; an unknown id becomes a new career. Trophies it earned are saved with it.</summary>
+    Task SaveStateJsonAsync(Guid careerId, string stateJson, IReadOnlyCollection<Achievement>? trophies = null);
 
     Task DeleteAsync(Guid careerId);
 }

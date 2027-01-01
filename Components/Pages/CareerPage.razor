@@ -73,7 +73,7 @@ else
     <div class="wec-tabs wec-career-tabs">
         @foreach (var item in Enum.GetValues<CareerTab>())
         {
-            <button type="button" class="wec-tab @(tab == item ? "wec-tab--active" : "")" @onclick="() => tab = item">
+            <button type="button" class="wec-tab @(tab == item ? "wec-tab--active" : "")" @onclick="() => (tab, focus) = (item, null)">
                 @L["career.tab." + CareerFormat.Key(item)]
                 @if (NeedsAttention(item))
                 {
@@ -92,10 +92,13 @@ else
     {
         case CareerTab.Calendar:
             <CareerCalendarTab State="state" SteamRunning="steamRunning" IsBusy="isBusy" AwaitingResult="@(awaitingResultFor == state.Id)"
-                               OnChange="ChangeAsync" OnLaunch="LaunchAsync" OnOpenSetup="() => tab = CareerTab.Setup" OnOpenSponsors="() => tab = CareerTab.Sponsors" OnOpenDrivers="() => tab = CareerTab.Drivers" />
+                               OnChange="ChangeAsync" OnLaunch="type => LaunchAsync(type, cutGrid: false)" OnSimulate="type => SimulateAsync(type, cutGrid: false)" OnOpenSetup="() => tab = CareerTab.Setup" OnOpenSponsors="() => tab = CareerTab.Sponsors" OnOpenDrivers="() => tab = CareerTab.Drivers" OnOpenGarage="() => tab = CareerTab.Garage" />
             break;
         case CareerTab.Garage:
-            <CareerGarageTab State="state" OnChange="ChangeAsync" />
+            <CareerGarageTab State="state" OnChange="ChangeAsync" Focus="focus" />
+            break;
+        case CareerTab.Crew:
+            <CareerCrewTab State="state" OnChange="ChangeAsync" OnOpenDrivers="() => tab = CareerTab.Drivers" />
             break;
         case CareerTab.Drivers:
             <CareerDriversTab State="state" OnChange="ChangeAsync" />
@@ -114,6 +117,22 @@ else
             break;
     }
     </CareerConfirm>
+    @if (ExplainsCrews)
+    {
+        <Modal Title="@L["career.crew.updateTitle"]" OnClose="() => CloseCrews(false)">
+            <ChildContent>
+                <p>@L["career.crew.updateText"]</p>
+                <p><i class="bi bi-gift-fill wec-career-pos" aria-hidden="true"></i> <strong>@L["career.crew.free", state.FreeSignings]</strong> @L["career.crew.updatePay"]</p>
+                <p class="wec-text-muted">@L["career.crew.updateResults"]</p>
+            </ChildContent>
+            <Footer>
+                <button type="button" class="wec-modal__btn wec-modal__btn--ghost" @onclick="() => CloseCrews(false)">@L["career.crew.later"]</button>
+                <button type="button" class="wec-modal__btn wec-modal__btn--primary" @onclick="() => CloseCrews(true)">@L["career.crew.openTeam"]</button>
+            </Footer>
+        </Modal>
+    }
+    <CareerNews @ref="news" OnOpen="OpenNotice" />
+    <PitWarning @ref="pitWarning" Title="@L["pitBoxes.title"]" Question="@L["pitBoxes.question"]" OnContinue="() => startWithCutGrid()" />
     </CascadingValue>
 }
 

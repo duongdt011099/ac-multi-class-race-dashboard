@@ -38,7 +38,8 @@ public interface ICareerService
 public interface ICareerLauncher
 {
     /// <summary>
-    /// Starts the next event in Assetto Corsa. The field is cut to the pits of the track, safety car included.
+    /// Starts the next event in Assetto Corsa. Throws <see cref="MulticlassRace.Services.Races.PitCapacityException"/>
+    /// when the field is larger than the pits of the track; start again with <paramref name="cutGrid"/> to cut it.
     /// </summary>
-    Task LaunchAsync(Guid careerId, SessionType sessionType);
+    Task LaunchAsync(Guid careerId, SessionType sessionType, bool cutGrid = false);
 }

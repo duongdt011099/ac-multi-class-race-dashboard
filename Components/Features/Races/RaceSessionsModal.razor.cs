@@ -433,9 +433,23 @@ public partial class RaceSessionsModal : IDisposable
         }
     }
 
-    private SafetyCarPitWarning safetyCarWarning = default!;
+    private PitWarning safetyCarWarning = default!;
+    private PitWarning pitWarning = default!;
 
-    private Task StartSessionAsync() => LaunchSessionAsync(withoutSafetyCar: false);
+    // The user agreed to leave cars out; kept for when the safety car is asked about after that.
+    private bool cutGrid;
+
+    private Task StartSessionAsync()
+    {
+        cutGrid = false;
+        return LaunchSessionAsync(withoutSafetyCar: false);
+    }
+
+    private Task StartWithCutGridAsync()
+    {
+        cutGrid = true;
+        return LaunchSessionAsync(withoutSafetyCar: false);
+    }
 
     private Task StartWithoutSafetyCarAsync() => LaunchSessionAsync(withoutSafetyCar: true);
 
@@ -448,6 +462,7 @@ public partial class RaceSessionsModal : IDisposable
 
         isStarting = true;
         string? safetyCarProblem = null;
+        string? pitProblem = null;
 
         try
         {
@@ -459,12 +474,17 @@ public partial class RaceSessionsModal : IDisposable
                 current.Weather,
                 current.SunAngle,
                 current.Penalties,
-                withoutSafetyCar);
+                withoutSafetyCar,
+                cutGrid);
             Toast.Show(L[withoutSafetyCar ? "sessions.startedNoSafetyCar" : "sessions.started", RaceFormat.SessionTypeLabel(selectedSessionType)]);
         }
         catch (SafetyCarPitCapacityException ex)
         {
             safetyCarProblem = ex.Message;
+        }
+        catch (PitCapacityException ex)
+        {
+            pitProblem = ex.Message;
         }
         catch (Exception ex)
         {
@@ -479,6 +499,10 @@ public partial class RaceSessionsModal : IDisposable
         if (safetyCarProblem is not null)
         {
             await safetyCarWarning.ShowAsync(safetyCarProblem);
+        }
+        else if (pitProblem is not null)
+        {
+            await pitWarning.ShowAsync(pitProblem);
         }
     }
 

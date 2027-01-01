@@ -1,0 +1,12 @@
+@using MulticlassRace.Services.Career
+
+@* The photo of a driver, or a neutral picture when there is none. Hovering names the photographer, as the licences ask. *@
+<img class="wec-avatar @CssClass" src="@CareerPhotos.Url(Name)" alt="" title="@Credit" loading="lazy" draggable="false" />
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = default!;
+
+    [Parameter] public string? CssClass { get; set; }
+
+    private string? Credit => CareerPhotos.Find(Name) is { } photo ? L["career.photoBy", photo.Author, photo.Licence] : null;
+}

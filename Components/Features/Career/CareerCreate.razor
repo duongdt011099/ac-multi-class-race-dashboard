@@ -130,6 +130,10 @@
                     <p class="wec-text-muted">@L["career.noCars"]</p>
                 }
                 break;
+            case SetupStep.Look:
+                <p class="wec-setup-lead">@L["career.look.intro"]</p>
+                <CareerLookEditor Look="form.Look" Logo="form.Logo" Name="@form.DriverName" OnChange="look => form.Look = look" />
+                break;
             case SetupStep.Sponsor:
                 <p class="wec-setup-lead">@L["career.create.sponsorHint"]</p>
                 @Banner("sponsor")
@@ -145,14 +149,9 @@
                 </div>
                 break;
             case SetupStep.Driver:
-                <p class="wec-setup-lead">@(HasAmateurs ? L["career.create.driverHint", CareerFormat.Tier(CareerRules.StartingRating)] : L[CanSign ? "career.create.noAmateurs" : "career.create.nobodyToSign"])</p>
+                <p class="wec-setup-lead">@(HasAmateurs ? L["career.create.crewHint", CareerFormat.Tier(CareerRules.StartingRating)] : L[CanSign ? "career.create.noAmateurs" : "career.create.nobodyToSign"])</p>
                 @Banner("teammate")
-                @if (form.Teammate is { } mate)
-                {
-                    <p class="wec-setup-signed"><i class="bi bi-check-circle-fill wec-career-pos" aria-hidden="true"></i> <strong>@mate.Name</strong>
-                        @L["career.perRace", CareerFormat.Money(mate.Salary, form.Settings.Currency)] · @L["career.seasonsLeft"]
-                        <button type="button" class="wec-career-ghost" @onclick="UndoTeammate">@L["career.release"]</button></p>
-                }
+                <CareerLineup State="draft" OnChange="ChangeDraft" OnRelease="UndoSigning" />
                 <CareerMarket State="draft" @key="draft.Roster" Level="@(HasAmateurs ? CareerRules.Tier(CareerRules.StartingRating) : null)" OnChange="ChangeDraft" OnSigned="() => GoTo(SetupStep.Logo)" />
                 break;
             case SetupStep.Logo:
@@ -186,6 +185,7 @@
     private enum SetupStep
     {
         Team,
+        Look,
         Sponsor,
         Driver,
         Logo,
@@ -239,7 +239,7 @@
 
     /// <summary>
     /// Enough drivers of the player's own level to choose from. The user's own list may have hardly any: then everyone
-    /// is shown and the teammate can wait.
+    /// is shown and the crews can wait.
     /// </summary>
     private bool HasAmateurs => CareerEngine.DriversOf(draft).Count(d => CareerRules.Tier(d.Rating) == CareerRules.Tier(CareerRules.StartingRating)) >= 5;
 
@@ -253,8 +253,8 @@
         {
             form.Roster = roster;
 
-            // The teammate came from the other list.
-            form.Teammate = null;
+            // The drivers came from the other list.
+            form.Signings.Clear();
             PickClass(HasRivals(form.Class) ? form.Class : Ladder.First(l => HasRivals(l.Item1)).Item1);
         }
 
@@ -315,8 +315,8 @@
             case SetupStep.Sponsor when Backer is null:
                 yield return ("sponsor", "career.err.sponsor");
                 break;
-            case SetupStep.Driver when form.Teammate is null && HasAmateurs:
-                yield return ("teammate", "career.err.teammate");
+            case SetupStep.Driver when CareerEngine.FreeSeats(draft) > 0 && HasAmateurs && CareerEngine.SuggestCrew(draft).Count > 0:
+                yield return ("teammate", "career.err.openSeats");
                 break;
         }
     }
@@ -364,35 +364,34 @@
         form.Backer = backer.Name;
         draft = CareerEngine.Draft(backer, form.Class, form.Roster);
 
-        // The agreed contract stays when the new budget can pay it; otherwise the driver is free again.
-        if (form.Teammate is { } mate && form.TeammateFee <= draft.Money)
+        // The agreed contracts stay when the new budget can pay them; otherwise the driver is free again.
+        foreach (var (mate, fee) in form.Signings.Where(s => s.Fee <= draft.Money))
         {
-            CareerEngine.Hire(draft, mate.Name, mate.SeasonsLeft, mate.Salary, form.TeammateFee);
+            CareerEngine.Hire(draft, mate.Name, mate.SeasonsLeft, mate.Salary, fee);
         }
 
-        KeepTeammate();
+        KeepSignings();
     }
 
     private Task ChangeDraft(Action<CareerState> change)
     {
         change(draft);
-        KeepTeammate();
+        KeepSignings();
         StateHasChanged();
         return Task.CompletedTask;
     }
 
-    private void KeepTeammate()
-    {
-        form.Teammate = draft.Teammates.FirstOrDefault();
-        form.TeammateFee = form.Teammate is null ? 0 : Budget - draft.Money;
-    }
+    private void KeepSignings() => form.Signings = draft.Teammates.Select(t => new CareerSigning(t, FeeOf(t.Name))).ToList();
+
+    private long FeeOf(string name) => -draft.Ledger.Where(l => l.Kind == LedgerKind.SigningFee && l.Detail == name).Sum(l => l.Amount);
 
     /// <summary>Nothing is signed for real before the career starts, so the fee comes back.</summary>
-    private void UndoTeammate()
+    private void UndoSigning(string name)
     {
-        draft.Teammates.Clear();
-        draft.Money = Budget;
-        KeepTeammate();
+        draft.Money += FeeOf(name);
+        draft.Ledger.RemoveAll(l => l.Kind == LedgerKind.SigningFee && l.Detail == name);
+        CareerEngine.Release(draft, name);
+        KeepSignings();
     }
 
     private string? CarImage => form.TeamCar is { } car ? Thumb(car) : null;
@@ -422,7 +421,7 @@
         else
         {
             draft = CareerEngine.Draft(CareerRules.BackersFor(cls)[0], cls, form.Roster);
-            KeepTeammate();
+            KeepSignings();
         }
     }
 

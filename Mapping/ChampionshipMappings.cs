@@ -72,6 +72,7 @@ public static class AchievementMappings
         {
             AchievementId = achievement.AchievementId,
             Type = achievement.Type,
+            IsCareer = achievement.CareerId is not null,
             DriverName = achievement.DriverName,
             ChampionshipName = achievement.ChampionshipName,
             SeasonName = achievement.SeasonName,

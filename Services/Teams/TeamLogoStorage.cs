@@ -141,6 +141,35 @@ public class TeamLogoStorage : ITeamLogoStorage
         return Task.FromResult(Versioned(target));
     }
 
+    public IReadOnlyList<string> ListFiles()
+    {
+        var directory = Path.Combine(_uploadsRoot, FolderName);
+
+        return Directory.Exists(directory)
+            ? Directory.GetFiles(directory).Where(f => AllowedExtensions.Contains(Path.GetExtension(f).ToLowerInvariant())).ToList()
+            : [];
+    }
+
+    public async Task<bool> RestoreAsync(string fileName, byte[] content)
+    {
+        // The name comes from a file the user picked. Every logo is named after a team id, so anything else is
+        // refused and can never point outside the logo folder.
+        var extension = Path.GetExtension(fileName);
+
+        if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(fileName), "D", out var teamId)
+            || !AllowedExtensions.Contains(extension.ToLowerInvariant())
+            || content.Length > MaxLogoSizeBytes)
+        {
+            return false;
+        }
+
+        var directory = Path.Combine(_uploadsRoot, FolderName);
+        Directory.CreateDirectory(directory);
+        await File.WriteAllBytesAsync(Path.Combine(directory, $"{teamId}{extension}"), content);
+
+        return true;
+    }
+
     /// <summary>Keeps only letters and digits of the original extension so a name can never escape the folder.</summary>
     internal static string ResolveExtension(string originalFileName, string contentType)
     {

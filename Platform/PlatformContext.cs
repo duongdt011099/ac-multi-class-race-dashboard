@@ -56,5 +56,7 @@ public static class PlatformContext
         public void UseGameFolder(string? gameFolder)
         {
         }
+
+        public string ShareWithGame(string file) => file;
     }
 }

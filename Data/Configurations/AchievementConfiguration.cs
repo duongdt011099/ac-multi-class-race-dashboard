@@ -10,7 +10,7 @@ public sealed class AchievementConfiguration : IEntityTypeConfiguration<Achievem
     {
         builder.Property(a => a.DriverName).IsRequired();
 
-        // A trophy belongs to its season (and race): removing either takes the trophy with it.
+        // A trophy belongs to its season (and race) or its career: removing one takes the trophy with it.
         builder.HasOne<Season>()
             .WithMany()
             .HasForeignKey(a => a.SeasonId)
@@ -19,6 +19,11 @@ public sealed class AchievementConfiguration : IEntityTypeConfiguration<Achievem
         builder.HasOne<Race>()
             .WithMany()
             .HasForeignKey(a => a.RaceId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne<Career>()
+            .WithMany()
+            .HasForeignKey(a => a.CareerId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(a => a.DriverId);

@@ -629,7 +629,7 @@ public class RacesPageTests : PageTestContext
     }
 
     [Fact]
-    public async Task StartSession_BlockedWhenCarsExceedPits()
+    public async Task StartSession_AsksWhenCarsExceedPits_NoStaysAndYesStarts()
     {
         await SeedSeasonAsync();
         var first = await SeedTeamAsync("Ferrari");
@@ -638,12 +638,22 @@ public class RacesPageTests : PageTestContext
         var race = RaceService.AddRace(seasonId, "Monza", "monza", WecSetting);
         RaceService.TeamsByRace[race.RaceId] = new HashSet<Guid> { first, second };
         TrackService.PitCount = 1;
+        RaceService.CarsDoNotFit = true;
         var cut = RenderSelected();
         cut.Find("tbody tr").Click();
         cut.WaitForElement(".wec-btn-title");
 
-        Assert.True(cut.Find(".wec-btn-title button").HasAttribute("disabled"));
         Assert.Contains("number of cars (2) is more than the number of pits (1)", cut.Find(".wec-btn-title").GetAttribute("title"));
+
+        cut.Find(".wec-btn-title button").Click();
+        cut.WaitForAssertion(() => Assert.Contains("only 1 pit boxes", cut.Find(".wec-sc-warning__message").TextContent));
+        cut.Find(".wec-sc-warning__no").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-sc-warning__no")));
+        Assert.Empty(RaceService.Launched);
+
+        cut.Find(".wec-btn-title button").Click();
+        cut.WaitForElement(".wec-sc-warning__yes").Click();
+        cut.WaitForAssertion(() => Assert.Single(RaceService.Launched));
     }
 
     [Fact]

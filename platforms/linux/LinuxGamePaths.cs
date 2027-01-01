@@ -6,7 +6,7 @@ namespace MulticlassRace.Platforms.Linux;
 /// The game is in a Steam library, and it keeps its documents in the Proton prefix, not in the user's own
 /// Documents folder.
 /// </summary>
-internal sealed class LinuxGamePaths(SteamLibraries steam) : IGamePaths
+internal sealed class LinuxGamePaths(SteamLibraries steam, LinuxFolders folders) : IGamePaths
 {
     private readonly Lock _gate = new();
     private string? _gameFolder;
@@ -59,6 +59,30 @@ internal sealed class LinuxGamePaths(SteamLibraries steam) : IGamePaths
             _proton = null;
             _documents = null;
         }
+    }
+
+    /// <summary>
+    /// A copy in the data folder, because the AppImage's own files are gone once the dashboard quits, which the
+    /// game can outlive. Wine has the whole file system on drive Z:.
+    /// </summary>
+    public string ShareWithGame(string file)
+    {
+        var copy = Path.Combine(folders.Data, "game-files", Path.GetFileName(file));
+
+        try
+        {
+            if (File.Exists(file) && (!File.Exists(copy) || new FileInfo(copy).Length != new FileInfo(file).Length))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.WriteAllBytes(copy, File.ReadAllBytes(file));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Only a picture is missing in the game; the session can start without it.
+        }
+
+        return "Z:" + copy;
     }
 
     public IReadOnlyList<string> BrowseRoots =>

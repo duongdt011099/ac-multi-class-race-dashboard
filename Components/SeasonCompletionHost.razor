@@ -10,14 +10,16 @@
 @implements IDisposable
 
 @* Lives in the layout so the end of a season is announced on whichever page is open, including after a background import. *@
-@if (champion is not null)
+@if (champions.TryPeek(out var champion))
 {
-    <SeasonChampionPopup Completion="champion" Colors="colors" OnClose="Close" />
+    <SeasonChampionPopup @key="champion" Completion="champion.Completion" Colors="champion.Colors" OnClose="Close" />
 }
 
 @code {
-    private SeasonCompletion? champion;
-    private ClassColorMap colors = ClassColorMap.Empty;
+    private sealed record Champion(SeasonCompletion Completion, ClassColorMap Colors);
+
+    /// <summary>A career can win two championships in one race: they are shown one after the other.</summary>
+    private readonly Queue<Champion> champions = new();
 
     protected override void OnInitialized()
     {
@@ -32,8 +34,10 @@
             {
                 if (completion.IsWorldChampion)
                 {
-                    colors = ClassColorMap.From(await ClassSettingService.GetAllAsync());
-                    champion = completion;
+                    var colors = completion is { ClassColor: { } color, ClassName: { } name }
+                        ? ClassColorMap.Single(name, color)
+                        : ClassColorMap.From(await ClassSettingService.GetAllAsync());
+                    champions.Enqueue(new Champion(completion, colors));
                 }
                 else if (completion.HumanPosition is { } position)
                 {
@@ -53,7 +57,7 @@
         });
     }
 
-    private void Close() => champion = null;
+    private void Close() => champions.TryDequeue(out _);
 
     public void Dispose()
     {

@@ -4,6 +4,7 @@ local S = require("src/state")
 local C = require("src/constants")
 local Sess = require("src/session")
 local T = require("src/i18n")
+local Crew = require("src/drivers/crew")
 
 local Style = {}
 
@@ -25,6 +26,7 @@ Style.PLAYER = rgbm(1, 1, 1, 0.24)
 Style.POS_BOX = rgbm(0, 0, 0, 0.34)
 Style.HEADER = rgbm(0, 0, 0, 0.24)
 Style.YELLOW = rgbm(252 / 255, 221 / 255, 9 / 255, 1)
+Style.PENALTY = rgbm(1.0, 0.42, 0.36, 1)
 Style.GREEN = rgbm(7 / 255, 137 / 255, 48 / 255, 1)
 local SHADOW = rgbm(0, 0, 0, 0.5)
 local TRACK = rgbm(1, 1, 1, 0.18)
@@ -106,13 +108,13 @@ local function shortClock(text) return (text:gsub("^0(%d:)", "%1")) end
 Style.ShortClock = shortClock
 
 -- Top band of a panel: the title, the class tag and the lap on the left, the clock on the right. What does
--- not fit is left out, the lap first. info: { title, tag, tagColor, lap, clock, clockColor }.
+-- not fit is left out, the lap first. info: { title, tag, tagColor, lap, clock, clockColor, clockSize }.
 function Style.Header(x1, y1, x2, h, info)
   local cy, pad, size = y1 + h / 2, 10, 17
   Style.Box(x1, y1, x2, y1 + h, Style.HEADER, 3, ui.CornerFlags and ui.CornerFlags.Top)
   local right = x2 - pad
   if info.clock then
-    right = right - Style.Text(shortClock(info.clock), size, right, cy, info.clockColor or Style.WHITE, 1) - 12
+    right = right - Style.Text(shortClock(info.clock), info.clockSize or size, right, cy, info.clockColor or Style.WHITE, 1) - 12
   end
   local x = x1 + pad
   x = x + Style.Text(Style.Fit(info.title, size, right - x), size, x, cy, Style.WHITE) + 10
@@ -165,7 +167,7 @@ end
 
 -- The driver's national flag. The game's flag pictures are squares with an empty band above and below.
 function Style.Flag(idx, x1, cy, size)
-  local code = ac.getDriverNationCode(idx)
+  local code = Crew.Nation(idx)
   if not code or code == "" then return end
   drawIcon(imagePath("flag/" .. code, function()
     return ac.getFolder(ac.FolderID.Root) .. "/content/gui/NationFlags/" .. code .. ".png"

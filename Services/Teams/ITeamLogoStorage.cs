@@ -25,6 +25,15 @@ public interface ITeamLogoStorage
     /// </summary>
     /// <exception cref="InvalidLogoException">The logo no longer exists.</exception>
     Task<string> UseUploadedAsync(Guid teamId, string logoUrl);
+
+    /// <summary>The full path of every stored logo, for a backup.</summary>
+    IReadOnlyList<string> ListFiles();
+
+    /// <summary>
+    /// Puts a logo from a backup back under its own name, replacing the current one. Returns false, and stores
+    /// nothing, when the name or size is not that of a logo.
+    /// </summary>
+    Task<bool> RestoreAsync(string fileName, byte[] content);
 }
 
 public sealed class InvalidLogoException : Exception

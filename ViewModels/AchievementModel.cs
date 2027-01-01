@@ -16,6 +16,9 @@ public class AchievementModel
 
     public AchievementType Type { get; set; }
 
+    /// <summary>Won in career mode; <see cref="ChampionshipName"/> is the team then.</summary>
+    public bool IsCareer { get; set; }
+
     public string DriverName { get; set; } = string.Empty;
 
     public string ChampionshipName { get; set; } = string.Empty;

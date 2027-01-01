@@ -1,7 +1,16 @@
 namespace MulticlassRace.ViewModels;
 
 /// <summary>One round of a real calendar. The circuit is only a name: the track may not be installed in the game.</summary>
-public sealed record PresetRound(string Name, string Circuit, string Country, DateOnly Date, int Minutes);
+/// <param name="Date">The day the race starts.</param>
+/// <param name="PracticeDaysBefore">How many days before the race the cars first practise.</param>
+/// <param name="QualifyingDaysBefore">How many days before the race the grid is decided.</param>
+public sealed record PresetRound(
+    string Name, string Circuit, string Country, DateOnly Date, int Minutes, int PracticeDaysBefore = 2, int QualifyingDaysBefore = 1)
+{
+    public DateOnly PracticeDate => Date.AddDays(-PracticeDaysBefore);
+
+    public DateOnly QualifyingDate => Date.AddDays(-QualifyingDaysBefore);
+}
 
 public sealed record PresetClass(string Name, string Color);
 

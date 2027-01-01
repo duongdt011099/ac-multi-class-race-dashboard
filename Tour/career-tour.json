@@ -1,6 +1,6 @@
 {
   // Tour of a running career. Same format as tour-steps.json, plus:
-  //   tab   career tab to open first: calendar, garage, drivers, sponsors, standings, finances or setup
+  //   tab   career tab to open first: calendar, garage, crew, drivers, sponsors, standings, finances or setup
   "welcome": {
     "title": "Welcome to your team!",
     "message": "Want me to show you around the career? It takes about two minutes, and you can skip any time.",
@@ -18,30 +18,37 @@
     {
       "id": "calendar",
       "title": "The calendar",
-      "message": "Before the first race of a season you choose which rounds to race. After that, this tab shows every day of the season, with races and sponsor paydays.",
+      "message": "Before the first race of a season you choose which rounds to race. After that, this tab shows every day of the season, with practice, qualifying, races and sponsor paydays.",
       "tab": "calendar",
       "target": ".wec-review__head, .wec-cal__head"
     },
     {
       "id": "race",
       "title": "Race weekends",
-      "message": "Once the calendar is confirmed, run the days forward to the next race. Then drive it in Assetto Corsa, simulate it, or withdraw. Results come back by themselves.",
+      "message": "Once the calendar is confirmed, run the days forward. Practice, qualifying and the race are each on their own day. Drive them in Assetto Corsa, or skip practice and simulate the rest. Results come back by themselves.",
       "tab": "calendar",
       "target": ".wec-review__go, .wec-career-next"
     },
     {
       "id": "garage",
       "title": "Look after your car",
-      "message": "Parts wear out from 100% down to 0%. Green is good, yellow is worn, red is urgent. Worn parts slow you down, and a broken part stops you from racing.",
+      "message": "Choose a part to see it in 3D. Parts wear out from 100% down to 0%. Worn parts slow you down, and a broken part stops you from racing.",
       "tab": "garage",
-      "target": ".wec-garage__stage"
+      "target": ".wec-gx__stage"
     },
     {
       "id": "repair",
-      "title": "Repair or replace",
-      "message": "Click a part on the car, then replace it here. When it drops below 50% you can also repair it for less money.",
+      "title": "Order, repair, build",
+      "message": "New parts take days to arrive, so order them in time. A repair is quick and cheap. Under Facilities you build rooms that improve your parts, your drivers and your reputation.",
       "tab": "garage",
-      "target": ".wec-garage__detail"
+      "target": ".wec-gx__panel"
+    },
+    {
+      "id": "crew",
+      "title": "Your cars and their crews",
+      "message": "Three drivers share every car. See who drives which car, move drivers between your cars, or buy another car. Every car that races needs a full crew.",
+      "tab": "crew",
+      "target": ".wec-crew"
     },
     {
       "id": "drivers",

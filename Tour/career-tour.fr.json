@@ -13,19 +13,23 @@
     },
     "calendar": {
       "title": "Le calendrier",
-      "message": "Avant la première course d'une saison, tu choisis tes manches. Ensuite, cet onglet montre chaque jour de la saison, avec les courses et les jours de paie des sponsors."
+      "message": "Avant la première course d'une saison, tu choisis tes manches. Ensuite, cet onglet montre chaque jour de la saison, avec les essais, les qualifications, les courses et les jours de paie des sponsors."
     },
     "race": {
       "title": "Les week-ends de course",
-      "message": "Une fois le calendrier confirmé, fais défiler les jours jusqu'à la prochaine course. Cours-la dans Assetto Corsa, simule-la ou déclare forfait. Les résultats reviennent tout seuls."
+      "message": "Une fois le calendrier confirmé, fais défiler les jours. Les essais, les qualifications et la course ont chacun leur jour. Dispute-les dans Assetto Corsa, ou passe les essais et simule le reste. Les résultats reviennent tout seuls."
     },
     "garage": {
       "title": "Prends soin de ta voiture",
-      "message": "Les pièces s'usent de 100 % à 0 %. Vert, tout va bien ; jaune, c'est usé ; rouge, c'est urgent. Les pièces usées te ralentissent, et une pièce cassée t'empêche de courir."
+      "message": "Choisis une pièce pour la voir en 3D. Les pièces s'usent de 100 % à 0 %. Les pièces usées te ralentissent, et une pièce cassée t'empêche de courir."
     },
     "repair": {
-      "title": "Réparer ou remplacer",
-      "message": "Clique sur une pièce de la voiture, puis remplace-la ici. Sous 50 %, tu peux aussi la réparer pour moins cher."
+      "title": "Commander, réparer, construire",
+      "message": "Les pièces neuves mettent des jours à arriver, alors commande-les à temps. Une réparation est rapide et bon marché. Sous Installations, tu construis des salles qui améliorent tes pièces, tes pilotes et ta réputation."
+    },
+    "crew": {
+      "title": "Tes voitures et leurs pilotes",
+      "message": "Trois pilotes se partagent chaque voiture. Vois qui conduit laquelle, déplace des pilotes entre tes voitures ou achètes-en une autre. Chaque voiture au départ a besoin de ses trois pilotes."
     },
     "drivers": {
       "title": "Engage de meilleurs pilotes",

@@ -8,12 +8,16 @@
 -- Any other teleport to the pits (CSP's own within a few seconds, the stuck-car check in
 -- ai/tuning.lua) is held for the repair as well, but does not count as a crash. A normal pit stop is
 -- driven in, so it is never held.
+--
+-- A released car is watched until it is out of the pits (watchExit): some stayed in their box for the
+-- rest of the race after a single release.
 local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
 local Sess = require("src/session")
 local CspSettings = require("src/csp_settings")
 local RCtl = require("src/rolling/control")
+local DriverChange = require("src/drivers/change")
 
 local M = {}
 
@@ -22,9 +26,11 @@ local getCar = ac.getCar
 
 local clock = 0.0
 local nextScanAt = 0.0
+local lastScanAt = 0.0
 local fullLife = {}       -- the engine life each car started with (the "fixed" value)
 local lastTeleportAt = {} -- locked / held car -> clock of its last forced teleport
 local lastSeen = {}       -- AI car -> { x, z, pit } at the previous scan
+local leaving = {}        -- released car still in the pits -> { at, still, service, tries }
 
 local function inPit(car)
   return car.isInPitlane == true or car.isInPit == true
@@ -82,8 +88,50 @@ local function release(i, car)
     return
   end
   repair(i, car)
-  RCtl.RestoreAIControl(i, false)
-  U.Log(sFormat("CRASH: car %d rejoins the race", i))
+  RCtl.SendOut(i)
+  leaving[i] = { at = clock, still = 0.0, service = 0.0, tries = 0 }
+  U.Log(sFormat("CRASH: car %d rejoins the race (retired=%s)", i, tostring(U.SafeGet(car, "isRetired"))))
+end
+
+local function flagOn(car, key)
+  local v = U.SafeGet(car, key)
+  return v == true or (type(v) == "string" and v ~= "" and v ~= "false")
+end
+
+-- Makes sure a released car really leaves the pits, and sends it out again when it just stands there.
+local function watchExit(i, car, dt)
+  local w = leaving[i]
+  if not w then return end
+  if S.crashLocked[i] or S.crashHeldUntil[i] then leaving[i] = nil return end
+  if not inPit(car) then
+    leaving[i] = nil
+    U.Log(sFormat("CRASH: car %d is out of the pits %.0f s after its release (%d retries)", i, clock - w.at, w.tries))
+    return
+  end
+  RCtl.KeepFromRetiring(i)
+  if (car.speedKmh or 0) >= C.CRASH_EXIT_STILL_KMH or DriverChange.Busy(i) then w.still = 0.0 return end
+  if flagOn(car, "isChangingTyres") or flagOn(car, "isRefueling") or flagOn(car, "isRepairing") then
+    w.service = w.service + dt
+    if w.service < C.CRASH_EXIT_SERVICE_SECONDS then w.still = 0.0 return end
+  end
+  w.still = w.still + dt
+  if w.still < C.CRASH_EXIT_STILL_SECONDS then return end
+
+  w.still, w.tries = 0.0, w.tries + 1
+  local reset = w.tries % C.CRASH_EXIT_RESET_EVERY == 0
+  if w.tries <= 6 or w.tries % 10 == 0 then
+    U.Log(sFormat("CRASH: car %d still stands in the pits %.0f s after its release; try %d%s | retired=%s inPit=%s fuel=%s tyres=%s refuel=%s repair=%s %s",
+        i, clock - w.at, w.tries, reset and " (new teleport)" or "", tostring(U.SafeGet(car, "isRetired")),
+        tostring(car.isInPit), tostring(U.SafeGet(car, "fuel")), tostring(U.SafeGet(car, "isChangingTyres")),
+        tostring(U.SafeGet(car, "isRefueling")), tostring(U.SafeGet(car, "isRepairing")), U.CarDiag(car)))
+  end
+  if reset and physics.teleportCarTo and ac.SpawnSet then
+    w.service = 0.0
+    pcall(physics.teleportCarTo, i, ac.SpawnSet.Pits)
+  end
+  pcall(physics.setGentleStop, i, false)
+  pcall(physics.setAINoInput, i, false)
+  RCtl.SendOut(i)
 end
 
 local function shouldRun(sim)
@@ -97,8 +145,8 @@ end
 
 function M.Reset()
   for i in pairs(S.crashHeldUntil) do RCtl.RestoreAIControl(i, false) end
-  clock, nextScanAt = 0.0, 0.0
-  fullLife, lastTeleportAt, lastSeen = {}, {}, {}
+  clock, nextScanAt, lastScanAt = 0.0, 0.0, 0.0
+  fullLife, lastTeleportAt, lastSeen, leaving = {}, {}, {}, {}
   S.crashHeldUntil = {}
   S.crashStrikes, S.crashLocked, S.crashPitEvents = {}, {}, {}
 end
@@ -106,12 +154,14 @@ end
 function M.Update(sim, dt)
   if not shouldRun(sim) then
     S.crashPitEvents = {}
-    lastSeen = {}
+    lastSeen, leaving = {}, {}
     return
   end
   clock = clock + dt
   if clock < nextScanAt then return end
   nextScanAt = clock + C.CRASH_SCAN_SECONDS
+  local elapsed = clock - lastScanAt
+  lastScanAt = clock
 
   for i = 1, S.driverCount - 1 do
     local car = getCar(i)
@@ -148,9 +198,11 @@ function M.Update(sim, dt)
       elseif S.crashHeldUntil[i] and clock >= S.crashHeldUntil[i] then
         release(i, car)
       end
+      watchExit(i, car, elapsed)
 
       if S.crashLocked[i] or S.crashHeldUntil[i] then
         hold(i)
+        if S.crashHeldUntil[i] then RCtl.KeepFromRetiring(i) end
         if not inPit(car) and physics.teleportCarTo and ac.SpawnSet
             and clock - (lastTeleportAt[i] or -1000.0) >= 2.0 then
           lastTeleportAt[i] = clock

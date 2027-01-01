@@ -23,6 +23,7 @@ public class CareerLauncher : ICareerLauncher
     private readonly AssettoCorsaPathResolver _pathResolver;
     private readonly IAssettoCorsaGameConfigService _configService;
     private readonly ISteamStatusService _steamStatus;
+    private readonly IWebHostEnvironment _environment;
 
     public CareerLauncher(
         ICareerService careerService,
@@ -32,7 +33,8 @@ public class CareerLauncher : ICareerLauncher
         SessionLaunchTracker launchTracker,
         AssettoCorsaPathResolver pathResolver,
         IAssettoCorsaGameConfigService configService,
-        ISteamStatusService steamStatus)
+        ISteamStatusService steamStatus,
+        IWebHostEnvironment environment)
     {
         _careerService = careerService;
         _contentService = contentService;
@@ -42,16 +44,24 @@ public class CareerLauncher : ICareerLauncher
         _pathResolver = pathResolver;
         _configService = configService;
         _steamStatus = steamStatus;
+        _environment = environment;
     }
 
-    public async Task LaunchAsync(Guid careerId, SessionType sessionType)
+    public async Task LaunchAsync(Guid careerId, SessionType sessionType, bool cutGrid = false)
     {
         var state = await _careerService.GetAsync(careerId) ?? throw Problem("career.err.noCareer");
 
-        if (state.NextEvent is not { } ev || !state.IsRaceWeek)
+        if (!state.IsRaceWeek || state.NextSession is not { } today)
         {
             throw Problem("career.err.notRaceWeek");
         }
+
+        if (today.Type != sessionType)
+        {
+            throw Problem("career.err.notToday");
+        }
+
+        var ev = today.Event;
 
         if (!state.Garage[0].CanRace)
         {
@@ -81,10 +91,10 @@ public class CareerLauncher : ICareerLauncher
         var layout = string.IsNullOrWhiteSpace(track.Layout) ? null : track.Layout;
         var isRace = sessionType == SessionType.Race;
         var rollingStart = isRace && RaceSessionLauncher.HasTrackAiSpline(gamePath, track.TrackName, layout);
-        var pits = await _trackService.GetPitCountAsync(track.TrackName, layout) ?? UnknownPits;
+        var pitCount = await _trackService.GetPitCountAsync(track.TrackName, layout);
+        var pits = pitCount ?? UnknownPits;
 
-        // One pit is kept for the safety car in every session, so qualifying and the race have the same field.
-        var capacity = Math.Max(1, Math.Min(state.Settings.GridLimit, pits - (state.Settings.SafetyCar ? 1 : 0)));
+        var capacity = Capacity(state, pits);
         var safetyCar = rollingStart && state.Settings.SafetyCar && pits > 1
             ? RaceSessionLauncher.ResolveSafetyCar(gamePath, (await _configService.GetAsync())?.SafetyCar?.Trim())
             : null;
@@ -98,7 +108,19 @@ public class CareerLauncher : ICareerLauncher
         }
 
         // A class with no installed car at all is left out of the race.
-        grid = grid.Where(c => carIds.ContainsKey(c.Model)).ToList();
+        grid = grid.Where(c => InstalledCar(state, c, carIds) is not null).ToList();
+
+        if (!cutGrid)
+        {
+            var field = CareerEngine.BuildGrid(state, ev, state.Settings.GridLimit);
+            var fieldCarIds = CarIds(state, field);
+            var entered = field.Count(c => InstalledCar(state, c, fieldCarIds) is not null);
+
+            if (pitCount is > 0 && entered > capacity)
+            {
+                throw new PitCapacityException(entered, pits, grid.Count);
+            }
+        }
 
         var skins = await AssignSkinsAsync(state, grid, carIds);
         var handicaps = new Dictionary<Driver, (int Ballast, int Restrictor)>(ReferenceEqualityComparer.Instance);
@@ -109,8 +131,8 @@ public class CareerLauncher : ICareerLauncher
             var driver = new Driver
             {
                 DriverName = car.Driver,
-                CarDisplayName = CareerEngine.CarName(state, car.Model),
-                Car = carIds[car.Model],
+                CarDisplayName = LiveryOf(state, car) is { Car: not null } livery ? livery.CarName ?? livery.Car : CareerEngine.CarName(state, car.Model),
+                Car = InstalledCar(state, car, carIds)!,
                 Skin = skins[car],
                 Nationality = car.Nationality,
                 DriverStrength = CareerRules.AiLevel(car.Rating, state.Settings.AiLevel),
@@ -127,6 +149,8 @@ public class CareerLauncher : ICareerLauncher
         var human = drivers.First(d => d.Car.IsPlayer);
         var opponents = drivers.Where(d => !d.Car.IsPlayer).ToList();
 
+        var raceMinutes = CareerRules.RaceMinutes(ev.RealMinutes, state.Settings.LengthPercent);
+
         // Plain in-memory objects: the builder reads a race and its drivers, and nothing here is saved.
         var race = new Race
         {
@@ -138,7 +162,8 @@ public class CareerLauncher : ICareerLauncher
             EnteredTeams = new List<Team>(),
             TrackName = track.TrackName,
             TrackLayout = layout,
-            TimedRaceMinutes = CareerRules.RaceMinutes(ev.RealMinutes, state.Settings.LengthPercent),
+            TimedRaceMinutes = raceMinutes,
+            PracticeSessionMinutes = RaceFormRules.ClampPracticeMinutes(state.Settings.PracticeMinutes),
             QualifyingSessionMinutes = RaceFormRules.ClampQualifyingMinutes(state.Settings.QualifyingMinutes),
             UseSafetyCar = safetyCar is not null
         };
@@ -155,7 +180,9 @@ public class CareerLauncher : ICareerLauncher
             resolveSkin: (car, skin) => RaceSessionLauncher.ResolveSkin(gamePath, car, skin),
             safetyCar: safetyCar,
             quickRace: true,
-            handicap: driver => handicaps.GetValueOrDefault(driver));
+            handicap: driver => handicaps.GetValueOrDefault(driver),
+            date: today.Date,
+            temperature: CareerClimate.Temperature(ev.Circuit, today.Date, ev.Weather, ev.SunAngle));
 
         var launchCars = opponents.Prepend(human)
             .Select((entry, index) => new QuickRaceLaunchCar
@@ -176,12 +203,22 @@ public class CareerLauncher : ICareerLauncher
             .Select(c => (CareerCatalog.ClassName(c, ev.Series), CareerCatalog.ClassColor(c)))
             .ToList();
 
-        var manifest = SessionManifestBuilder.BuildQuickRace(classes, launchCars, sessionType);
+        var manifest = SessionManifestBuilder.BuildQuickRace(classes, launchCars, sessionType, new SessionCrews(
+            opponents.Prepend(human)
+                .Select((entry, index) => (index, entry.Car.Crew))
+                .Where(c => c.Crew.Count > 1)
+                .ToDictionary(c => c.index, c => (IReadOnlyList<SessionDriver>)c.Crew
+                    .Select(name => new SessionDriver(name, Platform.PlatformContext.GamePaths.ShareWithGame(CareerPhotos.DiskPath(_environment.WebRootPath, name)),
+                        CareerRules.AiLevel(name == state.DriverName ? state.Rating : CareerEngine.RatingOf(state, name), state.Settings.AiLevel),
+                        Countries.GetNationCode(name == state.DriverName ? state.Nationality : CareerEngine.FindDriver(state, name)?.Nationality)))
+                    .ToList()),
+            CareerRules.MaxStintMinutes(raceMinutes)));
 
         // Remembered before the game starts: the result can only be read against this grid.
         await _careerService.UpdateAsync(careerId, s => s.Launch = new CareerLaunch
         {
             EventId = ev.Id,
+            Crews = grid.ToDictionary(c => c.Driver, c => c.Crew.ToList()),
             Snapshot = new QuickRaceLaunchSnapshot
             {
                 LaunchedUtc = DateTime.UtcNow,
@@ -198,6 +235,13 @@ public class CareerLauncher : ICareerLauncher
             Guid.Empty, sessionType, ev.Name, state.Year.ToString(), state.TeamName, track.TrackName, DateTimeOffset.UtcNow, IsQuickRace: true,
             TrackLayout: layout, IsCareer: true));
     }
+
+    /// <summary>
+    /// The cars a track with this many pits has room for. One pit is kept for the safety car in every session, so
+    /// qualifying and the race have the same field.
+    /// </summary>
+    internal static int Capacity(CareerState state, int pits)
+        => Math.Min(state.Settings.GridLimit, PitCapacity.StartCount(pits, state.Settings.SafetyCar));
 
     private static InvalidOperationException Problem(string key) => new(AppText.Get(key));
 
@@ -235,27 +279,38 @@ public class CareerLauncher : ICareerLauncher
         return result;
     }
 
-    /// <summary>Gives cars of the same model different skins for as long as there are enough. The team shares one.</summary>
+    private static CareerLivery? LiveryOf(CareerState state, CareerGridCar car)
+        => car.LiveryKey is { } key ? state.Liveries.GetValueOrDefault(key) : null;
+
+    /// <summary>The car chosen for this team, otherwise the one that stands in for its model.</summary>
+    internal static string? InstalledCar(CareerState state, CareerGridCar car, IReadOnlyDictionary<string, string> carIds)
+        => LiveryOf(state, car)?.Car ?? carIds.GetValueOrDefault(car.Model);
+
+    /// <summary>
+    /// The skin chosen for a team, otherwise different ones for cars of the same model for as long as there are enough.
+    /// The player's cars have their own.
+    /// </summary>
     private async Task<Dictionary<CareerGridCar, string>> AssignSkinsAsync(
         CareerState state, IReadOnlyList<CareerGridCar> grid, IReadOnlyDictionary<string, string> carIds)
     {
         var result = new Dictionary<CareerGridCar, string>();
 
-        foreach (var group in grid.GroupBy(c => carIds[c.Model]))
+        foreach (var group in grid.GroupBy(c => InstalledCar(state, c, carIds)!))
         {
             var skins = await _contentService.GetSkinsAsync(group.Key);
-            var teamSkin = skins.FirstOrDefault(s => s == state.TeamSkin) ?? skins.FirstOrDefault() ?? string.Empty;
-            var usesTeamSkin = group.Any(c => c.IsTeam);
-            var rivalSkins = skins.Where(s => !usesTeamSkin || s != teamSkin).DefaultIfEmpty(teamSkin).ToList();
+            var taken = group.Select(ChosenSkin).OfType<string>().ToHashSet();
+            var rivalSkins = skins.Where(s => !taken.Contains(s)).DefaultIfEmpty(skins.FirstOrDefault() ?? string.Empty).ToList();
             var next = 0;
 
             // By name, so an entry keeps its colours from race to race whatever the start order.
             foreach (var car in group.OrderBy(c => c.Team, StringComparer.Ordinal).ThenBy(c => c.Driver, StringComparer.Ordinal))
             {
-                result[car] = car.IsTeam ? teamSkin
-                    : state.Roster?.Skins.GetValueOrDefault(car.Driver) is { } own && skins.Contains(own) ? own
-                    : rivalSkins[next++ % rivalSkins.Count];
+                result[car] = ChosenSkin(car) ?? rivalSkins[next++ % rivalSkins.Count];
             }
+
+            string? ChosenSkin(CareerGridCar car) => car.GarageIndex is { } own ? CareerEngine.TeamSkin(state, own, skins) : car.Crew.Select(d => state.Roster?.Skins.GetValueOrDefault(d))
+                .Prepend(LiveryOf(state, car)?.Skin)
+                .FirstOrDefault(s => s is not null && skins.Contains(s));
         }
 
         return result;

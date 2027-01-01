@@ -1,3 +1,4 @@
+using MulticlassRace.Services.Races;
 using MulticlassRace.ViewModels;
 
 namespace MulticlassRace.Services.QuickRace;
@@ -432,16 +433,17 @@ public static class QuickRaceGrid
         return null;
     }
 
-    /// <summary>
-    /// An error when more cars are entered than the track has pit boxes (the game cannot place them all
-    /// on the grid), or null. A track that reports no pit count is not checked.
-    /// </summary>
-    public static string? ValidatePitCapacity(int carCount, int? pitCount)
+    /// <summary>Takes the last cars of the classes off the grid until <paramref name="capacity"/> are left; the player stays.</summary>
+    public static void Cut(QuickRaceSetupModel setup, int capacity)
     {
-        return pitCount is > 0 && carCount > pitCount.Value
-            ? $"The number of cars ({carCount}) is more than the number of pits ({pitCount}). " +
-              "Remove drivers or change the race track or layout."
-            : null;
+        var kept = PitCapacity.Cut(Flatten(setup), capacity, c => c.Class.ClassId.ToString(), c => c.Entry.IsHuman)
+            .Select(c => c.Entry.EntryId)
+            .ToHashSet();
+
+        foreach (var column in setup.ActiveClasses)
+        {
+            column.Entries.RemoveAll(e => !kept.Contains(e.EntryId));
+        }
     }
 
     /// <summary>The first thing wrong with the grid, or null when it can start.</summary>

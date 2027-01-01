@@ -49,7 +49,7 @@ public class QuickRaceLauncher : IQuickRaceLauncher
         _steamStatus = steamStatus;
     }
 
-    public async Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false)
+    public async Task LaunchAsync(SessionType sessionType = SessionType.Race, bool withoutSafetyCar = false, bool cutGrid = false)
     {
         var setup = await _quickRaceService.GetSetupAsync();
         var settings = setup.Settings;
@@ -83,20 +83,34 @@ public class QuickRaceLauncher : IQuickRaceLauncher
         var trackName = settings.TrackName!;
         var layout = string.IsNullOrWhiteSpace(settings.TrackLayout) ? null : settings.TrackLayout;
 
-        var rollingStartLapCompensation = sessionType == SessionType.Race && RaceSessionLauncher.HasTrackAiSpline(gamePath, trackName, layout);
+        var hasAiSpline = RaceSessionLauncher.HasTrackAiSpline(gamePath, trackName, layout);
+        var rollingStartLapCompensation = sessionType == SessionType.Race && hasAiSpline;
 
         var safetyCar = sessionType == SessionType.Race && rollingStartLapCompensation && settings.UseSafetyCar && !withoutSafetyCar
             ? RaceSessionLauncher.ResolveSafetyCar(gamePath, (await (_configService?.GetAsync() ?? Task.FromResult<AssettoCorsaGameConfigModel?>(null)))?.SafetyCar?.Trim())
             : null;
 
-        var (launchCars, playerStartPosition) = QuickRaceGrid.BuildLaunchCars(setup, human);
-
         var pitCount = await _trackService.GetPitCountAsync(trackName, layout);
+        var carCount = QuickRaceGrid.Flatten(setup).Count;
 
-        if (QuickRaceGrid.ValidatePitCapacity(launchCars.Count, pitCount) is { } capacityProblem)
+        if (PitCapacity.IsExceeded(carCount, pitCount))
         {
-            throw new InvalidOperationException(capacityProblem);
+            // Qualifying leaves room for the safety car as well, so the race has the same cars.
+            var keepsSafetyCarPit = sessionType == SessionType.Race
+                ? safetyCar is not null
+                : settings.UseSafetyCar && hasAiSpline;
+            var capacity = PitCapacity.StartCount(pitCount!.Value, keepsSafetyCarPit);
+
+            if (!cutGrid)
+            {
+                throw new PitCapacityException(carCount, pitCount.Value, capacity);
+            }
+
+            // Only in this copy: the saved grid keeps all its cars.
+            QuickRaceGrid.Cut(setup, capacity);
         }
+
+        var (launchCars, playerStartPosition) = QuickRaceGrid.BuildLaunchCars(setup, human);
 
         // The safety car needs a pit of its own: Assetto Corsa loads no more cars than the track has pits.
         SafetyCarPitCapacityException.ThrowIfSafetyCarDoesNotFit(launchCars.Count, pitCount, safetyCar is not null);

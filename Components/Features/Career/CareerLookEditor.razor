@@ -1,0 +1,78 @@
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* Designs the player's own driver: the 3D figure on the left changes with every choice. *@
+<div class="wec-look" style="--team: @Logo.Base">
+    <div class="wec-look__stage"><CareerDriverFigure Name="@(string.IsNullOrWhiteSpace(Name) ? L["career.look.you"] : Name)" Look="Look" Colors="Logo" /></div>
+    <div class="wec-look__choices">
+        <div class="wec-look__group" role="group" aria-label="@L["career.look.face"]">
+            <h3>@L["career.look.face"]</h3>
+            <div class="wec-segments">
+                @foreach (var face in CareerLooks.Faces)
+                {
+                    <button type="button" class="@Segment(Look.Face == face)" aria-pressed="@Pressed(Look.Face == face)" @onclick="() => Set(l => l.Face = face)">@L["career.lookFace." + face]</button>
+                }
+            </div>
+            <div class="wec-segments">
+                @foreach (var female in new[] { false, true })
+                {
+                    <button type="button" class="@Segment(Look.Female == female)" aria-pressed="@Pressed(Look.Female == female)" @onclick="() => Set(l => l.Female = female)">@L[female ? "career.look.woman" : "career.look.man"]</button>
+                }
+            </div>
+        </div>
+        <div class="wec-look__group" role="group" aria-label="@L["career.look.hair"]">
+            <h3>@L["career.look.hair"]</h3>
+            <div class="wec-look__hairs">
+                @foreach (var hair in CareerLooks.Hairs)
+                {
+                    <button type="button" class="@Segment(Look.Hair == hair)" aria-pressed="@Pressed(Look.Hair == hair)" @onclick="() => Set(l => l.Hair = hair)">@L["career.lookHair." + hair]</button>
+                }
+            </div>
+        </div>
+        <div class="wec-look__group" role="group" aria-label="@L["career.look.hairColor"]">
+            <h3>@L["career.look.hairColor"]</h3>
+            <div class="wec-look__colors">
+                @for (var i = 0; i < CareerLooks.HairColors.Length; i++)
+                {
+                    var color = CareerLooks.HairColors[i];
+                    <button type="button" class="wec-look__color @(Look.HairColor == color ? "wec-look__color--on" : "")" style="--hair: @color" aria-label="@L["career.look.color", i + 1]" aria-pressed="@Pressed(Look.HairColor == color)" @onclick="() => Set(l => l.HairColor = color)"></button>
+                }
+            </div>
+        </div>
+        @if (!Look.Female)
+        {
+            <div class="wec-look__group" role="group" aria-label="@L["career.look.beard"]">
+                <h3>@L["career.look.beard"]</h3>
+                <div class="wec-segments">
+                    @foreach (var stubble in new[] { false, true })
+                    {
+                        <button type="button" class="@Segment(Look.Stubble == stubble)" aria-pressed="@Pressed(Look.Stubble == stubble)" @onclick="() => Set(l => l.Stubble = stubble)">@L[stubble ? "career.look.stubble" : "career.look.shaved"]</button>
+                    }
+                </div>
+            </div>
+        }
+        <button type="button" class="wec-career-ghost" @onclick="() => OnChange.InvokeAsync(CareerLooks.Random(Random.Shared))"><i class="bi bi-dice-5-fill" aria-hidden="true"></i> @L["career.look.random"]</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CareerLook Look { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerLogo Logo { get; set; } = default!;
+
+    [Parameter] public string? Name { get; set; }
+
+    [Parameter] public EventCallback<CareerLook> OnChange { get; set; }
+
+    private static string Segment(bool on) => on ? "wec-segment wec-segment--on" : "wec-segment";
+
+    private static string Pressed(bool on) => on ? "true" : "false";
+
+    private Task Set(Action<CareerLook> change)
+    {
+        var next = Look.Copy();
+        change(next);
+
+        return OnChange.InvokeAsync(next);
+    }
+}

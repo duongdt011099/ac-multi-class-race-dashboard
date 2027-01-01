@@ -18,6 +18,8 @@ public sealed class WindowsGamePaths : IGamePaths
     {
     }
 
+    public string ShareWithGame(string file) => file;
+
     /// <summary>
     /// The places Assetto Corsa ends up when nobody is asked. Steam is checked first because it owns
     /// the library location in the registry, and the game is rarely installed under Program Files.

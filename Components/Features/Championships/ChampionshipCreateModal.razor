@@ -49,10 +49,11 @@ else
                     @foreach (var round in selected.Rounds)
                     {
                         <li>
-                            <span class="wec-preset-rounds__date">@round.Date.ToString("d MMM", CultureInfo.CurrentUICulture)</span>
+                            <span class="wec-preset-rounds__date">@ShortDate(round.Date)</span>
                             <span class="wec-preset-rounds__race" dir="auto">
                                 <strong>@Countries.GetFlag(round.Country) <bdi>@round.Name</bdi></strong>
                                 <small>@round.Circuit</small>
+                                <small>@L["session.practice"] @ShortDate(round.PracticeDate) · @L["session.qualifying"] @ShortDate(round.QualifyingDate)</small>
                             </span>
                             <span class="wec-preset-rounds__length">@RaceFormat.FormatDuration(round.Minutes * 60)</span>
                         </li>
@@ -106,6 +107,8 @@ else
     [Parameter] public EventCallback OnCancel { get; set; }
 
     protected override void OnInitialized() => Select(selected);
+
+    private static string ShortDate(DateOnly date) => date.ToString("d MMM", CultureInfo.CurrentUICulture);
 
     private void Select(ChampionshipPreset preset)
     {

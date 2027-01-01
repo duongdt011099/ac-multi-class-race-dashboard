@@ -1,0 +1,120 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* One part of the player's car: its condition, and the ways to get a better one. *@
+@{
+    var car = State.Garage[0];
+    var wear = car.Wear.GetValueOrDefault(Part);
+    var fitted = car.Levels.GetValueOrDefault(Part);
+    var waiting = CareerEngine.OrderOf(State, Part) is not null;
+    var logistics = CareerEngine.LevelOf(State, CareerFacility.Logistics);
+    var supplier = new Offer(PartSource.Supplier, spec, 0, CareerRules.PartPrice(State.Class, Part, spec), CareerRules.ShippingDays(Part, logistics));
+}
+<div class="wec-gx__card @CareerFormat.WearClass(wear)">
+    <h2>@CareerFormat.Part(Part)</h2>
+    <div class="wec-gx__plate">
+        <div><span>@L["career.condition"]</span><strong class="wec-gx__wear">@(wear >= 100 ? L["career.broken"] : $"{CareerFormat.Condition(wear)}%")</strong></div>
+        <div><span>@L["career.garage.development"]</span><strong>@fitted<small>/@CareerRules.MaxFacilityLevel</small></strong></div>
+        @if (Part == CarPart.Engine)
+        {
+            <div><span>@L["career.garage.type"]</span><strong class="wec-gx__spec">@L["career.spec." + CareerFormat.Key(car.EngineSpec)]</strong></div>
+        }
+    </div>
+    <p>@L["career.partHint." + CareerFormat.Key(Part)]</p>
+    @if (wear >= CareerRules.WornFrom && !waiting)
+    {
+        <p class="wec-gx__alarm" role="status"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @L[wear >= 100 ? "career.garage.warnBroken" : wear >= CareerRules.FailureFrom ? "career.garage.warnCritical" : "career.garage.warnWorn"]</p>
+    }
+</div>
+
+<button type="button" class="wec-gx-auto" role="switch" aria-checked="@(State.AutoRepairs.Contains(Part) ? "true" : "false")" @onclick="OnToggleAutoRepair">
+    <i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i>
+    <strong>@L["career.autoRepair.title"]</strong>
+    <span>@L["career.autoRepair.hint", CareerFormat.Condition(CareerRules.AutoRepairFrom), CareerFormat.Condition(CareerRules.RepairedWear)]</span>
+    <span class="wec-gx-auto__knob" aria-hidden="true"></span>
+</button>
+
+@if (wear > CareerRules.RepairedWear)
+{
+    <button type="button" class="wec-gx__option" @onclick="OnRepair">
+        <i class="bi bi-wrench-adjustable" aria-hidden="true"></i>
+        <strong>@L["career.confirm.repairButton"]</strong>
+        <span>@L["career.garage.repairHint", CareerFormat.Condition(CareerRules.RepairedWear)]</span>
+        <span class="wec-gx__deal"><CareerMoney Amount="CareerRules.RepairPrice(State, Part)" /> <span>@L["career.garage.today"]</span></span>
+    </button>
+}
+
+@if (!waiting)
+{
+    @if (Part == CarPart.Engine)
+    {
+        <div class="wec-gx__specs" role="group" aria-label="@L["career.garage.type"]">
+            @foreach (var item in Enum.GetValues<EngineSpec>())
+            {
+                <button type="button" class="@(item == spec ? "wec-gx__on" : "")" aria-pressed="@(item == spec ? "true" : "false")" title="@L["career.specHint." + CareerFormat.Key(item)]" @onclick="() => spec = item">@L["career.spec." + CareerFormat.Key(item)]</button>
+            }
+        </div>
+        <p class="wec-gx__hint">@L["career.specHint." + CareerFormat.Key(spec)]</p>
+    }
+    <button type="button" class="wec-gx__option" disabled="@(State.Money < supplier.Price)" @onclick="() => OnOrder.InvokeAsync(supplier)">
+        <i class="bi bi-box-seam-fill" aria-hidden="true"></i>
+        <strong>@L["career.garage.supplier"]</strong>
+        <span>@L["career.garage.supplierHint"]</span>
+        <span class="wec-gx__deal"><CareerMoney Amount="supplier.Price" /> <span>@L["career.garage.days", supplier.Days]</span></span>
+    </button>
+    @if (Workshop == 0)
+    {
+        <button type="button" class="wec-gx__option wec-gx__option--quiet" @onclick="OnOpenWorkshop">
+            <i class="bi bi-lock-fill" aria-hidden="true"></i>
+            <strong>@L["career.garage.ownPart"]</strong>
+            <span>@L["career.garage.needWorkshop"]</span>
+        </button>
+    }
+    else
+    {
+        var own = new Offer(PartSource.Workshop, spec, level, CareerRules.PartPrice(State.Class, Part, spec, level), CareerRules.BuildDays(Part, level, Workshop));
+        var busy = CareerEngine.FreeBenches(State) <= 0;
+        <div class="wec-gx__levels" role="group" aria-label="@L["career.garage.development"]">
+            <span>@L["career.garage.development"]</span>
+            @for (var i = 1; i <= CareerRules.MaxFacilityLevel; i++)
+            {
+                var item = i;
+                <button type="button" class="@(item == level ? "wec-gx__on" : "")" disabled="@(item > Workshop)" aria-pressed="@(item == level ? "true" : "false")" title="@(item > Workshop ? L["career.garage.needLevel", item] : null)" @onclick="() => level = item">@item</button>
+            }
+        </div>
+        <button type="button" class="wec-gx__option" disabled="@(busy || State.Money < own.Price)" @onclick="() => OnOrder.InvokeAsync(own)">
+            <i class="bi bi-tools" aria-hidden="true"></i>
+            <strong>@L["career.garage.ownPart"]</strong>
+            <span>@(busy ? L["career.err.workshopBusy"] : L["career.garage.ownHint", $"{level * CareerRules.WearSavedPerLevel * 100:0}"])</span>
+            <span class="wec-gx__deal"><CareerMoney Amount="own.Price" /> <span>@L["career.garage.days", own.Days]</span></span>
+        </button>
+    }
+}
+
+@code {
+    public sealed record Offer(PartSource Source, EngineSpec Spec, int Level, long Price, int Days);
+
+    private EngineSpec spec;
+    private int level;
+
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CarPart Part { get; set; }
+
+    [Parameter] public EventCallback<Offer> OnOrder { get; set; }
+
+    [Parameter] public EventCallback OnRepair { get; set; }
+
+    [Parameter] public EventCallback OnToggleAutoRepair { get; set; }
+
+    [Parameter] public EventCallback OnOpenWorkshop { get; set; }
+
+    private int Workshop => CareerEngine.LevelOf(State, CareerFacility.Workshop);
+
+    // Starts with the type of engine that is in the car; the other parts have only one.
+    protected override void OnInitialized() => spec = Part == CarPart.Engine ? State.Garage[0].EngineSpec : EngineSpec.Standard;
+
+    /// <summary>The best the workshop can do, unless the player chose less.</summary>
+    protected override void OnParametersSet() => level = level is 0 || level > Workshop ? Workshop : level;
+}

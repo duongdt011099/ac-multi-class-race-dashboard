@@ -1,0 +1,91 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* One facility of the team: what it does now, what the next level brings and what that costs. *@
+@{
+    var level = CareerEngine.LevelOf(State, Facility);
+    var next = level + 1;
+    var building = CareerEngine.ProjectOf(State, Facility) is not null;
+    var key = CareerFormat.Key(Facility);
+}
+<div class="wec-gx__card">
+    <h2>@CareerFormat.Facility(Facility)</h2>
+    <p>@L[$"career.facility.{key}Hint"]</p>
+    <div class="wec-gx__plate">
+        <div>
+            <span>@L["career.garage.facilityLevel"]</span><strong>@level<small>/@CareerRules.MaxFacilityLevel</small></strong>
+        </div>
+        <span class="wec-gx__pips" aria-hidden="true">
+            @for (var i = 1; i <= CareerRules.MaxFacilityLevel; i++)
+            {
+                <span class="@(i <= level ? "wec-gx__pip--on" : i == next && building ? "wec-gx__pip--next" : "")"></span>
+            }
+        </span>
+    </div>
+    <dl class="wec-gx__effects">
+        <div><dt>@L["career.garage.now"]</dt><dd>@(level == 0 ? L["career.garage.notBuilt"] : Effect(level))</dd></div>
+        @if (level > 0)
+        {
+            <div><dt>@L["career.garage.upkeep"]</dt><dd><CareerMoney Amount="CareerRules.Upkeep(State.Class, level)" /> @L["career.aWeek"]</dd></div>
+        }
+    </dl>
+    @if (Facility == CareerFacility.Marketing && level > 0)
+    {
+        <span class="wec-gx-wait__bar" role="progressbar" aria-valuenow="@((int)(State.Publicity * 100))" aria-valuemin="0" aria-valuemax="100" aria-label="@L["career.garage.nextReputation"]"><span style="width: @((int)(State.Publicity * 100))%"></span></span>
+        <p class="wec-gx__hint">@L["career.garage.nextReputation"]</p>
+    }
+</div>
+
+@if (Facility == CareerFacility.Training)
+{
+    <ul class="wec-gx__drivers">
+        @foreach (var mate in State.Teammates)
+        {
+            var gained = State.Training.GetValueOrDefault(mate.Name);
+            <li><span>@mate.Name</span> <strong>@CareerEngine.RatingOf(State, mate.Name).ToString("0.0")</strong> @if (gained > 0)
+                {
+                    <em>+@gained.ToString("0.0")</em>
+                }</li>
+        }
+        @if (State.Teammates.Count == 0)
+        {
+            <li>@L["career.garage.noTrainees"]</li>
+        }
+    </ul>
+}
+
+@if (next <= CareerRules.MaxFacilityLevel)
+{
+    var price = CareerRules.FacilityPrice(State.Class, Facility, next);
+    <button type="button" class="wec-gx__option wec-gx__option--main" disabled="@(building || State.Money < price)" @onclick="OnBuild">
+        <i class="bi bi-building-gear" aria-hidden="true"></i>
+        <strong>@(building ? L["career.garage.underConstruction", next] : level == 0 ? L["career.garage.facilityBuild"] : L["career.garage.upgradeTo", next])</strong>
+        <span>@Effect(next)</span>
+        <span>@L["career.garage.newInRoom", L[$"career.room.{key}{next}"]]</span>
+        @if (!building)
+        {
+            <span class="wec-gx__deal"><CareerMoney Amount="price" /> <span>@L["career.garage.days", CareerRules.ConstructionDays(next)]</span></span>
+        }
+        @if (!building && State.Money < price)
+        {
+            <em>@L["career.err.money"]</em>
+        }
+    </button>
+}
+
+@code {
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public CareerFacility Facility { get; set; }
+
+    [Parameter] public EventCallback OnBuild { get; set; }
+
+    private string Effect(int level) => Facility switch
+    {
+        CareerFacility.Workshop => L["career.facility.workshopEffect", level, CareerRules.Benches(level)],
+        CareerFacility.Logistics => L["career.facility.logisticsEffect", level * 10],
+        CareerFacility.Marketing => L["career.facility.marketingEffect", (int)Math.Round(CareerRules.WeeklyReputation(level) * 10)],
+        _ => L["career.facility.trainingEffect", (CareerRules.WeeklyTraining(level, 60, 0) * 10).ToString("0.0")]
+    };
+}

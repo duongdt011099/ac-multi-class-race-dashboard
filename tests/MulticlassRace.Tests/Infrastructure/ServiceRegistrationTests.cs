@@ -23,7 +23,7 @@ namespace MulticlassRace.Tests.Infrastructure;
 
 public class ServiceRegistrationTests
 {
-    private sealed class TestEnvironment : IWebHostEnvironment
+    internal sealed class TestEnvironment : IWebHostEnvironment
     {
         public string ApplicationName { get; set; } = "tests";
 

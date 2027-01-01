@@ -13,8 +13,10 @@ internal sealed class LinuxPlatformFactory : IPlatformFactory
     public const string AutostartArgument = "--autostart";
 
     private readonly LinuxFolders _folders = new();
-    private readonly LinuxGamePaths _gamePaths = new(new SteamLibraries());
+    private readonly LinuxGamePaths _gamePaths;
     private readonly BrowserSignIn _signIn = new();
+
+    public LinuxPlatformFactory() => _gamePaths = new LinuxGamePaths(new SteamLibraries(), _folders);
 
     public PlatformFeatures Features { get; } = new()
     {

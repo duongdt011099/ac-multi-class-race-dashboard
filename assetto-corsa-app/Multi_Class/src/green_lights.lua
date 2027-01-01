@@ -86,7 +86,7 @@ local function drawStartBanner(status, width, height, a)
     title = T.t("start.ownClass")
     line = status.ahead > 0 and T.tn("start.ahead", status.ahead) or T.t("start.next")
   else
-    title, line = T.t("start.go"), T.t("start.go.hint")
+    title, line = T.t("start.go"), T.t(status.frontRow and "start.go.lead" or "start.go.hint")
   end
   local titleColor, lineColor = rgbm(r, g, b, a), rgbm(0.9, 0.93, 0.98, a)
   -- The class line is long: its two halves get a line each, or it would shrink until unreadable.

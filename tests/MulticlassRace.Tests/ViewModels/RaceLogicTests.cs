@@ -174,7 +174,7 @@ public class RaceSessionContextTests
     {
         Assert.True(Context().CanStartSession);
         Assert.False(Context(track: " ").CanStartSession);
-        Assert.False(Context(pits: 5, cars: 6).CanStartSession);
+        Assert.True(Context(pits: 5, cars: 6).CanStartSession);   // asked about first
         Assert.True(Context(pits: null, cars: 99).CanStartSession);
         Assert.False(Context(sessions: new[] { Session(SessionType.Qualifying, true) }).CanStartSession);
     }

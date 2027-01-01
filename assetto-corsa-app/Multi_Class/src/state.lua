@@ -28,6 +28,7 @@ S.storedSettings = ac.storage({
   leaderboardExtended = true,   -- before leaderboardStyle existed; only read when that is empty
   leaderboardStyle = "",
   leaderboardOpacity = 0.55,
+  driverWindowPlaced = "",      -- screen size the driver window was last put in place for
   enhancedAIEnabled = true,
   showDriverNameTags = true,
   showFormationGuide = true,

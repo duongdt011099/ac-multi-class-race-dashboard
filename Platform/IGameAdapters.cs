@@ -28,6 +28,9 @@ public interface IGamePaths
     /// <summary>Told which game folder is used, or null when there is none. Other folders can depend on it.</summary>
     void UseGameFolder(string? gameFolder);
 
+    /// <summary>The path under which the game can read <paramref name="file"/>, one of the dashboard's own files.</summary>
+    string ShareWithGame(string file);
+
     /// <summary>The places a folder picker starts from, or null to list the drives.</summary>
     IReadOnlyList<string>? BrowseRoots { get; }
 }

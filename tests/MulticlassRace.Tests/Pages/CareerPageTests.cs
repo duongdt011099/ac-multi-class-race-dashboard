@@ -14,7 +14,7 @@ public class CareerPageTests : PageTestContext
     {
         public List<SessionType> Launches { get; } = new();
 
-        public Task LaunchAsync(Guid careerId, SessionType sessionType)
+        public Task LaunchAsync(Guid careerId, SessionType sessionType, bool cutGrid = false)
         {
             Launches.Add(sessionType);
             return Task.CompletedTask;
@@ -46,6 +46,7 @@ public class CareerPageTests : PageTestContext
             }
 
             CareerEngine.ConfirmCalendar(state);
+            CareerEngine.SignCrew(state, CareerEngine.SuggestCrew(state).Select(d => d.Name).ToList());
             change?.Invoke(state);
         });
         var cut = RenderComponent<CareerPage>();
@@ -166,9 +167,61 @@ public class CareerPageTests : PageTestContext
     }
 
     [Fact]
+    public async Task SimulatedQualifying_OnATrackWithTooFewPits_AsksFirst_AndYesRunsASmallerField()
+    {
+        TrackService.PitCount = 20;
+        var cut = RenderCareer(state =>
+        {
+            state.Settings.Practice = false;
+            state.Settings.SafetyCar = true;
+            CareerEngine.Advance(state, 60);
+        });
+
+        Click(cut, "Simulate qualifying");
+        cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
+        cut.WaitForAssertion(() => Assert.Contains("only 20 pit boxes", cut.Find(".wec-sc-warning__message").TextContent));
+        cut.Find(".wec-sc-warning__no").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-sc-warning__no")));
+        Assert.Empty(cut.FindAll(".wec-confirm"));
+        Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Simulate qualifying"));
+
+        Click(cut, "Simulate qualifying");
+        cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
+        cut.WaitForElement(".wec-sc-warning__yes").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Test Player", cut.Find(".wec-modal").TextContent), TimeSpan.FromSeconds(10));
+
+        // One of the 20 pits is kept for the safety car.
+        var service = Services.GetRequiredService<ICareerService>();
+        var saved = await service.GetAsync((await service.GetAllAsync()).Single().Id);
+        Assert.Equal(19, saved!.NextEvent!.QualifyingResults.Count);
+    }
+
+    [Fact]
+    public void SimulatedRace_OnATrackWithTooFewPits_AsksBothQuestions()
+    {
+        TrackService.PitCount = 20;
+        var cut = RenderCareer(state =>
+        {
+            state.Settings.Practice = state.Settings.Qualifying = false;
+            CareerEngine.Advance(state, 60);
+        });
+
+        Click(cut, "Simulate race");
+        cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
+        cut.WaitForElement(".wec-sc-warning__yes").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Test Player", cut.Find(".wec-modal").TextContent), TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public void SimulatedRace_ShowsItsResult_AndMovesToTheNextOne()
     {
-        var cut = RenderCareer(state => CareerEngine.Advance(state, 60));
+        TrackService.PitCount = 60;
+        var cut = RenderCareer(state =>
+        {
+            state.Settings.Practice = state.Settings.Qualifying = false;
+            CareerEngine.Advance(state, 60);
+        });
 
         Click(cut, "Simulate race");
         cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
@@ -179,6 +232,119 @@ public class CareerPageTests : PageTestContext
             Assert.DoesNotContain("Daytona", cut.Find(".wec-career-next").TextContent);
         }, TimeSpan.FromSeconds(10));
         Assert.Empty(launcher.Launches);
+    }
+
+    [Fact]
+    public void RaceResult_MarksADisqualifiedCar_AndShowsTheSecondsOfAPenalty()
+    {
+        CareerResultRow Row(string driver, int place, int seconds, bool disqualified = false) => new()
+        {
+            Driver = driver, Team = driver, Class = CareerClass.Gt3, ClassPosition = place, Laps = 20,
+            PenaltySeconds = seconds, Disqualified = disqualified
+        };
+
+        var cut = RenderComponent<multi_class_race_dashboard.Components.Features.Career.CareerResultModal>(p => p
+            .Add(m => m.TeamClass, CareerClass.Gt3)
+            .Add(m => m.Event, new CareerEvent
+            {
+                Name = "Test Race",
+                Results = [Row("Clean", 1, 0), Row("Late", 2, 30), Row("Out", 3, 120, disqualified: true)]
+            }));
+        var rows = cut.FindAll(".wec-table tbody tr");
+
+        Assert.Empty(rows[0].QuerySelectorAll(".wec-penalty"));
+        Assert.Equal("2", rows[1].QuerySelector("td")!.TextContent.Trim());
+        Assert.Equal("+30 s", rows[1].QuerySelector(".wec-penalty")!.TextContent);
+        Assert.Equal("DSQ", rows[2].QuerySelector("td")!.TextContent.Trim());
+        Assert.DoesNotContain("+120", rows[2].TextContent);
+    }
+
+    [Fact]
+    public void TeamTab_ShowsTheCrews_AndSavesANewLook()
+    {
+        var cut = RenderCareer();
+        Click(cut, "Team", ".wec-career-tabs");
+        cut.WaitForElement(".wec-crew");
+
+        Click(cut, "Edit look");
+        cut.WaitForElement(".wec-look");
+        Click(cut, "Asian");
+        Click(cut, "Long");
+        Click(cut, "Save", ".wec-modal");
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-look")));
+        Assert.Equal(("asian", "long01"), (Saved().Look!.Face, Saved().Look!.Hair));
+    }
+
+    [Fact]
+    public void Setup_LeavesTheOwnCarToTheTeamTab_AndListsTheOtherTeams()
+    {
+        var cut = RenderCareer();
+        Click(cut, "Setup", ".wec-career-tabs");
+        Assert.DoesNotContain("career-team-model", cut.Markup);
+
+        Click(cut, "Other teams");
+        cut.WaitForElement(".wec-rival");
+        Assert.Equal(CareerEngine.Rivals(Saved()).Count, cut.FindAll(".wec-rival").Count);
+
+        cut.InvokeAsync(() => cut.Find(".wec-rival").Click()).GetAwaiter().GetResult();
+        cut.WaitForElement(".wec-carpick");
+    }
+
+    [Fact]
+    public void AutoRepair_IsSwitchedOnForTheOpenPart_AfterShowingThePrice()
+    {
+        var cut = RenderCareer(state => state.Garage[0].Wear[CarPart.Engine] = 80);
+        Click(cut, "Garage", ".wec-career-tabs");
+        Assert.Equal("false", cut.WaitForElement(".wec-gx-auto").GetAttribute("aria-checked"));
+
+        cut.InvokeAsync(() => cut.Find(".wec-gx-auto").Click()).GetAwaiter().GetResult();
+        cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find(".wec-gx-auto").GetAttribute("aria-checked")));
+        Assert.Equal(CareerRules.RepairedWear, Saved().Garage[0].Wear[CarPart.Engine]);
+        Assert.Equal([CarPart.Engine], Saved().AutoRepairs);
+    }
+
+    [Fact]
+    public void SeasonEnd_ExtendsEveryoneWithOneButton_AndOnlyOffersNewDriversForEmptySeats()
+    {
+        var cut = RenderCareer(state =>
+        {
+            while (!state.SeasonOver)
+            {
+                CareerEngine.Withdraw(state, state.NextEvent!, new Random(1));
+            }
+
+            state.Money = 5_000_000;
+            state.Reputation = 100;
+        });
+        Assert.Equal(5, CareerEngine.Renewable(Saved()).Count);
+        Assert.Empty(cut.FindAll(".wec-renew .bi-person-plus"));
+
+        cut.InvokeAsync(() => cut.Find(".wec-renew .wec-cta").Click()).GetAwaiter().GetResult();
+        cut.WaitForElement(".wec-confirm .wec-modal__btn--primary").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".wec-renew .wec-cta")));
+        Assert.All(Saved().Teammates, t => Assert.True(t.Extended));
+    }
+
+    [Fact]
+    public void PracticeDay_CanBeSkipped()
+    {
+        var cut = RenderCareer(state => CareerEngine.Advance(state, 60));
+        Assert.Equal(SessionType.Practice, Saved().NextSession!.Type);
+
+        Click(cut, "Skip", ".wec-career-next");
+
+        cut.WaitForAssertion(() => Assert.Equal(SessionType.Qualifying, Saved().NextSession!.Type));
+        Assert.Empty(launcher.Launches);
+    }
+
+    private CareerState Saved()
+    {
+        using var scope = Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<ICareerService>().GetAllAsync().GetAwaiter().GetResult()[0];
     }
 
     [Fact]

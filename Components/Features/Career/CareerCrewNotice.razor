@@ -1,0 +1,38 @@
+@using MulticlassRace.Models
+@using MulticlassRace.Services.Career
+@using MulticlassRace.ViewModels
+
+@* Says how many drivers the cars still need, and offers to fill all open seats at once. *@
+@if (Seats > 0 && (Always || Missing > 0))
+{
+    <div class="wec-sponsor-reminder @(Missing > 0 ? "wec-sponsor-reminder--now" : "")">
+        <i class="bi @(State.FreeSignings > 0 ? "bi-gift-fill" : "bi-people-fill")" aria-hidden="true"></i>
+        <span>
+            @(Missing > 0 ? L["career.crew.missing", Missing] : L["career.crew.open", Seats])@(" ")
+            @if (State.FreeSignings > 0)
+            {
+                <strong>@L["career.crew.free", State.FreeSignings]</strong>
+            }
+        </span>
+        <CareerCrewPick State="State" OnChange="OnChange" />
+        @if (OnOpenDrivers.HasDelegate)
+        {
+            <button type="button" class="wec-career-ghost" @onclick="OnOpenDrivers">@L["career.seatReminderOpen"]</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public CareerState State { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Func<Action<CareerState>, Task> OnChange { get; set; } = default!;
+
+    /// <summary>Also shown when the open seats can wait.</summary>
+    [Parameter] public bool Always { get; set; }
+
+    [Parameter] public EventCallback OnOpenDrivers { get; set; }
+
+    private int Seats => CareerEngine.FreeSeats(State);
+
+    private int Missing => State.SeasonOver ? 0 : CareerEngine.MissingDrivers(State);
+}

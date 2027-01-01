@@ -53,15 +53,16 @@ public sealed record RaceSessionContext(
 
     public bool HasRaceTrack => !string.IsNullOrWhiteSpace(TrackName);
 
+    /// <summary>The session can start, but the user is asked first whether to leave some cars out.</summary>
     public bool ExceedsPitCapacity => HasRaceTrack && TrackPitCount is > 0 && EnteredCarCount > TrackPitCount.Value;
 
     public bool CanStartSession =>
-        PlayerProblem is null && PlayerNotEnteredMessage is null && WithoutCarCount == 0 && SteamRunning && HasRaceTrack && !ExceedsPitCapacity && !HasSelectedSessionData &&
+        PlayerProblem is null && PlayerNotEnteredMessage is null && WithoutCarCount == 0 && SteamRunning && HasRaceTrack && !HasSelectedSessionData &&
         (SelectedSessionType != SessionType.Practice || CanOpenPractice) &&
         (SelectedSessionType != SessionType.Qualifying || CanOpenQualifying) &&
         (SelectedSessionType != SessionType.Race || CanOpenRace);
 
-    /// <summary>Why a session cannot start, or null when it can.</summary>
+    /// <summary>Why a session cannot start, or that it cannot start with every car; null when all is well.</summary>
     public string? StartSessionTitle
     {
         get
@@ -91,11 +92,6 @@ public sealed record RaceSessionContext(
                 return AppText.Get("sessions.needTrack");
             }
 
-            if (ExceedsPitCapacity)
-            {
-                return AppText.Get("sessions.tooManyCars", EnteredCarCount, TrackPitCount ?? 0);
-            }
-
             if (SelectedSessionType == SessionType.Practice && !CanOpenPractice)
             {
                 return AppText.Get("sessions.practiceDisabled");
@@ -111,13 +107,19 @@ public sealed record RaceSessionContext(
                 return AppText.Get("sessions.needQualifying");
             }
 
-            return HasSelectedSessionData
-                ? AppText.Get(SelectedSessionType switch
+            if (HasSelectedSessionData)
+            {
+                return AppText.Get(SelectedSessionType switch
                 {
                     SessionType.Practice => "sessions.hasDataPractice",
                     SessionType.Qualifying => "sessions.hasDataQualifying",
                     _ => "sessions.hasDataRace"
-                })
+                });
+            }
+
+            // Not for the race: only the cars that qualified start it, which can be fewer than are entered.
+            return ExceedsPitCapacity && SelectedSessionType != SessionType.Race
+                ? AppText.Get("sessions.tooManyCars", EnteredCarCount, TrackPitCount ?? 0)
                 : null;
         }
     }

@@ -394,13 +394,21 @@ public class RaceServiceLaunchTests : IDisposable
     }
 
     [Fact]
-    public async Task Launch_RefusesWhenMoreCarsThanPits()
+    public async Task Launch_WithMoreCarsThanPits_AsksFirst_ThenLeavesCarsOutButNeverThePlayer()
     {
         var (race, _) = Setup();
         _fx.Tracks.PitCount = 1;
 
-        Assert.Equal("The number of cars (2) is more than the number of pits (1). Please change the race track or layout.",
-            await ExpectErrorAsync(race));
+        var ex = await Assert.ThrowsAsync<MulticlassRace.Services.Races.PitCapacityException>(() => Launch(race, SessionType.Qualifying));
+
+        Assert.Equal((2, 1, 1), (ex.CarCount, ex.PitCount, ex.StartCount));
+        Assert.Empty(_fx.Launcher.Launches);
+
+        await _fx.SessionLauncher.LaunchSessionAsync(race.RaceId, SessionType.Qualifying, "1_heavy_fog", 48, cutGrid: true);
+
+        var ini = Assert.Single(_fx.Launcher.Launches).RaceIni;
+        Assert.Contains("CARS=1", ini);
+        Assert.Contains("DRIVER_NAME=Me", ini);
     }
 
     [Fact]

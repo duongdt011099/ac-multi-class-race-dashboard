@@ -1,8 +1,10 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using MulticlassRace.Data;
 using MulticlassRace.Models;
 using MulticlassRace.Services.Database;
+using MulticlassRace.Services.Teams;
 
 namespace MulticlassRace.Tests.Services;
 
@@ -39,6 +41,9 @@ public class DatabaseTransferServiceTests : IDisposable
         return context;
     }
 
+    private DatabaseTransferService CreateService(AppDbContext context) => new(
+        context, new TeamLogoStorage(Path.Combine(_root, "uploads")), NullLogger<DatabaseTransferService>.Instance, _safetyFolder);
+
     private static async Task AddTeamAsync(AppDbContext context, string name)
     {
         context.Teams.Add(new Team { TeamId = Guid.NewGuid(), TeamName = name, IsActive = true });
@@ -52,7 +57,7 @@ public class DatabaseTransferServiceTests : IDisposable
     public async Task Import_ReplacesAllCurrentDataAndKeepsASafetyCopy()
     {
         await using var context = CreateContext();
-        var service = new DatabaseTransferService(context, _safetyFolder);
+        var service = CreateService(context);
 
         await AddTeamAsync(context, "Original");
         var exported = await service.ExportAsync(_exportFolder);
@@ -73,7 +78,7 @@ public class DatabaseTransferServiceTests : IDisposable
     public async Task Export_WritesASingleSelfContainedFile()
     {
         await using var context = CreateContext();
-        var service = new DatabaseTransferService(context, _safetyFolder);
+        var service = CreateService(context);
 
         var exported = await service.ExportAsync(_exportFolder);
 
@@ -85,7 +90,7 @@ public class DatabaseTransferServiceTests : IDisposable
     public async Task Import_RejectsAFileThatIsNotADatabase()
     {
         await using var context = CreateContext();
-        var service = new DatabaseTransferService(context, _safetyFolder);
+        var service = CreateService(context);
         await AddTeamAsync(context, "Original");
 
         var bogus = Path.Combine(_root, "notes.db");
@@ -101,7 +106,7 @@ public class DatabaseTransferServiceTests : IDisposable
     public async Task Import_RejectsADatabaseFromAnotherApp()
     {
         await using var context = CreateContext();
-        var service = new DatabaseTransferService(context, _safetyFolder);
+        var service = CreateService(context);
 
         var foreign = Path.Combine(_root, "foreign.db");
         await using (var connection = new SqliteConnection($"Data Source={foreign};Pooling=False"))
@@ -121,7 +126,7 @@ public class DatabaseTransferServiceTests : IDisposable
     public async Task Export_RejectsAMissingFolder()
     {
         await using var context = CreateContext();
-        var service = new DatabaseTransferService(context, _safetyFolder);
+        var service = CreateService(context);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.ExportAsync(Path.Combine(_root, "missing")));
     }

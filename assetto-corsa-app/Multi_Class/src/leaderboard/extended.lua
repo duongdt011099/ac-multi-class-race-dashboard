@@ -10,7 +10,7 @@ local Extended = {}
 
 local MAX_ROWS = 8
 local HEADER_H, ROW_H, MESSAGE_H = 34, 29, 28
-local FONT, SMALL = 14, 12
+local FONT, SMALL, CLOCK = 14, 12, 27
 
 -- Leader first, then the rows around the human car, at most maxRows in total (it sits in the middle of the
 -- other rows when it can).
@@ -47,6 +47,8 @@ local function drawRow(e, x1, x2, y1, fuelW)
   else
     gapW = Style.Text(e.gap, FONT - 1, right, cy, Style.WHITE, 1)
   end
+  -- Time that will be added after the race.
+  if e.penalty then gapW = gapW + 8 + Style.Text(e.penalty, SMALL, right - gapW - 8, cy, Style.PENALTY, 1) end
   Style.Text(Style.Fit(e.name, FONT, math.max(20, right - gapW - 8 - x)), FONT, x, cy, Style.WHITE)
 end
 
@@ -68,7 +70,7 @@ function Extended.Draw(sim, qualiMode, w, top, bottom, clockText, clockColor, ms
   local class, color = Standings.ClassTitle()
   Style.Header(x1, top, x2, HEADER_H, {
     title = Style.SessionTitle(sim), tag = class, tagColor = color,
-    lap = not qualiMode and Standings.LapText() or nil, clock = clockText, clockColor = clockColor,
+    lap = not qualiMode and Standings.LapText() or nil, clock = clockText, clockColor = clockColor, clockSize = CLOCK,
   })
   local fuelW = Style.FuelWidth(SMALL)
   for i, e in ipairs(rows) do drawRow(e, x1, x2, rowsTop + (i - 1) * ROW_H, fuelW) end

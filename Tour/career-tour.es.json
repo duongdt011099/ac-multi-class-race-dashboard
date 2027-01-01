@@ -13,19 +13,23 @@
     },
     "calendar": {
       "title": "El calendario",
-      "message": "Antes de la primera carrera de una temporada eliges qué rondas corres. Después, esta pestaña muestra cada día de la temporada, con las carreras y los días de pago."
+      "message": "Antes de la primera carrera de una temporada eliges qué rondas corres. Después, esta pestaña muestra cada día de la temporada, con los libres, la clasificación, las carreras y los días de pago."
     },
     "race": {
       "title": "Fines de semana de carrera",
-      "message": "Con el calendario confirmado, avanza los días hasta la próxima carrera. Entonces córrela en Assetto Corsa, simúlala o retírate. Los resultados vuelven solos."
+      "message": "Con el calendario confirmado, avanza los días. Los libres, la clasificación y la carrera tienen cada uno su propio día. Córrelos en Assetto Corsa, o sáltate los libres y simula el resto. Los resultados vuelven solos."
     },
     "garage": {
       "title": "Cuida tu coche",
-      "message": "Las piezas se desgastan del 100 % al 0 %. Verde es bueno, amarillo es desgastado y rojo es urgente. Las piezas desgastadas te frenan, y una rota no te deja correr."
+      "message": "Elige una pieza para verla en 3D. Las piezas se desgastan del 100 % al 0 %. Las piezas desgastadas te frenan, y una rota no te deja correr."
     },
     "repair": {
-      "title": "Reparar o cambiar",
-      "message": "Haz clic en una pieza del coche y cámbiala aquí. Cuando baja del 50 % también puedes repararla por menos dinero."
+      "title": "Pedir, reparar, construir",
+      "message": "Las piezas nuevas tardan días en llegar, así que pídelas a tiempo. Una reparación es rápida y barata. En Instalaciones construyes salas que mejoran tus piezas, tus pilotos y tu reputación."
+    },
+    "crew": {
+      "title": "Tus coches y sus pilotos",
+      "message": "Tres pilotos comparten cada coche. Mira quién conduce cada uno, mueve pilotos entre tus coches o compra otro. Cada coche que corre necesita sus tres pilotos."
     },
     "drivers": {
       "title": "Ficha mejores pilotos",

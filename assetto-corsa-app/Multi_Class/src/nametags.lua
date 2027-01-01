@@ -9,6 +9,7 @@ local Sess = require("src/session")
 local TrackMap = require("src/map/trackmap")
 local Hud = require("src/hud")
 local Visibility = require("src/car_visibility")
+local Crew = require("src/drivers/crew")
 
 local Nametags = {}
 
@@ -44,9 +45,10 @@ local function drawText(text, size, pos, color)
 end
 
 local function driverName(i, info)
-  if info and type(info.driver) == "string" and info.driver ~= "" then return U.ShortDriverName(info.driver) end
-  local ok, name = pcall(ac.getDriverName, i)
-  return (ok and type(name) == "string") and U.ShortDriverName(name) or ""
+  if not Crew.Get(i) and info and type(info.driver) == "string" and info.driver ~= "" then
+    return U.ShortDriverName(info.driver)
+  end
+  return U.ShortDriverName(Crew.Name(i) or "")
 end
 
 -- Dark text on light class colours, white on dark ones.

@@ -13,19 +13,23 @@
     },
     "calendar": {
       "title": "Lịch",
-      "message": "Trước cuộc đua đầu tiên của mùa giải, bạn chọn các chặng sẽ đua. Sau đó tab này hiện từng ngày của mùa giải, với các cuộc đua và ngày nhà tài trợ trả tiền."
+      "message": "Trước cuộc đua đầu tiên của mùa giải, bạn chọn các chặng sẽ đua. Sau đó tab này hiện từng ngày của mùa giải, với chạy thử, phân hạng, các cuộc đua và ngày nhà tài trợ trả tiền."
     },
     "race": {
       "title": "Tuần đua",
-      "message": "Khi đã xác nhận lịch, hãy chạy các ngày đến cuộc đua tiếp theo. Sau đó đua trong Assetto Corsa, mô phỏng hoặc rút lui. Kết quả tự động quay về."
+      "message": "Khi đã xác nhận lịch, hãy chạy các ngày. Chạy thử, phân hạng và cuộc đua diễn ra vào các ngày riêng. Đua trong Assetto Corsa, hoặc bỏ qua chạy thử và mô phỏng phần còn lại. Kết quả tự động quay về."
     },
     "garage": {
       "title": "Chăm sóc chiếc xe của bạn",
-      "message": "Phụ tùng mòn dần từ 100% xuống 0%. Xanh là tốt, vàng là mòn, đỏ là gấp. Phụ tùng mòn làm bạn chậm hơn, còn phụ tùng hỏng khiến bạn không thể đua."
+      "message": "Chọn một phụ tùng để xem ở dạng 3D. Phụ tùng mòn dần từ 100% xuống 0%. Phụ tùng mòn làm bạn chậm hơn, còn phụ tùng hỏng khiến bạn không thể đua."
     },
     "repair": {
-      "title": "Sửa hoặc thay",
-      "message": "Nhấp vào một phụ tùng trên xe rồi thay tại đây. Khi xuống dưới 50%, bạn cũng có thể sửa với giá rẻ hơn."
+      "title": "Đặt hàng, sửa, xây dựng",
+      "message": "Phụ tùng mới mất vài ngày mới đến, nên hãy đặt sớm. Sửa chữa thì nhanh và rẻ. Trong Cơ sở vật chất, bạn xây các phòng giúp cải thiện phụ tùng, tay đua và danh tiếng."
+    },
+    "crew": {
+      "title": "Xe và tay đua của bạn",
+      "message": "Mỗi xe có ba tay đua. Xem ai lái xe nào, chuyển tay đua giữa các xe hoặc mua thêm xe. Mỗi xe tham gia đua cần đủ ba tay đua."
     },
     "drivers": {
       "title": "Ký tay đua giỏi hơn",

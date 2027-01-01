@@ -74,6 +74,19 @@ function M.BaseAggression(carIndex)
   return originalAggression[carIndex]
 end
 
+-- CSP retires an AI car that stands still for a while, and a retired car never drives again. Has to be
+-- called again and again for as long as a car that is to go back out is standing.
+function M.KeepFromRetiring(carIndex)
+  if type(physics.preventAIFromRetiring) == "function" then pcall(physics.preventAIFromRetiring, carIndex) end
+end
+
+-- Gets a car that stood in the pits for long going: also wakes its body, which the physics engine puts to sleep.
+function M.SendOut(carIndex)
+  M.KeepFromRetiring(carIndex)
+  M.RestoreAIControl(carIndex, false)
+  if type(physics.awakeCar) == "function" then pcall(physics.awakeCar, carIndex) end
+end
+
 function M.RestoreAIControl(carIndex, clearOffset)
   M.RestoreAggression(carIndex)
   pcall(setAITopSpeed, carIndex, 999999.0)

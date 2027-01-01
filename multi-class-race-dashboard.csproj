@@ -57,4 +57,9 @@
     <InternalsVisibleTo Include="MulticlassRace.Tests" />
   </ItemGroup>
 
+  <!-- Who is in the driver photos; read by CareerPhotos. -->
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot\images\drivers\credits.json" LogicalName="driver-photos.json" />
+  </ItemGroup>
+
 </Project>

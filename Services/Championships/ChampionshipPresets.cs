@@ -6,6 +6,10 @@ namespace MulticlassRace.Services.Championships;
 /// The real calendars offered when creating a championship, as published for 2027 (checked December 2026).
 /// Sponsor names are left out. To move to a new season, replace the rounds and the season name.
 /// Sources: fiawec.com, imsa.com / sportscar365.com, europeanlemansseries.com and the 2027 season pages on Wikipedia.
+///
+/// The 2027 timetables are not out yet, so the days of practice and qualifying follow those of 2026: practice two days
+/// before the race and qualifying the day before, except at Le Mans (Wednesday and Thursday) and Daytona (qualifying on
+/// Thursday). Where the real event has both on one day (Daytona, Long Beach, Detroit), practice is a day earlier here.
 /// </summary>
 public static class ChampionshipPresets
 {
@@ -22,7 +26,7 @@ public static class ChampionshipPresets
                 Round("6 Hours of Imola", "Imola", "Italy", 4, 11, 6 * 60),
                 Round("6 Hours of Silverstone", "Silverstone", Uk, 4, 25, 6 * 60),
                 Round("6 Hours of Spa-Francorchamps", "Spa-Francorchamps", "Belgium", 5, 15, 6 * 60),
-                Round("24 Hours of Le Mans", "Circuit de la Sarthe", "France", 6, 12, 24 * 60),
+                Round("24 Hours of Le Mans", "Circuit de la Sarthe", "France", 6, 12, 24 * 60, practiceDaysBefore: 3, qualifyingDaysBefore: 2),
                 Round("6 Hours of São Paulo", "Interlagos", "Brazil", 7, 11, 6 * 60),
                 Round("Lone Star Le Mans", "Circuit of the Americas", Usa, 9, 12, 6 * 60),
                 Round("6 Hours of Fuji", "Fuji Speedway", "Japan", 9, 26, 6 * 60),
@@ -31,7 +35,7 @@ public static class ChampionshipPresets
         new("imsa", "IMSA", "IMSA WeatherTech SportsCar Championship", "2027", "#e8a317",
             [new("GTP", "#e10600"), new("LMP2", "#0057b8"), new("GTD Pro", "#a83232"), new("GTD", "#3fa34d")],
             [
-                Round("24 Hours of Daytona", "Daytona International Speedway", Usa, 1, 30, 24 * 60),
+                Round("24 Hours of Daytona", "Daytona International Speedway", Usa, 1, 30, 24 * 60, practiceDaysBefore: 3, qualifyingDaysBefore: 2),
                 Round("12 Hours of Sebring", "Sebring International Raceway", Usa, 3, 20, 12 * 60),
                 Round("Grand Prix of Long Beach", "Long Beach Street Circuit", Usa, 4, 17, 100),
                 Round("Monterey SportsCar Championship", "Laguna Seca", Usa, 5, 2, 160),
@@ -57,6 +61,7 @@ public static class ChampionshipPresets
 
     public static ChampionshipPreset? Find(string key) => All.FirstOrDefault(p => p.Key == key);
 
-    private static PresetRound Round(string name, string circuit, string country, int month, int day, int minutes)
-        => new(name, circuit, country, new DateOnly(2027, month, day), minutes);
+    private static PresetRound Round(
+        string name, string circuit, string country, int month, int day, int minutes, int practiceDaysBefore = 2, int qualifyingDaysBefore = 1)
+        => new(name, circuit, country, new DateOnly(2027, month, day), minutes, practiceDaysBefore, qualifyingDaysBefore);
 }

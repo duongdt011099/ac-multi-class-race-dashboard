@@ -17,7 +17,7 @@
             {
                 <span class="wec-cabinet__badge">@Current.Badge</span>
                 <h2>@Current.Engraving</h2>
-                <p>@Current.ChampionshipName · @Current.SeasonName</p>
+                <p>@(Current.IsCareer ? $"{L["career.title"]} · " : "")@Current.ChampionshipName · @Current.SeasonName</p>
                 <dl>
                     <div><dt>@L["common.driver"]</dt><dd>@Current.DriverName</dd></div>
                     @if (!string.IsNullOrWhiteSpace(Current.ClassName))

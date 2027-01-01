@@ -1,0 +1,24 @@
+@using MulticlassRace.ViewModels
+
+@* Something the team waits for: what it is, how far it is, and the day it is ready. *@
+@{
+    var share = (int)Math.Round(CareerProject.Share(From, To, Today) * 100);
+    var days = Math.Max(0, To.DayNumber - Today.DayNumber);
+}
+<span class="wec-gx-wait">
+    <span class="wec-gx-wait__head"><i class="bi @Icon" aria-hidden="true"></i> <strong>@Title</strong> <span>@L[days == 1 ? "career.garage.dayLeft" : "career.garage.daysLeft", days]</span></span>
+    <span class="wec-gx-wait__bar" role="progressbar" aria-valuenow="@share" aria-valuemin="0" aria-valuemax="100" aria-label="@Title"><span style="width: @share%"></span></span>
+    <span class="wec-gx-wait__foot"><span>@CareerFormat.Date(From)</span><span>@CareerFormat.Date(To)</span></span>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Icon { get; set; } = default!;
+
+    [Parameter, EditorRequired] public DateOnly From { get; set; }
+
+    [Parameter, EditorRequired] public DateOnly To { get; set; }
+
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+}

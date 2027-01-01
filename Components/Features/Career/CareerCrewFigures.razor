@@ -1,0 +1,52 @@
+@using System.Text.Json
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@* The drivers of one car side by side, drawn by js/driver-3d.js in one picture. Where this PC cannot show the models,
+   data-model turns "off" and plain figures take their place. *@
+<div class="wec-crew-figures">
+    <canvas @ref="canvas" role="img" aria-label="@Label" title="@L["career.turnDriver"]"></canvas>
+    <span class="wec-crew-figures__loading" role="status"><span class="spinner-border" aria-hidden="true"></span><span class="visually-hidden">@L["common.loading"]</span></span>
+    <div class="wec-crew-figures__plain" aria-hidden="true">
+        @foreach (var look in Looks)
+        {
+            <span>@if (look is not null) { <i class="bi bi-person-standing"></i> }</span>
+        }
+    </div>
+</div>
+
+@code {
+    private ElementReference canvas;
+    private string? shown;
+
+    /// <summary>One per seat, from left to right; null leaves the place free.</summary>
+    [Parameter, EditorRequired] public object?[] Looks { get; set; } = [];
+
+    [Parameter] public string? Label { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var wanted = JsonSerializer.Serialize(Looks);
+
+        if (shown == wanted)
+        {
+            return;
+        }
+
+        shown = wanted;
+        await Js.InvokeVoidAsync(firstRender ? "wecDriver3d.attach" : "wecDriver3d.update", canvas, new { crew = Looks });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("wecDriver3d.detach", canvas);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The window is already gone, and the models with it.
+        }
+    }
+}

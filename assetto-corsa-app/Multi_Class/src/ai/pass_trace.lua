@@ -16,15 +16,15 @@
 --   dist_m      straight-line distance between the cars
 --   v_i / v_j   speeds (km/h)
 --   lat_i/j     lateral track position (-1..1 = the AI spline's side data; real tarmac may go wider)
---   line_lat    the racing line's lateral position at car i
+--   line_lat    the racing line's lateral position (always 0: lat is measured from it)
 --   half_w      half the track width (m) there: (side_a + side_b) / 2
---   side_a/b    ac.getTrackAISplineSides at car i: metres from the racing line to each edge
---   edge_lat    the drivable edge learned from where cars drive (lat units, >= 1)
+--   side_a/b    ac.getTrackAISplineSides at car i: metres from the racing line to the -lat / +lat edge
+--   edge_over   metres the drivable track goes past those edges, learned from where cars drive
 --   off_i/j     metres each car sits off the racing line (towards +lat)
 --   room_pos/neg  metres from the racing line to the usable edge on the +lat / -lat side, the least
 --               over the next AI_PASS_ROOM_AHEAD_M (what passing.lua sizes its offset with)
 --   latoff_i/j  offset the AI layer applies now (m, side terms: + = towards +lat)
---   src_*       who steers the car: pass / tow / makeway / defend / avoid / careful / controlled:... / none
+--   src_*       who steers the car: pass / tow / letby / makeway / defend / avoid / careful / controlled:... / none
 --   side_* m_*  the side (-1/+1) and metres it asked for
 --   pass_*      car i's latched pass: target, side, seconds since it started
 --   why_i       what the pass logic decided for car i this tick, and why
@@ -45,7 +45,7 @@ local concat = table.concat
 local M = {}
 
 local HEADER = "t,lap_i,i,cls_i,j,cls_j,along_m,dist_m,v_i,v_j,lat_i,lat_j,line_lat,half_w,side_a,side_b,"
-    .. "edge_lat,off_i,off_j,room_pos,room_neg,latoff_i,latoff_j,src_i,side_i,m_i,src_j,side_j,m_j,"
+    .. "edge_over,off_i,off_j,room_pos,room_neg,latoff_i,latoff_j,src_i,side_i,m_i,src_j,side_j,m_j,"
     .. "pass_target,pass_side,pass_age,why_i,ahead_i,gap_i,caution,aggr,level,base_level,throttle,top,"
     .. "gas,brake,turn_d,turn_a,x_i,z_i,x_j,z_j,contact,lane_held"
 
@@ -109,7 +109,6 @@ local function row(clock, i, d, j, dj, along, len, info)
   local si, ap, bs = info(i)
   local sj = info(j)
   si, ap, bs, sj = si or {}, ap or {}, bs or {}, sj or {}
-  local ln = Passing.LineAt(d.prog)
   local sides
   if ac.getTrackAISplineSides then
     local ok, s = pcall(ac.getTrackAISplineSides, d.prog % 1.0)
@@ -125,8 +124,8 @@ local function row(clock, i, d, j, dj, along, len, info)
     num(clock, "%.1f"), str(car and car.lapCount), i, str(S.driverClass[i]), j, str(S.driverClass[j]),
     num(along, "%.1f"), num(math.sqrt(dx * dx + dy * dy + dz * dz), "%.1f"),
     num(d.speed, "%.0f"), num(dj.speed, "%.0f"), num(d.lat, "%.3f"), num(dj.lat, "%.3f"),
-    num(ln and ln.lat, "%.3f"), num(ln and ln.half, "%.1f"),
-    num(sides and sides.x, "%.1f"), num(sides and sides.y, "%.1f"), num(Passing.EdgeLat(), "%.2f"),
+    num(0, "%.3f"), num(d.sidePos and (d.sidePos + d.sideNeg) * 0.5, "%.1f"),
+    num(sides and sides.x, "%.1f"), num(sides and sides.y, "%.1f"), num(Passing.EdgeOver(), "%.2f"),
     num(offI, "%.1f"), num(offJ, "%.1f"), num(roomP, "%.1f"), num(roomN, "%.1f"),
     num(Lateral.Offset(i), "%.1f"), num(Lateral.Offset(j), "%.1f"),
     str(si.src), str(si.side), num(si.meters, "%.1f"), str(sj.src), str(sj.side), num(sj.meters, "%.1f"),

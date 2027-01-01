@@ -11,6 +11,7 @@
 local C = require("src/constants")
 local S = require("src/state")
 local U = require("src/util")
+local DriverChange = require("src/drivers/change")
 
 local sFormat = string.format
 local getCar = ac.getCar
@@ -364,6 +365,7 @@ local function updateJob(i, job, car, dt, sim)
   job.total, job.time = job.total + dt, job.time + dt
   logStatus(i, job, car)
 
+  local waiting = false
   if job.phase == "service" then
     job.lift = min(C.PIT_JACK_LIFT, job.lift + C.PIT_JACK_SPEED * ease(job.time / 0.6) * dt)
     local fuel = car.fuel or 0
@@ -385,6 +387,8 @@ local function updateJob(i, job, car, dt, sim)
     elseif job.moving > 0.3 then
       U.Log(sFormat("PIT: car %d is already driving off (%.0f km/h); no turn", i, car.speedKmh or 0))
       setPhase(job, "drop")
+    elseif over and DriverChange.Busy(i) then
+      waiting = true   -- stays on the jacks until the next driver is in
     elseif over then
       if job.human and not S.playerRetired and placeAtExit(i, job, car) then
         setPhase(job, "place")
@@ -425,7 +429,7 @@ local function updateJob(i, job, car, dt, sim)
     return
   end
   -- Locked only once the car stands outside its box, and it runs out by itself.
-  if job.exit then pcall(physics.lockUserControlsFor, 0.1) end
+  if job.exit or (waiting and job.human) then pcall(physics.lockUserControlsFor, 0.1) end
   if job.phase == "turn" and job.total >= (job.nextGiveBack or 0.0) then
     job.nextGiveBack = job.total + 0.5
     local ok, err = pcall(giveBack, i, job, car)

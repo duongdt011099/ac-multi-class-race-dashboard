@@ -90,13 +90,21 @@ public sealed class FakeRaceService : IRaceService, IRaceSessionLauncher, IRaceR
     /// <summary>When set, a launch with the safety car fails because the safety car does not fit the pits.</summary>
     public bool SafetyCarDoesNotFit { get; set; }
 
+    /// <summary>When set, a launch with the whole grid fails because the track has too few pits.</summary>
+    public bool CarsDoNotFit { get; set; }
+
     public List<bool> LaunchedWithoutSafetyCar { get; } = new();
 
-    public Task LaunchSessionAsync(Guid raceId, SessionType sessionType, string weather, double sunAngle, bool penalties = true, bool withoutSafetyCar = false)
+    public Task LaunchSessionAsync(Guid raceId, SessionType sessionType, string weather, double sunAngle, bool penalties = true, bool withoutSafetyCar = false, bool cutGrid = false)
     {
         if (SafetyCarDoesNotFit && !withoutSafetyCar)
         {
             throw new MulticlassRace.Services.Races.SafetyCarPitCapacityException(24, 24);
+        }
+
+        if (CarsDoNotFit && !cutGrid)
+        {
+            throw new MulticlassRace.Services.Races.PitCapacityException(2, 1, 1);
         }
 
         Launched.Add((raceId, sessionType, weather, sunAngle, penalties));

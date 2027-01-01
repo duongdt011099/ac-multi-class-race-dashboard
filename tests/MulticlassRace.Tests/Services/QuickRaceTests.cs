@@ -145,12 +145,12 @@ public class QuickRaceGridTests
     }
 
     [Fact]
-    public void ValidatePitCapacity_BlocksOnlyWhenMoreCarsThanPits()
+    public void PitCapacity_IsExceededOnlyWhenMoreCarsThanPits()
     {
-        Assert.Null(QuickRaceGrid.ValidatePitCapacity(24, 24));
-        Assert.Null(QuickRaceGrid.ValidatePitCapacity(40, null));
-        Assert.Null(QuickRaceGrid.ValidatePitCapacity(40, 0));
-        Assert.Contains("(25)", QuickRaceGrid.ValidatePitCapacity(25, 24));
+        Assert.False(PitCapacity.IsExceeded(24, 24));
+        Assert.False(PitCapacity.IsExceeded(40, null));
+        Assert.False(PitCapacity.IsExceeded(40, 0));
+        Assert.True(PitCapacity.IsExceeded(25, 24));
     }
 
     [Fact]
